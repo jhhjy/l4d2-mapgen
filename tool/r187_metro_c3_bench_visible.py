@@ -1,0 +1,70 @@
+# -*- coding: utf-8 -*-
+"""R187 第二版：把 metro_c3 新长椅换成已知能渲染的 bench001。
+
+上一版 bench_indoor001a 在默认镜头里完全不可见；同时 x=-920 的椅身压到了
+weapon_smg_spawn。本版只替换同一 target 的实体块，模型改 bench001，位置移到
+(-930,-2080)，避开武器/幸存者点位，仍只加视觉实体。
+"""
+from __future__ import annotations
+
+import hashlib
+import shutil
+import struct
+from pathlib import Path
+
+ROOT = Path(r"C:\Users\<user>\Documents\agent-workspace\default-workspace")
+BSP = ROOT / "maps" / "campaign" / "metro_c3.bsp"
+VMF = ROOT / "maps" / "campaign" / "metro_c3.vmf"
+GAME = Path(r"D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2\maps\metro_c3.bsp")
+TARGET = "r187_metro_c3_visible_bench"
+
+NEW = '''{
+"classname" "prop_dynamic"
+"targetname" "r187_metro_c3_visible_bench"
+"model" "models/props_urban/bench001.mdl"
+"origin" "-930.00 -2080.00 -747.00"
+"angles" "0 -90 0"
+"solid" "0"
+"modelscale" "1.0"
+"fadedist" "2000"
+"spawnflags" "0"
+"rendermode" "0"
+}'''
+
+
+def sha(p: Path) -> str:
+    """返回 SHA256，用于记录源/游戏副本一致。"""
+    return hashlib.sha256(p.read_bytes()).hexdigest().upper()
+
+
+def main() -> int:
+    """同一 target 原地替换，不重复追加实体块。"""
+    raw = bytearray(BSP.read_bytes())
+    off, ln, ver, four = struct.unpack_from("<iiii", raw, 12)
+    text = bytes(raw[off:off + ln]).decode("utf8", "ignore")
+    i = text.find(f'"targetname" "{TARGET}"')
+    if i < 0:
+        raise SystemExit("BSP_TARGET_MISSING")
+    s, e = text.rfind("{", 0, i), text.find("}", i)
+    text = text[:s] + NEW + text[e + 1:]
+    data = (text.strip() + "\n\x00").encode("utf8")
+    raw = bytearray(raw[:off] + data)
+    struct.pack_into("<iiii", raw, 12, len(raw) - len(data), len(data), ver, four)
+    BSP.write_bytes(raw)
+
+    vt = VMF.read_text(encoding="utf8")
+    i = vt.find(f'"targetname" "{TARGET}"')
+    if i < 0:
+        raise SystemExit("VMF_TARGET_MISSING")
+    s, e = vt.rfind("{", 0, i), vt.find("}", i)
+    vt = vt[:s] + NEW + vt[e + 1:]
+    VMF.write_text(vt, encoding="utf8")
+
+    shutil.copy2(BSP, GAME)
+    print(f"BSP_BYTES={BSP.stat().st_size} VMF_BYTES={VMF.stat().st_size} GAME_BYTES={GAME.stat().st_size}")
+    print(f"BSP_SHA={sha(BSP)} VMF_SHA={sha(VMF)} GAME_SAME={sha(GAME)==sha(BSP)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

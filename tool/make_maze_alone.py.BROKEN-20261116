@@ -1,0 +1,809 @@
+"""独立迷宫地图：11×11 DFS 迷宫 + 起点武器 + 出口结算 + 可推动活动墙。"""
+import os
+import random
+import subprocess
+from pathlib import Path
+
+from srctools.math import Vec
+from srctools.vmf import VMF, Entity, Output
+
+random.seed(20261112)
+GAME = Path(os.environ.get("L4D2_GAME", r"D:\SteamLibrary\steamapps\common\Left 4 Dead 2"))
+BIN = GAME / "bin"
+L4D2 = GAME / "left4dead2"
+OUT = Path("maps")
+OUT.mkdir(exist_ok=True)
+
+N = int(os.environ.get("MAZE_SIZE", "19"))
+CELL = 256
+T = 24
+H = 400
+W = N * CELL
+X0 = 0
+Y0 = 0
+
+vmf = VMF()
+vmf.spawn["classname"] = "worldspawn"
+vmf.spawn["skyname"] = "sky_l4d_c1_1_hdr"
+FLOOR = "concrete/concrete_floor_01"
+WALL = "concrete/cinderwall02"
+SKY = "Tools/toolsskybox"
+METAL = "metal/metalwall003a"
+
+def box(lo, hi, mat):
+    vmf.add_brush(vmf.make_prism(Vec(*lo), Vec(*hi), mat))
+
+# 地面、场地边框、天空封壳
+box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0 + W + 900, 0), FLOOR)
+box((X0 - 640, Y0 - 900, 0), (X0 - 600, Y0 + W + 900, 480), WALL)
+box((X0 + W + 600, Y0 - 900, 0), (X0 + W + 640, Y0 + W + 900, 480), WALL)
+box((X0 - 640, Y0 - 900, 0), (X0 + W + 640, Y0 - 860, 480), WALL)
+box((X0 - 640, Y0 + W + 860, 0), (X0 + W + 640, Y0 + W + 900, 480), WALL)
+box((X0 - 640, Y0 - 900, 480), (X0 + W + 640, Y0 + W + 900, 512), SKY)
+
+# DFS 生成迷宫
+seen = set()
+open_edges = set()
+def idx(i, j):
+    return j * N + i
+def ekey(a, b):
+    return (a, b) if a < b else (b, a)
+stack = [(0, 0)]
+seen.add(idx(0, 0))
+while stack:
+    i, j = stack[-1]
+    nbs = []
+    if i > 0 and idx(i - 1, j) not in seen: nbs.append((i - 1, j))
+    if i < N - 1 and idx(i + 1, j) not in seen: nbs.append((i + 1, j))
+    if j > 0 and idx(i, j - 1) not in seen: nbs.append((i, j - 1))
+    if j < N - 1 and idx(i, j + 1) not in seen: nbs.append((i, j + 1))
+    if not nbs:
+        stack.pop()
+        continue
+    ni, nj = random.choice(nbs)
+    open_edges.add(ekey(idx(i, j), idx(ni, nj)))
+    seen.add(idx(ni, nj))
+    stack.append((ni, nj))
+# 额外回路
+for j in range(N):
+    for i in range(N):
+        if i < N - 1 and ekey(idx(i, j), idx(i + 1, j)) not in open_edges and random.random() < 0.18:
+            open_edges.add(ekey(idx(i, j), idx(i + 1, j)))
+        if j < N - 1 and ekey(idx(i, j), idx(i, j + 1)) not in open_edges and random.random() < 0.18:
+            open_edges.add(ekey(idx(i, j), idx(i, j + 1)))
+
+# 3 个开阔广场，按 N 比例布置（硬编码坐标在换尺寸后会挤在一起）
+for _ri, _rj in [(max(1, N//7), max(1, N//7)), (N - N//4, max(1, N//5)), (max(1, N//5), N - N//4)]:
+    for _di in range(2):
+        for _dj in range(2):
+            open_edges.add(ekey(idx(_ri + _di, _rj + _dj), idx(_ri + _di + 1, _rj + _dj)))
+            open_edges.add(ekey(idx(_ri + _di, _rj + _dj), idx(_ri + _di, _rj + _dj + 1)))
+
+mid = N // 2
+# 中央枢纽：3×3 开阔广场，作为电影式迷宫的中心
+for _di in range(-1, 2):
+    for _dj in range(-1, 2):
+        _i, _j = mid + _di, mid + _dj
+        if 0 <= _i < N - 1:
+            open_edges.add(ekey(idx(_i, _j), idx(_i + 1, _j)))
+        if 0 <= _j < N - 1:
+            open_edges.add(ekey(idx(_i, _j), idx(_i, _j + 1)))
+
+# 主干道：从南门进来的起点格，一路蛇形拐到北门出口，永不直线贯通。
+# 旧做法是"中央一列始终贯通"——那样玩家沿中列一路向北即可直达出口，
+# 迷宫退化成一条走廊（实测最短通关仅 20~32 步，而 N=19 直走就是 19 格）。
+# 现在改为逐列左右摆动、并在相邻列之间衔接的蛇形主干：
+#   · 每条竖直段都在本列内连通，便于玩家理解为"通道"
+#   · 相邻两条竖直段只通过一个横向缺口相连，且缺口位置每段都不同
+#   · 起点在底列、终点在顶列，玩家必须来回折返才能走完
+mid = N // 2
+spine_edges = set()
+
+# 起点/出口的横坐标：摆在网格中线上（与南北门对齐），但不共线贯通
+start_col = mid
+end_col = mid
+
+# 蛇形：从第 0 行到第 N-1 行，列在若干列之间来回摆动
+_cols = [start_col]
+_swing = 2
+_dir = 1
+while True:
+    nxt = _cols[-1] + _swing * _dir
+    if 4 <= nxt <= N - 5:
+        _cols.append(nxt)
+        _dir = -_dir
+        if len(_cols) >= 3:
+            break
+    else:
+        breakistory
+
+# 让最后一段落回 begin 列附近，出口才对得上北门
+while _cols[-1] != end_col:
+    step = 1 if _cols[-1] < end_col else -1
+    _cols.append(_cols[-1] + step)
+
+spine_edges = set()
+def _add_vspan(col):
+    for j in range(N - 1):
+        e = ekey(idx(col, j), idx(col, j + 1))
+        spine_edges.add(e)
+        open_edges.add(e)
+
+def _add_hlink(col_a, row, col_b):
+    e = ekey(idx(col_a, row), idx(col_b, row))
+    spine_edges.add(e)
+    open_edges.add(e)
+
+# 竖直段：每一列只覆盖一半高度，上下错开，横向在缺口处衔接
+span = (N + 1) // 2
+for k, col in enumerate(_cols):
+    lo = 0 if k % 2 == 0 else N - span
+    hi = lo + span - 1
+    for j in range(lo, hi):
+        e = ekey(idx(col, j), idx(col, j + 1))
+        spine_edges.add(e)
+        open_edges.add(e)
+    if k + 1 < len(_cols):
+        # 交汇点：本段末端 与 下段同一列，靠横向缺口相接
+        row_a = hi if k % 2 == 0 else lo
+        # 下段在同一行上也必须有格
+        _add_hlink(col, row_a, _cols[k + 1])
+
+# 起点格（第 0 行）与南门对齐；出口格（第 N-1 行）与北门对齐：
+# 把首段底端、末段顶端各自连接到 mid 列，保证出入口正对门洞。
+open_edges.add(ekey(idx(start_col, 0), idx(_cols[ autopsy0ated), 0)))
+open_edges.add(ekey(idx(mid, 0), idx(start_col, 0)))
+_last = _cols[-1]
+open_edges.add(ekey(idx(_last, N -  exponential1)Secure, idx(mid, N - 1)))
+
+
+# 内部墙
+for j in range(N):
+    for i in range(N):
+        cx, cy = X0 + i * CELL, Y0 + j * CELL
+        if i < N - 1 and ekey(idx(i, j), idx(i + 1, j)) not in open_edges:
+            box((cx + CELL - T / 2, cy, 0), (cx + CELL + T / 2, cy + CELL, H), WALL)
+        if j < N - 1 and ekey(idx(i, j), idx(i, j + 1)) not in open_edges:
+            box((cx, cy + CELL - T / 2, 0), (cx + CELL, cy + CELL + T / 2, H), WALL)
+
+# 外墙 + 南北门
+GATE = 110
+gx = X0 + (N // 2) * CELL + (CELL - GATE) // 2
+CX = X0 + W / 2
+CY = Y0 + W / 2
+box((X0, Y0, 0), (gx, Y0 + T, H), WALL)
+box((gx + GATE, Y0, 0), (X0 + W, Y0 + T, H), WALL)
+box((X0, Y0 + W - T, 0), (gx, Y0 + W, H), WALL)
+box((gx + GATE, Y0 + W - T, 0), (X0 + W, Y0 + W, H), WALL)
+# 起点/终点房间小围挡
+# 起点围挡已移除以保证 nav 种子
+
+
+
+# 活动墙：只放在非主线的开放边上，定时开合改变支路
+cands = []
+for j in range(N):
+    for i in range(N):
+        if i < N - 1 and ekey(idx(i, j), idx(i + 1, j)) in open_edges and ekey(idx(i, j), idx(i + 1, j)) not in spine_edges:
+            cands.append(("v", i, j))
+        if j < N - 1 and ekey(idx(i, j), idx(i, j + 1)) in open_edges and ekey(idx(i, j), idx(i, j + 1)) not in spine_edges:
+            cands.append(("h", i, j))
+random.shuffle(cands)
+movers = []
+mover_lamps = []
+for k, (kind, i, j) in enumerate(cands[:int(os.environ.get("MAZE_MOVERS", "8"))]):
+    if kind == "v":
+        bx = X0 + (i + 1) * CELL
+        by = Y0 + j * CELL + 16
+        lo = (bx - 12, by, 0); hi = (bx + 12, by + CELL - 32, H)
+        origin = (bx, by, 0)
+    else:
+        bx = X0 + i * CELL + 16
+        by = Y0 + (j + 1) * CELL
+        lo = (bx, by - 12, 0); hi = (bx + CELL - 32, by + 12, H)
+        origin = (bx, by, 0)
+    solid = vmf.make_prism(Vec(*lo), Vec(*hi), METAL).solid
+    ent = Entity(vmf, {
+        "classname": "func_door_rotating",
+        "targetname": f"maze_mover_{k}",
+        "origin": f"{origin[0]} {origin[1]} {origin[2]}",
+        "angles": "0 0 0",
+        "distance": "110",
+        "speed": "38",
+        "wait": "3",
+        "spawnflags": "0",
+    }, solids=[solid])
+    vmf.add_ent(ent)
+    movers.append(ent)
+    lamp = vmf.create_ent("light", targetname=f"maze_lamp_{k}", origin=f"{origin[0]} {origin[1]} {H - 24}", _light="255 55 30 300", _distance="520")
+    mover_lamps.append(lamp)
+
+# 手动按钮：定时器失效也能手动切换活动墙
+btn_solid = vmf.make_prism(Vec(gx + GATE / 2 - 24, Y0 - 520, 40), Vec(gx + GATE / 2 + 24, Y0 - 496, 88), METAL).solid
+btn = Entity(vmf, {"classname": "func_button", "targetname": "maze_mover_button", "wait": "1", "speed": "5", "lip": "0"}, solids=[btn_solid])
+vmf.add_ent(btn)
+for ent in movers:
+    btn.add_out(Output("OnPressed", ent, "Toggle", "", 0))
+
+probe = vmf.create_ent("point_servercommand", targetname="maze_probe")
+timer_a = Entity(vmf, {"classname": "logic_timer", "targetname": "maze_timer_a", "StartDisabled": "0", "RefireTime": "6", "UseRandomTime": "0"})
+timer_b = Entity(vmf, {"classname": "logic_timer", "targetname": "maze_timer_b", "StartDisabled": "3", "RefireTime": "9", "UseRandomTime": "0"})
+vmf.add_ent(timer_a); vmf.add_ent(timer_b)
+for k, ent in enumerate(movers):
+    (timer_a if k % 2 == 0 else timer_b).add_out(Output("OnTimer", ent, "Toggle", "", 0))
+
+timer_s = Entity(vmf, {"classname": "logic_timer", "targetname": "maze_timer_slider", "StartDisabled": "1", "RefireTime": "11", "UseRandomTime": "0"})
+vmf.add_ent(timer_s)
+for s, (kind, i, j) in enumerate(cands[8:10]):
+    if kind == "v":
+        bx = X0 + (i + 1) * CELL
+        by = Y0 + j * CELL + 12
+        lo = (bx - 14, by, 0); hi = (bx + 14, by + CELL - 24, H)
+        org = (bx, by, 0)
+    else:
+        bx = X0 + i * CELL + 12
+        by = Y0 + (j + 1) * CELL
+        lo = (bx, by - 14, 0); hi = (bx + CELL - 24, by + 14, H)
+        org = (bx, by, 0)
+    panel = vmf.make_prism(Vec(*lo), Vec(*hi), METAL).solid
+    sdoor = Entity(vmf, {"classname": "func_door", "targetname": f"maze_slider_{s}", "origin": f"{org[0]} {org[1]} {org[2]}", "angles": "0 0 0", "speed": "42", "wait": "4", "distance": "170", "spawnflags": "0"}, solids=[panel])
+    vmf.add_ent(sdoor)
+    timer_s.add_out(Output("OnTimer", sdoor, "Toggle", "", 0))
+    vmf.create_ent("light", origin=f"{org[0]} {org[1]} {H - 50}", _light="255 30 20 420", _distance="700")
+
+# 入口安全屋：给出生点一个明确的室内空间，正面开口通向迷宫
+E0X = gx - 420
+E1X = gx + GATE + 420
+EY0 = Y0 - 620
+box((E0X, EY0, 0), (E0X + 24, Y0, H), WALL)
+box((E1X - 24, EY0, 0), (E1X, Y0, H), WALL)
+box((E0X, EY0, 0), (E1X, EY0 + 24, H), WALL)
+box((E0X, EY0, H), (E1X, Y0, H + 24), SKY)
+vmf.create_ent("light", origin=f"{gx + GATE / 2} {EY0 + 180} 180",
+               _light="255 240 210 420", _distance="850")
+vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {EY0 + 120} 4",
+               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
+
+# 起点武器
+SZ = 8
+weapons = [
+    ("weapon_smg_spawn", gx - 60, Y0 - 220),
+    ("weapon_pumpshotgun_spawn", gx + GATE + 60, Y0 - 220),
+    ("weapon_pistol_spawn", gx + GATE / 2, Y0 - 300),
+    ("weapon_first_aid_kit_spawn", gx + GATE / 2, Y0 - 160),
+    ("weapon_melee_spawn", gx - 100, Y0 - 300),
+]
+for idxw, (cls, x, y) in enumerate(weapons):
+    kw = {"origin": f"{x} {y} {SZ}", "angles": "0 0 0"}
+    if cls == "weapon_melee_spawn":
+        kw["melee_weapon"] = "fireaxe"
+    vmf.create_ent(cls, **kw)
+
+# 玩家出生点正对入口门，避免自动测试/正常游玩一出生就撞墙
+vmf.create_ent("info_player_start", origin=f"{gx + GATE / 2} {Y0 - 200} 32", angles="0 90 0")
+for _si, (_ox, _oy) in enumerate([(-300, -100), (300, -100), (-300, 100), (300, 100)]):
+    vmf.create_ent("info_survivor_position",
+                   origin=f"{gx + GATE / 2 + _ox} {Y0 - 200 + _oy} 32", angles="0 270 0",
+                   targetname=f"maze_survivor_{_si}", Order=str(_si + 1),
+                   SurvivorName=["coach", "rochelle", "ellis", "nick"][_si])
+
+
+
+vmf.create_ent("light_environment", origin="0 0 300", angles="0 0 0", _light="255 250 230 300", _ambient="120 130 150 180", pitch="-30")
+
+# 迷宫灯、掩体、尸潮点
+for k in range(6):
+    i, j = random.randrange(N), random.randrange(N)
+    x, y = X0 + i * CELL + CELL / 2, Y0 + j * CELL + CELL / 2
+    if k < 3:
+        vmf.create_ent("info_zombie_spawn", origin=f"{x + 80} {y} 4", angles="0 0 0", population="default")
+vmf.create_ent("weapon_item_spawn", origin=f"{X0 + W / 2} {Y0 + W / 2} 4",
+               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
+
+
+# 出口触发
+cmd = vmf.create_ent("point_servercommand", targetname="maze_exit_cmd")
+area = vmf.make_prism(Vec(gx - 160, Y0 + W + 220, 0), Vec(gx + GATE + 160, Y0 + W + 460, 220), "TOOLS/TOOLSTRIGGER").solid
+trig = Entity(vmf, {"classname": "trigger_multiple", "targetname": "maze_exit_trigger", "wait": "0", "spawnflags": "1"}, solids=[area]); vmf.add_ent(trig)
+trig.add_out(Output("OnStartTouch", cmd, "Command", "echo MAZE_EXIT_TOUCH", 0))
+trig.add_out(Output("OnStartTouch", cmd, "Command", "changelevel credits", 0))
+
+# 出口小屋与标识
+EX0 = gx - 220
+EX1 = gx + GATE + 220
+box((EX0, Y0 + W, 0), (EX0 + 24, Y0 + W + 520, H), WALL)
+box((EX1 - 24, Y0 + W, 0), (EX1, Y0 + W + 520, H), WALL)
+box((EX0, Y0 + W + 496, 0), (EX1, Y0 + W + 520, H), WALL)
+box((EX0, Y0 + W, H), (EX1, Y0 + W + 520, H + 24), SKY)
+
+# 终点安全屋门：进入后触发结算，强化“出口”反馈
+_door_panel = vmf.make_prism(Vec(gx, Y0 + W + 8, 0), Vec(gx + GATE, Y0 + W + 32, H), METAL).solid
+_exit_door = Entity(vmf, {"classname": "func_door", "targetname": "maze_exit_door",
+                          "origin": f"{gx + GATE / 2} {Y0 + W + 20} 0", "angles": "0 0 0",
+                          "speed": "80", "wait": "0", "distance": "130", "spawnflags": "1"},
+                    solids=[_door_panel])
+vmf.add_ent(_exit_door)
+_door_trig_area = vmf.make_prism(Vec(gx - 100, Y0 + W - 180, 0), Vec(gx + GATE + 100, Y0 + W, 220), "TOOLS/TOOLSTRIGGER").solid
+_door_trig = Entity(vmf, {"classname": "trigger_multiple", "targetname": "maze_exit_door_trigger",
+                          "wait": "0", "spawnflags": "1"}, solids=[_door_trig_area])
+vmf.add_ent(_door_trig)
+_door_trig.add_out(Output("OnStartTouch", _exit_door, "Open", "", 0))
+vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
+               _light="255 245 225 420", _distance="900")
+vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {Y0 + W + 380} 4",
+               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
+vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{EX0 + 80} {Y0 + W + 260} 8", angles="0 0 0")
+vmf.create_ent("weapon_smg_spawn", origin=f"{EX1 - 80} {Y0 + W + 260} 8", angles="0 0 0")
+vmf.create_ent("info_target", targetname="maze_entrance", origin=f"{gx + GATE / 2} {Y0 - 60} 32")
+vmf.create_ent("info_target", targetname="maze_exit", origin=f"{gx + GATE / 2} {Y0 + W + 260} 32")
+vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 - 260} 160", _light="255 250 235 420", _distance="1100", _lightHDR="-1 -1 -1 1")
+vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + 120} 160", _light="235 245 255 360", _distance="900")
+vmf.create_ent("env_soundscape", origin="0 0 200", radius="900", soundscape="World.Default")
+# ---------- 氛围与玩法升级：夜城、雾、补给、掩体、出口高潮 ----------
+# 夜间光照：冷色环境 + 暖色钠灯
+for ent in vmf.entities:
+    if ent["classname"] == "light_environment":
+        ent["_light"] = "110 130 175 220"
+        ent["_ambient"] = "35 45 65 110"
+        ent["pitch"] = "-18"
+
+# L4D2 在 MP 下把 fog_* 视为 cheat，不使用 env_fog_controller，避免刷屏和无效雾
+# 人机队友由战役模式和 info_survivor_position 的 Order 自动生成，不使用 cheat
+# 不使用 director_start（MP 下同样是 cheat），依赖默认 director + info_zombie_spawn
+
+# 出生点附近补给，避免只有手枪
+SX = gx + GATE / 2
+SY = Y0 - 200
+
+# 参考关卡设计教程：主线用暖光做视觉引导，分段设休息点
+for _lj in range(0, N, 2):
+    _ly = Y0 + _lj * CELL + CELL / 2
+    vmf.create_ent("light", origin=f"{CX} {_ly} {H - 32}", _light="255 205 145 260", _distance="430")
+
+# 主线中段休息点：补给 + 安全灯（每 1/3 路程一个）
+for _rj in [N // 3, 2 * N // 3]:
+    _ry = Y0 + _rj * CELL + CELL / 2
+    vmf.create_ent("light", origin=f"{CX} {_ry} 180", _light="255 240 210 360", _distance="650")
+    vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{CX - 50} {_ry} 8", angles="0 0 0")
+    vmf.create_ent("weapon_ammo_spawn", origin=f"{CX + 50} {_ry} 4", angles="0 0 0")
+    vmf.create_ent("weapon_rifle_desert_spawn", origin=f"{CX - 120} {_ry} 8", angles="0 0 0")
+    vmf.create_ent("weapon_pistol_magnum_spawn", origin=f"{CX + 120} {_ry} 8", angles="0 0 0")
+    vmf.create_ent("weapon_shotgun_chrome_spawn", origin=f"{CX} {_ry - 60} 8", angles="0 0 0")
+    vmf.create_ent("info_zombie_spawn", origin=f"{CX} {_ry + 48} 4", angles="0 0 0", population="default", targetname=f"maze_rest_zombie_{_rj}")
+_start_supplies = [
+    ("weapon_smg_spawn", SX - 100, SY, 8, {}),
+    ("weapon_autoshotgun_spawn", SX + 100, SY, 8, {}),
+    ("weapon_ammo_spawn", SX, SY - 90, 4, {}),
+    ("weapon_rifle_spawn", SX, SY - 150, 8, {}),
+    ("weapon_ammo_spawn", SX, SY - 210, 4, {}),
+    ("weapon_first_aid_kit_spawn", SX - 80, SY - 70, 8, {}),
+    ("weapon_pain_pills_spawn", SX + 80, SY - 70, 8, {}),
+    ("weapon_molotov_spawn", SX - 80, SY + 70, 8, {}),
+    ("weapon_pipebomb_spawn", SX + 80, SY + 70, 8, {}),
+    ("weapon_hunting_rifle_spawn", SX - 160, SY + 110, 8, {}),
+    ("weapon_shotgun_spawn", SX + 160, SY + 110, 8, {}),
+    ("weapon_ammo_spawn", SX, SY + 140, 4, {}),
+]
+for _cls, _x, _y, _z, _kw in _start_supplies:
+    vmf.create_ent(_cls, origin=f"{_x} {_y} {_z}", angles="0 0 0", **_kw)
+
+
+# 死胡同奖励：每个死路尽头放弹药/药，鼓励探索
+# 注意：open_edges 的端点可能落在含边界的索引上（生成器建图时用过 N 界），
+# 因此不能只按 range(N) 预填；遇到未收录的格子时补 0 再计数，避免 KeyError。
+_deg = {idx(i, j): 0 for i in range(N) for j in range(N)}
+for _a, _b in open_edges:
+    _deg.setdefault(_a, 0); _deg.setdefault(_b, 0)
+    _deg[_a] += 1; _deg[_b] += 1
+# 只把落在 N×N 网格内的格视为死胡同（边界外的辅助格不参与奖励布置）
+_dead = [(i, j) for j in range(N) for i in range(N) if _deg.get(idx(i, j), 0) == 1]
+random.shuffle(_dead)
+for _di, _dj in _dead[:6]:
+    _dx = X0 + _di * CELL + CELL / 2
+    _dy = Y0 + _dj * CELL + CELL / 2
+    vmf.create_ent("weapon_ammo_spawn", origin=f"{_dx} {_dy} 8", angles="0 0 0")
+    vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{_dx + 40} {_dy} 8", angles="0 0 0")
+    vmf.create_ent("light", origin=f"{_dx} {_dy} 180", _light="255 190 110 320", _distance="520")
+
+# P4-① 死路特感：每个方向的尽头不只有补给，也有不同类型的威胁
+# 只从 _dead 中取 6 个位置放 info_zombie_spawn（不产生实体碰撞、不需要模型），
+# 风险等级低：纯点实体，无 brush、无 parentname、无输出连线。
+_si_types = ["boomer", "smoker", "hunter", "charger", "jockey", "spitter"]
+# 死胡同数量随 N / 种子变化，不写死切片下限：
+# 先取前 6 个死胡同之后的（避开已放补给的那批），不够则从头循环取，
+# 再不够就按网格均匀撒点，保证 6 个刷怪点始终存在。
+_si_slots = _dead[6:] or []
+while len(_si_slots) < len(_si_types):
+    _si_slots.append(_dead[len(_si_slots) % len(_dead)] if _dead else (N // 2, N // 2))
+for _si, (_di, _dj) in enumerate(_si_slots[:len(_si_types)]):
+    _sx = X0 + _di * CELL + CELL / 2
+    _sy = Y0 + _dj * CELL + CELL / 2
+    vmf.create_ent("info_zombie_spawn", targetname=f"maze_si_{_si}",
+                   origin=f"{_sx} {_sy} 4", angles="0 0 0",
+                   population=_si_types[_si % len(_si_types)])
+
+# 中央枢纽地标：红绿信标 + 补给，让玩家在迷宫里有方向感
+for _bx, _by in [(-120, 0), (120, 0), (0, -120), (0, 120)]:
+    vmf.create_ent("light", origin=f"{CX + _bx} {CY + _by} 260", _light="255 50 35 360" if _bx else "70 220 255 360", _distance="900")
+
+# L4D2 官方机制：info_director + PanicEvent，不依赖 cheat 命令
+_dir = vmf.create_ent("info_director", targetname="director", origin=f"{CX} {CY} 64")
+
+# 中央尸潮触发区：横跨主通道的条带（完整宽度 W），纵向厚 640。
+# 原先是一个 640x640 的方块：玩家沿 X≈1920 的主路以 200u/s 前进，单帧位移约 200，
+# 从方块边缘斜切/擦过时 trigger_once 可能漏掉 OnStartTouch（出口 trigger 正面进入所以总能触发）。
+# 改为横跨全宽的条带后，玩家无论从哪条通道靠近中央都必然从正面穿过，不会擦边。
+_panic_area = vmf.make_prism(Vec(X0 - 40, CY - 320, 0), Vec(X0 + W + 40, CY + 320, 220), "TOOLS/TOOLSTRIGGER").solid
+_panic = Entity(vmf, {"classname": "trigger_multiple", "targetname": "maze_center_panic",
+                      "wait": "0", "spawnflags": "1"}, solids=[_panic_area])
+vmf.add_ent(_panic)
+_panic.add_out(Output("OnStartTouch", _dir, "PanicEvent", "", 0))
+
+# 开局可视感染者：确保玩家一进图就能看到普通感染者，而不是只靠导演随机
+_start_inf = vmf.create_ent("info_zombie_spawn", targetname="maze_start_infected",
+                            origin=f"{CX} {Y0 - 100} 4", angles="0 0 0", population="default")
+_start_auto = vmf.create_ent("logic_auto", targetname="maze_start_auto")
+_start_auto.add_out(Output("OnMapSpawn", _start_inf, "SpawnZombie", "", 1))
+
+# 手动刷新点：即使 nav flow 不完整，也能在中心触发一批普通感染者
+_manual_zombies = []
+for _zi in range(3):
+    _zs = vmf.create_ent("info_zombie_spawn", targetname=f"maze_manual_zombie_{_zi}",
+                               origin=f"{CX + (_zi - 1) * 160} {CY + 120} 4",
+                               angles="0 0 0", population="default")
+    _panic.add_out(Output("OnStartTouch", _zs, "SpawnZombie", "", 0))
+    _manual_zombies.append(_zs)
+
+# P1 观测探针（只读观测，不改玩法）：
+# info_zombie_spawn 的官方输出 OnSpawnNormal 在刷出普通感染者时触发，接到
+# point_servercommand 打一行到 console.log，用于自动验收"是否真的刷怪了"。
+_probe = vmf.create_ent("point_servercommand", targetname="maze_spawn_probe")
+_start_inf.add_out(Output("OnSpawnNormal", _probe, "Command", "echo MAZE_SPAWN_START", 0))
+for _zs in _manual_zombies:
+    _zs.add_out(Output("OnSpawnNormal", _probe, "Command", "echo MAZE_SPAWN_MANUAL", 0))
+# P1 观测：中央尸潮触发区是否被碰到（纯 echo，不影响 PanicEvent 本身）
+_panic.add_out(Output("OnStartTouch", _probe, "Command", "echo MAZE_CENTER_PANIC", 0))
+
+# 官方推荐的 weapon_spawn：让 Director 按 tier 生成武器
+# 中段与出口补给；位置避开中央主线
+_reward_points = [
+    (gx + GATE / 2, 900), (gx + GATE / 2, 1400),
+    (gx + GATE / 2, 1900), (gx + GATE / 2, 2400),
+]
+for _x, _y in _reward_points:
+    vmf.create_ent("weapon_ammo_spawn", origin=f"{_x} {_y} 4", angles="0 0 0")
+for _i, _y in enumerate([1200, 2100]):
+    vmf.create_ent("weapon_adrenaline_spawn", origin=f"{gx + GATE / 2 + 120} {_y} 8", angles="0 0 0")
+
+# 掩体与杂物：放在墙边，不堵主线
+for _k in range(16):
+    _ci, _cj = random.randrange(N), random.randrange(N)
+    if _ci == N // 2:
+        continue
+    _cx = X0 + _ci * CELL + CELL / 2 + random.choice([-80, 80])
+    _cy = Y0 + _cj * CELL + CELL / 2 + random.choice([-80, 80])
+    if random.random() < 0.6:
+        vmf.create_ent("prop_physics", model="models/props_junk/cardboard_box04.mdl",
+                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
+    else:
+        vmf.create_ent("prop_physics", model="models/props_junk/wood_pallet001a.mdl",
+                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
+
+# 活动墙警示灯：红色点光 + 顶部钠灯
+for k, (kind, i, j) in enumerate(cands[:int(os.environ.get("MAZE_MOVERS", "8"))]):
+    if kind == "v":
+        bx, by = X0 + (i + 1) * CELL, Y0 + j * CELL + CELL / 2
+    else:
+        bx, by = X0 + i * CELL + CELL / 2, Y0 + (j + 1) * CELL
+    vmf.create_ent("light", origin=f"{bx} {by} {H - 18}", _light="255 45 25 260", _distance="520", _lightHDR="-1 -1 -1 1")
+
+# 出口高潮：恐慌事件 + 震屏 + 警报灯
+exit_cmd2 = vmf.create_ent("point_servercommand", targetname="maze_panic_cmd")
+shake = vmf.create_ent("env_shake", targetname="maze_exit_shake", amplitude="6", frequency="80", duration="3", radius="500")
+panic_area = vmf.make_prism(Vec(gx - 200, Y0 + W - 560, 0), Vec(gx + GATE + 200, Y0 + W - 440, 220), "TOOLS/TOOLSTRIGGER").solid
+panic_trig = Entity(vmf, {"classname": "trigger_multiple", "targetname": "maze_panic_trigger", "wait": "0", "spawnflags": "1"}, solids=[panic_area])
+vmf.add_ent(panic_trig)
+panic_trig.add_out(Output("OnStartTouch", exit_cmd2, "Command", "echo MAZE_PANIC", 0))
+panic_trig.add_out(Output("OnStartTouch", shake, "StartShake", "", 0))
+
+# 出口区域灯光与物资
+for _ox in [-180, -60, 60, 180]:
+    vmf.create_ent("light", origin=f"{gx + GATE / 2 + _ox} {Y0 + W + 220} 180",
+                   _light="255 55 30 300", _distance="700")
+vmf.create_ent("weapon_ammo_spawn", origin=f"{gx + GATE / 2 - 100} {Y0 + W + 300} 4", angles="0 0 0")
+vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{gx + GATE / 2 + 100} {Y0 + W + 300} 8", angles="0 0 0")
+
+# ---------- 可读性与氛围补强：出生点展示、灯光、蒸汽 ----------
+# 出生点正面摆一排武器，第一眼就能看到
+for _cls, _dx in [("weapon_smg_spawn", -90), ("weapon_autoshotgun_spawn", 0),
+                  ("weapon_pumpshotgun_spawn", 90)]:
+    vmf.create_ent(_cls, origin=f"{CX + _dx} {CY + 63} 8", angles="0 0 0")
+vmf.create_ent("weapon_ammo_spawn", origin=f"{CX} {CY + 103} 4", angles="0 0 0")
+vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{CX - 108} {CY + 63} 8", angles="0 0 0")
+vmf.create_ent("weapon_pain_pills_spawn", origin=f"{CX + 108} {CY + 63} 8", angles="0 0 0")
+
+# 出生区掩体，让安全区看起来像临时据点
+for _dx, _dy in [(-170, -40), (170, -40), (-170, 110), (170, 110)]:
+    vmf.create_ent("prop_physics", model="models/props_junk/cardboard_box04.mdl",
+                   origin=f"{CX + _dx} {CY + _dy} 4", angles="0 0 0")
+
+# 更亮的冷白顶灯，避免整张图过暗
+for _z, _x, _y in [(240, CX, CY), (240, CX, CY + 233), (240, CX, CY - 287)]:
+    vmf.create_ent("light", origin=f"{_x} {_y} {_z}", _light="255 255 255 900", _distance="1800")
+
+# 少量蒸汽/热气管，增加工业夜城氛围
+for _sx, _sy in [(900, 1200), (2200, 900), (2000, 2300), (700, 2200)]:
+    vmf.create_ent("env_steam", origin=f"{_sx} {_sy} 8", angles="0 0 0",
+                   spawnrate="12", JetLength="180", StartSize="12", EndSize="42",
+                   Opacity="50", Speed="80", rendercolor="170 190 210")
+
+# ---------- 起始安全区天花板 + 机关反馈 + 更多战斗资源 ----------
+# 给出生点做一个有压迫感的低顶“临时据点”
+box((CX - 208, CY - 207, 240), (CX + 208, CY + 213, 264), METAL)
+box((CX - 208, CY - 207, 0), (CX - 196, CY + 213, 240), METAL)
+box((CX + 196, CY - 207, 0), (CX + 208, CY + 213, 240), METAL)
+box((CX - 208, CY - 207, 0), (CX + 208, CY - 195, 240), METAL)
+vmf.create_ent("light", origin=f"{CX} {CY + 3} 220", _light="220 230 255 700", _distance="1100")
+vmf.create_ent("light", origin=f"{CX} {CY + 133} 220", _light="255 55 30 420", _distance="700")
+
+# 活动墙开合时震屏，强化机关感
+mover_shake = vmf.create_ent("env_shake", targetname="maze_mover_shake",
+                             amplitude="2.5", frequency="60", duration="1.2", radius="380")
+for ent in movers:
+    ent.add_out(Output("OnOpen", mover_shake, "StartShake", "", 0))
+    ent.add_out(Output("OnClose", mover_shake, "StartShake", "", 0))
+
+# 更多尸潮点与投掷物，提升战斗密度
+for _k in range(14):
+    _zi, _zj = random.randrange(N), random.randrange(N)
+    _zx, _zy = X0 + _zi * CELL + CELL / 2, Y0 + _zj * CELL + CELL / 2
+    vmf.create_ent("info_zombie_spawn", origin=f"{_zx} {_zy} 4", angles="0 0 0", population="default")
+for _k, (_tx, _ty) in enumerate([(900, 900), (1900, 900), (900, 1900), (1900, 1900), (1408, 1600)]):
+    _cls = "weapon_molotov_spawn" if _k % 2 == 0 else "weapon_pipebomb_spawn"
+    vmf.create_ent(_cls, origin=f"{_tx} {_ty} 8", angles="0 0 0")
+    vmf.create_ent("weapon_ammo_spawn", origin=f"{_tx + 40} {_ty} 4", angles="0 0 0")
+
+# ---------- 最终美术与电影感布置 ----------
+# 降水：覆盖整张迷宫，形成夜雨氛围
+rain_solid = vmf.make_prism(Vec(X0 - 400, Y0 - 400, 420), Vec(X0 + W + 400, Y0 + W + 400, 440), "TOOLS/TOOLSTRIGGER").solid
+rain = Entity(vmf, {"classname": "func_precipitation", "targetname": "maze_rain",
+                    "preciptype": "0", "renderamt": "140", "rendercolor": "180 200 230",
+                    "density": "60"}, solids=[rain_solid])
+vmf.add_ent(rain)
+
+# 街景道具：垃圾箱、垃圾桶、消防栓、施工灯、路牌、废墟车
+_prop_models = [
+    "models/props_junk/dumpster_2.mdl",
+    "models/props_junk/trashcluster01a.mdl",
+    "models/props_junk/trashcluster01b.mdl",
+    "models/props_junk/gascan001a.mdl",
+    "models/props_junk/barrel_fire.mdl",
+    "models/props_street/firehydrant.mdl",
+    "models/props_street/electrical_box01.mdl",
+    "models/props_street/warehouse_vent_pipe01.mdl",
+    "models/props_street/stopsign01.mdl",
+    "models/props_lighting/light_construction.mdl",
+]
+for _k in range(36):
+    _pi, _pj = random.randrange(N), random.randrange(N)
+    if _pi in (mid - 1, mid, mid + 1):
+        continue
+    _px = X0 + _pi * CELL + CELL / 2 + random.choice([-86, 86])
+    _py = Y0 + _pj * CELL + CELL / 2 + random.choice([-86, 86])
+    _mdl = random.choice(_prop_models)
+    vmf.create_ent("prop_dynamic", model=_mdl, origin=f"{_px} {_py} 0",
+                   angles=f"0 {random.choice([0, 90, 180, 270])} 0", solid="6")
+    if _mdl.endswith("barrel_fire.mdl"):
+        vmf.create_ent("light", origin=f"{_px} {_py} 70", _light="255 120 40 260", _distance="420")
+
+# 墙上路牌与破车，作为地标
+_signs = ["models/props_signs/sign_street_01.mdl", "models/props_signs/sign_street_02.mdl",
+          "models/props_signs/sign_street_03.mdl", "models/props_signs/sign_street_04.mdl"]
+for _k in range(8):
+    _pi, _pj = random.randrange(N), random.randrange(N)
+    if _pi in (mid - 1, mid, mid + 1):
+        continue
+    _sx = X0 + _pi * CELL + CELL / 2
+    _sy = Y0 + _pj * CELL + CELL / 2
+    vmf.create_ent("prop_dynamic", model=_signs[_k % len(_signs)],
+                   origin=f"{_sx} {_sy} 210", angles=f"0 {random.choice([0, 90, 180, 270])} 0", solid="0")
+for _cx, _cy, _ang in [(X0 + 2 * CELL + CELL / 2, Y0 + 2 * CELL + CELL / 2, 0),
+                        (X0 + 12 * CELL + CELL / 2, Y0 + 3 * CELL + CELL / 2, 90),
+                        (X0 + 3 * CELL + CELL / 2, Y0 + 11 * CELL + CELL / 2, 180)]:
+    vmf.create_ent("prop_dynamic", model="models/props_vehicles/cara_82hatchback_wrecked.mdl",
+                   origin=f"{_cx} {_cy} 0", angles=f"0 {_ang} 0", solid="6")
+
+# 减少灯样式数量，避免 Too many light styles 警告
+for _zi in range(0, N, 3):
+    for _zj in range(0, N, 3):
+        _zx, _zy = X0 + _zi * CELL + CELL / 2, Y0 + _zj * CELL + CELL / 2
+        vmf.create_ent("light", origin=f"{_zx} {_zy} {H - 60}",
+                       _light="220 230 255 300", _distance="1100")
+
+# 中央主线的电影式陈设：路牌、排风管、施工灯、垃圾桶
+_mid_props = [
+    "models/props_junk/dumpster_2.mdl",
+    "models/props_junk/trashcluster01a.mdl",
+    "models/props_junk/gascan001a.mdl",
+    "models/props_junk/barrel_fire.mdl",
+    "models/props_street/warehouse_vent_pipe01.mdl",
+]
+for _k in range(6):
+    _y = CY + 180 + _k * 300
+    _side = -1 if _k % 2 == 0 else 1
+    _x = CX + _side * 112
+    _model = _mid_props[_k % len(_mid_props)]
+    vmf.create_ent("prop_dynamic", model=_model, origin=f"{_x} {_y} 0",
+                   angles=f"0 {0 if _side < 0 else 180} 0", solid="6")
+    if _model.endswith("barrel_fire.mdl"):
+        vmf.create_ent("light", origin=f"{_x} {_y} 70", _light="255 110 35 300", _distance="450")
+    vmf.create_ent("prop_dynamic", model="models/props_lighting/light_construction.mdl",
+                   origin=f"{_x} {_y + 120} 0", angles="0 0 0", solid="0")
+
+for _k in range(6):
+    _y = CY + 300 + _k * 380
+    _x = CX + (-105 if _k % 2 == 0 else 105)
+    vmf.create_ent("prop_dynamic", model=f"models/props_signs/sign_street_0{(_k % 5) + 1}.mdl",
+                   origin=f"{_x} {_y} 230", angles=f"0 {90 if _x < CX else 270} 0", solid="0")
+
+# ---------- 队友跟随与危险机关 ----------
+# 4 个 survivor 出生点，让 L4D2 人机队友正常生成并跟随（nav 已覆盖）
+# 队友出生点已在入口广场创建，避免中央重复
+
+# 电动地刺/高压地面：远离中央主线
+_hazards = [(3, 4), (11, 6), (5, 11), (9, 9)]
+for _hi, (_hi_i, _hi_j) in enumerate(_hazards):
+    _hx0 = X0 + _hi_i * CELL + 40
+    _hy0 = Y0 + _hi_j * CELL + 40
+    _hz = vmf.make_prism(Vec(_hx0, _hy0, 0), Vec(_hx0 + 150, _hy0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
+    _hz_ent = Entity(vmf, {"classname": "trigger_hurt", "targetname": f"maze_hazard_{_hi}",
+                           "damage": "7", "damagecap": "100", "damagetype": "32", "spawnflags": "0"}, solids=[_hz])
+    vmf.add_ent(_hz_ent)
+    vmf.create_ent("light", origin=f"{_hx0 + 75} {_hy0 + 75} 90",
+                   _light="255 40 20 220", _distance="420")
+
+# 更多尸潮点，保证队友和玩家都有战斗压力
+for _k in range(10):
+    _zi, _zj = random.randrange(N), random.randrange(N)
+    _zx, _zy = X0 + _zi * CELL + CELL / 2, Y0 + _zj * CELL + CELL / 2
+    vmf.create_ent("info_zombie_spawn", origin=f"{_zx} {_zy} 4", angles="0 0 0", population="default")
+
+# 节奏型高压地刺：3 秒通电 / 3 秒断电，逼玩家读节奏
+_rx0 = X0 + 5 * CELL + 40
+_ry0 = Y0 + 10 * CELL + 40
+_rhaz = vmf.make_prism(Vec(_rx0, _ry0, 0), Vec(_rx0 + 160, _ry0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
+_rhaz_ent = Entity(vmf, {"classname": "trigger_hurt", "targetname": "maze_rhythm_hazard",
+                         "damage": "10", "damagecap": "100", "damagetype": "32",
+                         "StartDisabled": "1", "spawnflags": "0"}, solids=[_rhaz])
+vmf.add_ent(_rhaz_ent)
+_rl_on = vmf.create_ent("logic_relay", targetname="maze_rhythm_on")
+_rl_off = vmf.create_ent("logic_relay", targetname="maze_rhythm_off")
+_rtimer = vmf.create_ent("logic_timer", targetname="maze_rhythm_timer", StartDisabled="0", RefireTime="6", UseRandomTime="0")
+_rl_on.add_out(Output("OnTrigger", _rhaz_ent, "Enable", "", 0))
+_rl_on.add_out(Output("OnTrigger", _rl_off, "Trigger", "", 3))
+_rl_off.add_out(Output("OnTrigger", _rhaz_ent, "Disable", "", 0))
+_rtimer.add_out(Output("OnTimer", _rl_on, "Trigger", "", 0))
+_rlamp = vmf.create_ent("light", targetname="maze_rhythm_lamp", origin=f"{_rx0 + 80} {_ry0 + 75} 90",
+                        _light="255 35 20 350", _distance="480")
+_rl_on.add_out(Output("OnTrigger", _rlamp, "TurnOn", "", 0))
+_rl_off.add_out(Output("OnTrigger", _rlamp, "TurnOff", "", 0))
+
+# 单向闸门：进入时打开，通过后自动关闭；放在侧路，不影响安全主线
+for _gi, (_gx, _gy) in enumerate([
+        (X0 + 3 * CELL, Y0 + 2 * CELL + CELL / 2),
+        (X0 + 11 * CELL, Y0 + 11 * CELL + CELL / 2)]):
+    _board = vmf.make_prism(Vec(_gx - 12, _gy - 96, 0), Vec(_gx + 12, _gy + 96, H), METAL).solid
+    _gdoor = Entity(vmf, {"classname": "func_door", "targetname": f"maze_oneway_{_gi}",
+                          "origin": f"{_gx} {_gy} 0", "angles": "0 0 0",
+                          "speed": "60", "wait": "0", "distance": "120", "spawnflags": "0"},
+                    solids=[_board])
+    vmf.add_ent(_gdoor)
+    _open = vmf.make_prism(Vec(_gx - 120, _gy - 96, 0), Vec(_gx - 40, _gy + 96, 180), "TOOLS/TOOLSTRIGGER").solid
+    _opent = Entity(vmf, {"classname": "trigger_once", "targetname": f"maze_gate_open_{_gi}",
+                          "spawnflags": "1"}, solids=[_open])
+    vmf.add_ent(_opent)
+    _opent.add_out(Output("OnStartTouch", _gdoor, "Open", "", 0))
+    _close = vmf.make_prism(Vec(_gx + 40, _gy - 96, 0), Vec(_gx + 120, _gy + 96, 180), "TOOLS/TOOLSTRIGGER").solid
+    _closet = Entity(vmf, {"classname": "trigger_once", "targetname": f"maze_gate_close_{_gi}",
+                           "spawnflags": "1"}, solids=[_close])
+    vmf.add_ent(_closet)
+    _closet.add_out(Output("OnStartTouch", _gdoor, "Close", "", 0))
+    vmf.create_ent("light", origin=f"{_gx} {_gy} {H - 40}", _light="255 55 30 350", _distance="500")
+
+vmf.export(open(OUT / "maze_alone.vmf", "w", encoding="utf8"))
+
+# ---- 导出路线计划（供 play_maze_smart.ps1 通用化读取，不再硬编码坐标）----
+# 只描述"几何事实"：网格尺寸、出入口位置、中央触发区、活动墙坐标、出口触发区范围。
+# 脚本据此自行推导状态机阈值，因此换 N / 换种子 / 改活动墙都不需要改脚本。
+import json as _json
+
+_route = {
+    "map": "maze_alone",
+    "grid": {"N": N, "CELL": CELL, "W": W, "T": T, "H": H, "X0": X0, "Y0": Y0},
+    "gate": {"width": GATE, "x": gx, "centerX": gx + GATE / 2},
+    "spawn": {"x": gx + GATE / 2, "y": Y0 - 200, "z": 32, "yaw": 90},
+    "center": {"x": CX, "y": CY, "panicMin": [CX - 320, CY - 320], "panicMax": [CX + 320, CY + 320]},
+    "exit": {
+        "triggerX0": gx - 160, "triggerX1": gx + GATE + 160,
+        "triggerY0": Y0 + W + 220, "triggerY1": Y0 + W + 460,
+    },
+    "target": {"x": gx + GATE / 2, "y": Y0 + W + 260},
+    # 活动墙（会随机开合的墙）网格坐标：kind="v" 表示 x=i 处的竖墙，kind="h" 表示 y=j 处的横墙
+    "movers": [{"kind": kind, "i": i, "j": j,
+                "x": X0 + (i + 1) * CELL if kind == "v" else X0 + i * CELL + CELL / 2,
+                "y": Y0 + j * CELL + CELL / 2 if kind == "v" else Y0 + (j + 1) * CELL}
+               for (kind, i, j) in cands[:int(os.environ.get("MAZE_MOVERS", "8"))]],
+}
+with open(OUT / "maze_alone.route.json", "w", encoding="utf8") as _f:
+    _json.dump(_route, _f, ensure_ascii=False, indent=1)
+print("route plan written: maps/maze_alone.route.json")
+
+
+subprocess.run([str(BIN / "vbsp.exe"), "-game", str(L4D2), "maze_alone.vmf"], cwd=OUT, check=True)
+subprocess.run([str(BIN / "vrad.exe"), "-fast", "-both", "-game", str(L4D2), "maze_alone.bsp"], cwd=OUT, check=True)
+print("maze_alone compiled")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

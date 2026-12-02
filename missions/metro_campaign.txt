@@ -1,0 +1,47 @@
+"mission"
+{
+	"Name"		"metro_campaign"
+	"Version"	"1"
+	"Author"	"Doubao + DSH"
+	"DisplayTitle"	"封站：四号线"
+	"Description"	"四号线封站，广播仍在重复同一句话。"
+	"modes"
+	{
+		"coop"
+		{
+			"1"
+			{
+				"Map"	"metro_c1"
+				"DisplayName"	"1: 封站"
+			}
+			"2"
+			{
+				"Map"	"metro_c2"
+				"DisplayName"	"2: 隧道"
+			}
+			"3"
+			{
+				"Map"	"metro_c3"
+				"DisplayName"	"3: 指挥室"
+			}
+		}
+		"survival"
+		{
+			"1"
+			{
+				"Map"	"metro_c1"
+				"DisplayName"	"1: 封站"
+			}
+			"2"
+			{
+				"Map"	"metro_c2"
+				"DisplayName"	"2: 隧道"
+			}
+			"3"
+			{
+				"Map"	"metro_c3"
+				"DisplayName"	"3: 指挥室"
+			}
+		}
+	}
+}

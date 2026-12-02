@@ -1,0 +1,414 @@
+{
+	"id" "3328975"
+	"top" "2168 5848 2464"
+	"targetname" "elevator_1"
+	"stopsound" "Doors.FullOpen4"
+	"startsound" "Doors.Move11"
+	"speed" "55"
+	"rendermode" "0"
+	"renderfx" "0"
+	"rendercolor" "255 255 255"
+	"renderamt" "255"
+	"origin" "2168 5812.5 2460"
+	"mingpulevel" "0"
+	"mincpulevel" "0"
+	"maxgpulevel" "0"
+	"maxcpulevel" "0"
+	"fadescale" "1"
+	"fademindist" "-1"
+	"fademaxdist" "0"
+	"disableX360" "0"
+	"disablereceiveshadows" "0"
+	"bottom" "2168 5848 1216"
+	"blockdamage" "0"
+	"acceleration" "55"
+	"classname" "func_elevator"
+	connections
+	{
+		"OnReachedBottom" "relay_elevator_reached_bottomTrigger01"
+	}
+	solid
+	{
+		"id" "19742"
+		side
+		{
+			"id" "19743"
+			"plane" "(2064 5720 2456) (2064 5713 2456) (2272 5713 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19744"
+			"plane" "(2064 5713 2464) (2064 5720 2464) (2272 5720 2464)"
+			"smoothing_groups" "0"
+			"material" "metal/metal_floor_trim001"
+			"uaxis" "[-1 0 0 509] 0.11"
+			"vaxis" "[0 1 0 -32] 0.11"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19745"
+			"plane" "(2064 5713 2464) (2064 5713 2456) (2064 5720 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -458] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19746"
+			"plane" "(2272 5720 2464) (2272 5720 2456) (2272 5713 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 -1 0 294] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19747"
+			"plane" "(2272 5713 2464) (2272 5713 2456) (2064 5713 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/metal_ext_trim02"
+			"uaxis" "[-1 0 0 473] 0.16"
+			"vaxis" "[0 0 -1 -24] 0.16"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19748"
+			"plane" "(2064 5720 2464) (2064 5720 2456) (2272 5720 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-1 0 0 0] 0.25"
+			"vaxis" "[-0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+	}
+	solid
+	{
+		"id" "19749"
+		side
+		{
+			"id" "19750"
+			"plane" "(2240 5751.99995326 2456) (2240 5880.00001833 2456) (2240 5880.00001833 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 -1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19751"
+			"plane" "(2272 5912.00001833 2456) (2272 5719.99995326 2464) (2272 5912.00001833 2464)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 -1 0 294] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19752"
+			"plane" "(2240 5880.00001833 2456) (2272 5719.99995326 2456) (2272 5912.00001833 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19753"
+			"plane" "(2240 5751.99995326 2464) (2272 5912.00001833 2464) (2272 5719.99995326 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-1 0 0 175] 0.25"
+			"vaxis" "[0 1 0 -102] 0.21"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19754"
+			"plane" "(2240 5880.00001849 2464) (2240 5880.00001849 2456) (2272 5912.00001849 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[1 0 0 306] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19755"
+			"plane" "(2272 5719.99995287 2464) (2272 5719.99995287 2456) (2240 5751.99995287 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0.7071 -0.7071 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+	}
+	solid
+	{
+		"id" "19756"
+		side
+		{
+			"id" "19757"
+			"plane" "(2064 5912.00028148 2464) (2064 5912.00028148 2456) (2096 5880.00028148 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[1 0 0 306] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19758"
+			"plane" "(2096 5752.00003514 2464) (2096 5752.00003514 2456) (2064 5720.00003514 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0.7071 0.7071 -0 0] 0.25"
+			"vaxis" "[-0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19759"
+			"plane" "(2064 5720.00003553 2456) (2064 5912.00028133 2464) (2064 5720.00003553 2464)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -458] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19760"
+			"plane" "(2096 5880.00028133 2456) (2096 5752.00003553 2464) (2096 5880.00028133 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 1 -0 0] 0.25"
+			"vaxis" "[-0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19761"
+			"plane" "(2064 5912.00028133 2456) (2064 5720.00003553 2456) (2096 5752.00003553 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19762"
+			"plane" "(2064 5720.00003553 2464) (2064 5912.00028133 2464) (2096 5880.00028133 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-1 0 0 272] 0.25"
+			"vaxis" "[0 1 0 -102] 0.21"
+			"lightmapscale" "16"
+		}
+	}
+	solid
+	{
+		"id" "19763"
+		side
+		{
+			"id" "19764"
+			"plane" "(2271.99995326 5720 2456) (2063.99996447 5720 2464) (2271.99995326 5720 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[1 -0 0 0] 0.25"
+			"vaxis" "[0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19765"
+			"plane" "(2095.99996447 5752 2456) (2239.99995326 5752 2456) (2239.99995326 5752 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-1 0 0 0] 0.25"
+			"vaxis" "[-0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19766"
+			"plane" "(2239.99995326 5752 2456) (2063.99996447 5720 2456) (2271.99995326 5720 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19767"
+			"plane" "(2271.99995326 5720 2464) (2063.99996447 5720 2464) (2095.99996447 5752 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 -1 0 48] 0.25"
+			"vaxis" "[-1 0 0 68] 0.21"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19768"
+			"plane" "(2239.99995287 5752 2464) (2239.99995287 5752 2456) (2271.99995287 5720 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-0.7071 0.7071 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19769"
+			"plane" "(2063.99996486 5720 2464) (2063.99996486 5720 2456) (2095.99996486 5752 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-0.7071 -0.7071 0 0] 0.25"
+			"vaxis" "[0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+	}
+	solid
+	{
+		"id" "19770"
+		side
+		{
+			"id" "19771"
+			"plane" "(2096 5752 2464) (2096 5752 2456) (2096 5880 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 -1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19772"
+			"plane" "(2240 5880 2464) (2240 5880 2456) (2240 5752 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 1 -0 0] 0.25"
+			"vaxis" "[0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19773"
+			"plane" "(2240 5752 2464) (2240 5752 2456) (2096 5752 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19774"
+			"plane" "(2096 5880 2464) (2096 5880 2456) (2240 5880 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[-1 0 0 0] 0.25"
+			"vaxis" "[-0 -0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19775"
+			"plane" "(2096 5880 2456) (2096 5752 2456) (2240 5752 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19776"
+			"plane" "(2096 5752 2464) (2096 5880 2464) (2240 5880 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003b"
+			"uaxis" "[0 1 0 -196] 0.25"
+			"vaxis" "[1 0 0 -12] 0.21"
+			"lightmapscale" "16"
+		}
+	}
+	solid
+	{
+		"id" "19777"
+		side
+		{
+			"id" "19778"
+			"plane" "(2239.99998167 5880 2456) (2096.00028133 5880 2456) (2096.00028133 5880 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19779"
+			"plane" "(2064.00028133 5912 2456) (2271.99998167 5912 2464) (2064.00028133 5912 2464)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[1 0 0 306] 0.32"
+			"vaxis" "[0 0 -1 -17] 0.32"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19780"
+			"plane" "(2271.99998167 5912 2456) (2064.00028133 5912 2456) (2096.00028133 5880 2456)"
+			"smoothing_groups" "0"
+			"material" "metal/freezerwall01"
+			"uaxis" "[0 1 0 -481] 0.41"
+			"vaxis" "[-1 0 0 426] 0.41"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19781"
+			"plane" "(2239.99998167 5880 2464) (2064.00028133 5912 2464) (2271.99998167 5912 2464)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0 -1 0 399] 0.25"
+			"vaxis" "[-1 0 0 -100] 0.21"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19782"
+			"plane" "(2271.99998151 5912 2464) (2271.99998151 5912 2456) (2239.99998151 5880 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0.7071 0.7071 -0 0] 0.25"
+			"vaxis" "[-0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "19783"
+			"plane" "(2096.00028148 5880 2464) (2096.00028148 5880 2456) (2064.00028148 5912 2456)"
+			"smoothing_groups" "0"
+			"material" "buildings/carpet003"
+			"uaxis" "[0.7071 -0.7071 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"lightmapscale" "16"
+		}
+	}
+}

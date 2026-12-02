@@ -1,0 +1,9656 @@
+#!/usr/bin/env node
+
+// tool/coord2map.mjs —— 现实坐标 → L4D2 地图（VMF，含道路/水面/绿地/树木/路灯等真实图层）
+//
+// 用法示例：
+//   node tool/coord2map.mjs --center 31.2304,121.4737 --radius 150 --name demo --out maps/demo.vmf --compile
+//   node tool/coord2map.mjs --polygon "31.2304,121.4737;31.2304,121.4750;31.2318,121.4750" --polygon-height 18
+//   node tool/coord2map.mjs --offline tool/.cache/osm-xxxx.json --no-trees
+//
+// 说明：
+//   - 数据源 OpenStreetMap（Overpass API，多镜像 + 磁盘缓存）；--offline 可用已缓存数据。
+//   - 1 米 = 39.37 units（Source 单位是英寸），X 东 / Y 北 / Z 上。
+//   - 材质与模型名均取自 L4D2 的真实 VPK 目录（tool/find-materials.mjs 可复核）。
+
+import { existsSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, renameSync, statSync, copyFileSync, readdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync, spawn } from "node:child_process";
+
+import {
+  UNITS_PER_METER, SAFE_LIMIT, bboxFromCenter, makeProjector,
+  ensureCCW, isConvex, dedupe, signedArea, bboxOfPoly, convexHull, r2,
+  clipPolyToRect, clipLineToRect,
+} from "./lib/geo.mjs";
+import { VmfDoc } from "./lib/vmf.mjs";
+import { extractFile } from "./lib/vpk.mjs";
+import { ensureCloudMaterials, addCloudLayers } from "./lib/clouds.mjs";
+import { buildVtf } from "./lib/vtf.mjs";
+import { fetchScene } from "./lib/osm.mjs";
+import { DemSampler } from "./lib/dem.mjs";
+import { buildHeights } from "./lib/terrain.mjs";
+import { buildProceduralHeights } from "./lib/terrain-proc.mjs";
+import { decideWeather, nightLights } from "./lib/weather.mjs";
+import { listSkyboxes } from "./lib/skyboxes.mjs";
+import { skyboxCatalog, preferredSkyNames } from "./lib/skybox_catalog.mjs";
+import { addStorm3d } from "./lib/storm3d.mjs";
+import { addUrbanUpgrade } from "./lib/urban_upgrade.mjs";
+import { addSubwayUpgrade } from "./lib/subway_upgrade.mjs";
+import { addStreetGreenery } from "./lib/street_greenery.mjs";
+import { addMaze } from "./lib/maze.mjs";
+import { removeDegenerateSolids, removeLeakedSubwayProps, removeHugeSlabs, renumberAreaportals, removeAreaportals } from "./lib/vmfclean.mjs";
+import { collectSkyboxFiles } from "./lib/skybox_pack.mjs";
+import { ZONES, SPEC, zoneSpec } from "./lib/level-spec.mjs";
+import { mulberry32, highwayWidth, roadQuads, scatterInPolygon, patchPolygon } from "./lib/scene.mjs";
+import { urbanRandomNut } from "./lib/vscript.mjs";
+import { NEON_MATERIALS } from "./lib/neon.mjs";
+import { planSoundscapes } from "./lib/ambience.mjs";
+
+// 第65批：直接搬 Diescraper 的完整 func_elevator 轿厢（11 块 solids，含侧壁/顶）
+const OFFICIAL_ELEVATOR_PREFAB = existsSync(join("tool", "prefabs", "elevator_diescraper_cabin.txt")) ? readFileSync(join("tool", "prefabs", "elevator_diescraper_cabin.txt"), "utf8") : "";
+const extraEntityText = [];
+function cloneOfficialElevator(x, y, z0, zTop, id) {
+  if (!OFFICIAL_ELEVATOR_PREFAB) return;
+  let s = OFFICIAL_ELEVATOR_PREFAB.trim();
+  const ox = 10668, oy = 7580, oz = 328, dx = x - ox, dy = y - oy, dz = z0 - oz;
+  s = s.replace(/\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)/g, (m, a, b, c) => `(${(+a + dx).toFixed(2)} ${(+b + dy).toFixed(2)} ${(+c + dz).toFixed(2)})`);
+  s = s.replace(/"origin" "[^"]*"/, `"origin" "${x} ${y} ${z0}"`);
+  s = s.replace(/"top" "[^"]*"/, `"top" "${x} ${y} ${zTop}"`);
+  s = s.replace(/"bottom" "[^"]*"/, `"bottom" "${x} ${y} ${z0}"`);
+  s = s.replace(/apartment_elevator/g, `elevator_${id}`);
+  s = s.replace(/elevator_1/g, `elevator_${id}`);
+  s = s.replace(/\n\s*connections\s*\{[\s\S]*?\n\s*\}\n/, "\n");
+  extraEntityText.push(s.startsWith("entity") ? s : "entity\n" + s);
+}
+
+import { MATERIAL_POOLS, MATERIAL_WHITELIST, MISC_CATEGORIES, SOUND_POOLS, WATER_MATERIALS, AUTO_ADDITIONS } from "./lib/material-pools.mjs";
+
+// ---------------------------------------------------------------- 植被素材池（2026-11-25）
+// 第40轮：用户反馈“枯木太多、树种太单一”。这里把原来的默认树池从 4 种大乔木
+// 扩到 20 种活树（行道树/城市树/棕榈/柏树/树丛），并把 old_tree01、干柏、断柏、
+// 柏树桩、柏根石这类“枯木/残根”从常规生成池里剔除。枯木只作为可选点缀，
+// 由 --dead-tree-share 显式开启（默认 0，即不生成枯木）。
+const DEFAULT_TREE_MODELS = [
+  // 行道树：窄冠、适合街道两侧
+  "models/props_foliage/urban_streettree01_medium.mdl",
+  "models/props_foliage/urban_streettree01.mdl",
+  "models/props_foliage/urban_streettree01_small.mdl",
+  // 城市阔叶树：中型/小型/大型
+  "models/props_foliage/urban_tree01_medium.mdl",
+  "models/props_foliage/urban_tree01.mdl",
+  "models/props_foliage/urban_tree01_small.mdl",
+  "models/props_foliage/tree_city01.mdl",
+  // 树丛：远处成片，补天际线层次
+  "models/props_foliage/urban_trees_cluster01.mdl",
+  "models/props_foliage/urban_trees_cluster02.mdl",
+  "models/props_foliage/urban_trees_small01.mdl",
+  "models/props_foliage/trees_cluster01.mdl",
+  // 巨型树：只做远景/公园孤植，缩放压到 0.18~0.28
+  "models/props_foliage/urban_tree_giant01_medium.mdl",
+  "models/props_foliage/urban_tree_giant02_medium.mdl",
+  // 棕榈：海滨/机场/高档街区
+  "models/props_foliage/urban_palm01_medium.mdl",
+  "models/props_foliage/urban_streetpalm01_medium.mdl",
+  "models/props_foliage/mall_palm01_medium.mdl",
+  // 商场/公园阔叶树：叶量大，替代成片枯柏
+  "models/props_foliage/mall_tree_medium01.mdl",
+  "models/props_foliage/mall_tree_large01.mdl",
+  // 沼泽活柏：只保留活树，干柏/断柏/树桩不要
+  "models/props_foliage/swamp_cypress_medium01.mdl",
+  "models/props_foliage/swamp_cypress_small01.mdl",
+  "models/props_foliage/swamp_cypress_large01.mdl",
+  "models/props_foliage/swamp_trees_small01.mdl",
+];
+
+// —— 生态位树池（2026-12-03 / R309）——
+// 用户反馈「植物种类需符合背景环境」。原 DEFAULT_TREE_MODELS 把城市行道树、棕榈、
+// 沼泽柏混在一个池里随机取，海岛上会长出行道树、城市里会长出沼泽柏。
+// 这里按生态位拆成独立池，由 place() 内的 ecologyPool 选择；显式 --tree-models 仍最优先。
+// 规则：海岛只用热带/海岸植被（棕榈 + 阔叶 + 丛生），城市只用行道树/观赏树（不出现沼泽柏），
+// 农场继续用 FARM_TREE_MODELS（纯阔叶，L117 已定义）。
+const ISLAND_TREE_MODELS = [
+  // 棕榈：海岛主景，细高、贴海岸台地
+  "models/props_foliage/urban_palm01_medium.mdl",
+  "models/props_foliage/urban_streetpalm01_medium.mdl",
+  "models/props_foliage/mall_palm01_medium.mdl",
+  // 阔叶：丛林主体，叶量大、遮荫强
+  "models/props_foliage/mall_tree_large01.mdl",
+  "models/props_foliage/mall_tree_medium01.mdl",
+  "models/props_foliage/urban_tree_giant01_medium.mdl",
+  // 丛生：海岸丛林的天际线层次，远景不秃
+  "models/props_foliage/urban_trees_cluster01.mdl",
+  "models/props_foliage/urban_trees_cluster02.mdl",
+  "models/props_foliage/trees_cluster01.mdl",
+];
+
+const CITY_TREE_MODELS = [
+  // 行道树：窄冠，沿街两侧
+  "models/props_foliage/urban_streettree01_medium.mdl",
+  "models/props_foliage/urban_streettree01.mdl",
+  "models/props_foliage/urban_streettree01_small.mdl",
+  // 城市阔叶：广场/公园/院落
+  "models/props_foliage/urban_tree01_medium.mdl",
+  "models/props_foliage/urban_tree01.mdl",
+  "models/props_foliage/urban_tree01_small.mdl",
+  "models/props_foliage/tree_city01.mdl",
+  // 树丛：街区尽头补层次
+  "models/props_foliage/urban_trees_cluster01.mdl",
+  "models/props_foliage/urban_trees_small01.mdl",
+  // 少量观赏棕榈：只在高档街心与广场，占比由随机抽签自然压低
+  "models/props_foliage/urban_palm01_medium.mdl",
+  // 公园孤植巨树：远景剪影
+  "models/props_foliage/urban_tree_giant01_medium.mdl",
+  "models/props_foliage/urban_tree_giant02_medium.mdl",
+];
+
+// 枯木/残根识别：只在显式开启 --dead-tree-share 时使用，普通树池里一律过滤。
+const DEAD_TREE_RE = /old_tree01|swamp_cypress_dry|swamp_cypress_broken|swamp_cypress_stump|swamp_rockcypress|swamp_fallentree.*(dry|bare)|tree_trunk|fallentree01|dead_tree|stump/i;
+
+const DEFAULT_DEAD_TREE_MODELS = [
+  "models/props_foliage/old_tree01.mdl",
+  "models/props_foliage/swamp_cypress_dry01.mdl",
+  "models/props_foliage/swamp_cypress_broken01.mdl",
+  "models/props_foliage/swamp_cypress_stump01.mdl",
+  "models/props_foliage/swamp_fallentree_dry01.mdl",
+];
+
+// 农场专用：只保留阔叶树，不要任何沼泽枯树/棕榈，避免麦田里出现“烧焦的牙签”。
+const FARM_TREE_MODELS = [
+  "models/props_foliage/mall_tree_large01.mdl",
+  "models/props_foliage/mall_tree_medium01.mdl",
+  "models/props_foliage/urban_tree01_medium.mdl",
+  "models/props_foliage/urban_tree_giant01_medium.mdl",
+  "models/props_foliage/tree_city01.mdl",
+  "models/props_foliage/urban_trees_cluster02.mdl",
+];
+
+// ---------------------------------------------------------------- 参数
+function parseArgs(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) continue;
+    const key = a.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith("--")) o[key] = true;
+    else { o[key] = next; i++; }
+  }
+  return o;
+}
+const args = parseArgs(process.argv.slice(2));
+const num = (v, d) => (v === undefined || v === true ? d : Number(v));
+const str = (v, d) => (v === undefined || v === true ? d : String(v));
+const flag = (v, d = true) => (v === undefined ? d : !!v);
+
+const opt = {
+  center: args.center ? String(args.center).split(",").map(Number) : null,
+  bbox: args.bbox ? String(args.bbox).split(",").map(Number) : null,
+  radius: num(args.radius, 160),   // 第24批：默认 160 m（正式图基线 150~180，对齐官方常规图体积）
+  out: str(args.out, ""),
+  outDir: str(args["out-dir"], ""),
+  name: str(args.name, "coord2map"),
+  scale: num(args.scale, 1),
+  floorHeight: num(args["floor-height"], 3.2),
+  defaultLevels: num(args["default-levels"], 3),
+  maxHeight: num(args["max-height"], 120),
+  minArea: num(args["min-area"], 12),
+  wallHeight: num(args["wall-height"], 512),
+  walls: flag(args["no-walls"], false) ? false : true,
+  ceiling: flag(args["no-ceiling"], false) ? false : true,
+  groundThickness: num(args["ground-thickness"], 64),
+  shape: str(args.shape, "auto"),
+  skyname: str(args.skyname, "auto"),   // 逆向官方图：L4D2 skyname 必须带 _hdr 后缀，否则天空退化成 toolsskybox 白噪点
+  polygon: args.polygon ? String(args.polygon) : null,
+  polygonHeight: num(args["polygon-height"], 12),
+  offline: args.offline ? String(args.offline) : null,
+  compile: !!args.compile,
+  game: str(args.game, "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"),
+
+  // —— 真实感图层 ——
+  roads: !flag(args["no-roads"], false),
+  waters: !flag(args["no-water"], false),
+  greens: !flag(args["no-greens"], false),
+  trees: !flag(args["no-trees"], false),
+  lamps: !flag(args["no-lamps"], false),
+  treeDensity: num(args["tree-density"], 1.2),      // 每 100 m² 的树数量（绿地内散植）
+  treeSpacing: num(args["tree-spacing"], 4.5),       // 树最小间距（米）
+  lampSpacing: num(args["lamp-spacing"], 35),        // 路灯间距（米，沿道路补充）
+  propsOn: !flag(args["no-props"], false),             // 街景道具（垃圾桶/长椅/消防栓/花坛/路牌/公交站）
+  propSpacing: num(args["prop-spacing"], 30),          // 沿街道具间距（米）；22→30，少而精
+  curbsOn: !!args["curbs"],                            // 路缘石（默认关：沿路段的薄缘石会让 vbsp 崩溃）
+  laneOn: !flag(args["no-lane-marks"], true),           // 车道虚线（第23批：默认关，避免 t-junction 超限；--lane-marks 开）
+  buildingDetail: !flag(args["no-building-detail"], false), // 建筑雨棚/空调
+  roadHeight: num(args["road-height"], 2),           // 道路面高出地面的 units
+  greenHeight: num(args["green-height"], 1.5),
+  waterAxis: num(args["water-height"], 3),
+
+  // —— 尺寸与预算（防止地图过大导致 vbsp 失败 / 游戏崩溃）——
+  maxSpan: num(args["max-span"], 520),        // 生成区域最大边长（米）；默认 520 ≈ 满足"最低 500×500"
+  hardLimit: num(args["hard-limit"], 20000),  // 坐标硬上限（units，Source 世界 ±16384 ... 生成器留余量）
+  route: !flag(args["no-route"], false),        // 默认非矩形（走廊+广场）；--no-route 可退回整块矩形
+  gameplay: !flag(args["no-gameplay"], false), // 玩法层：安全屋/检查点/物资/丧尸刷新点
+  finaleChance: num(args["finale-chance"], 0.18),   // 按种子概率生成救援关（0 = 永不，--finale-rescue 强制）
+  finaleRescue: flag(args["finale-rescue"], false),
+  // —— 终点形式（2026-11-20 新增）——
+  // door = 现状（终屋踩线换图）；其余 = 在终屋旁停一辆救援载具，玩家靠近即可撤离。
+  // 参考 L4D2 各章救援载具：bus 改装大巴 / helicopter 新闻直升机 /
+  // boat 救生艇 / plane C-130 运输机 / train 地铁列车 / truck 货车。
+  ending: str(args["ending"], "door").toLowerCase(),
+  routeWidth: num(args["route-width"], 90),   // 走廊宽度（米）
+  routePlaza: num(args["route-plaza"], 55),   // 每个路径点广场边长（米）
+  routeShape: str(args["route-shape"], "auto"), // line 折线 / loop 环形 / auto 随机
+  noOsm: !!args["no-osm"],                    // 不依赖 OSM：内容全按路径程序化生成
+  // 【修正 114】--farm：麦田/农场图专用。低层农舍 + 红谷仓 + 甘蔗田块 + 筒仓 + 干草捆 + 木栅栏，
+  // 关掉城市专属内容（店招/窗户灯带/残车/垃圾桶）。默认关，城市图行为不变。
+  farm: flag(args["farm"], false),
+  synthBuildings: num(args["synth-buildings"], 3), // 每个广场旁生成的建筑数（--no-osm 时生效）
+  routeRise: num(args["route-rise"], 12),     // 起点→终点的高差（米），营造立体感；0 = 不做
+  maxTrees: num(args["max-trees"], 1200),     // 树木数量上限（prop_static 太多会拖慢/崩溃）
+  maxLamps: num(args["max-lamps"], 200),      // 路灯数量上限
+  maxBrushes: num(args["max-brushes"], 5000), // 笔刷数量上限（超了会裁剪次要要素）
+  noClamp: !!args["no-clamp"],                // 跳过尺寸钳制（不推荐）
+
+  // —— 海岛图层（2026-11-22）——
+  // --island 是“海岛战役”的视觉/叙事总开关：地形建议配 --terrain-source random
+  // --terrain-style island；本开关负责海面、灯塔、码头/船、起点剧情道具。
+  island: flag(args["island"], false),
+  // 【2026-11-24 海面修复】dev/ocean 的 Water 着色器在本机 garrysmod 式渲染下始终发黑：
+  // 即使补海床 + buildcubemaps 也不出颜色。改用自建 UnlitGeneric 不透明海面（func_brush solid=0），
+  // 至少保证任何机器都看见蓝色海面；需要真实反射时仍可用 --island-sea-material dev/ocean 回退。
+  islandSeaMaterial: str(args["island-sea-material"], "coord2map/ocean_flat"),
+  islandSeaHeight: num(args["island-sea-height"], 40),   // 海面相对地形最低点的 z（units）；0.2m 太浅，抬到约 1m 才有海面层次
+  islandLighthouse: !flag(args["no-island-lighthouse"], false),
+  islandDock: !flag(args["no-island-dock"], false),
+  islandStart: str(args["island-start"], "dock"),        // dock=船停靠 / crash=残骸 / breakdown=抛锚
+  // —— 真实地形（DEM 高程）——
+  terrain: !flag(args["no-terrain"], false),
+  flatGround: flag(args["flat-ground"], false),   // 整城压平：城市图用平地，避免地形格子变成一级级台地
+  terrainCellM: num(args["terrain-cell"], 8),  // 8 m 格：比 16 m 明显更细腻      // 地形网格边长（米）
+  terrainExagg: num(args["terrain-exaggerate"], 1), // 高度夸张倍数（1=真实）
+  terrainZoom: num(args["terrain-zoom"], 15),       // DEM 瓦片层级（越大越精细、下载越多）
+  noRocks: flag(args["no-rocks"], false),   // 默认撒岩石；--no-rocks 关闭\n  rocks: num(args.rocks, 0),                // 0 = 按面积自动\n  solidBuildings: flag(args["solid-buildings"], false),   // 整栋实心块（不可进入）
+  terrainSource: str(args["terrain-source"], "dem"),   // dem=真实高程 / random=程序化起伏（MC 式）
+  terrainStyle: str(args["terrain-style"], "auto"),   // auto|mountain|basin|valley|plain|island
+  terrainAmp: num(args["terrain-amp"], 25),           // 程序化地形起伏幅度（米）
+  terrainFeature: num(args["terrain-feature"], 220),
+  terrainSeed: args["terrain-seed"] === undefined ? null : (Number(args["terrain-seed"]) | 0),   // 地貌尺度（米，越大越平缓）
+  terrainMode: str(args["terrain-mode"], "wedges"),   // wedges=楔形体（密封稳定，默认）/ disp=位移面（省笔刷，但边缝易 leak）
+
+  // —— 贴图与打包 ——
+  // 【修正 116】--light-boost：整体放大 light_environment 的亮度分量（默认 1，不动老图）。
+  // 农场图没有霓虹/成排窗，全靠太阳，600 的日照在 L4D2 里会压成阴天，实测需要 2~3 倍。
+  lightBoost: num(args["light-boost"], 1),
+  genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
+  webTextures: flag(args["web-textures"], false),   // 默认关：联网照片贴图需先装进游戏，否则 Hammer 里是红黑格   // 优先使用联网抓取的真实照片贴图（web/*）
+  package: !!args.package,                    // 打包成 addon .vpk（地图+材质一体）
+  light: !!args.light,                        // 额外跑 vrad 烘焙光照/阴影（慢，但夜里/阴影才真实）
+  installAddon: !!args["install-addon"],      // 打包后直接放进游戏 addons 目录
+  openHammer: !!args["open-hammer"],          // 生成后用 Hammer++ 打开 VMF（VMF 是主产物）
+  // —— 第10批：楼内增强 / 破玻璃门 / 路角补丁 / 吸顶灯 ——
+  breakableGlass: !flag(args["no-breakable-glass"], false),  // 商店门洞玻璃改 func_breakable
+  breakableWall: !flag(args["no-breakable-wall"], false),    // 门旁可破外墙（第13批 P0-82，官方 128×16×128）
+  ceilingLights: !flag(args["no-ceiling-lights"], false),    // 楼内吸顶灯 prop + 暖黄 light/light_spot
+  roadCorners: !flag(args["no-road-corners"], false),        // 弯道转角补丁（盖内弯缝隙）
+  propClamp: !flag(args["no-prop-clamp"], false),            // 道具贴地抬高/埋在实体里的剔除
+  vehicles: !flag(args["no-vehicles"], false),               // 沿街车辆（第16批）
+  maxVehicles: num(args["max-vehicles"], 30),
+  rooftopProps: !flag(args["no-rooftop-props"], false),      // 楼顶设备（第16批）
+  fullMaterialPool: !flag(args["farm"], false) && !flag(args["no-full-material-pool"], false), // 第17批：全量素材池（默认开；农场图必须关，否则墓园屋顶/断栏杆会撒进麦田）
+  maxMiscProps: num(args["max-misc-props"], 90),            // 杂项道具总数上限；150→90，压低视觉噪声
+  maxFarmFields: num(args["max-farm-fields"], 5),         // 远景大田上限；田块更大后 5 片能在路上形成连续麦海
+  farmFieldHalf: Math.max(2, Math.min(8, Math.round(num(args["farm-field-half"], 8)))), // 大片麦田半宽（格数），8=约 110×78m
+  farmFenceSides: Math.max(0, Math.min(2, Math.round(num(args["farm-fence-sides"], 0)))), // 每片大田保留的围栏边数（0=不围栏，减少视觉阻挡）
+  // 长椅回灌：城市路线图额外生成 N 张可见 prop_dynamic 长椅（默认 0，保持旧图不变）。
+  // 用 prop_dynamic + solid 0，复刻七图手工长椅的可靠路径；不要再写静态 prop lump。
+  extraBenches: Math.max(0, num(args["extra-benches"], 0)),
+  // 地铁站台长椅：默认每站两侧各 3 张 bench001；可换模型、数量、单侧，或只放末站。
+  metroBenchModel: str(args["metro-bench-model"], "models/props_urban/bench001.mdl"),
+  metroBenchCount: Math.min(8, Math.max(0, num(args["metro-bench-count"], 3))),
+  metroBenchSides: Math.min(2, Math.max(0, num(args["metro-bench-sides"], 2))),
+  metroBenchScale: Math.max(0.1, num(args["metro-bench-scale"], 1)),
+  metroBenchSpacing: Math.min(900, Math.max(100, num(args["metro-bench-spacing"], 620))),
+  metroBenchAngles: str(args["metro-bench-angles"], ""),
+  metroBenchLastOnly: !!args["metro-bench-last-only"],
+  // —— 第12批 P0-2：沿途侧室（壁龛 + 物资 + 感染点）——
+  sideRooms: !flag(args["no-side-rooms"], false),
+  maxSideRooms: num(args["max-side-rooms"], 8),   // 第23批：降默认值，给地面细节/密封留 t-junction 预算
+  // —— 自动清理旧图：每个输出目录只保留最近 N 张（默认 10 张），被用户移走/删除的文件不追究 ——
+  autoClean: !flag(args["no-auto-clean"], false),
+  keepMaps: num(args["keep-maps"], 10),
+
+  // 材质（均已核对存在）
+  materialGround: str(args["material-ground"], "concrete/blend_sidewalk_01"),
+  materialBuilding: str(args["material-building"], "plaster/plaster_ext_03"),
+  materialWall: str(args["material-wall"], "concrete/cinderwall02"),   // 第22批：原默认是 dev 测试纹理（实机橙色 128.128 WALL）
+  materialRoad: str(args["material-road"], "concrete/blacktop_ext_02"),
+  materialGrass: str(args["material-grass"], "nature/ground_grass02"),
+  materialWater: str(args["material-water"], "concrete/blacktop_ext_01"),
+  materialYard: str(args["material-yard"], "nature/dirt_ext_01"),
+  materialShopfront: str(args["material-shopfront"], "coord2map/shopfront"),
+  materialBuildingAlt: str(args["material-building-alt"], "coord2map/facade_concrete"),
+  materialRoof: str(args["material-roof"], "coord2map/roof"),
+  materialWindow: str(args["material-window"], "coord2map/window_glass"),
+  materialCurb: str(args["material-curb"], "coord2map/curb"),
+  materialLane: str(args["material-lane"], "coord2map/lane_mark"),
+  materialAwning: str(args["material-awning"], "coord2map/shopfront"),
+  // 光照/雾预设：day（白天）/ dusk（黄昏）/ overcast（阴天）/ predawn（清晨）
+  preset: str(args.preset, "day"),
+  // 天气与时段（auto = 按概率抽签；可手动锁定）
+  weather: str(args.weather, "auto"),
+  nextMap: str(args["next-map"], ""),
+  rainDensity: args["rain-density"] === undefined ? null : num(args["rain-density"], 0),
+  rainScale: num(args["rain-scale"], 1),   // 雨量倍率：0.3 小雨 / 1 默认 / 2 暴雨
+  rainAlpha: args["rain-alpha"] === undefined ? null : num(args["rain-alpha"], 0),
+  water: str(args.water, "none"),                   // 第19批 P-10：pond/river/none（默认 none）
+  subway: !flag(args["no-subway"], false),
+  // [DSH-AUDIT-20261118] 纯地下地铁网络：沿 routePts 每点一个站厅、站厅之间铺 L 形隧道、
+  // 首尾各一个竖井通地面。和 --subway（单站+固定 1600 隧道）是两套东西，互斥优先。
+  metro: !!args["metro"],
+  maze: flag(args.maze, false),           // 是否生成地下地铁站
+  laneDetails: flag(args["lane-details"], false),   // 第23批 P-17：车道虚线/井盖（小图可开；大图会撞 t-junction 上限）
+  timeOfDay: str(args["time-of-day"], "auto"),
+  weatherSeed: args["weather-seed"] === undefined ? null : (Number(args["weather-seed"]) | 0),
+  // 雾参数覆盖：预设给出基准，命令行可以再精确锁定（战役批量生成用这组）。
+  // 传 null 表示“没指定，沿用天气/时段预设”；避免和 num() 的默认值混淆。
+  fogMaxDensity: args["fog-max-density"] === undefined ? null : num(args["fog-max-density"], null),
+  fogStartOverride: args["fog-start"] === undefined ? null : num(args["fog-start"], null),
+  fogEndOverride: args["fog-end"] === undefined ? null : num(args["fog-end"], null),
+  fogColorOverride: args["fog-color"] === undefined ? null : String(args["fog-color"]),
+  seed: args.seed === undefined ? null : (Number(args.seed) | 0),   // 主种子：一处定、全图复现
+  materialWallSky: !flag(args["solid-walls"], false),  // 默认边界墙用天空盒材质（看起来像远处天空，不是集装箱）
+  interior: !flag(args["no-interior"], false),          // 室内结构：地板/隔墙/门洞/夹层/楼梯（默认开）
+  interiorRatio: num(args["interior-ratio"], 1.0),    // 城市模式：只有这部分比例的楼做室内（省笔刷；站点/巨型楼例外）
+  skyHeight: num(args["sky-height"], 3072),  // 天花板相对地形最高点的高度（越大越"开放式"）
+  edgeMargin: num(args["edge-margin"], 224),  // 边界墙向外推的距离（units），让墙不在游玩区内
+  openWorld: flag(args["open-world"], true), // 无边界感：边界外推 + 天空很高 + 不开天花板（保留密封）
+  // 城市区域：路线模式默认只把"走廊+两侧留地"当可玩区，楼只能贴着路排队。
+  //   --city-band 90   把可玩区沿路线向外扩 90 m（0 = 老行为，只贴路）
+  //   --city-full      直接把整张 RECT 当城市（矩形城区，路线仍决定玩法点位）
+  cityBand: num(args["city-band"], 150),
+  cityFull: flag(args["city-full"], false),
+  brushBudget: num(args["brush-budget"], 2600),
+  // 分区限高倍数：城市模式的商业 42 / 办公 55 / 住宅 28 / 工业 16 / 公共 24 米，
+  // 是照"真实街区"定的；但做"高楼线"时这套上限会把 20 层的楼压成 4 层仓库。
+  // 传 3 就把上限放大三倍（住宅 84 / 商业 126），楼高才能真正按 default-levels 走。
+  zoneCapScale: num(args["zone-cap-scale"], 1),
+  // 强制层数：parseHeightMeters 里有一套"中心高、外围矮"的密度梯度，
+  // 但高楼线的路线是环形的，楼全落在外围档（2~4 层），default-levels 被梯度盖掉。
+  // 传 --force-levels 就跳过梯度，所有楼按 default-levels × floor-height 定高。
+  forceLevels: flag(args["force-levels"], false),
+
+  // 模型（均已核对存在）
+  // 植被：20 种活树混种，乔木/行道树/棕榈/树丛分层，避免“清一色同一棵树”
+  treeModels: str(args["tree-models"], DEFAULT_TREE_MODELS.join(",")).split(",").map((s) => s.trim()).filter(Boolean),
+  // 第40轮：枯木点缀默认关闭。需要沼泽/废墟氛围时显式传 --dead-tree-share 0.02~0.05。
+  deadTreeShare: Math.max(0, Math.min(0.20, num(args["dead-tree-share"], 0))),
+  deadTreeModels: str(args["dead-tree-models"], DEFAULT_DEAD_TREE_MODELS.join(",")).split(",").map((s) => s.trim()).filter(Boolean),
+  bushModel: str(args["bush-model"], "models/props_foliage/urban_bush01.mdl"),
+  // A. 树旁灌木：每棵树 2~4 m 内撒 1~2 株；绿地边缘成排
+  bushes: !flag(args["no-bushes"], false),
+  bushDensity: num(args["bush-density"], 1),
+  maxBushes: num(args["max-bushes"], 1500),
+  // B. 栏杆：OSM barrier + 公园/河边/人行道程序化矮栏杆（func_detail）
+  railings: !flag(args["no-railings"], false),
+  maxRailingSegs: num(args["max-railings"], 600),
+  // 外滩参考：广场（park/plaza 上放喷泉+桌椅）、天台花园
+  plazas: !flag(args["no-plazas"], false),
+  rooftops: !flag(args["no-rooftops"], false),
+  entryDoors: !flag(args["no-entry-doors"], false),   // 进楼门：prop_door_rotating（#11）
+  // —— 凯凯V2 方法论 P0：运行时随机层 / 霓虹材质代理 / 城市声景 ——
+  vscript: !flag(args["no-vscript"], false),            // VScript 随机事件层（门锁/灯光/刷尸强度）
+  neon: !flag(args["no-neon"], false),                  // 霓虹招牌 VMT 代理（呼吸/闪烁/脉冲）
+  soundscapes: !flag(args["no-soundscape"], false),     // env_soundscape 城市声景分区
+  neonLight: !flag(args["no-neon-light"], false),       // 霓虹招牌旁补一盏小灯（夜间可读）
+  lightmapDetail: num(args["lightmap-detail"], 4),      // 招牌/玻璃细节面 lightmap scale（P1-9）
+  floorDetail: !flag(args["no-floor-detail"], false),   // 每层内墙/窗洞等重细节（大地图自动降级时会关）
+  // 玻璃幕墙反射（#14）：每栋楼放一个 env_cubemap（离地 64，玩家视线高）
+  cubemaps: !flag(args["no-cubemaps"], false),
+  maxCubemaps: num(args["max-cubemaps"], 160),
+  // 钟楼钟（#20）：塔楼顶部 func_rotating 做指针
+  clockHands: !flag(args["no-clock"], false),
+  // 3D 天空盒（#15）：独立密封盒 + sky_camera(0.0625) + 缩小剪影；默认关，--sky3d 开
+  sky3d: flag(args["sky3d"], false),   // 第33批：默认 2D 天空（逆向官图确认 skyname 必须带 _hdr）；--sky3d 才加 3D 天空盒
+  // 人行横道（#24）：只在路线节点附近铺 concrete/roadcrosswalk_overlay
+  crosswalks: flag(args["crosswalks"], false),
+  lampModel: str(args["lamp-model"], "models/props_urban/streetlight001.mdl"),
+  clouds: flag(args["clouds"], false),   // 第33批：动态云层（实验性，--clouds 开启）
+  verbose: !!args.verbose,
+};
+// 【2026-11-24】海岛默认走位移面：楔形体在 4~8m 网格上会留下梯田侧壁，
+// 位移面能把山脊、冲沟、海岬坡脚做成连续曲面；其他图仍默认楔形体。
+if (opt.island && args["terrain-mode"] === undefined) opt.terrainMode = "disp";
+const GEN_MAT_DIR = join("tool", "generated", "materials", "coord2map");
+if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
+  if (args["material-building"] === undefined) opt.materialBuilding = "coord2map/facade_tile";
+  if (args["material-ground"] === undefined) opt.materialGround = "concrete/blacktop_ext_01";
+  if (args["material-road"] === undefined) opt.materialRoad = "coord2map/asphalt";
+  if (args["material-grass"] === undefined) opt.materialGrass = "coord2map/grass";
+}
+
+// —— 随机生图（--random）：随机挑一个有地形起伏的地点，配合随机参数直接出图 ——
+//     --random-seed N 可复现；--random 会覆盖 --center / --name（除非显式给了名称）
+const RANDOM_CITIES = [
+  { n: "chongqing", lat: 29.5630, lon: 106.5516 },
+  { n: "guilin", lat: 25.2736, lon: 110.2900 },
+  { n: "lijiang", lat: 26.8721, lon: 100.2299 },
+  { n: "qingdao", lat: 36.0671, lon: 120.3826 },
+  { n: "xiamen", lat: 24.4798, lon: 118.0894 },
+  { n: "lhasa", lat: 29.6520, lon: 91.1721 },
+  { n: "xian", lat: 34.3416, lon: 108.9398 },
+  { n: "chengdu", lat: 30.5728, lon: 104.0668 },
+  { n: "hangzhou", lat: 30.2741, lon: 120.1551 },
+  { n: "harbin", lat: 45.8038, lon: 126.5350 },
+  { n: "kunming", lat: 25.0389, lon: 102.7183 },
+  { n: "sanya", lat: 18.2528, lon: 109.5119 },
+];
+let randomInfo = null;
+if (args.random) {
+  const seed = args.seed !== undefined
+    ? (Number(args.seed) | 0)
+    : (args["random-seed"] !== undefined ? (Number(args["random-seed"]) | 0) : Math.floor(Math.random() * 1e9));
+  const idx = Math.abs(Math.floor(Math.sin(seed + 1) * 100000)) % RANDOM_CITIES.length;
+  const city = RANDOM_CITIES[idx];
+  const suffix = String(seed).slice(-4);
+  opt.center = [city.lat, city.lon];
+  if (args.name === undefined) opt.name = `${city.n}_${suffix}`;
+  randomInfo = { city, seed };
+}
+
+if (!opt.out) opt.out = join("maps", `${opt.name}.vmf`);
+if (!["none", "pond", "river"].includes(opt.water)) opt.water = "none";
+// 【2026-11-24】--island 默认走程序化“海岛”地形：DEM 的真实海岸常把岛压成
+// 一块没有海湾/海岬的圆饼，海岛图层又要求整张 TRECT 有地形。显式传参仍然优先。
+if (opt.island) {
+  if (args["terrain-source"] === undefined) opt.terrainSource = "random";
+  if (args["terrain-style"] === undefined) opt.terrainStyle = "island";
+  // 海岛默认比陆地地图更起伏：32m 幅度、95m 地貌尺度，才能长出山峰和岩壁；
+  // 显式 `--terrain-amp` / `--terrain-feature` 仍然优先。
+  if (args["terrain-amp"] === undefined) opt.terrainAmp = 32;
+  if (args["terrain-feature"] === undefined) opt.terrainFeature = 95;
+}
+
+// 第19批 P-09：天气别名（雷暴/暴雨/大雨 → storm；none → clear）
+const WEATHER_ALIAS = { thunderstorm: "storm", thunder: "storm", "雷暴": "storm", "暴雨": "storm", "大雨": "storm", heavyrain: "storm", storm: "storm", rain: "rain", "小雨": "rain", clear: "clear", sunny: "clear", overcast: "overcast", snow: "snow", none: "clear" };
+if (WEATHER_ALIAS[opt.weather]) opt.weather = WEATHER_ALIAS[opt.weather];
+
+// 兼容旧的 --preset（day/dusk/overcast）：没显式给 --time-of-day 时由它决定时段
+if (args.preset !== undefined && args["time-of-day"] === undefined) {
+  if (opt.preset === "overcast") {
+    opt.timeOfDay = "day";
+    if (args.weather === undefined) opt.weather = "overcast";
+  } else if (opt.preset === "dusk") opt.timeOfDay = "dusk";
+  else if (opt.preset === "night") opt.timeOfDay = "night";
+  // 2026-11-22：新增清晨预设，供 GUI「清晨」和战役批量生成共用。
+  else if (opt.preset === "predawn") opt.timeOfDay = "predawn";
+  else opt.timeOfDay = "day";
+}
+
+// ---------------------------------------------------------------- 工具
+const log = (m) => console.log(`[coord2map] ${m}`);
+// 机器可读进度：GUI 解析这一行来画进度条/步骤
+const prog = (pct, msg) => console.log(`##PROG|${Math.round(pct)}|${msg}`);
+const cnCount = (s) => [...s].filter((c) => /[\u4e00-\u9fff]/.test(c)).length;
+
+function parseHeightMeters(tags, pos, half) {
+  const raw = tags.height || tags["building:height"];
+  if (raw) {
+    const m = String(raw).match(/([\d.]+)\s*(m|ft|')?/i);
+    if (m) {
+      const v = Number(m[1]);
+      if (!Number.isNaN(v) && v > 0) return /ft|'/i.test(m[2] || "") ? v * 0.3048 : v;
+    }
+  }
+  const levels = Number(tags["building:levels"] || tags["building:levels:aboveground"] || 0);
+  // Source 多层公式：总高 = 层数×128 + (层数-1)×16（楼板 16）
+  const unitsForLevels = (n) => (n * 128 + Math.max(0, n - 1) * 16) / (UNITS_PER_METER * opt.scale);
+  if (levels > 0) return unitsForLevels(levels);
+  // 密度梯度（官方制图教程的"城市中心高、外围矮"）：
+  // 中心 12~20 层、次中心 6~10 层、外围 2~4 层。传了坐标才生效，否则回落到默认层数。
+  if (Array.isArray(pos) && typeof half === "number" && half > 0) {
+    const t = Math.min(1, Math.hypot(pos[0], pos[1]) / half);
+    // 位置哈希取 0~1（不能用 rng：它在 main() 里，这个函数在模块作用域）
+    const h = Math.abs(Math.sin(pos[0] * 12.9898 + pos[1] * 78.233) * 43758.5453) % 1;
+    const levelsR = t < 0.33
+      ? 15 + Math.round(h * 10)     // 市中心 15~25 层（48~80 m），保证有 ≥60 m 地标
+      : t < 0.66
+        ? 7 + Math.round(h * 5)     // 次中心 7~12 层
+        : 2 + Math.round(h * 2);    // 外围 2~4 层
+    return unitsForLevels(levelsR);
+  }
+  return opt.defaultLevels * opt.floorHeight;
+}
+
+// —— 官方素材索引（tool/build-asset-index.mjs 生成；只含材质齐全的模型）——
+let ASSET = null;
+try {
+  const idxPath = join("tool", ".cache", "asset-index.json");
+  if (existsSync(idxPath)) ASSET = JSON.parse(readFileSync(idxPath, "utf8"));
+} catch { ASSET = null; }
+const pickFrom = (cat, fallback = []) => {
+  const raw = (ASSET && ASSET.index && ASSET.index[cat]) ? ASSET.index[cat] : fallback;
+  // 过滤只能用于 prop_physics 的碎片模型（*_chunk*），否则 vbsp 会删实体并刷错误
+  const arr = raw.filter((m) => !/_chunk/i.test(m));
+  return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+};
+// 多样化抽模型：同一模型占比 ≤ maxShare（默认 30%），按计数动态限制
+function diversePick(pool, counts, rng, maxShare = 0.3) {
+  if (!pool || !pool.length) return null;
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  const limit = Math.max(1, Math.floor(total * maxShare));
+  for (let i = 0; i < 12; i++) {
+    const m = pool[Math.floor(rng() * pool.length) % pool.length];
+    if ((counts.get(m) || 0) <= limit) { counts.set(m, (counts.get(m) || 0) + 1); return m; }
+  }
+  let best = pool[0];
+  for (const m of pool) if ((counts.get(m) || 0) < (counts.get(best) || 0)) best = m;
+  counts.set(best, (counts.get(best) || 0) + 1);
+  return best;
+}
+const stats = { doorRecords: [], stairRecords: [], buildings: 0, exact: 0, hull: 0, bbox: 0, skipped: 0, totalArea: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, maxZ: 0, roads: 0, roadSegs: 0, greens: 0, waters: 0, trees: 0, lamps: 0, roadLen: 0 };
+// 第52批：按官方图道具标签库整理的房间套组（床+床头柜+台灯，沙发+茶几+电视…）
+const ROOM_SETS = {
+  bedroom: ["models/props_interiors/bed.mdl", "models/props_interiors/table_bedside.mdl", "models/props_downtown/dresser.mdl", "models/props_interiors/lightsconce02.mdl"],
+  living: ["models/props_interiors/sofa01.mdl", "models/props_downtown/side_table.mdl", "models/props_interiors/tv.mdl", "models/props_interiors/lightsconce02.mdl"],
+  office: ["models/props_interiors/desk_metal.mdl", "models/props_interiors/file_cabinet1_group.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/tv.mdl"],
+  kitchen: ["models/props_interiors/stove02.mdl", "models/props_interiors/sink_kitchen.mdl", "models/props_urban/fridge002.mdl", "models/props_interiors/table_kitchen.mdl"],
+  bathroom: ["models/props_interiors/bathroomsink01.mdl", "models/props_interiors/toilet.mdl", "models/props_interiors/bathtub01.mdl"],
+  retail: ["models/props_interiors/cashregister01.mdl", "models/props_mall/mall_display_06.mdl", "models/props_mall/mall_display_07.mdl", "models/props/cs_office/vending_machine.mdl"],
+};
+// 城市规划功能分区：按 OSM 标签归类
+function zoneFor(tags) {
+  const t = tags || {};
+  const s = Object.entries(t).map(([k, v]) => k + "=" + v).join(" ").toLowerCase();
+  if (/shop|retail|commercial|mall|market|restaurant|cafe|bank/.test(s)) return "commercial";
+  if (/office|business|company|government|administration/.test(s)) return "office";
+  if (/industrial|warehouse|factory|works|depot|logistics/.test(s)) return "industrial";
+  if (/school|university|hospital|clinic|museum|library|civic|public/.test(s)) return "public";
+  if (/apartment|residential|house|dwelling|hotel|hostel|bed/.test(s)) return "residential";
+  return "residential";
+}
+function roomThemeFor(tags, levels) {
+  const s = Object.entries(tags || {}).map(([k, v]) => k + "=" + v).join(" ").toLowerCase();
+  if (/shop|retail|commercial|store|mall/.test(s)) return "retail";
+  if (/office|industrial|warehouse/.test(s)) return "office";
+  if (/apartment|residential|house|hotel|bed/.test(s)) return "bedroom";
+  return levels >= 3 ? "office" : "living";
+}
+// 这些模型只能以 prop_physics 出现：当 prop_static 用时 vbsp 会静默删掉实体，编译日志原文：
+//   Error! prop_static using model "...", which must be used on a dynamic entity
+//   (i.e. prop_physics). Deleted.
+// 名单来自实机编译日志（vbsp 逐条报出来的），不是猜的；以后新增报错模型照同样方式补。
+const PHYSICS_ONLY_MODELS = [
+  // 对方点名要求的 4 个
+  "garbage_hamburger_container",
+  "models/props_buildables/small_cabinet.mdl",
+  "models/props_foliage/mall_pot_large01.mdl",
+  "models/props_fairgrounds/arcadegame01.mdl",
+  "models/props_industrial/construction_crane_leverhandle.mdl",
+  "garbage_metalcan002a",
+  "wood_pallet001a_shard01",
+  "garbage_sixpackbox01a_fullsheet",
+  // 编译日志实测被删的（2026-10-22 复现）
+  "garbage_popcorn_tub",
+  "garbage_pizza_box",
+  "garbage_popcorn_box",
+  "garbage_beercan01a",
+  "garbage_cerealbox02a_fullsheet",
+  "garbage_cleanercan01a_fullsheet",
+  "garbage_fastfoodcontainer01a",
+  "garbage_milkcarton002a_fullsheet",
+  "garbage_pizzabox01a",
+  "garbage_plasticbottle002a",
+  "garbage_plasticbottle003a",
+  "garbage_smallbox01a_fullsheet",
+  "garbage_sodacup01a_fullsheet",
+  "garbage_spraypaintcan01a_fullsheet",
+  "plasticcrate01a",
+  "trashbin01a",
+  "wood_crate002a",
+  "wood_pallet001a",
+  // 第二轮：换数据集复测后仍然报错的
+  "garbage_paper_plate",
+  "garbage_beancan01a",
+  "garbage_cerealbox01a_fullsheet",
+  "garbage_coffeecup01a_fullsheet",
+  "garbage_coffeemug001a_fullsheet",
+  "garbage_frenchfrycup01a_fullsheet",
+  "garbage_glassbottle001a",
+  "garbage_glassbottle003a",
+  "garbage_hubcap01a",
+  "garbage_plasticbottle001a",
+  "garbage_sodacan01a",
+  "garbage_coffeemug001a",
+  "garbage_drinks_container_crushed",
+  // 第三轮：全量扫 logs 找到的两种报错（"must be used on a dynamic entity"
+  // 和 "with prop_static, it must be compiled with $staticprop!"）
+  "garbage_drinks_container",
+  "kiddyland_riderocket_small",
+  "tree_trunk",
+  "trashcankitchen01",
+  "wood_crate001a_chunk",
+  // 【修正 292】下面三个模型 vbsp 明确拒绝作 prop_static：日志成对出现
+  // prop_static using model "X", which must be used on a dynamic entity ... Deleted.
+  // 与 Error loading studio model "X"!，一张图静默删掉 60 件左右近景杂物。
+  // 实测三者 studiohdr.flags 都带 0x10（静态道具位），所以不是没编 $staticprop，
+  // 是 vbsp 的模型加载器不吃，唯一可用形态就是 prop_physics。
+  "wood_pallet_01",
+  "wood_pallet_debris_01",
+  "plasticcrate01a",
+  // 【修正 293】tractor.mdl 的 studiohdr.flags=0x01，没有 0x10 静态位；
+  // vbsp 报 "must be compiled with $staticprop" 后 Delete，农场三关各丢 1 台拖拉机。
+  // 注意不能写成裸 "tractor"：isPhysicsOnly 是子串匹配，会把同目录的
+  // tractor01.mdl（flags=0x11，静态可用）一起拽成 prop_physics，属于误伤。
+  "props_vehicles/tractor.mdl",
+    // 【R311 M2-04】海岛杂物堆化后实测（编译日志 vbsp.log）：木箱与纸箱在 VPK 里也是
+    // dynamic-only，写成 prop_static 会被 vbsp 静默删除，日志原文
+    //   Error! prop_static using model "...", which must be used on a dynamic entity
+    //   (i.e. prop_physics). Deleted.
+    // 后果最阴：VMF 里有三十来个木箱加二十来个纸箱，整堆整堆都是空的，进游戏一个也看不到。
+    // 加入名单后 propEntity() 会自动改判 prop_physics，solid 同步给 6。
+    "props_junk/wood_crate002a.mdl",
+    "props_junk/cardboard_box04.mdl",
+];
+const isPhysicsOnly = (mdl) => typeof mdl === "string" && PHYSICS_ONLY_MODELS.some((k) => mdl.includes(k));
+/** 按模型挑实体类：碎片/垃圾类→prop_physics，其余→prop_static。 */
+function furnishTheme(doc, poly, z, theme, rng) {
+  const sets = theme === "bedroom"
+    ? [ROOM_SETS.bedroom, ROOM_SETS.living, ROOM_SETS.kitchen]
+    : [ROOM_SETS[theme] || ROOM_SETS.living];
+  const cx = poly.reduce((a, q) => a + q[0], 0) / poly.length;
+  const cy = poly.reduce((a, q) => a + q[1], 0) / poly.length;
+  let n = 0;
+  for (let si = 0; si < sets.length; si++) {
+    const set = sets[si];
+    for (let i = 0; i < Math.min(2, set.length); i++) {
+      const ei = (si * 2 + i) % poly.length;
+      const A = poly[ei], B = poly[(ei + 1) % poly.length];
+      const t = i === 0 ? 0.28 : 0.72;
+      const x = A[0] + (B[0] - A[0]) * t;
+      const y = A[1] + (B[1] - A[1]) * t;
+      const yaw = Math.atan2(cy - y, cx - x) * 180 / Math.PI;
+      const mdl = set[i];
+      doc.entity(propEntity(mdl), { model: mdl, origin: `${x.toFixed(1)} ${y.toFixed(1)} ${z}`, angles: `0 ${yaw.toFixed(0)} 0`, skin: "0", solid: "6" });
+      n++;
+    }
+  }
+  return n;
+}
+const propEntity = (mdl) => (isPhysicsOnly(mdl) ? "prop_physics" : "prop_static");
+const collected = []; // 预览：建筑
+const collectedTrees = [];
+const treeSpecs = [];      // 延迟发射：等建筑/安全屋都放完再统一剔穿模
+const bushSpecs = [];      // A. 灌木：树旁 + 绿地边缘，和树一起延迟发射
+const shelterSpots = [];   // 安全屋中心，树要避开
+const farmClearZones = []; // 【2026-11-24】麦田净空区：田里不要再长乔木/灌木，避免把麦浪切成碎片
+const collectedRoads = []; // 预览：道路中心线
+const roadWidthBySeg = new Map(); // 第16批：每段路宽度（车辆贴路肩用）
+
+async function main() {
+  if (randomInfo) {
+    log(`🎲 随机生图：${randomInfo.city.n}（${randomInfo.city.lat.toFixed(4)}, ${randomInfo.city.lon.toFixed(4)}），种子 ${randomInfo.seed}`);
+  }
+  // 1) 区域
+  let bbox;
+  if (opt.polygon) {
+    const pts = opt.polygon.split(";").map((s) => s.split(",").map(Number)).filter((p) => p.length === 2 && p.every((n) => !Number.isNaN(n)));
+    if (pts.length < 3) throw new Error('--polygon 至少 3 个点，格式："lat,lon;lat,lon;lat,lon"');
+    const lats = pts.map((p) => p[0]), lons = pts.map((p) => p[1]);
+    bbox = { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLon: Math.min(...lons), maxLon: Math.max(...lons) };
+    opt._manual = pts;
+  } else if (opt.center && opt.center.length === 2) {
+    bbox = bboxFromCenter(opt.center[0], opt.center[1], opt.radius);
+  } else if (opt.bbox && opt.bbox.length === 4) {
+    const [minLat, minLon, maxLat, maxLon] = opt.bbox;
+    bbox = { minLat, minLon, maxLat, maxLon };
+  } else {
+    throw new Error("请给 --center lat,lon [--radius 米]，或 --bbox minLat,minLon,maxLat,maxLon，或 --polygon \"lat,lon;...\"");
+  }
+const WEB_MAT_DIR = join("tool", "generated", "materials", "web");
+const hasWeb = existsSync(join(WEB_MAT_DIR, "facade_concrete.vtf"));
+if (opt.webTextures && hasWeb) {
+  if (args["material-building"] === undefined) opt.materialBuilding = "web/facade_concrete";
+  if (args["material-ground"] === undefined) opt.materialGround = "web/pavement";
+  if (args["material-road"] === undefined) opt.materialRoad = "web/asphalt";
+  if (args["material-shopfront"] === undefined) opt.materialShopfront = "web/shopfront";
+  if (args["material-window"] === undefined) opt.materialWindow = "web/window_glass";
+  if (args["material-building-alt"] === undefined) opt.materialBuildingAlt = "web/facade_tile";
+}
+
+  prog(6, "解析区域与参数");
+  // —— 尺寸钳制：把请求区域限制在 maxSpan 米内（以区域中心为中心收缩）——
+  const latC = (bbox.minLat + bbox.maxLat) / 2, lonC = (bbox.minLon + bbox.maxLon) / 2;
+  const spanM = {
+    lat: (bbox.maxLat - bbox.minLat) * 110540,
+    lon: (bbox.maxLon - bbox.minLon) * 111320 * Math.cos((latC * Math.PI) / 180),
+  };
+  let clamped = false;
+  if (!opt.noClamp) {
+    const longest = Math.max(spanM.lat, spanM.lon);
+    const cap = Math.min(opt.maxSpan, (2 * opt.hardLimit) / (UNITS_PER_METER * opt.scale)); // 硬上限换算成米
+    if (longest > cap * 1.01) {
+      const k = cap / longest;
+      const dLat = ((bbox.maxLat - bbox.minLat) / 2) * k;
+      const dLon = ((bbox.maxLon - bbox.minLon) / 2) * k;
+      bbox = { minLat: latC - dLat, maxLat: latC + dLat, minLon: lonC - dLon, maxLon: lonC + dLon };
+      clamped = true;
+      log(`⚠ 请求区域 ${longest.toFixed(0)} m 超过上限，已收缩到 ${cap.toFixed(0)} m（可用 --max-span / --scale 调整）`);
+    }
+  }
+
+  // 经纬度范围校验：纬度 ±90、经度 ±180（92.8 这种纬度会让 Overpass 直接 400）
+  if (bbox.minLat < -90 || bbox.maxLat > 90 || bbox.minLon < -180 || bbox.maxLon > 180) {
+    console.error("❌ 坐标越界：纬度必须在 -90 ~ 90，经度必须在 -180 ~ 180。");
+    console.error(`   当前范围：纬度 ${bbox.minLat.toFixed(4)} ~ ${bbox.maxLat.toFixed(4)}，`
+      + `经度 ${bbox.minLon.toFixed(4)} ~ ${bbox.maxLon.toFixed(4)}`);
+    console.error("   提示：中国境内纬度约 18~54、经度约 73~135；92.8170 不是有效纬度。");
+    process.exit(2);
+  }
+
+  const proj = makeProjector(bbox);
+  const u = (m) => m * UNITS_PER_METER * opt.scale;
+  // 裁剪矩形（以区域中心为原点，单位 units）—— 所有图层都会被裁到这里面
+  const halfX = (u((bbox.maxLon - bbox.minLon) * 111320 * Math.cos((((bbox.minLat + bbox.maxLat) / 2) * Math.PI) / 180)) / 2);
+  const halfY = (u((bbox.maxLat - bbox.minLat) * 110540) / 2);
+  const RECT = [-halfX, -halfY, halfX, halfY];
+
+  // —— 大地图自动降级（L4D2 的 MAX_MAP_PLANES≈32768 / t-junction 索引有限）——
+  // 边长超过约 420 m 时，自动减少楼内细节、栏杆与灌木密度，避免 vbsp 直接报 MAX_MAP_PLANES。
+  const mapSpanUnits = Math.max(RECT[2] - RECT[0], RECT[3] - RECT[1]);
+  const hugeMap = mapSpanUnits > u(420);
+  // 第23批：radius>140 时栏杆默认关（t-junction 预算被地面细节/密封占满；--railings 可强制开）
+  if (args.railings === undefined && opt.radius > 140 && opt.railings) { opt.railings = false; }
+  // 第17批附注：概率/密度自主判定（城市感优先，防自然素材过量）
+  {
+    const areaM2 = ((RECT[2] - RECT[0]) * (RECT[3] - RECT[1])) / (UNITS_PER_METER * UNITS_PER_METER * opt.scale * opt.scale);
+    const blockCount = Math.max(1, Math.ceil((RECT[2] - RECT[0]) / u(200))) * Math.max(1, Math.ceil((RECT[3] - RECT[1]) / u(200)));
+    opt.maxTrees = Math.min(opt.maxTrees, Math.max(80, Math.min(600, Math.round(areaM2 / 250))));
+    opt.maxBushes = Math.min(opt.maxBushes, Math.max(120, Math.min(800, Math.round(areaM2 / 120))));
+    opt.maxVehicles = Math.min(opt.maxVehicles, Math.max(6, blockCount * 8));
+    opt.maxMiscProps = Math.min(opt.maxMiscProps, Math.max(24, blockCount * 24));
+    stats.blockCount = blockCount;
+    stats.areaM2 = Math.round(areaM2);
+    log(`密度预算：${stats.areaM2} m² / ${blockCount} 街区 → 树≤${opt.maxTrees}、灌木≤${opt.maxBushes}、车辆≤${opt.maxVehicles}、杂项≤${opt.maxMiscProps}`);
+  }
+
+  // —— 可玩区域 ——
+  // 默认整块矩形；--route 时改成"走廊 + 广场"的折线区域（非矩形）。
+  // 区域用一组轴对齐矩形表示：判定简单、墙体好生成、也不会有凹多边形裁剪的坑。
+  let REGION = [RECT];
+  let routePts = null;
+  let routeZones = [];
+  let startRoomCenter = null;
+  let endRoomCenter = null;
+  if (opt.route) {
+    const rr = mulberry32(hashSeed(bbox) ^ 0x9e3779b9);
+    const spanX = halfX * 2, spanY = halfY * 2;
+    const uOf = (m) => m * UNITS_PER_METER * opt.scale;
+    const corridor = Math.min(uOf(opt.routeWidth), Math.min(spanX, spanY) * 0.5);
+    const plaza = Math.min(uOf(opt.routePlaza), Math.min(spanX, spanY) * 0.6);
+
+    // 端点：取对角两角、只留边距 —— 起点/终点尽可能远，且起点不在中心。
+    // 【海岛修正】地形实际只铺到 TRECT（约 ±3220），而路线端点用的是地图半宽（约 ±4330）。
+    // 之前的 10% 边距算出来是 ±3464，已经越过 0.95 岛缘（约 ±3059），终点安全屋落在海里。
+    // 19% 边距 => 端点约 ±2685，约岛缘的 0.83；灯塔再压在 0.84 岛缘，二者只差几十 units。
+    const _routeMargin = opt.island ? 0.255 : 0.04;
+    const startP = [-halfX + spanX * _routeMargin, -halfY + spanY * _routeMargin];
+    const endP = [halfX - spanX * _routeMargin, halfY - spanY * _routeMargin];
+    log(`路线端点：起点 (${(startP[0] / UNITS_PER_METER).toFixed(0)}m, ${(startP[1] / UNITS_PER_METER).toFixed(0)}m)`
+      + ` → 终点 (${(endP[0] / UNITS_PER_METER).toFixed(0)}m, ${(endP[1] / UNITS_PER_METER).toFixed(0)}m)，`
+      + `直线距离 ${(Math.hypot(endP[0] - startP[0], endP[1] - startP[1]) / UNITS_PER_METER).toFixed(0)} m`);
+    const nx = -(endP[1] - startP[1]), ny = endP[0] - startP[0];
+    const nlen = Math.hypot(nx, ny) || 1;
+
+    // 线路形状：line(对角折线) / loop(环形，起点终点在同一条环上) / auto(随机)
+    const shape = opt.routeShape === "auto" ? (rr() < 0.5 ? "line" : "loop") : opt.routeShape;
+    let pts = [];
+    let closed = false;
+    if (shape === "loop") {
+      const n = 6;
+      const rx = halfX * 0.62, ry = halfY * 0.62;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + (rr() - 0.5) * 0.25;
+        pts.push([Math.cos(a) * rx, Math.sin(a) * ry]);
+      }
+      closed = true;
+      // 玩法路线取半圈（起点→对面），另外半圈照样可走，方便绕后
+      routePts = [pts[0], pts[1], pts[2], pts[3]];
+    } else {
+      pts = [startP];
+      for (let i = 1; i <= 2; i++) {
+        const t = i / 3;
+        const bx = startP[0] + (endP[0] - startP[0]) * t;
+        const by = startP[1] + (endP[1] - startP[1]) * t;
+        const jitter = (rr() - 0.5) * Math.min(spanX, spanY) * 0.32;
+        pts.push([bx + (nx / nlen) * jitter, by + (ny / nlen) * jitter]);
+      }
+      pts.push(endP);
+      routePts = pts;
+    }
+    stats.routeShape = shape;
+
+    REGION = [];
+    for (const [px, py] of pts) {
+      REGION.push([px - plaza / 2, py - plaza / 2, px + plaza / 2, py + plaza / 2]);
+    }
+
+    // —— 关卡节奏：给每段路分配"区段类型"，宽度/内容随类型变化 ——
+    // 参考官图战役的通用弧线（如死亡中心：酒店→商场→街道→终局防守）：
+    // 紧凑区(压迫) → 开阔区(呼吸) → 再紧凑 → 终局大广场
+    const ZONE_ARC = ["street", "alley", "plaza", "street", "finale"];
+    const segCount = closed ? pts.length : pts.length - 1;
+    const zoneOf = (i) => ZONE_ARC[Math.min(ZONE_ARC.length - 1, Math.floor((i / Math.max(1, segCount)) * ZONE_ARC.length))];
+    // 按 SDK 源图实测尺度收窄：官图街道约 13~26m、巷子 4~8m、广场 30~60m
+    // 【修正 69】street 24→16 m：官方图街宽 13~26 m，24 m 再加两侧 13 m 建筑用地 = 50 m 可玩带，
+    // 实拍 sky24_a 就是"广场上摆杂物"而不是街道峡谷。收窄到 16 m + 两侧 7 m 后总带宽 30 m。
+    const zoneWidth = { street: 16, alley: 8, plaza: 36, finale: 52 };
+    routeZones = [];
+    // 先算每段宽度，再砌走廊：相邻段宽度不同时，拐角必须用"更宽的那条"补一块交界，
+    // 否则窄段接宽段会留豁口，走进去就是死路。
+    const cwOf = [];
+    for (let i = 0; i < segCount; i++) {
+      const z = zoneOf(i);
+      const base = Math.min(uOf(z === "finale" ? zoneWidth.finale : zoneWidth[z] || opt.routeWidth), Math.min(spanX, spanY) * 0.5);
+      // 走廊两侧再留出"建筑用地"（每侧 ≥12m 或走廊宽度的 55%），楼才有地方放、又不会压住路
+      cwOf.push(base + Math.max(uOf(7), base * 0.3) * 2);   // 【修正 69】建筑用地 12m/55% → 7m/30%
+      routeZones.push(z);
+    }
+    for (let i = 0; i < segCount; i++) {
+      const cw = cwOf[i];
+      const [px, py] = pts[i];
+      const [qx, qy] = pts[(i + 1) % pts.length];
+      // L 形走廊：先横后竖，两条轴对齐矩形
+      REGION.push([Math.min(px, qx) - cw / 2, py - cw / 2,
+        Math.max(px, qx) + cw / 2, py + cw / 2]);
+      REGION.push([qx - cw / 2, Math.min(py, qy) - cw / 2,
+        qx + cw / 2, Math.max(py, qy) + cw / 2]);
+      // 拐角交界：按相邻两段较宽者铺一块方形，保证宽窄切换处不断路
+      const jw = Math.max(cw, cwOf[(i + 1) % segCount]);
+      REGION.push([qx - jw / 2, qy - jw / 2, qx + jw / 2, qy + jw / 2]);
+    }
+    log(`关卡节奏：${routeZones.join(" → ")}（street 24m / alley 8m / plaza 45m / finale 60m）`);
+    // —— 城市区域：把可玩区沿路线向外扩 ——
+    // 否则 inRegion 只认"走廊+两侧 12m"，OSM 里的楼（多在街区内部）全被判"不在可玩区"→ 0 建筑。
+    // 用沿线段采样的方形拼出带状区域：比"整段 bbox" 更贴合折线，又保持 REGION 只有轴对齐矩形。
+    if (opt.cityBand > 0) {
+      const band = uOf(opt.cityBand);
+      const step = Math.max(64, band);
+      let added = 0;
+      for (let i = 0; i < segCount; i++) {
+        const [px, py] = pts[i];
+        const [qx, qy] = pts[(i + 1) % pts.length];
+        const len = Math.hypot(qx - px, qy - py) || 1;
+        const n = Math.max(1, Math.ceil(len / step));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          const x = px + (qx - px) * t, y = py + (qy - py) * t;
+          REGION.push([x - band, y - band, x + band, y + band]);
+          added++;
+        }
+      }
+      log(`城市区域：沿路线向外扩 ${opt.cityBand} m（+${added} 块），楼/路/树不再只贴走廊`);
+    }
+    if (opt.cityFull) {
+      REGION = [RECT];
+      log("城市区域：整张 RECT（矩形城区）");
+    }
+    REGION = REGION
+      .map(([a, b, c, d]) => [Math.max(RECT[0], a), Math.max(RECT[1], b), Math.min(RECT[2], c), Math.min(RECT[3], d)])
+      .filter(([a, b, c, d]) => c > a && d > b);
+  }
+  const inRegion = ([x, y]) => REGION.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+  const inRect = inRegion; // 所有"裁剪到生成区域"的判断统一走区域
+  // 大图抽稀：路网笔刷太密会顶爆 MAX_MAP_PLANES，超过 380 m 时隔段生成
+  const bigMap = (RECT[2] - RECT[0]) > 380 * UNITS_PER_METER * opt.scale;
+  const roadStride = bigMap ? 3 : 1;
+  // 超大图（>700m）路网笔刷会把 vbsp 的 MAX_MAP_PLANES 顶爆 —— 默认降级为无路网，保证能编译出图。
+  // 显式 --roads 表示"我就是要路"，此时不再自动关闭（真顶爆会由编译日志告诉你）。
+  const forceRoads = flag(args["roads"], false);
+  const ROAD_AUTO_OFF_M = 700;   // 实测 546 m 图带路仍能编译（约 1060 笔刷）；再大再降级
+  if ((RECT[2] - RECT[0]) > ROAD_AUTO_OFF_M * UNITS_PER_METER * opt.scale && opt.roads && !forceRoads) {
+    opt.roads = false;
+    log(`⚠ 地图 > ${ROAD_AUTO_OFF_M} m：已自动关闭道路层（Source 平面数上限），加 --roads 可强制开启`);
+  } else if ((RECT[2] - RECT[0]) > ROAD_AUTO_OFF_M * UNITS_PER_METER * opt.scale && opt.roads) {
+    log(`⚠ 地图 > ${ROAD_AUTO_OFF_M} m：按 --roads 强制保留道路层（留意编译日志里的 MAX_MAP_PLANES）`);
+  }
+
+  // 边界外扩量：地形也要铺到外扩后的范围，否则墙与地形之间会有缝 → 泄漏
+  const margin = opt.openWorld ? opt.edgeMargin : 0;
+  const TRECT = [RECT[0] - margin, RECT[1] - margin, RECT[2] + margin, RECT[3] + margin];
+
+  // 地形铺满外扩后的 TRECT（否则地形边缘与墙之间那一圈没地板 → leaked）。
+  // 路线模式下仍按可玩区域裁剪，外圈由底板 + 保险壳密封。
+  // 海岛必须铺满整张 TRECT：海面、灯塔、码头经常在路线走廊外，
+  // 只铺 REGION 会让海岸/灯塔悬空；这是海岛与城市路线图最关键的区别。
+  const terrainRegion = (opt.route && !opt.cityFull && !opt.island) ? REGION : [TRECT];
+  const inTerrainCell = (x0, y0, x1, y1) =>
+    terrainRegion.some(([a, b, c, d]) => x1 >= a && x0 <= c && y1 >= b && y0 <= d);
+
+  // —— 真实高程（DEM）—— 后续建筑/道路/树木都按它落地
+  // 起点→终点的高低差：沿路线方向整体抬升（路线模式下生效）
+  let tilt = null;
+  if (opt.route && opt.routeRise > 0 && routePts && routePts.length >= 2) {
+    const a = routePts[0], b = routePts[routePts.length - 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      tilt = { dx: dx / len, dy: dy / len, rise: opt.routeRise * UNITS_PER_METER * opt.scale };
+      log(`高差：起点→终点抬升 ${opt.routeRise.toFixed(1)} m（沿路线方向）`);
+    }
+  }
+  let heights = null;
+  if (opt.terrain) {
+    try {
+      const masterSeed = opt.seed !== null ? opt.seed : hashSeed(bbox);   // 主种子（地形/天气/内容共用）
+      prog(14, "准备地形数据");
+      // 地形格子自适应（DEM / 程序化两种来源共用）
+      // 海岛地形铺满整张 TRECT（含岛缘/灯塔/码头），格子预算也要按整张图算；
+      // 仍按 REGION 算会把 231m 的岛误判成一条窄走廊，格子被放宽到 20m，海岸全是方块。
+      const areaU = opt.island
+        ? Math.max(0, (TRECT[2] - TRECT[0]) * (TRECT[3] - TRECT[1]))
+        : REGION.reduce((s, [a, b, c, d]) => s + Math.max(0, c - a) * Math.max(0, d - b), 0);
+      const manualCell = (opt.island ? Math.min(opt.terrainCellM, 5.6) : opt.terrainCellM) * UNITS_PER_METER * opt.scale;
+      // 【2026-11-24】海岛/石山要近看山脊与岩壁，9.6m 的楔形网格会露出巨大的三角面。
+      // 把海岛地形预算单独提高，格子收到约 4.5m；平原/城市图仍保留原预算，避免无谓膨胀。
+      const terrainBudget = opt.terrainMode === "disp"
+        // Source 硬上限 MAX_MAP_DISPINFO=2048，海岛 5.6m 格约 1849 块，留余量。
+        ? (opt.island ? 2000 : 900)
+        : (opt.island ? 5400 : 1200);
+      const fitCell = Math.sqrt((opt.terrainMode === "disp" ? 1 : 2) * areaU / terrainBudget);
+      const cellUnits = Math.max(manualCell, fitCell);
+      if (cellUnits > manualCell * 1.05) {
+        log(`⚠ 区域较大，地形格子自动放宽到 ${(cellUnits / UNITS_PER_METER).toFixed(1)} m（地形笔刷 ≤ ${terrainBudget}）`);
+      }
+      log(`地形模式：${opt.terrainMode === "disp" ? "位移面 dispinfo（每格 8×8 细分）" : "楔形体"}，格子 ${(cellUnits / UNITS_PER_METER).toFixed(1)} m`);
+      if (opt.terrainSource === "random") {
+        const tSeed = opt.terrainSeed !== null ? opt.terrainSeed : masterSeed;
+        const stylePick = opt.terrainStyle === "auto"
+          ? ["mountain", "basin", "valley", "plain"][Math.abs(Math.floor(Math.sin(tSeed + 7) * 100000)) % 4]
+          : opt.terrainStyle;
+        opt._terrainStylePick = stylePick;   // 地面材质分层要用：mountain/island 才露岩
+        log(`程序化地形（风格 ${stylePick}，种子 ${tSeed}，幅度 ${opt.terrainAmp} m，尺度 ${opt.terrainFeature} m）`);
+        heights = buildProceduralHeights({
+          rect: TRECT, cellUnits, seed: tSeed, style: stylePick,
+          amplitude: opt.terrainAmp, featureM: opt.terrainFeature, tilt,
+          valleyAngle: (tSeed % 628) / 100,
+        });
+        log(`高程范围 ${heights.minElev.toFixed(1)} ~ ${heights.maxElev.toFixed(1)} m`);
+      } else {
+      log(`正在获取真实高程（DEM z${opt.terrainZoom}，网格 ${opt.terrainCellM} m）…`);
+      const dem = new DemSampler({ zoom: opt.terrainZoom });
+      heights = await buildHeights(dem, bbox, TRECT, {
+        // 位移模式下 DEM 采样比格子再细 3 倍，9×9 插值才有细节可插
+        cellUnits,
+        exaggerate: opt.terrainExagg,
+        tilt,
+        onProgress: (pct, msg) => prog(14 + Math.round((pct / 100) * 11), msg),
+      });
+      if (heights) {
+        log(`高程范围 ${heights.minElev.toFixed(1)} ~ ${heights.maxElev.toFixed(1)} m，落差 ${(heights.maxElev - heights.minElev).toFixed(1)} m（放大 ${opt.terrainExagg}×）`);
+      } else {
+        log("⚠ 高程获取失败，退回平地");
+      }
+      }
+    } catch (e) {
+      log(`⚠ 高程获取失败（${e.message}），退回平地`);
+    }
+  }
+  // 【修正 91】整城压平（--flat-ground）：地形是"一格一个平顶盒子"，城区格子 31.9 m，
+  // 8.5 m 起伏落到这种离散格子里就是一级级台地；街道穿过去全是台阶、路板悬空。
+  // 城市本来就该是平地，这里把高度函数钉成一个常数（取沿路线采样的平均值）。
+  if (heights && opt.flatGround && !opt.metro) {
+    const hOrig = heights.heightAt.bind(heights), sOrig = heights.surfaceHeightAt.bind(heights);
+    let sum = 0, cnt = 0;
+    if (routePts && routePts.length >= 2) {
+      for (let i = 1; i < routePts.length; i++) {
+        const [ax, ay] = routePts[i - 1], [bx, by] = routePts[i];
+        const len = Math.hypot(bx - ax, by - ay), n2 = Math.max(1, Math.round(len / 64));
+        for (let k = 0; k <= n2; k++) { const t = k / n2; sum += sOrig(ax + (bx - ax) * t, ay + (by - ay) * t); cnt++; }
+      }
+    }
+    if (!cnt) {
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { sum += sOrig(RECT[0] + (RECT[2] - RECT[0]) * (i / 7), RECT[1] + (RECT[3] - RECT[1]) * (j / 7)); cnt++; }
+    }
+    const base = Math.round(sum / Math.max(1, cnt));
+    heights = Object.assign({}, heights, {
+      heightAt() { return base; },
+      surfaceHeightAt() { return base; },
+    });
+    log(`整城压平：地面高度固定 ${base} units（原地形落差 ${((heights.maxElev || 0) - (heights.minElev || 0)).toFixed(1)} m 已忽略）`);
+  }
+  // 【修正 90】地形是"一格一个平顶盒子"（第63批），格子 21~32 m，街道跨过高低不同的格子
+  // 就会被切成一级级台子，路面跟着地形走就必然要么悬空、要么被埋。这里沿路线做一条道路走廊：
+  // 沿折线每 64 units 采样原始地形高度，再做长窗口平滑得到一条连续坡度的路面高程；
+  // 走廊核心 9 m 内地形完全改成这条曲线，外侧再用 8 m 平滑过渡。地形与路面共用同一曲线才能严丝合缝。
+  let roadProfile = null;
+  if (heights && !opt.metro && !opt.flatGround && routePts && routePts.length >= 2) {
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < routePts.length; i++) {
+      const [ax, ay] = routePts[i - 1], [bx, by] = routePts[i];
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len < 1) continue;
+      segs.push({ ax, ay, bx, by, len, s0: total });
+      total += len;
+    }
+    if (segs.length) {
+      const STEP = 64, raw = [];
+      for (let s = 0; s <= total; s += STEP) {
+        let seg = segs[segs.length - 1];
+        for (const sg of segs) { if (s <= sg.s0 + sg.len) { seg = sg; break; } }
+        const t = Math.max(0, Math.min(1, (s - seg.s0) / seg.len));
+        raw.push(heights.surfaceHeightAt(seg.ax + (seg.bx - seg.ax) * t, seg.ay + (seg.by - seg.ay) * t));
+      }
+      // 长窗口平均（±14 采样 ≈ ±900 units）：把一格一跳的台阶抹成一条缓坡
+      const K = 14;
+      const smooth = raw.map((_, i) => {
+        let sum = 0, cnt = 0;
+        for (let k = -K; k <= K; k++) { const j = i + k; if (j >= 0 && j < raw.length) { sum += raw[j]; cnt++; } }
+        return sum / cnt;
+      });
+      const atS = (s) => {
+        const f = Math.max(0, Math.min(smooth.length - 1, s / STEP));
+        const i0 = Math.floor(f), i1 = Math.min(smooth.length - 1, i0 + 1);
+        return smooth[i0] + (smooth[i1] - smooth[i0]) * (f - i0);
+      };
+      // 世界坐标 → 最近投影：同时给出到路线距离 d 与该处路面高程 h
+      const project = (x, y) => {
+        let best = { d: 1e9, h: 0 };
+        for (const sg of segs) {
+          const dx = sg.bx - sg.ax, dy = sg.by - sg.ay;
+          const t = Math.max(0, Math.min(1, ((x - sg.ax) * dx + (y - sg.ay) * dy) / (sg.len * sg.len)));
+          const px = sg.ax + dx * t, py = sg.ay + dy * t;
+          const d = Math.hypot(x - px, y - py);
+          if (d < best.d) best = { d, h: atS(sg.s0 + sg.len * t) };
+        }
+        return best;
+      };
+      // 【2026-11-24 海岛】海岛是土路/山道，不再套城市 15m 全平走廊（山顶会被削出一块 30m 平台）。
+      // 海岛核心收到 8m、过渡 8m，路面仍够宽，山脊却保留尖坡和岩壁。
+      const CORE = opt.island ? u(8) : (opt.farm ? u(10) : u(15));
+      const BLEND = opt.island ? u(8) : (opt.farm ? u(8) : u(10));   // 核心外侧过渡到原地形
+      const hOrig = heights.heightAt.bind(heights), sOrig = heights.surfaceHeightAt.bind(heights);
+      const blendH = (x, y, base) => {
+        const { d, h } = project(x, y);
+        if (d >= CORE + BLEND) return base;
+        if (d <= CORE) return h;
+        const w = 1 - (d - CORE) / BLEND;
+        return h * w + base * (1 - w);
+      };
+      roadProfile = { atS, project, CORE, BLEND, total, segs };
+      // 用同名方法覆盖：地形 build() 内部也是调 this.heightAt，所以铺出来的盒子自动跟着压平
+      heights = Object.assign({}, heights, {
+        heightAt(x, y) { return blendH(x, y, hOrig(x, y)); },
+        surfaceHeightAt(x, y) { return blendH(x, y, sOrig(x, y)); },
+      });
+      log(`道路走廊压平：路线 ${(total / UNITS_PER_METER).toFixed(0)} m，全平宽 ${(CORE * 2 / UNITS_PER_METER).toFixed(0)} m + 过渡 ${(BLEND / UNITS_PER_METER).toFixed(0)} m`);
+    }
+  }
+  // [--metro] 整张图都在地下，所有"贴地"逻辑（出生点/安全屋/物资点/道具）统一落到轨床面 -768。
+  // 不改这里的话，这些实体会全部停在 z≈0，玩家一进图就掉进虚空。
+  const H = (x, y) => (opt.metro ? -768 : (heights ? (heights.surfaceHeightAt ? heights.surfaceHeightAt(x, y) : heights.heightAt(x, y)) : 0));
+  // 第36批：按模型真实包围盒把 props 底部对齐地形（MDL hull_min.z）
+  const _modelBaseCache = new Map();
+  const _modelBaseZ = (mdl) => {
+    if (_modelBaseCache.has(mdl)) return _modelBaseCache.get(mdl);
+    let z = 0;
+    try {
+      const pak = join(opt.game, 'left4dead2', 'pak01_dir.vpk');
+      const r = extractFile(pak, mdl.replace(/\\/g, '/'));
+      if (r && r.data.length > 128 && r.data.toString('latin1', 0, 4) === 'IDST') z = r.data.readFloatLE(112);
+    } catch {}
+    _modelBaseCache.set(mdl, z);
+    return z;
+  };
+  const groundZ = (mdl, x, y, scale = 1) => {
+    const sc = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const base = _modelBaseZ(mdl) * sc;
+    if (Math.abs(base) > 0.5) stats.groundFixes = (stats.groundFixes || 0) + 1;
+    return H(x, y) - base;
+  };
+  const terrainTop = heights ? heights.maxHeightUnits : 0;
+  const terrainBottom = -256;
+  const toU = ([lat, lon]) => {
+    const [x, y] = proj.toUnits(lat, lon);
+    return [x * opt.scale, y * opt.scale];
+  };
+
+  // 2) 数据
+  let scene;
+  if (opt._manual) {
+    scene = { buildings: [{ id: "manual", tags: {}, ring: opt._manual }], roads: [], greens: [], waters: [], trees: [], lamps: [] };
+    log(`手动轮廓模式：${opt._manual.length} 个顶点`);
+  } else if (opt.offline) {
+    const raw = JSON.parse(readFileSync(opt.offline, "utf8"));
+    scene = { buildings: [], roads: [], greens: [], waters: [], trees: [], lamps: [], barriers: [], stations: [] };
+    for (const el of raw.elements || []) {
+      const t = el.tags || {};
+      if (el.type === "way" && el.geometry) {
+        const pts = el.geometry.map((g) => [g.lat, g.lon]);
+        if (t.building) scene.buildings.push({ id: el.id, tags: t, ring: pts });
+        else if (t.highway) scene.roads.push({ id: el.id, tags: t, line: pts });
+        else if (t.natural === "water" || t.waterway === "riverbank") scene.waters.push({ id: el.id, tags: t, ring: pts });
+        else if (t.landuse || t.leisure) scene.greens.push({ id: el.id, tags: t, ring: pts });
+        else if (t.barrier) scene.barriers.push({ id: el.id, tags: t, line: pts });
+        if (t.railway === "station" || t.public_transport === "station" || t.station === "subway" || t.amenity === "bus_station") {
+          scene.stations.push({ id: el.id, tags: t, ring: pts });
+        }
+      } else if (el.type === "node") {
+        if (t.natural === "tree") scene.trees.push({ id: el.id, lat: el.lat, lon: el.lon, tags: t });
+        else if (t.highway === "street_lamp") scene.lamps.push({ id: el.id, lat: el.lat, lon: el.lon, tags: t });
+        else if (t.railway === "station" || t.public_transport === "station" || t.station === "subway" || t.amenity === "bus_station") {
+          scene.stations.push({ id: el.id, lat: el.lat, lon: el.lon, tags: t });
+        }
+      }
+    }
+    log(`离线数据：建筑 ${scene.buildings.length} / 道路 ${scene.roads.length} / 绿地 ${scene.greens.length} / 水面 ${scene.waters.length} / 树 ${scene.trees.length} / 围栏 ${scene.barriers.length} / 站点 ${scene.stations.length}`);
+  } else if (opt.noOsm) {
+    // 不依赖现实数据：只按路径生成，建筑/道具全部自己造
+    scene = { buildings: [], roads: [], greens: [], waters: [], trees: [], lamps: [] };
+    log("合成模式（--no-osm）：不使用 OSM 数据，内容全部围绕路径程序化生成");
+  } else {
+    prog(24, "从 OpenStreetMap 抓取建筑/道路/绿地");
+    log(`向 OpenStreetMap 查询（${(bbox.maxLat - bbox.minLat).toFixed(5)}° × ${(bbox.maxLon - bbox.minLon).toFixed(5)}°）…`);
+    try {
+      scene = await fetchScene(bbox, { cacheDir: "tool/.cache" });
+      log(`建筑 ${scene.buildings.length} / 道路 ${scene.roads.length} / 绿地 ${scene.greens.length} / 水面 ${scene.waters.length} / 树 ${scene.trees.length} / 路灯 ${scene.lamps.length}${scene.cached ? "（缓存）" : ""}`);
+    } catch (e) {
+      // Overpass 挂掉（504/超时/限流）不应该让整张图失败：自动退回合成模式，照样出可玩地图
+      log(`⚠ OSM 抓取失败（${String(e.message).split("\n")[0]}）—— 自动切换为合成模式（--no-osm），内容按路径程序化生成`);
+      opt.noOsm = true;
+      stats.osmFallback = true;
+      scene = { buildings: [], roads: [], greens: [], waters: [], trees: [], lamps: [] };
+    }
+  }
+
+  scene.barriers = Array.isArray(scene.barriers) ? scene.barriers : [];
+  scene.stations = Array.isArray(scene.stations) ? scene.stations : [];
+  // 站点：OSM 里可能只是 way（带 railway=station 但没有 building 标签）或一个 node——统一补成站房轮廓，
+  // 后面建筑循环里按 stationKind 走"地铁口雨棚 / 站台顶棚 / 候车棚"分支。
+  for (const st of scene.stations) {
+    if (Array.isArray(st.ring) && st.ring.length >= 3) {
+      scene.buildings.push({ id: `st-${st.id}`, tags: st.tags, ring: st.ring });
+    } else if (typeof st.lat === "number" && typeof st.lon === "number") {
+      const dLat = 5 / 110540;
+      const dLon = 8 / (111320 * Math.cos((st.lat * Math.PI) / 180));
+      scene.buildings.push({
+        id: `st-${st.id}`,
+        tags: st.tags,
+        ring: [
+          [st.lat - dLat, st.lon - dLon], [st.lat + dLat, st.lon - dLon],
+          [st.lat + dLat, st.lon + dLon], [st.lat - dLat, st.lon + dLon],
+        ],
+      });
+    }
+  }
+  if (scene.stations.length > 0) log(`站点：${scene.stations.length} 个（已补站房轮廓）`);
+  if (scene.barriers.length > 0) log(`围栏：${scene.barriers.length} 条`);
+
+  // 天空盒：分类 + 完整性校验，缺面/缺失直接回退官方，禁止黑白噪点
+  let _sky = opt.skyname;
+  try {
+    const _catalog = skyboxCatalog(join(opt.game, "left4dead2"), join(opt.game, "left4dead2", "addons", "workshop"));
+    const _cat = String(args["sky-category"] || "auto").toLowerCase();
+    const _pickable = _catalog.filter((c) => c.faces >= 6 && (_cat === "auto" || c.category === _cat));
+    const _pool = _pickable.length ? _pickable : _catalog.filter((c) => c.faces >= 6);
+    const _autoSky = !args.skyname || args.skyname === "auto";
+    // 天气/时段真正决定在下面；这里先用同一颗种子做一次“时段预览”，
+    // 让 --time-of-day auto 时天空也能跟实际抽到的白天/黄昏/夜晚对齐。
+    const _skySeed = opt.weatherSeed === null
+      ? (opt.seed !== null ? opt.seed : hashSeed(bbox))
+      : opt.weatherSeed;
+    const _skyWx = decideWeather({
+      weather: opt.weather, time: opt.timeOfDay, seed: _skySeed,
+      rng: mulberry32(_skySeed),
+    });
+    const _timeForSky = opt.timeOfDay === "auto" ? _skyWx.time : opt.timeOfDay;
+    const _predawnLook = _timeForSky === "predawn";
+    // 手动锁了时段（白天/黄昏/夜晚/清晨）时，优先从该时段的天空小池里抽；
+    // 这样 GUI 选“夜晚”不会再随机抽到白天天空。时段 auto 也按实际抽签结果匹配。
+    const _preferred = preferredSkyNames(_timeForSky);
+    const _timePool = _preferred.length ? _pickable.filter((c) => _preferred.includes(c.name)) : [];
+    const _skyPool = (_cat === "auto" && _timePool.length) ? _timePool : _pool;
+    // 清晨预设：不随机抽天空，固定用已实拍验证的 predawn02，避免“清晨却抽到白天/夜晚”。
+    const _checkSky = (name) => {
+      if (!_catalog.some((c) => c.name === name && c.faces >= 6)) return false;
+      try { return collectSkyboxFiles(name, join(opt.game, "left4dead2"), join(opt.game, "left4dead2", "addons", "workshop")).length >= 12; } catch { return false; }
+    };
+    if (_autoSky && _predawnLook) {
+      _sky = "sky_l4d_predawn02_hdr";
+      if (!_checkSky(_sky)) {
+        log(`⚠ 清晨天空 ${_sky} 材质不全/不存在，回退官方 sky_l4d_c1_1_hdr`);
+        _sky = "sky_l4d_c1_1_hdr";
+      }
+      log(`天空盒：${_sky}（清晨预设固定）`);
+    } else if (_autoSky && _skyPool.length) {
+      _sky = _skyPool[Math.floor(Math.random() * _skyPool.length)].name;
+      if (!_checkSky(_sky)) { log(`⚠ 天空盒 ${_sky} 材质不全（<12），回退官方`); _sky = "sky_l4d_c1_1_hdr"; }
+      const _where = _cat === "auto" && _timePool.length
+        ? `时段 ${_timeForSky}${opt.timeOfDay === "auto" ? "（自动）" : ""}`
+        : `分类 ${_cat}`;
+      log(`天空盒：${_sky}（${_where}，候选 ${_skyPool.length}）`);
+    } else if (args.skyname) {
+      if (!_checkSky(args.skyname)) { log(`⚠ 天空盒 ${args.skyname} 缺面/不存在，回退官方 sky_l4d_c1_1_hdr`); _sky = "sky_l4d_c1_1_hdr"; }
+    }
+  } catch (e) { log(`⚠ 天空盒扫描失败，回退官方：${e.message}`); _sky = "sky_l4d_c1_1_hdr"; }
+  if (!/_hdr$/i.test(_sky)) _sky += "_hdr";
+
+  const doc = new VmfDoc({ skyname: _sky });
+  const obstacles = [];
+  // —— 占位防重叠：空间哈希（树/道具/路灯共用）——
+  const OCC = new Map(); const OCCCELL = 512;
+  const occKey = (x, y) => `${Math.floor(x / OCCCELL)},${Math.floor(y / OCCCELL)}`;
+  const occAdd = (x, y, r) => {
+    const k = occKey(x, y);
+    if (!OCC.has(k)) OCC.set(k, []);
+    OCC.get(k).push({ x, y, r });
+  };
+  // 建筑占地判定：树/灯/道具/物资/刷怪点都不许落在楼里（AABB 外扩 pad）
+  const inBuilding = (x, y, pad = 0) =>
+    obstacles.some(([x0, y0, x1, y1]) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad);
+
+  const occFree = (x, y, r) => {
+    const cx = Math.floor(x / OCCCELL), cy = Math.floor(y / OCCCELL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const list = OCC.get(`${cx + i},${cy + j}`);
+      if (!list) continue;
+      for (const o of list) if (Math.hypot(o.x - x, o.y - y) < o.r + r) return false;
+    }
+    return true;
+  };
+  // 主种子：--seed 优先，否则按坐标哈希（同一地点可复现）
+  const masterSeed = opt.seed !== null ? opt.seed : hashSeed(bbox);
+  const rng = mulberry32(masterSeed);
+// 第23批 P-16：地面材质池（全部 VPK 核对存在；diversePick 占比≤30%）
+const GROUND_POOLS = {
+  road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04"],
+  sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01"],
+  grass: ["nature/ground_grass02"],
+  plaza: ["concrete/blend_concrete_01", "concrete/concrete_ext_08"],
+  detail: ["models/props_urban/curb_drain001_32.mdl", "models/props_street/manhole_cover_surround.mdl"],
+};
+const groundMatCounts = new Map();
+const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng);
+
+  // —— 天气 / 时段（在几何生成之前定下来，雪天要换地面材质）——
+  const wSeed = opt.weatherSeed === null ? masterSeed : opt.weatherSeed;
+  const wx = decideWeather({
+    weather: opt.weather, time: opt.timeOfDay, seed: wSeed,
+    rng: mulberry32(wSeed),
+  });
+  log(`天气：${wx.weatherLabel}（${wx.weather}） · 时段：${wx.timeLabel}（${wx.time}）`
+    + `${opt.weather === "auto" || opt.timeOfDay === "auto" ? ` · 抽签种子 ${wSeed}` : ""}`);
+  // 【修正 149】农场图白天的光照调成"暖下午"，解决 p1/p2 画面发灰、发平的问题：
+  // 太阳压低到 30°，影子拉长；雾从 900 拉到 2600，近景不再糊一层灰；
+  // 雾色从冷蓝灰改成暖灰，太阳色偏金，和麦田的黄色呼应。
+  if (opt.farm && wx.time === "day") {
+    wx.pitch = "-8";
+    wx.fog = "210 190 165";
+    wx.fogStart = 3200;
+    wx.fogEnd = 14000;
+    wx.sunColor = [255, 195, 140];
+    wx.sunSize = 20;
+  }
+  // 【2026-11-24】海岛白天统一成“海风晴天”：太阳压低到 30°，海面有长反光；
+  // 雾从城市灰蓝改成偏青的海雾，远处礁石/海蚀柱有层次，不会糊成一片白。
+  if (opt.island && wx.time === "day") {
+    wx.pitch = "-30";
+    wx.fog = "176 202 214";
+    wx.fogStart = 3000;
+    wx.fogEnd = 12000;
+    wx.sunColor = [255, 214, 166];
+    wx.sunSize = 16;
+  }
+  // 雾参数覆盖：预设值之上再精确锁定，方便战役批量生成复刻已验收的 450/3800/0.95。
+  // 注意：这里放在 farm 特殊修正之后，命令行覆盖优先级最高。
+  if (Number.isFinite(opt.fogStartOverride)) {
+    wx.fogStart = Math.max(64, Math.round(opt.fogStartOverride));
+  }
+  if (Number.isFinite(opt.fogEndOverride)) {
+    wx.fogEnd = Math.max(2600, Math.round(opt.fogEndOverride));
+  }
+  if (Number.isFinite(opt.fogMaxDensity)) {
+    wx.fogDensity = Math.max(0.05, Math.min(1.0, opt.fogMaxDensity));
+  }
+  if (opt.fogColorOverride) {
+    const _fc = opt.fogColorOverride.trim();
+    const _fcParts = _fc.split(/\s+/).map(Number);
+    if (/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(_fc) && _fcParts.every((v) => Number.isFinite(v) && v >= 0 && v <= 255)) {
+      wx.fog = `${Math.round(_fcParts[0])} ${Math.round(_fcParts[1])} ${Math.round(_fcParts[2])}`;
+    } else {
+      log(`⚠ --fog-color "${opt.fogColorOverride}" 不是合法 RGB（例：124 118 114），已忽略`);
+    }
+  }
+  log(`雾：${wx.fog} · ${wx.fogStart}~${wx.fogEnd} · 密度 ${wx.fogDensity}`);
+  if (wx.ground) {
+    // 雪天：地面/草地/道路都覆盖积雪材质（用户要求"雪天地面要有积雪"）
+    // 但它是自定义材质，没装进游戏就会在 Hammer 里显示红黑格（用户报"地为什么是红的"）
+    const snowMtl = join(opt.game, "left4dead2", "materials", wx.ground + ".vmt");
+    const snowReady = existsSync(snowMtl);
+    const groundMtl = snowReady ? wx.ground : "nature/dirt_ext_01";
+    if (!snowReady) {
+      log(`⚠ 积雪材质 ${wx.ground} 未装进游戏（会显示红黑格），本次改用自带材质 ${groundMtl}`);
+      log("   → 修复：GUI 点「装材质到游戏」，或把 tool/generated/materials/coord2map 复制到 left4dead2/materials/");
+    }
+    if (args["material-ground"] === undefined) opt.materialGround = groundMtl;
+    if (args["material-grass"] === undefined) opt.materialGrass = groundMtl;
+    if (args["material-road"] === undefined) opt.materialRoad = groundMtl;
+    if (args["material-yard"] === undefined) opt.materialYard = groundMtl;
+    if (args["material-grass"] === undefined) opt.materialTerrain = groundMtl;
+  }
+
+  prog(40, `生成地形与 ${scene.buildings.length} 栋建筑`);
+  // 3) 建筑
+  const skipWhy = (stats.skipWhy = { clip: 0, outside: 0, small: 0, budget: 0 });
+  // 排序：站点优先、然后高楼（层数高）、再按占地——保证预算先花在标志性建筑上
+  const priorityOf = (b) => {
+    const t = b.tags || {};
+    if (t.railway === "station" || t.public_transport === "station" || t.station === "subway" || t.amenity === "bus_station") return 3;
+    const lv = Number(t["building:levels"] || 0);
+    return lv >= 10 ? 2 : lv > 0 ? 1 : 0;
+  };
+  // [DSH-AUDIT-20261118] OSM 楼避让主路线：与合成房屋同一条规则（11m + 楼半径）。
+  // 起因：c3 的 route 第四点 (-2682,106) 落在楼内，把通道截成死路；synthHouse 那条路径
+  // 有 distToRoute 检查，OSM 真实楼这条路径漏了。stats.distToRoute 要到道路生成阶段
+  // （约 L4065）才挂上，而楼生成在这里先执行，所以用 routePts 就地算一份，不依赖顺序。
+  const routeDist2 = (routePts && routePts.length > 1)
+    ? (x, y) => {
+      let best = Infinity;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [ex, ey] = routePts[i + 1];
+        const vx = ex - ax, vy = ey - ay;
+        const L2 = vx * vx + vy * vy || 1;
+        let t = ((x - ax) * vx + (y - ay) * vy) / L2;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const d = Math.hypot(x - (ax + vx * t), y - (ay + vy * t));
+        if (d < best) best = d;
+      }
+      return best;
+    }
+    : null;
+  const buildQueue = scene.buildings.slice().sort((a, b) => priorityOf(b) - priorityOf(a));
+  for (const b of buildQueue) {
+    // 笔刷预算：一张图超过 ~4600 笔刷就会顶爆 MAX_MAP_PLANES（城市模式尤其容易）
+    if (doc.solids.length > opt.brushBudget) { stats.skipped++; skipWhy.budget++; continue; }
+    let poly = clipPolyToRect(dedupe(b.ring.map(toU)), RECT); // 先裁到外接矩形
+    if (poly.length < 3) { stats.skipped++; skipWhy.clip++; continue; }
+    // 非矩形区域：只要建筑重心落在可玩区域内才保留
+    {
+      let sx = 0, sy = 0;
+      for (const p of poly) { sx += p[0]; sy += p[1]; }
+      if (!inRegion([sx / poly.length, sy / poly.length])) { stats.skipped++; skipWhy.outside++; continue; }
+      // 【11-20 修正 48】metro：把落在站厅里的楼整栋剔掉。
+      // 实拍 metro15_a/c 才看清：站厅正中立着 414×254 的住宅楼（plaster_ext_03 + coord2map/roof
+      // + facade_concrete，从 -574 一直顶到 +265，直接穿过顶板穿到地面），
+      // 所谓"白瓷砖带两道门的房子"就是它。楼不剔，站厅永远是个街区。
+      // 【修正 52】形心判定不够：414 宽的楼形心在厅外 200 以内，仍有半截插进厅里，
+      // 实拍 metro19_a 那面"玻璃幕墙"就是它。改成**包围盒求交**，只要压到站厅就整栋跳过。
+      if (opt.metro && Array.isArray(routePts) && routePts.length) {
+        const _hallHW = 20 * UNITS_PER_METER * opt.scale + 60;
+        const _hallHD = 14 * UNITS_PER_METER * opt.scale + 60;
+        let _bx0 = Infinity, _by0 = Infinity, _bx1 = -Infinity, _by1 = -Infinity;
+        for (const p of poly) {
+          if (p[0] < _bx0) _bx0 = p[0];
+          if (p[0] > _bx1) _bx1 = p[0];
+          if (p[1] < _by0) _by0 = p[1];
+          if (p[1] > _by1) _by1 = p[1];
+        }
+        if (routePts.some(([qx, qy]) =>
+          _bx1 > qx - _hallHW && _bx0 < qx + _hallHW &&
+          _by1 > qy - _hallHD && _by0 < qy + _hallHD)) {
+          stats.skipped++; skipWhy.hall = (skipWhy.hall || 0) + 1; continue;
+        }
+      }
+    }
+    poly = ensureCCW(poly);
+    const areaUnits = Math.abs(signedArea(poly));
+    const areaM2 = areaUnits / (UNITS_PER_METER * UNITS_PER_METER * opt.scale * opt.scale);
+    if (areaM2 < opt.minArea) { stats.skipped++; skipWhy.small++; continue; }
+    // [DSH-AUDIT-20261118] 压路剔除：bbox 四角 + 中心，任一距路线中线小于
+    // 「11m + 楼半径」就整栋跳过。宁可少一栋楼，也不要通道被截断成死路。
+    if (routeDist2) {
+      const [_qx0, _qy0, _qx1, _qy1] = bboxOfPoly(poly);
+      const _halfDiag = Math.hypot(_qx1 - _qx0, _qy1 - _qy0) * 0.5;
+      // [修] 只用固定 11m 余量。原先 + _halfDiag（20~40m）在路线宽 90m 的图上会把所有楼都判成压路，整批被跳过。
+      const _clear = u(11);
+      const _probes = [
+        [_qx0, _qy0], [_qx1, _qy0], [_qx1, _qy1], [_qx0, _qy1],
+        [(_qx0 + _qx1) / 2, (_qy0 + _qy1) / 2],
+      ];
+      if (_probes.some(([px, py]) => routeDist2(px, py) < _clear)) {
+        stats.skipped++; skipWhy.route = (skipWhy.route || 0) + 1; continue;
+      }
+    }
+    // 第45批：跳过超大 OSM 合并楼（会把整条街盖成一块黑屋顶）
+    {
+      const [_hx0, _hy0, _hx1, _hy1] = bboxOfPoly(poly);
+      if (_hx1 - _hx0 > u(50) || _hy1 - _hy0 > u(50)) { stats.skipped++; skipWhy.huge = (skipWhy.huge || 0) + 1; continue; }
+    }
+
+    let shape = opt.shape;
+    if (shape === "auto") shape = isConvex(poly) ? "exact" : "hull";
+    let usePoly = poly;
+    if (shape === "bbox") {
+      const [x0, y0, x1, y1] = bboxOfPoly(poly);
+      usePoly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      stats.bbox++;
+    } else if (shape === "hull") {
+      usePoly = convexHull(poly);
+      stats.hull++;
+    } else {
+      if (!isConvex(poly)) { usePoly = convexHull(poly); stats.hull++; } else stats.exact++;
+    }
+    // 简化多边形：去掉近共线顶点与过短边（否则会产生"顶点在面外侧"的微小非法笔刷）
+    {
+      const simp = [];
+      for (const pt of usePoly) {
+        if (!simp.length) { simp.push(pt); continue; }
+        const last = simp[simp.length - 1];
+        if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 6) continue;
+        simp.push(pt);
+      }
+      if (simp.length >= 3 && Math.hypot(simp[0][0] - simp[simp.length - 1][0], simp[0][1] - simp[simp.length - 1][1]) < 6) simp.pop();
+      let changed = true;
+      while (changed && simp.length > 3) {
+        changed = false;
+        for (let i = 0; i < simp.length; i++) {
+          const a = simp[(i - 1 + simp.length) % simp.length], b = simp[i], d = simp[(i + 1) % simp.length];
+          const cross = (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]);
+          const len = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1;
+          if (Math.abs(cross) / len < 8) { simp.splice(i, 1); changed = true; break; }  // 近共线（弓高 < 8 units）
+        }
+      }
+      if (simp.length >= 3) usePoly = simp;
+    }
+    if (usePoly.length < 3) { stats.skipped++; continue; }
+
+    // 建筑落在地形上（取多边形中心处高度，向下埋 64 units 避免悬空）
+    // 防穿模：与已放置建筑重叠则跳过
+    if (!globalThis.__placed) globalThis.__placed = [];
+    {
+      const inPoly = (pt, p2) => { let inside = false; for (let i = 0, j = p2.length - 1; i < p2.length; j = i++) { const xi = p2[i][0], yi = p2[i][1], xj = p2[j][0], yj = p2[j][1]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
+      let clash = false;
+      for (const other of globalThis.__placed) { if (usePoly.some((pt) => inPoly(pt, other)) || other.some((pt) => inPoly(pt, usePoly))) { clash = true; break; } }
+      if (clash) { stats.overlapSkipped = (stats.overlapSkipped || 0) + 1; continue; }
+      globalThis.__placed.push(usePoly);
+    }    const bcx = usePoly.reduce((s, p) => s + p[0], 0) / usePoly.length;
+    const bcy = usePoly.reduce((s, p) => s + p[1], 0) / usePoly.length;
+    // 楼基取 footprint 内最高地形（问题3）：坡地上楼内地板/楼梯不再埋进土里。
+    const _baseHs = [H(bcx, bcy), ...usePoly.map((p) => H(p[0], p[1]))];
+    const _hMin = Math.round(Math.min(..._baseHs)) - 16;
+    const bBase = Math.round(Math.max(..._baseHs)) + 2;
+    const isStation = b.tags.railway === "station" || b.tags.public_transport === "station" || b.tags.station === "subway" || b.tags.amenity === "bus_station";
+    const stationKind = b.tags.station === "subway" || b.tags.railway === "subway" ? "subway"
+      : b.tags.amenity === "bus_station" ? "bus" : "rail";
+    const isTower = isStation !== true && (b.tags.man_made === "tower" || b.tags.building === "tower" || b.tags["tower:type"] !== undefined);
+    let z1 = isStation
+      ? bBase + u(stationKind === "bus" ? 4.5 : stationKind === "subway" ? 6 : 14)
+      : isTower
+        ? bBase + u(80)   // 钟楼/塔楼：天际线锚点
+        : Math.max(bBase + u(Math.min(
+            // 强制层数：--force-levels 显式指定，或 default-levels >= 5（说明是"高楼线"这类刻
+            // 意抬高的图）时，跳过"中心高外围矮"的密度梯度 —— 环形路线上的楼全落在外围
+            // 2~4 层档，梯度会把 default-levels 完全盖掉，实机就是一片 2 层仓库。
+            (opt.forceLevels || opt.defaultLevels >= 5)
+              ? opt.defaultLevels * opt.floorHeight
+              : parseHeightMeters(b.tags, [bcx, bcy], Math.min(RECT[2] - RECT[0], RECT[3] - RECT[1]) / 2),
+            opt.maxHeight)), bBase + 16);
+    // 规划高度控制：商业中心高、居住中、工业低、公共中
+    const zone = zoneFor(b.tags);
+    stats.zones = stats.zones || {};
+    stats.zones[zone] = (stats.zones[zone] || 0) + 1;
+    const zoneCapM0 = zone === "commercial" ? 42 : zone === "office" ? 55 : zone === "industrial" ? 16 : zone === "public" ? 24 : 28;
+    const zoneCapM = zoneCapM0 * Math.max(1, opt.zoneCapScale);
+    const zoneMinM = zone === "commercial" ? 8 : zone === "industrial" ? 4 : 6;
+    // 调试：C2M_DBG=1 时打印每栋楼的定高结果，用来确认 force-levels 是否真的生效
+    if (process.env.C2M_DBG) console.error("[DBG] z1H=" + ((z1 - bBase) / u(1)).toFixed(1) + "m lvl=" + opt.defaultLevels + " force=" + opt.forceLevels + " zone=" + zone);
+    if (!isStation && !isTower && !isTower) {
+      const hM = (z1 - bBase) / u(1);
+      const clamped = Math.max(zoneMinM, Math.min(zoneCapM, hM));
+      z1 = bBase + u(clamped);
+    }
+    const totalH = z1 - bBase;
+    // 三段：底层商铺(约 4 m) / 上部立面 / 屋顶女儿墙 —— 比单个盒子真实得多
+    // 底层净高至少 192 units（4.9 m）：给玩家 72 高 + 跳跃 + 门楣留足空间，人能站进去
+    const gh = Math.max(192, Math.min(SPEC.interiorCeiling * 1.5, totalH * 0.6));
+    const roofT = Math.max(8, Math.min(u(0.6), totalH * 0.06));
+    const bodyTop = z1 - roofT;
+    const facadeAlt = zone === "commercial" ? "coord2map/window_glass" : zone === "office" ? "coord2map/shopfront" : zone === "industrial" ? "metal/metalwall003a" : (Math.floor((bcx + bcy) / 500) % 2 === 0) ? opt.materialBuildingAlt : opt.materialBuilding;
+    // —— 巨型楼判定：OSM 常把整片街区合成一个多边形（实测 96×38 m、114×72 m）——
+    // 旧逻辑判定"过大"就整栋跳过室内 → 4/5 的楼是空壳。现在改为"巨型楼内剖分"（见下）。
+    const _minx = Math.min(...usePoly.map((q) => q[0])), _maxx = Math.max(...usePoly.map((q) => q[0]));
+    const _miny = Math.min(...usePoly.map((q) => q[1])), _maxy = Math.max(...usePoly.map((q) => q[1]));
+    const _bw = _maxx - _minx, _bd = _maxy - _miny;
+    const tooBig = _bw > u(60) || _bd > u(60) || areaUnits > u(70) * u(70);
+    let _wantInterior = false;   // 供上部立面使用（wantInterior 在后面的块里才算出来）
+    if (tooBig) stats.giantBuildings = (stats.giantBuildings || 0) + 1;
+
+    // 巨型楼分间网格：20 m 一格，正中留 128 宽贯通走廊
+    const gridWalls = (() => {
+      if (!tooBig) return null;
+      const pad = Math.max(32, SPEC.wallThickness * 2);
+      const gx0 = _minx + pad, gx1 = _maxx - pad, gy0 = _miny + pad, gy1 = _maxy - pad;
+      const GW = gx1 - gx0, GD = gy1 - gy0;
+      if (GW < u(8) || GD < u(8)) return null;
+      const cell = u(20);
+      const nx = Math.max(1, Math.round(GW / cell)), ny = Math.max(1, Math.round(GD / cell));
+      return { gx0, gx1, gy0, gy1, nx, ny, cw: GW / nx, cd: GD / ny, corrC: (gx0 + gx1) / 2, corrHalf: 64 };
+    })();
+
+    // 按网格砌隔墙：每段中间留 128×176 门洞，整段编进 func_detail
+    const buildGridWalls = (z0, z1) => {
+      const g = gridWalls;
+      if (!g || z1 - z0 < 32) return;
+      const wt = SPEC.wallThickness;
+      const doorW2 = 128;
+      const doorH2 = Math.min(176, z1 - z0 - 8);
+      const mats = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+      const lintel = (x0, y0, x1, y1) => doc.box(x0, y0, z0 + doorH2, x1, y1, z1, mats);
+      doc.beginDetail();
+      // 竖墙（沿 y）：走出走廊带才砌
+      for (let i = 1; i < g.nx; i++) {
+        const x = g.gx0 + i * g.cw;
+        if (Math.abs(x - g.corrC) < g.corrHalf + wt) continue;
+        if (g.gy1 - g.gy0 > doorW2 * 1.8) {
+          const c = (g.gy0 + g.gy1) / 2;
+          doc.box(x - wt / 2, g.gy0, z0, x + wt / 2, c - doorW2 / 2, z1, mats);
+          doc.box(x - wt / 2, c + doorW2 / 2, z0, x + wt / 2, g.gy1, z1, mats);
+          lintel(x - wt / 2, c - doorW2 / 2, x + wt / 2, c + doorW2 / 2);
+        } else {
+          doc.box(x - wt / 2, g.gy0, z0, x + wt / 2, g.gy1, z1, mats);
+        }
+        stats.rooms = (stats.rooms || 0) + 1;
+      }
+      // 横墙（沿 x）：在走廊两侧各砌一段
+      for (let j = 1; j < g.ny; j++) {
+        const y = g.gy0 + j * g.cd;
+        for (const span of [[g.gx0, g.corrC - g.corrHalf], [g.corrC + g.corrHalf, g.gx1]]) {
+          const xa = span[0], xb = span[1];
+          if (xb - xa < 24) continue;
+          if (xb - xa > doorW2 * 1.8) {
+            const c = (xa + xb) / 2;
+            doc.box(xa, y - wt / 2, z0, c - doorW2 / 2, y + wt / 2, z1, mats);
+            doc.box(c + doorW2 / 2, y - wt / 2, z0, xb, y + wt / 2, z1, mats);
+            lintel(c - doorW2 / 2, y - wt / 2, c + doorW2 / 2, y + wt / 2);
+          } else {
+            doc.box(xa, y - wt / 2, z0, xb, y + wt / 2, z1, mats);
+          }
+          stats.rooms = (stats.rooms || 0) + 1;
+        }
+      }
+      doc.endDetail();
+    };
+    // 普通楼"每层"内隔墙（凯凯V2 P0-3）：十字两道墙，各留 64 宽 × 96 高门洞 + 门楣。
+    // 全部用加性 box（等价于 clip 开洞，绝不 carve），几何一定合法；解决"楼只做外壳、层内没有墙"。
+    const buildFloorWalls = (z0, z1, bx0, by0, bx1, by1) => {
+      if (z1 - z0 < 104 || bx1 - bx0 < 224 || by1 - by0 < 224) return;
+      const wt = SPEC.wallThickness;
+      const gap = 64;
+      const doorTop = z0 + Math.min(96, z1 - z0 - 16);
+      const fm = opt.materialBuildingAlt || "coord2map/facade_concrete";
+      const mats = { top: fm, side: fm, bottom: "TOOLS/TOOLSNODRAW" };
+      const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
+      doc.beginDetail();
+      // 沿 Y 的隔墙（x = mx），门洞在 y 中线
+      doc.box(mx - wt / 2, by0, z0, mx + wt / 2, my - gap / 2, z1, mats);
+      doc.box(mx - wt / 2, my + gap / 2, z0, mx + wt / 2, by1, z1, mats);
+      doc.box(mx - wt / 2, my - gap / 2, doorTop, mx + wt / 2, my + gap / 2, z1, mats);
+      // 沿 X 的隔墙（y = my），门洞在 x 中线
+      doc.box(bx0, my - wt / 2, z0, mx - gap / 2, my + wt / 2, z1, mats);
+      doc.box(mx + gap / 2, my - wt / 2, z0, bx1, my + wt / 2, z1, mats);
+      doc.box(mx - gap / 2, my - wt / 2, doorTop, mx + gap / 2, my + wt / 2, z1, mats);
+      doc.endDetail();
+      stats.rooms = (stats.rooms || 0) + 2;
+    };
+    // 底层商铺
+    {
+      const t = Math.max(10, u(0.4));
+      // 巨型楼（整片街区）主入口放大到 192×176：一个 128 宽的门撑不起"楼内剖分"
+      let doorW = tooBig ? Math.max(SPEC.doorWidth, 192) : SPEC.doorWidth;
+      const doorH = Math.min(gh - 8, tooBig ? Math.max(SPEC.doorHeight, 176) : SPEC.doorHeight);
+      const nE = usePoly.length;
+      let doorEdge = 0, bestL = -1;
+      // 门朝向：优先"朝地图中心（开阔区）"且够长的边，避免门开在贴邻楼的墙上
+      {
+        const c2x = usePoly.reduce((s, p) => s + p[0], 0) / usePoly.length;
+        const c2y = usePoly.reduce((s, p) => s + p[1], 0) / usePoly.length;
+        const tdx = 0 - c2x, tdy = 0 - c2y;           // 世界原点 = 区域中心
+        const tL = Math.hypot(tdx, tdy) || 1;
+        const toward = [tdx / tL, tdy / tL];
+        let bestScore = -Infinity;
+        for (let i = 0; i < nE; i++) {
+          const A2 = usePoly[i], B2 = usePoly[(i + 1) % nE];
+          const L2 = Math.hypot(B2[0] - A2[0], B2[1] - A2[1]);
+          if (L2 < 160) continue;
+          const nx2 = (B2[1] - A2[1]) / (L2 || 1), ny2 = -(B2[0] - A2[0]) / (L2 || 1);
+          const facing = nx2 * toward[0] + ny2 * toward[1];
+          const score = facing * 2 + Math.min(1, L2 / u(12));
+          if (score > bestScore) { bestScore = score; doorEdge = i; bestL = L2; }
+        }
+      }
+      // 第55批：若没有长边可选，退回最长边并收窄门宽，保证每栋楼都有入口
+      if (bestL < 0) {
+        let longest = 0;
+        for (let _i = 0; _i < nE; _i++) {
+          const _A = usePoly[_i], _B = usePoly[(_i + 1) % nE];
+          const _L = Math.hypot(_B[0] - _A[0], _B[1] - _A[1]);
+          if (_L > longest) { longest = _L; doorEdge = _i; bestL = _L; }
+        }
+      }
+      if (bestL > 0) doorW = Math.min(doorW, Math.max(88, bestL - 64));
+      const wallMats = { top: "coord2map/facade_concrete", side: opt.materialShopfront, bottom: "TOOLS/TOOLSNODRAW" };
+      for (let i = 0; i < nE; i++) {
+        const A2 = usePoly[i], B2 = usePoly[(i + 1) % nE];
+        const dx = B2[0] - A2[0], dy = B2[1] - A2[1];
+        const L2 = Math.hypot(dx, dy);
+        if (L2 < 1) continue;
+        const ux2 = dx / L2, uy2 = dy / L2, ix = -uy2, iy = ux2;
+        const cxx = usePoly.reduce((s, p) => s + p[0], 0) / usePoly.length;
+        const cyy = usePoly.reduce((s, p) => s + p[1], 0) / usePoly.length;
+        const inward = (p) => {
+          const dx = cxx - p[0], dy = cyy - p[1];
+          const L = Math.hypot(dx, dy) || 1;
+          return [p[0] + (dx / L) * t, p[1] + (dy / L) * t];
+        };
+        // 第22批 P-14：墙段沿边缘法线加厚 + 两端外扩半墙厚，与相邻墙/转角柱搭接（原来按径向偏移，转角有缝）
+        const _mx0 = (A2[0] + B2[0]) / 2, _my0 = (A2[1] + B2[1]) / 2;
+        let _nx = -uy2, _ny = ux2;
+        if ((cxx - _mx0) * _nx + (cyy - _my0) * _ny < 0) { _nx = -_nx; _ny = -_ny; }
+        const seg = (s0, s1, z0, z1b) => {
+          const ext = t * 0.5;
+          s0 -= ext; s1 += ext;
+          const p0 = [A2[0] + ux2 * s0, A2[1] + uy2 * s0];
+          const p1 = [A2[0] + ux2 * s1, A2[1] + uy2 * s1];
+          const q = ensureCCW([p0, p1, [p1[0] + _nx * t, p1[1] + _ny * t], [p0[0] + _nx * t, p0[1] + _ny * t]]);
+          let a = 0;
+          for (let i = 0; i < 4; i++) { const X = q[i], Y = q[(i + 1) % 4]; a += X[0] * Y[1] - Y[0] * X[1]; }
+          if (Math.abs(a / 2) < 6) { stats.wallSkipped = (stats.wallSkipped || 0) + 1; return; }  // 太窄的墙跳过，避免退化笔刷
+          doc.prism(q, z0, z1b, wallMats);
+        };
+        // 两处门洞：主门 + 对边门 —— 保证不管从哪边来都能进屋，不会出现"封死的空心楼"
+        const edgeCount = usePoly.length;
+        const doorEdge2 = (doorEdge + Math.floor(edgeCount / 2)) % edgeCount;
+        // 【修正 74】记录临街立面：店招/橱窗必须等全楼放完再统一铺（这里只知道单栋楼），
+        // 先存几何：边两端点、外法线(_nx/_ny 已朝外)、楼基高度、底层净高、是否门洞边。
+        if (!opt.metro) {
+          stats.facadeEdges = stats.facadeEdges || [];
+          if (L2 >= u(4)) {
+            stats.facadeEdges.push({
+              ax: A2[0], ay: A2[1], bx: B2[0], by: B2[1], L: L2, t,
+              nx: _nx, ny: _ny, base: bBase, gh,
+              top: bodyTop,          // 【修正 97】存楼体顶面，檐口带要按楼高定位置
+              bandBase: bBase + gh,  // 檐口起算高度（上部立面底部）
+              isDoor: (i === doorEdge || i === doorEdge2),
+            });
+          }
+        }
+        if ((i === doorEdge || i === doorEdge2) && L2 > doorW + 32) {
+          const s0 = (L2 - doorW) / 2;
+          // 门旁可破墙段（第13批 P0-82）：官方尺寸 128 长 × 16 厚 × 128 高；破开即进楼
+          let brk = (opt.breakableWall && L2 > doorW + 128 + 220) ? [s0 + doorW + 64, s0 + doorW + 64 + 128] : null;
+          if (brk && brk[1] >= L2 - 48) brk = null;
+          seg(0, s0, bBase, bBase + gh);
+          if (brk) {
+            seg(s0 + doorW, brk[0], bBase, bBase + gh);
+            seg(brk[1], L2, bBase, bBase + gh);
+          } else {
+            seg(s0 + doorW, L2, bBase, bBase + gh);
+          }
+          const lp0 = [A2[0] + ux2 * s0, A2[1] + uy2 * s0];
+          const lp1 = [A2[0] + ux2 * (s0 + doorW), A2[1] + uy2 * (s0 + doorW)];
+          doc.prism([lp0, lp1, [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]], bBase + doorH, bBase + gh, wallMats);
+          stats.doors = (stats.doors || 0) + 1;
+          // —— 可破外墙（第13批 P0-82）：func_breakable(material=wood) + 两侧破墙贴花 ——
+          if (brk) {
+            const bp0 = [A2[0] + ux2 * brk[0], A2[1] + uy2 * brk[0]];
+            const bp1 = [A2[0] + ux2 * brk[1], A2[1] + uy2 * brk[1]];
+            const bq = ensureCCW([
+              bp0, bp1,
+              [bp1[0] + ix * t, bp1[1] + iy * t],
+              [bp0[0] + ix * t, bp0[1] + iy * t],
+            ]);
+            doc.prismEntity("func_breakable", {
+              material: "wood", health: "100", spawnflags: "0",
+            }, bq, bBase + 2, bBase + 2 + 128, { top: opt.materialShopfront, side: opt.materialShopfront, bottom: "TOOLS/TOOLSNODRAW" });
+            const bmx = (bp0[0] + bp1[0]) / 2, bmy = (bp0[1] + bp1[1]) / 2;
+            doc.entity("infodecal", { texture: "overlays/breakwall", origin: `${r2(bmx + ix * 2)} ${r2(bmy + iy * 2)} ${r2(bBase + 66)}` });
+            doc.entity("infodecal", { texture: "overlays/breakwall_mirror", origin: `${r2(bmx - ix * 2)} ${r2(bmy - iy * 2)} ${r2(bBase + 66)}` });
+            stats.breakableWalls = (stats.breakableWalls || 0) + 1;
+          }
+          // 进楼的门（#11）：门洞里挂 prop_door_rotating；部分改成可破玻璃门（第10批 A5）
+          if (opt.entryDoors) {
+            const dcx = (lp0[0] + lp1[0]) / 2, dcy = (lp0[1] + lp1[1]) / 2;
+            const yaw = (((Math.atan2(lp1[1] - lp0[1], lp1[0] - lp0[0]) * 180) / Math.PI) + 360) % 360;   // 第34批：门模型沿墙方向对齐（不是法线）
+            if (opt.breakableGlass && rng() < 0.45) {
+              // 可破玻璃门：2 units 厚玻璃塞进门洞，单面 Urban Glass 03，func_breakable(material=glass)
+              const gq = ensureCCW([
+                lp0, lp1,
+                [lp1[0] + ix * 2, lp1[1] + iy * 2],
+                [lp0[0] + ix * 2, lp0[1] + iy * 2],
+              ]);
+              doc.prismEntity("func_breakable", {
+                material: "glass", health: "10", spawnflags: "0", rendermode: "0",
+              }, gq, bBase + 2, bBase + doorH - 2, { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW" });
+              stats.breakableGlass = (stats.breakableGlass || 0) + 1;
+              // 玻璃门附近补 env_cubemap（反射）
+              if (opt.cubemaps && stats.breakableGlass % 3 === 0) {
+                doc.entity("env_cubemap", { origin: `${r2(dcx)} ${r2(dcy)} ${r2(bBase + 48)}`, cubemapsize: "0" });
+                stats.cubemaps = (stats.cubemaps || 0) + 1;
+              }
+            } else {
+              // 第28批：用与洞口等宽、同厚的 func_door_rotating brush 封门（pivot 在门轴 lp0，闭合正好盖住洞口）
+              // 第32批：官方 checkpoint 安全门模型（L4D2 安全屋样式），pivot 放在门轴 lp0
+              // 第32批：恢复可 E 开关的 brush 门，用官方安全门金属贴图（不再用 prop 模型导致门躺地上）
+              doc.prismEntity("func_door", {
+  angles: `0 ${yaw.toFixed(1)} 0`, spawnflags: "1280", speed: "100", distance: String(Math.round(doorW)), wait: "3",
+}, ensureCCW([lp0, lp1, [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]]), bBase + 1, bBase + doorH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+              stats.entryDoors = (stats.entryDoors || 0) + 1;
+              stats.doorRecords.push({ kind: "entry", ox: lp0[0], oy: lp0[1], width: doorW, hinge: "lp0", spawnflags: 8192 });
+              const _dpi = String((stats.doorRecords.length) % 12 + 1).padStart(2, "0");
+              const _dpm = `coord2map/door_plate_${_dpi}`;
+              doc.box(lp0[0] - 32, lp0[1] - 3, bBase + 176, lp0[0] + 32, lp0[1] + 3, bBase + 208, { top: _dpm, side: _dpm, bottom: _dpm });
+            }
+          }
+        } else { seg(0, L2, bBase, bBase + gh); }
+      }
+      // 第22批 P-14：下层墙体转角柱（补相邻墙段接缝）
+      {
+        let _c2x = 0, _c2y = 0;
+        for (const _p of usePoly) { _c2x += _p[0]; _c2y += _p[1]; }
+        _c2x /= usePoly.length; _c2y /= usePoly.length;
+        for (let _vi = 0; _vi < nE; _vi++) {
+          const _V = usePoly[_vi], _Pp = usePoly[(_vi - 1 + nE) % nE], _Nx = usePoly[(_vi + 1) % nE];
+          const _dirs = [];
+          for (const [_U, _W] of [[_V, _Pp], [_V, _Nx]]) {
+            const _ex = _W[0] - _U[0], _ey = _W[1] - _U[1], _L = Math.hypot(_ex, _ey) || 1;
+            let _nx2 = -_ey / _L, _ny2 = _ex / _L;
+            if ((_c2x - _V[0]) * _nx2 + (_c2y - _V[1]) * _ny2 < 0) { _nx2 = -_nx2; _ny2 = -_ny2; }
+            _dirs.push([_nx2, _ny2]);
+          }
+          const [_n1x, _n1y] = _dirs[0], [_n2x, _n2y] = _dirs[1];
+          const _cq = ensureCCW([
+            [_V[0], _V[1]],
+            [_V[0] + _n1x * t, _V[1] + _n1y * t],
+            [_V[0] + _n1x * t + _n2x * t, _V[1] + _n1y * t + _n2y * t],
+            [_V[0] + _n2x * t, _V[1] + _n2y * t],
+          ]);
+          const _area2 = Math.abs((_cq[1][0] - _cq[0][0]) * (_cq[2][1] - _cq[0][1]) - (_cq[1][1] - _cq[0][1]) * (_cq[2][0] - _cq[0][0]));
+          if (_area2 > 8) doc.prism(_cq, bBase, bBase + gh, wallMats);
+        }
+      }
+      doc.prism(usePoly, bBase + gh, bBase + gh + Math.max(8, u(0.25)), { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" });
+      // 地基/挡土墙（问题3 配套）：楼基取最高地形后，下坡侧会悬空，用基础墙封住
+      if (bBase - _hMin > 24) {
+        doc.prism(usePoly, _hMin, bBase - 12, { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" });
+        stats.foundations = (stats.foundations || 0) + 1;
+      }
+
+      // 第64批：每栋楼外立面补一部爬梯（nodraw 主体 + 正面 ladder 材质 + 官方模型）
+      {
+        const [_lx0, _ly0, _lx1, _ly1] = bboxOfPoly(usePoly);
+        const _lx = _lx0 - 20, _ly = (_ly0 + _ly1) / 2;
+        const _lz0 = H(_lx, _ly), _lz1 = z1;
+        doc.brushEntity("func_ladder", { targetname: `bldg_ladder_${stats.buildings}` }, [_lx, _ly - 16, _lz0, _lx + 8, _ly + 16, _lz1], "TOOLS/TOOLSNODRAW");
+        doc.brushEntity("func_ladder", { targetname: `bldg_ladder_${stats.buildings}` }, [_lx - 1, _ly - 16, _lz0, _lx, _ly + 16, _lz1], "Tools/toolsinvisibleladder");
+        for (let _z = _lz0 + 64; _z < _lz1; _z += 128) {
+          doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${r2(_lx - 6)} ${r2(_ly)} ${r2(_z)}`, angles: "0 90 0", skin: "0" });
+        }
+        stats.fireLadders = (stats.fireLadders || 0) + 1;
+      }
+      // —— 室内结构 ——
+      // 小楼：平整地板 + 两道隔墙（都留门洞），保证"能进、能走、不是空盒子"
+      // 巨型楼：按 20 m 网格剖分成房间（正中 128 宽贯通走廊），不再整栋跳过
+      const hRatio = Math.abs(Math.sin(bcx * 12.9898 + bcy * 78.233) * 43758.5453) % 1;
+    // 楼内结构覆盖（问题1）：高层/多层楼一律给室内；其余按比例给，保证"抽查任一高层都能进"。
+    const levelsAt = Number(b.tags["building:levels"] || 0);
+    const isTallBuilding = totalH > u(15) || levelsAt >= 3;
+    const wantInterior = opt.interior && (isStation === true || tooBig === true || isTallBuilding || hRatio < opt.interiorRatio);
+    _wantInterior = wantInterior;
+      if (wantInterior && areaUnits > u(18) * u(18)) {
+        const floorMats = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+        doc.prism(usePoly, bBase - 12, bBase + 2, floorMats);   // 地板，盖住地形起伏
+        const wt = SPEC.wallThickness, doorGap = SPEC.doorGap, inset = 28;
+        const wallTop = bBase + gh - 12;
+        if (gridWalls !== null) {
+          buildGridWalls(bBase + 2, wallTop);
+          stats.giantInteriors = (stats.giantInteriors || 0) + 1;
+        } else {
+          doc.beginDetail();   // 隔墙属于装饰层，编进 func_detail 省面数
+          if (_maxx - _minx > u(6)) {
+            const mx2 = (_minx + _maxx) / 2, my2 = (_miny + _maxy) / 2;
+            doc.box(mx2 - wt / 2, _miny + inset, bBase + 2, mx2 + wt / 2, my2 - doorGap / 2, wallTop, wallMats);
+            doc.box(mx2 - wt / 2, my2 + doorGap / 2, bBase + 2, mx2 + wt / 2, _maxy - inset, wallTop, wallMats);
+            stats.rooms = (stats.rooms || 0) + 2;
+          }
+          if (_maxy - _miny > u(6)) {
+            const mx2 = (_minx + _maxx) / 2, my2 = (_miny + _maxy) / 2;
+            doc.box(_minx + inset, my2 - wt / 2, bBase + 2, mx2 - doorGap / 2, my2 + wt / 2, wallTop, wallMats);
+            doc.box(mx2 + doorGap / 2, my2 - wt / 2, bBase + 2, _maxx - inset, my2 + wt / 2, wallTop, wallMats);
+            stats.rooms = (stats.rooms || 0) + 2;
+          }
+          doc.endDetail();
+        }
+      }
+      // —— 夹层 + 楼梯 + 家具（都在多边形内部收缩后的范围内，绝不外溢）——
+      if (wantInterior) {
+        const cx2 = usePoly.reduce((s, p) => s + p[0], 0) / usePoly.length;
+        const cy2 = usePoly.reduce((s, p) => s + p[1], 0) / usePoly.length;
+        const shrink = (f) => usePoly.map((pt) => [cx2 + (pt[0] - cx2) * f, cy2 + (pt[1] - cy2) * f]);
+        const inner = usePoly.map((p) => [p[0], p[1]]);   // 第25批：楼板铺到外沿，消除楼板与立面墙环之间的"透视缝"
+        const innerFurn = shrink(0.8);       // 家具/物资用：离墙留一点余量
+        // 第37批：一楼室内照明 + 家具（之前只有上层才有灯/家具）
+        doc.entity("light", { origin: `${r2(cx2)} ${r2(cy2)} ${r2(bBase + gh - 48)}`, _light: "255 238 205 340", _distance: "760", _lightHDR: "-1 -1 -1 1" });
+        stats.groundInteriorLights = (stats.groundInteriorLights || 0) + 1;
+        {
+          stats.groundFurniture = (stats.groundFurniture || 0) + furnishTheme(doc, innerFurn, bBase + 2, roomThemeFor(b.tags, levelsAt), rng);
+        }
+        // —— 多层：按 192 层高向上叠楼板，层间用楼梯井连通（规格：层高192 / 梯宽128 / 每级16高32深）——
+        const innerMats = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete" };   // 楼板底面=下层天花板，不能再 nodraw
+        const stairMats = { top: "coord2map/sidewalk_tile", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete" };
+        const storyH = 144;   // 层高 128 + 楼板 16（Source 多层建筑公式）
+        const USE_CUSTOM_STAIRS = true;   // 第47批：用户要求优先用官方 func_simpleladder/func_elevator
+        // 第25批：先判断楼内能否放下梯段（不够就缩 run 或不做上层，避免楼梯嵌进楼板）
+        const _ibs = inner.map((q) => q[0]), _ibsy = inner.map((q) => q[1]);
+        const _avail = Math.max(Math.max(..._ibs) - Math.min(..._ibs) - 80, Math.max(..._ibsy) - Math.min(..._ibsy) - 80);
+        const stairRun = _avail >= 352 ? 32 : 24;
+        const canStairs = _avail >= 9 * stairRun + 64;
+        const storyN = canStairs ? Math.max(1, Math.min(hugeMap ? 2 : 4, Math.floor((totalH - gh - 48) / storyH))) : 0;
+        // 第49批：高层外挂消防梯兜底（官方 func_ladder + 官方 metalladder002 模型）
+        // 第49批：消防梯移到楼体外统一生成
+        if (!canStairs) log(`⚠ 楼内空间不足放楼梯（可用 ${Math.round(_avail)}u），本栋不做上层`);
+        // 每层楼板（逐层内收一点，形成退台），并在第一角留 192×192 楼梯井
+        for (let f = 1; f <= storyN; f++) {
+          const z = bBase + gh + (f - 1) * storyH;
+          if (z + 16 > bBase + totalH - 32) break;
+          // 楼板（第11批）：按 footprint 铺满，只在楼梯井位置留矩形洞（4 块裁剪多边形，绝不 carve）
+          const xs = inner.map((q) => q[0]), ys = inner.map((q) => q[1]);
+          const sx0 = Math.min(...xs), sx1 = Math.max(...xs), sy0 = Math.min(...ys), sy1 = Math.max(...ys);
+          // 第18批 P-01：梯段 9 级 × 16 高 × 32 深 = 288u，洞口 = 梯段 + 64u = 352u，沿长边布置
+          const runLen = 9 * stairRun, holeLen = runLen + 64;
+          const availX = sx1 - sx0 - 80, availY = sy1 - sy0 - 80;
+          const runAlongY = availY >= holeLen ? true : (availX >= holeLen ? false : availY >= availX);
+          // 第35批：楼梯井放楼体形心，并检查四角+边中点都在多边形内，
+          // 避免楼梯从 bbox 角伸到立面上（截图中"楼外悬空台阶、上不去"的根因）。
+          const _pcx = inner.reduce((a, q) => a + q[0], 0) / inner.length;
+          const _pcy = inner.reduce((a, q) => a + q[1], 0) / inner.length;
+          let holeX0, holeX1, holeY0, holeY1;
+          if (runAlongY) {
+            holeX0 = _pcx - 96; holeX1 = _pcx + 96;
+            holeY0 = _pcy - holeLen / 2; holeY1 = _pcy + holeLen / 2;
+          } else {
+            holeX0 = _pcx - holeLen / 2; holeX1 = _pcx + holeLen / 2;
+            holeY0 = _pcy - 96; holeY1 = _pcy + 96;
+          }
+          const _inPoly = (pt, poly) => {
+            let inside = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+              const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+              if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+          };
+          const _sp = [
+            [holeX0, holeY0], [holeX1, holeY0], [holeX1, holeY1], [holeX0, holeY1],
+            [(holeX0 + holeX1) / 2, holeY0], [(holeX0 + holeX1) / 2, holeY1],
+            [holeX0, (holeY0 + holeY1) / 2], [holeX1, (holeY0 + holeY1) / 2],
+          ];
+          if (!_sp.every((pt) => _inPoly(pt, inner))) {
+            log(`⚠ 楼梯井不在楼内（形心 ${Math.round(_pcx)},${Math.round(_pcy)}），本栋跳过上层`);
+            break;
+          }
+          const slabPiece = (rx0, ry0, rx1, ry1) => {
+            if (rx1 - rx0 < 16 || ry1 - ry0 < 16) return;
+            const piece = clipPolyToRect(inner, [rx0, ry0, rx1, ry1]);
+            if (piece && piece.length >= 3) doc.prism(piece, z, z + 16, innerMats);
+          };
+          if (holeX1 > holeX0 + 32 && holeY1 > holeY0 + 32) {
+            slabPiece(sx0, sy0, holeX0, sy1);
+            slabPiece(holeX1, sy0, sx1, sy1);
+            slabPiece(holeX0, sy0, holeX1, holeY0);
+            slabPiece(holeX0, holeY1, holeX1, sy1);
+          } else {
+            slabPiece(sx0, sy0, sx1, sy1);
+          }
+          stats.floors = (stats.floors || 0) + 1;
+          // 楼层牌：楼梯井边显示当前层
+          {
+            const _fi = Math.min(12, (f - 1) * 4 + 1);
+            const _fm = `coord2map/door_plate_${String(_fi).padStart(2, "0")}`;
+            doc.box(holeX0 - 64, holeY0 - 8, z + 64, holeX0 - 32, holeY0 + 8, z + 128, { top: _fm, side: _fm, bottom: _fm });
+          }
+          // 结构柱网：按 256u 网格在楼内布置 32×32 混凝土柱
+          {
+            const _xs = inner.map(q => q[0]), _ys = inner.map(q => q[1]);
+            const _x0 = Math.min(..._xs) + 96, _x1 = Math.max(..._xs) - 96;
+            const _y0 = Math.min(..._ys) + 96, _y1 = Math.max(..._ys) - 96;
+            for (let _cx = _x0; _cx <= _x1; _cx += 256) {
+              for (let _cy = _y0; _cy <= _y1; _cy += 256) {
+                if (!_inPoly([_cx, _cy], inner)) continue;
+                if (_cx > holeX0 - 32 && _cx < holeX1 + 32 && _cy > holeY0 - 32 && _cy < holeY1 + 32) continue;
+                const _colMat = zone === "industrial" ? "metal/metalwall003a" : "concrete/concrete_floor_01";
+                doc.box(_cx - 16, _cy - 16, z + 16, _cx + 16, _cy + 16, z + storyH, { top: _colMat, side: _colMat, bottom: _colMat });
+                stats.columns = (stats.columns || 0) + 1;
+                if (zone === "residential") {
+                  // 剪力墙（分户墙），每 512u 一道，中间留 96 门洞
+                  for (let _sw = _x0; _sw <= _x1; _sw += 512) {
+                    const _mid = (z + storyH + z + 16) / 2;
+                    doc.box(_sw - 12, _y0, z + 16, _sw + 12, (_y0 + _y1) / 2 - 48, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                    doc.box(_sw - 12, (_y0 + _y1) / 2 + 48, z + 16, _sw + 12, _y1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                  }
+                  stats.shearWalls = (stats.shearWalls || 0) + 1;
+                }
+
+            // 结构梁：办公/商业做框架梁，住宅/工业只保留柱
+            if (zone === "office" || zone === "commercial" || totalH > u(60)) {
+              for (let _bx = _x0; _bx <= _x1; _bx += 256) {
+                for (let _by = _y0; _by <= _y1; _by += 256) {
+                  doc.box(_bx - 8, _by - 8, z + storyH - 24, Math.min(_bx + 256, _x1), _by + 8, z + storyH, { top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "concrete/concrete_floor_01" });
+                  doc.box(_bx - 8, _by - 8, z + storyH - 24, _bx + 8, Math.min(_by + 256, _y1), z + storyH, { top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "concrete/concrete_floor_01" });
+                }
+              }
+              stats.beams = (stats.beams || 0) + 1;
+              // 工业钢梁
+              if (zone === "industrial") {
+                for (let _ix = _x0; _ix <= _x1; _ix += 256) {
+                  for (let _iy = _y0; _iy <= _y1; _iy += 256) {
+                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, Math.min(_ix + 256, _x1), _iy + 6, z + storyH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, _ix + 6, Math.min(_iy + 256, _y1), z + storyH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+                  }
+                }
+              }
+              // 办公/商业核心筒壁：围住楼梯井三面，南侧留出入口
+              if (zone === "office" || zone === "commercial" || totalH > u(60)) {
+                const _cw = 24;
+                doc.box(holeX0 - _cw, holeY0 - _cw, z + 16, holeX1 + _cw, holeY0, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                doc.box(holeX0 - _cw, holeY0, z + 16, holeX0, holeY1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                doc.box(holeX1, holeY0, z + 16, holeX1 + _cw, holeY1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                stats.coreWalls = (stats.coreWalls || 0) + 1;
+              }
+            }
+              }
+            }
+          }
+
+          // 第42批：官方 L4D2 垂直通道 func_simpleladder（逆向 c2m1_highway：32 个官方梯均为该实体）
+          if (f === 1) {
+            const _lz0 = bBase + 2, _lz1 = bBase + gh + storyN * storyH;
+            if (runAlongY) {
+            } else {
+            }
+            stats.simpleLadders = (stats.simpleLadders || 0) + 1;
+            // 第53批：给 func_simpleladder 配官方梯子模型，每层 128u 高叠放
+            for (let _ef = 0; _ef <= storyN; _ef++) {
+              const _lz = bBase + 2 + _ef * storyH;
+              doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${r2(holeX0 + 4)} ${r2((holeY0 + holeY1) / 2)} ${r2(_lz)}`, angles: "0 90 0", skin: "0" });
+            }
+          }
+          // [removed] 第39批：楼梯井两侧加井壁
+          // 第38批：一楼到二楼的起步梯（之前楼梯只从二层开始，所以"完全上不去"）
+          if (f === 1) {
+            // 第43批：真实 func_elevator（逆向官方 c1m1_hotel：func_elevator + info_elevator_floor + func_button）
+            if (Math.max(...inner.map(q => q[0])) - Math.min(...inner.map(q => q[0])) >= 512 && Math.max(...inner.map(q => q[1])) - Math.min(...inner.map(q => q[1])) >= 512) {
+              const _eid = stats.elevators || 0;
+              const _ecx = holeX1 - 72, _ecy = (holeY0 + holeY1) / 2;
+              const _ez0 = bBase + 2;
+              const _ezTop = bBase + gh + storyN * storyH + 16;
+              // 第50批：直接克隆官方 c1m1_hotel 解包的 func_elevator（轿厢 brush + 官方材质）
+              // 第67批：按 raven67854 T24 标准链重建 L4D2 电梯
+              const _en = `elevator_${_eid}`;
+              doc.brushEntity("func_elevator", {
+                targetname: _en,
+                top: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop)}`,
+                bottom: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0)}`,
+                speed: "33", acceleration: "33",
+              }, [_ecx - 64, _ecy - 64, _ez0, _ecx + 64, _ecy + 64, _ez0 + 16], "metal/metalwall003a");
+              doc.entity("info_elevator_floor", { targetname: `${_en}_bottom`, origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0 - 16)}`, angles: "0 0 0" });
+              doc.entity("info_elevator_floor", { targetname: `${_en}_top`, origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop + 16)}`, angles: "0 0 0" });
+              doc.entity("nav_mark_walkable", { origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0 + 2)}` });
+              doc.entity("nav_mark_walkable", { origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop + 2)}` });
+              // 护栏（parent 电梯）
+              for (const [_rx0, _ry0, _rx1, _ry1] of [[_ecx-64,_ecy-64,_ecx-56,_ecy+64],[_ecx+56,_ecy-64,_ecx+64,_ecy+64],[_ecx-64,_ecy-64,_ecx+64,_ecy-56],[_ecx-64,_ecy+56,_ecx+64,_ecy+64]]) {
+                doc.brushEntity("func_brush", { parentname: _en }, [_rx0, _ry0, _ez0 + 16, _rx1, _ry1, _ez0 + 64], "metal/metalwall003a");
+              }
+              // trigger_push 防挤压，parent 电梯
+              doc.brushEntity("trigger_push", { targetname: `${_en}_push`, parentname: _en, pushdir: "0 0 1", speed: "700", spawnflags: "1" }, [_ecx - 64, _ecy - 64, _ez0 + 16, _ecx + 64, _ecy + 64, _ezTop], "TOOLS/TOOLSNODRAW");
+              // 两个按钮（parent 电梯），各自触发中继
+              doc.brushEntity("func_button", { targetname: `${_en}_btn_top`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ez0 + 48, _ecx + 12, _ecy - 64, _ez0 + 80], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_top`, "Trigger", "", "0", "-1"]]);
+              doc.brushEntity("func_button", { targetname: `${_en}_btn_bottom`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ez0 + 8, _ecx + 12, _ecy - 64, _ez0 + 40], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_bottom`, "Trigger", "", "0", "-1"]]);
+              // 第69批：顶层再放一组固定按钮，保证到顶后能叫回底层
+              doc.brushEntity("func_button", { targetname: `${_en}_btn_top_call`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ezTop + 48, _ecx + 12, _ecy - 64, _ezTop + 80], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_bottom`, "Trigger", "", "0", "-1"]]);
+              doc.brushEntity("func_button", { targetname: `${_en}_btn_top_call2`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ezTop + 8, _ecx + 12, _ecy - 64, _ezTop + 40], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_top`, "Trigger", "", "0", "-1"]]);
+              doc.entity("logic_relay", { targetname: `${_en}_control_top` }, [["OnTrigger", _en, "MoveToFloor", `${_en}_top`, "0", "-1"]]);
+              doc.entity("logic_relay", { targetname: `${_en}_control_bottom` }, [["OnTrigger", _en, "MoveToFloor", `${_en}_bottom`, "0", "-1"]]);
+              stats.elevators = (stats.elevators || 0) + 1;
+            }
+            // 第41批：双入口起步梯——洞口两端各一跑，从任意一侧进楼梯间第一级都只有 16u
+            const _gTop = bBase + 2, _gSlabTop = bBase + gh + 16;
+            const _n = USE_CUSTOM_STAIRS ? Math.max(4, Math.ceil((_gSlabTop - _gTop) / 16)) : 0;
+            const _rise = (_gSlabTop - _gTop) / _n;
+            const _run = Math.max(8, Math.floor((holeLen - 8) / _n));
+            for (let s = 0; s < _n; s++) {
+              if (runAlongY) {
+                // 南侧低起步（西半跑）
+                const ya = holeY0 + s * _run;
+                doc.box(holeX0 + 8, ya, _gTop, holeX0 + 128, ya + _run, _gTop + (s + 1) * _rise, stairMats);
+                // 北侧低起步（东半跑）
+                const yb = holeY1 - (s + 1) * _run;
+                doc.box(holeX1 - 128, yb, _gTop, holeX1 - 8, yb + _run, _gTop + (s + 1) * _rise, stairMats);
+              } else {
+                const xa = holeX0 + s * _run;
+                doc.box(xa, holeY0 + 8, _gTop, xa + _run, holeY0 + 128, _gTop + (s + 1) * _rise, stairMats);
+                const xb = holeX1 - (s + 1) * _run;
+                doc.box(xb, holeY1 - 128, _gTop, xb + _run, holeY1 - 8, _gTop + (s + 1) * _rise, stairMats);
+              }
+            }
+            stats.groundStairs = (stats.groundStairs || 0) + 1;
+          }
+          // [removed] 第43批：楼梯平台/天桥
+          stats.stairs = (stats.stairs || 0) + 1;
+          // 上层楼梯段：每层在楼梯井内补 9 级，接上一层楼板
+          if (f > 1) {
+            const _nS = 9;
+            const _z0 = z - storyH + 16, _z1 = z + 16;
+            const _rise = (_z1 - _z0) / _nS;
+            const _run = Math.min(32, Math.floor(holeLen / _nS));
+            const _wHalf = 64;
+            for (let s = 0; s < _nS; s++) {
+              if (runAlongY) {
+                const _yy = (f % 2 === 0) ? holeY0 + s * _run : holeY1 - (s + 1) * _run;
+                doc.box(holeX0 + (holeLen - 128) / 2, _yy, _z0 + s * _rise, holeX0 + (holeLen + 128) / 2, _yy + _run, _z0 + (s + 1) * _rise, stairMats);
+              } else {
+                const _xx = (f % 2 === 0) ? holeX0 + s * _run : holeX1 - (s + 1) * _run;
+                doc.box(_xx, holeY0 + (holeLen - 128) / 2, _z0 + s * _rise, _xx + _run, holeY0 + (holeLen + 128) / 2, _z0 + (s + 1) * _rise, stairMats);
+              }
+            }
+            stats.upperStairs = (stats.upperStairs || 0) + 1;
+          }
+          // 第37批：每层室内家具/杂物（每层 3 件，贴墙或靠角）
+          {
+            stats.floorFurniture = (stats.floorFurniture || 0) + furnishTheme(doc, innerFurn, z + 16, roomThemeFor(b.tags, levelsAt + 1), rng);
+            }
+          const _coolFloor = f >= 2 || levelsAt >= 6;
+          const _lightRGB = _coolFloor ? "180 220 255 190" : "255 220 180 210";
+          doc.entity("light", {
+            origin: `${r2(cx2)} ${r2(cy2)} ${r2(z + storyH - 48)}`,
+            _light: _lightRGB, _distance: "420", _lightHDR: "-1 -1 -1 1",
+          });
+          if (opt.ceilingLights) {
+            doc.entity("prop_static", {
+              model: "models/props_urban/ceiling_light001.mdl",
+              origin: `${r2(cx2)} ${r2(cy2)} ${r2(z + storyH - 20)}`,
+              angles: "0 0 0", skin: "0",
+            });
+            doc.entity("light_spot", {
+              origin: `${r2(cx2)} ${r2(cy2)} ${r2(z + storyH - 24)}`,
+              angles: "-90 0 0",
+              _light: _lightRGB, _lightHDR: "-1 -1 -1 1",
+              _distance: "420", _cone: "50", _inner_cone: "30",
+            });
+            stats.ceilingLights = (stats.ceilingLights || 0) + 1;
+            stats.spotLights = (stats.spotLights || 0) + 1;
+          }
+          // 第26批 P3：高层每层填充（空调外机/花盆/窗框），治"上半部全空"
+          if (levelsAt >= 5 || totalH > u(20)) {
+            const fillers = ["models/props_interiors/ac_wallunit.mdl", "models/props_urban/planter001_128.mdl", "models/props_buildings/storefront_window_neutral.mdl"];
+            const rx = sx0 + 48 + rng() * Math.max(1, sx1 - sx0 - 96);
+            const ry = sy0 + 48 + rng() * Math.max(1, sy1 - sy0 - 96);
+            const mdl = fillers[Math.floor(rng() * fillers.length) % fillers.length];
+            doc.entity("prop_static", { model: mdl, origin: `${r2(rx)} ${r2(ry)} ${r2(z + 24)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0`, skin: "0" });
+            stats.highriseFiller = (stats.highriseFiller || 0) + 1;
+          }
+          if (tooBig) {
+            const off2 = Math.min(u(14), _bw / 4);
+            doc.entity("light", {
+              origin: `${r2(cx2 + off2)} ${r2(cy2 - off2)} ${r2(z + storyH - 48)}`,
+              _light: "255 240 210 200", _distance: "420", _lightHDR: "-1 -1 -1 1",
+            });
+          }
+        }
+        // 侧房物资 / 感染点（第10批 A2）：楼内地面上随机放 2 个物资、2 个丧尸刷新
+        {
+          const innerSh = innerFurn.length >= 3 ? innerFurn : usePoly;
+          for (let pi = 0; pi < 2; pi++) {
+            const t = 0.2 + rng() * 0.6;
+            const j2 = Math.floor(rng() * innerSh.length) % innerSh.length;
+            const A4 = innerSh[j2], B4 = innerSh[(j2 + 1) % innerSh.length];
+            const px = A4[0] + (B4[0] - A4[0]) * t, py = A4[1] + (B4[1] - A4[1]) * t;
+            doc.entity("weapon_item_spawn", {
+              origin: `${r2(px)} ${r2(py)} ${r2(bBase + 6)}`,
+              angles: "0 0 0",
+              item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+              item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+              item13: "1", item14: "1", item15: "1",
+            });
+            stats.interiorSupplies = (stats.interiorSupplies || 0) + 1;
+          }
+          for (let zi = 0; zi < 2; zi++) {
+            const t = 0.15 + rng() * 0.7;
+            const j2 = Math.floor(rng() * innerSh.length) % innerSh.length;
+            const A4 = innerSh[j2], B4 = innerSh[(j2 + 1) % innerSh.length];
+            const zx = A4[0] + (B4[0] - A4[0]) * t, zy = A4[1] + (B4[1] - A4[1]) * t;
+            doc.entity("info_zombie_spawn", { origin: `${r2(zx)} ${r2(zy)} ${r2(bBase + 6)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0` });
+            stats.interiorInfected = (stats.interiorInfected || 0) + 1;
+          }
+        }        // 楼内家具（第16批 #5）：官方 props_interiors 池，每层/房间 1~2 件，同类占比 ≤30%
+        const interiorPool = opt.fullMaterialPool ? MATERIAL_POOLS.interiors : [
+          "models/props_interiors/chair01.mdl",
+          "models/props_interiors/bed.mdl",
+          "models/props_buildables/small_cabinet.mdl",
+        ];
+        const interiorCounts = new Map();
+        for (let f2 = 0; f2 < 2; f2++) {
+          const t = 0.2 + rng() * 0.6;
+          const j = Math.floor(rng() * innerFurn.length);
+          const A4 = innerFurn[j], B4 = innerFurn[(j + 1) % innerFurn.length];
+          const fx = A4[0] + (B4[0] - A4[0]) * t, fy = A4[1] + (B4[1] - A4[1]) * t;
+          const mdl = diversePick(interiorPool, interiorCounts, rng);
+          if (mdl) {
+            doc.entity(propEntity(mdl), { model: mdl, origin: `${r2(fx)} ${r2(fy)} ${r2(bBase + 6)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0`, skin: "0", solid: "6" });
+            stats.furniture = (stats.furniture || 0) + 1;
+          }
+        }
+      }
+      stats.hollowBuildings = (stats.hollowBuildings || 0) + 1;
+    }
+    // 上部立面：按楼层做 墙-窗 交替条纹，远看就是窗户带（比整面墙真实得多）
+    const floorU = u(opt.floorHeight);
+    const winU = Math.max(12, floorU * 0.34);   // 窗带高度 ≈ 层高的 1/3
+    const wallU = Math.max(12, floorU - winU);
+    // 空心外壳（第11批 B 修复）：有室内的楼，上部立面按楼层砌"墙环"，楼内才是真实空间；
+    // 没有室内的楼继续用整块实心立面省笔刷。
+    const _fadedRingDepth = Math.max(12, SPEC.wallThickness);
+    const _fcx = usePoly.reduce((s2, p2) => s2 + p2[0], 0) / usePoly.length;
+    const _fcy = usePoly.reduce((s2, p2) => s2 + p2[1], 0) / usePoly.length;
+    const ringBand = (zb0, zb1, mat) => {
+      const nE2 = usePoly.length;
+      for (let ei = 0; ei < nE2; ei++) {
+        const A = usePoly[ei], B = usePoly[(ei + 1) % nE2];
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const Le = Math.hypot(ex, ey);
+        if (Le < 16) continue;
+        const ux = ex / Le, uy = ey / Le;
+        let nx = -uy, ny = ux;
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        if ((_fcx - mx) * nx + (_fcy - my) * ny < 0) { nx = -nx; ny = -ny; }
+        const quad = ensureCCW([
+          [A[0], A[1]], [B[0], B[1]],
+          [B[0] + nx * _fadedRingDepth, B[1] + ny * _fadedRingDepth],
+          [A[0] + nx * _fadedRingDepth, A[1] + ny * _fadedRingDepth],
+        ]);
+        doc.prism(quad, zb0, zb1, { top: mat, side: mat, bottom: "TOOLS/TOOLSNODRAW" });
+      }
+      // 转角柱：补齐相邻墙环之间的楔形缝（不重叠、不留缝）
+      const nV = usePoly.length;
+      for (let vi2 = 0; vi2 < nV; vi2++) {
+        const V = usePoly[vi2];
+        const Pp = usePoly[(vi2 - 1 + nV) % nV], Nx = usePoly[(vi2 + 1) % nV];
+        const dirs = [];
+        for (const [U, W] of [[V, Pp], [V, Nx]]) {
+          const ex2 = W[0] - U[0], ey2 = W[1] - U[1];
+          const Le2 = Math.hypot(ex2, ey2) || 1;
+          let nx2 = -ey2 / Le2, ny2 = ex2 / Le2;
+          if ((_fcx - V[0]) * nx2 + (_fcy - V[1]) * ny2 < 0) { nx2 = -nx2; ny2 = -ny2; }
+          dirs.push([nx2, ny2]);
+        }
+        const [n1x, n1y] = dirs[0], [n2x, n2y] = dirs[1];
+        const cq = ensureCCW([
+          [V[0], V[1]],
+          [V[0] + n1x * _fadedRingDepth, V[1] + n1y * _fadedRingDepth],
+          [V[0] + n1x * _fadedRingDepth + n2x * _fadedRingDepth, V[1] + n1y * _fadedRingDepth + n2y * _fadedRingDepth],
+          [V[0] + n2x * _fadedRingDepth, V[1] + n2y * _fadedRingDepth],
+        ]);
+        if (Math.abs((cq[1][0] - cq[0][0]) * (cq[2][1] - cq[0][1]) - (cq[1][1] - cq[0][1]) * (cq[2][0] - cq[0][0])) > 8) doc.prism(cq, zb0, zb1, { top: mat, side: mat, bottom: "TOOLS/TOOLSNODRAW" });
+      }
+    };
+    // 第22批 P-14：窗带内侧加一圈不透明背板，避免从窗户看穿整栋楼
+    const ringInset = (zb0, zb1, mat, d0, d1) => {
+      const nE3 = usePoly.length;
+      for (let ei = 0; ei < nE3; ei++) {
+        const A = usePoly[ei], B = usePoly[(ei + 1) % nE3];
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const Le = Math.hypot(ex, ey);
+        if (Le < 16) continue;
+        let nx = -ey / Le, ny = ex / Le;
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        if ((_fcx - mx) * nx + (_fcy - my) * ny < 0) { nx = -nx; ny = -ny; }
+        const quad = ensureCCW([
+          [A[0] + nx * d0, A[1] + ny * d0],
+          [B[0] + nx * d0, B[1] + ny * d0],
+          [B[0] + nx * d1, B[1] + ny * d1],
+          [A[0] + nx * d1, A[1] + ny * d1],
+        ]);
+        doc.prism(quad, zb0, zb1, { top: mat, side: mat, bottom: "TOOLS/TOOLSNODRAW" });
+      }
+    };
+    let zc = bBase + gh;
+    let fi = 0;
+    // 外立面三段式（凯凯V2 P1-6）材质
+    // 【修正 102】楼体分色：33 栋全用同一款米黄砖，远看像同一栋楼复制粘贴。
+    // 按楼中心坐标哈希，挑 4 款高频用材里的一款，让街区出现深灰/浅灰/砖红交替。
+    const _facadeSet = [
+      "coord2map/facade_tile",       // 米黄砖（原来那款）
+      "coord2map/facade_concrete",   // 浅灰混凝土板
+      "concrete/cinderwall02",       // 深灰小砖
+      "coord2map/facade_tile",       // 再压一次米黄，保证主色仍偏暖
+    ];
+    const _fPick = Math.abs(Math.floor(_fcx / 96) * 37 + Math.floor(_fcy / 96) * 19) % _facadeSet.length;
+    const facadeBottom = opt.materialBuildingAlt;
+    const facadeMidBase = _facadeSet[_fPick];
+    const facadeTop = opt.materialRoof;
+    if (_wantInterior) {
+      while (zc + wallU + winU <= bodyTop) {
+        const rel = zc - (bBase + gh);
+        const nearTop = (bodyTop - zc) <= floorU * 1.35;
+        const bandMat = rel < floorU * 1.05 ? facadeBottom : nearTop ? facadeTop : (fi % 2 === 0 ? facadeMidBase : facadeAlt);
+        ringBand(zc, zc + wallU, bandMat);
+        zc += wallU;
+        ringBand(zc, zc + winU, opt.materialWindow);
+        ringInset(zc, zc + winU, facadeMidBase, _fadedRingDepth, _fadedRingDepth + 12);
+        zc += winU;
+        fi++;
+        if (fi > 40) break;
+      }
+      if (zc < bodyTop) ringBand(zc, bodyTop, facadeTop);
+      stats.hollowShells = (stats.hollowShells || 0) + 1;
+    } else {
+      while (zc + wallU + winU <= bodyTop) {
+        const rel = zc - (bBase + gh);
+        const nearTop = (bodyTop - zc) <= floorU * 1.35;
+        const bandMat = rel < floorU * 1.05 ? facadeBottom : nearTop ? facadeTop : (fi % 2 === 0 ? facadeMidBase : facadeAlt);
+        doc.prism(usePoly, zc, zc + wallU, { top: bandMat, side: bandMat, bottom: "TOOLS/TOOLSNODRAW" });
+        zc += wallU;
+        doc.prism(usePoly, zc, zc + winU, { top: opt.materialWindow, side: opt.materialWindow, bottom: "TOOLS/TOOLSNODRAW" });
+        zc += winU;
+        fi++;
+        if (fi > 40) break;
+      }
+      if (zc < bodyTop) doc.prism(usePoly, zc, bodyTop, { top: facadeTop, side: facadeTop, bottom: "TOOLS/TOOLSNODRAW" });
+    }
+    stats.floors = (stats.floors || 0) + fi;
+    // ---- 竖向壁柱：给高楼补上"塔楼"的竖向语言 ----
+    // 之前立面只有横向的「墙带 / 窗带」交替，远看是一条条横线；
+    // 几百栋楼堆在一起就成了"多层盒子阵"，完全不像高层建筑。
+    // 高层建筑在夜里最容易被认出来的特征是**竖向条**：外墙壁柱、窗间分隔梃。
+    // 这里对较高的楼，沿每条立面边每隔约 3.5 m 立一根竖条，
+    // 从裙楼顶(bBase+gh)直通楼顶(bodyTop)，向外凸 10，
+    // 编进 func_detail（小件不参与 vis 切分，见凯凯V2 P1-7）。
+    // 只在 ≥4 层或 ≥18 m 的楼加，避免小楼刷满细条把 brush 数顶爆。
+    if (totalH >= u(18) || Number(b.tags["building:levels"] || 0) >= 4) {
+      const _pilStep = Math.max(96, u(3.5));
+      const _pilW = 26, _pilD = 10;
+      doc.beginDetail();
+      for (let ei = 0; ei < usePoly.length; ei++) {
+        const A = usePoly[ei], B = usePoly[(ei + 1) % usePoly.length];
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const Le = Math.hypot(ex, ey);
+        if (Le < _pilStep * 1.6) continue;
+        const ux = ex / Le, uy = ey / Le;
+        let nx = -uy, ny = ux;
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        if ((_fcx - mx) * nx + (_fcy - my) * ny < 0) { nx = -nx; ny = -ny; }
+        const nCnt = Math.floor(Le / _pilStep);
+        for (let k = 1; k <= nCnt; k++) {
+          const t = k / (nCnt + 1);
+          const px = A[0] + ex * t, py = A[1] + ey * t;
+          const quad = ensureCCW([
+            [px - ux * _pilW / 2 + nx * _fadedRingDepth, py - uy * _pilW / 2 + ny * _fadedRingDepth],
+            [px + ux * _pilW / 2 + nx * _fadedRingDepth, py + uy * _pilW / 2 + ny * _fadedRingDepth],
+            [px + ux * _pilW / 2 + nx * (_fadedRingDepth + _pilD), py + uy * _pilW / 2 + ny * (_fadedRingDepth + _pilD)],
+            [px - ux * _pilW / 2 + nx * (_fadedRingDepth + _pilD), py - uy * _pilW / 2 + ny * (_fadedRingDepth + _pilD)],
+          ]);
+          doc.prism(quad, bBase + gh, bodyTop, { top: facadeMidBase, side: facadeMidBase, bottom: "TOOLS/TOOLSNODRAW" });
+        }
+      }
+      doc.endDetail();
+      stats.pilasters = (stats.pilasters || 0) + 1;
+    }
+    // 屋顶 + 女儿墙
+    doc.prism(usePoly, bodyTop, z1, { top: opt.materialRoof, side: opt.materialRoof, bottom: opt.materialRoof });   // 屋顶底面=顶层天花板，不能 nodraw
+    {
+      // 女儿墙：沿每条边向内砌 16 厚、64 高的矮墙，天台可站人且不会掉下去
+      const parapet = { top: opt.materialRoof, side: opt.materialRoof, bottom: "TOOLS/TOOLSNODRAW" };
+      const nP = usePoly.length;
+      // 女儿墙是典型"小件"：编进 func_detail，避免每段都切成独立 visleaf（凯凯V2 P1-7）
+      doc.beginDetail();
+      for (let i = 0; i < nP; i++) {
+        const A = usePoly[i], B = usePoly[(i + 1) % nP];
+        const ex = B[0] - A[0], ey = B[1] - A[1];
+        const L = Math.hypot(ex, ey);
+        if (L < 32) continue;
+        const ux = ex / L, uy = ey / L;
+        const nx = -uy, ny = ux, th = 16;
+        doc.prism([A, B, [B[0] + nx * th, B[1] + ny * th], [A[0] + nx * th, A[1] + ny * th]], bodyTop, bodyTop + 64, parapet);
+      }
+      doc.endDetail();
+      // 天台出口盖：楼梯井上方盖一块，避免从天上掉进楼里
+      const cxT = usePoly.reduce((s2, q) => s2 + q[0], 0) / nP;
+      const cyT = usePoly.reduce((s2, q) => s2 + q[1], 0) / nP;
+      doc.box(cxT - 96, cyT - 96, bodyTop + 64, cxT + 96, cyT + 96, bodyTop + 96, parapet);
+      // 楼顶航空障碍灯：夜里从街区抬头，只有楼顶那几点红能把"这是高层"讲清楚。
+      // 只在 ≥40 m 的楼放，四角各一盏，尽量少加灯（vrad 每盏 direct light 都要重算一遍）。
+      if (totalH >= u(40)) {
+        const [_bx0, _by0, _bx1, _by1] = bboxOfPoly(usePoly);
+        const _ins = 40;
+        for (const [lx, ly] of [
+          [_bx0 + _ins, _by0 + _ins], [_bx1 - _ins, _by0 + _ins],
+          [_bx0 + _ins, _by1 - _ins], [_bx1 - _ins, _by1 - _ins],
+        ]) {
+          doc.entity("light", {
+            origin: `${r2(lx)} ${r2(ly)} ${r2(bodyTop + 72)}`,
+            _light: "255 55 35 150", _distance: "220",
+          });
+        }
+        stats.roofBeacons = (stats.roofBeacons || 0) + 4;
+      }
+      // 屋顶素材（第16批 #4）：≥4 层楼顶低概率放空调/水箱/天线/通风/脚手架
+      if (opt.rooftopProps && (Number(b.tags["building:levels"] || 0) >= 4 || totalH > u(16)) && rng() < 0.5) {
+        const roofPool = opt.fullMaterialPool ? MATERIAL_POOLS.rooftop : [
+          "models/props_buildings/watertower_001a.mdl",
+          "models/props_interiors/ac_wallunit.mdl",
+        ];
+        const roofCounts = new Map();
+        const roofN = 1 + Math.floor(rng() * 3);
+        for (let ri = 0; ri < roofN; ri++) {
+          const mdl = diversePick(roofPool, roofCounts, rng);
+          const ox = (rng() - 0.5) * Math.min(192, u(4));
+          const oy = (rng() - 0.5) * Math.min(192, u(4));
+          doc.entity(propEntity(mdl), { model: mdl, origin: `${r2(cxT + ox)} ${r2(cyT + oy)} ${r2(z1 + 2)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0`, skin: "0", solid: "6" });
+          stats.rooftopProps = (stats.rooftopProps || 0) + 1;
+        }
+      }
+    }
+
+    // —— 标志性建筑：地铁站口雨棚 / 火车站台顶棚 / 公交候车棚 + info_landmark ——
+    if (isStation) {
+      const name = String(b.tags.name || b.tags["name:zh"] || (stationKind === "subway" ? "地铁站" : stationKind === "bus" ? "公交站" : "火车站"));
+      const matsC = { top: opt.materialRoof, side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+      doc.beginDetail();
+      if (stationKind === "bus") {
+        // 候车棚：2.4×5 m 顶棚 + 4 根柱
+        const w = u(2.4), d = u(5), h = u(2.6);
+        doc.box(bcx - w / 2, bcy - d / 2, bBase + h, bcx + w / 2, bcy + d / 2, bBase + h + 12, matsC);
+        for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          doc.box(bcx + ox * w / 2 - 6, bcy + oy * d / 2 - 6, bBase + 2, bcx + ox * w / 2 + 6, bcy + oy * d / 2 + 6, bBase + h, matsC);
+        }
+        stats.busStations = (stats.busStations || 0) + 1;
+      } else if (stationKind === "subway") {
+        // 地铁口：一字雨棚 + 两块导向牌
+        const w = u(6), d = u(3);
+        doc.box(bcx - w / 2, bcy - d / 2, bBase + u(3.2), bcx + w / 2, bcy + d / 2, bBase + u(3.2) + 12, matsC);
+        doc.box(bcx - w / 2, bcy - d / 2, bBase + 2, bcx - w / 2 + 12, bcy + d / 2, bBase + u(3.2), matsC);
+        doc.box(bcx + w / 2 - 12, bcy - d / 2, bBase + 2, bcx + w / 2, bcy + d / 2, bBase + u(3.2), matsC);
+        stats.subwayStations = (stats.subwayStations || 0) + 1;
+      } else {
+        // 火车站：大厅上方站台顶棚（沿长边铺），下挂 4 根柱
+        const [bx0, by0, bx1, by1] = bboxOfPoly(usePoly);
+        const longX = (bx1 - bx0) >= (by1 - by0);
+        const cw = longX ? (bx1 - bx0) * 0.7 : (bx1 - bx0) * 0.35;
+        const cd = longX ? (by1 - by0) * 0.35 : (by1 - by0) * 0.7;
+        const zC = z1 + u(4);
+        doc.box(bcx - cw / 2, bcy - cd / 2, zC, bcx + cw / 2, bcy + cd / 2, zC + u(0.6), matsC);
+        for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          doc.box(bcx + ox * cw / 2 - 8, bcy + oy * cd / 2 - 8, z1, bcx + ox * cw / 2 + 8, bcy + oy * cd / 2 + 8, zC, matsC);
+        }
+        stats.railStations = (stats.railStations || 0) + 1;
+      }
+      doc.endDetail();
+      doc.entity("info_landmark", {
+        origin: `${r2(bcx)} ${r2(bcy)} ${r2(bBase + 64)}`,
+        targetname: name.replace(/"/g, "").slice(0, 60),
+      });
+      stats.landmarks = (stats.landmarks || 0) + 1;
+    }
+
+    // —— 天台花园（外滩参考）：中高层楼顶放花坛灌木，可玩天台 ——
+    if (opt.rooftops && isStation !== true && (z1 - bBase) > u(24) && (z1 - bBase) < u(90)) {
+      const [rx0, ry0, rx1, ry1] = bboxOfPoly(usePoly);
+      if (rx1 - rx0 > u(8) && ry1 - ry0 > u(8)) {
+        let n = 0;
+        for (const [ox, oy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) {
+          const px = rx0 + (rx1 - rx0) * ox, py = ry0 + (ry1 - ry0) * oy;
+          if (px < rx0 + 56 || px > rx1 - 56 || py < ry0 + 56 || py > ry1 - 56) continue;
+          doc.entity("prop_static", {
+            model: "models/props_foliage/mall_bush01.mdl",
+            origin: `${r2(px)} ${r2(py)} ${r2(z1 + 2)}`,
+            angles: `0 ${Math.round(rng() * 360)} 0`,
+            uniformscale: "0.6", skin: "0",
+          });
+          n++;
+          if (n >= 3) break;
+        }
+        stats.rooftops = (stats.rooftops || 0) + 1;
+        stats.roofBushes = (stats.roofBushes || 0) + n;
+      }
+    }
+    if (isTower) {
+      doc.entity("info_landmark", {
+        origin: `${r2(bcx)} ${r2(bcy)} ${r2(bBase + 64)}`,
+        targetname: String(b.tags.name || "tower").replace(/"/g, "").slice(0, 60),
+        landmark_type: "tower",
+      });
+      stats.towers = (stats.towers || 0) + 1;
+      // 钟楼钟（#20）：顶部挂一根旋转指针（func_rotating 世界笔刷，Z 轴 60°/s）
+      if (opt.clockHands) {
+        doc.brushEntity("func_rotating", {
+          targetname: `TowerClock_${stats.towers}`,
+          maxrotation: "60", start: "1", spawnflags: "1",
+        }, [bcx - 3, bcy - 3, z1 - 160, bcx + 3, bcy + 3, z1 - 40], "coord2map/facade_concrete");
+        stats.clocks = (stats.clocks || 0) + 1;
+      }
+    }
+    // 玻璃幕墙反射（#14）：每个高对比区/楼放一个 env_cubemap，离地 64（玩家视线高）
+    if (opt.cubemaps && (stats.cubemaps || 0) < opt.maxCubemaps) {
+      doc.entity("env_cubemap", { origin: `${r2(bcx)} ${r2(bcy)} ${r2(bBase + 64)}` });
+      stats.cubemaps = (stats.cubemaps || 0) + 1;
+    }
+
+    // —— 建筑细节：底层雨棚 + 立面上的空调外机（都是加性笔刷，不影响几何合法性）——
+    if (opt.buildingDetail) {
+      const n = usePoly.length;
+      for (let i = 0; i < n; i++) {
+        const A = usePoly[i], B = usePoly[(i + 1) % n];
+        const dx = B[0] - A[0], dy = B[1] - A[1];
+        const len = Math.hypot(dx, dy);
+        if (len < u(4)) continue;
+        const ux = dx / len, uy = dy / len;
+        const ox = uy, oy = -ux; // 朝外法线（CCW 多边形）
+        // 雨棚：贴在商铺上方，向外伸出 ~1.3 m
+        if (len > u(6)) {
+          const w = Math.min(len - u(1), u(9));
+          const s = Math.random() * (len - w);
+          const p0x = A[0] + ux * s, p0y = A[1] + uy * s;
+          const p1x = p0x + ux * w, p1y = p0y + uy * w;
+          const out = u(1.3), th = u(0.25);
+          const zA = bBase + gh + u(0.15);
+          const quad = [
+            { x: p0x, y: p0y, z: zA + th },
+            { x: p1x, y: p1y, z: zA + th },
+            { x: p1x + ox * out, y: p1y + oy * out, z: zA },
+            { x: p0x + ox * out, y: p0y + oy * out, z: zA },
+          ];
+          if (doc.wedgeQuad(quad, zA - th * 2, { top: opt.materialAwning, side: opt.materialAwning, bottom: "TOOLS/TOOLSNODRAW" })) stats.awnings = (stats.awnings || 0) + 1;
+        }
+        // 空调外机：随机 1~2 台挂在立面上
+        const acCount = len > u(8) ? 2 : 1;
+        for (let k = 0; k < acCount; k++) {
+          const s = u(1) + Math.random() * Math.max(u(1), len - u(2));
+          const px = A[0] + ux * s, py = A[1] + uy * s;
+          const zc = bBase + gh + Math.random() * Math.max(u(2), bodyTop - bBase - gh - u(1));
+          const hw = u(0.35), hd = u(0.55), hh = u(0.4);
+          const bx = [
+            { x: px - ux * hw, y: py - uy * hw, z: zc - hh },
+            { x: px + ux * hw, y: py + uy * hw, z: zc - hh },
+            { x: px + ux * hw + ox * hd, y: py + uy * hw + oy * hd, z: zc - hh },
+            { x: px - ux * hw + ox * hd, y: py - uy * hw + oy * hd, z: zc - hh },
+          ];
+          const top = bx.map((pt2) => ({ x: pt2.x, y: pt2.y, z: pt2.z + hh * 2 }));
+          if (doc.wedgeQuad(top, bx[0].z, { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" })) stats.acUnits = (stats.acUnits || 0) + 1;
+        }
+      }
+    }
+
+    stats.buildings++;
+    stats.totalArea += areaM2;
+    stats.maxZ = Math.max(stats.maxZ, z1);
+    const [x0, y0, x1, y1] = bboxOfPoly(usePoly);
+    stats.minX = Math.min(stats.minX, x0); stats.maxX = Math.max(stats.maxX, x1);
+    stats.minY = Math.min(stats.minY, y0); stats.maxY = Math.max(stats.maxY, y1);
+    obstacles.push([x0, y0, x1, y1]);
+    collected.push({ poly: usePoly, height: z1 });
+  }
+
+  prog(56, "铺设道路");
+  // 4) 道路（沥青带状体）
+  const roadCells = new Set(); // 道路占位（64 units 一格）：路口去重 + 禁止树/灯/道具压在路面上
+  const onRoad = (x, y, pad = 0) => {
+    const k = Math.round(x / 64), j = Math.round(y / 64);
+    const n = Math.ceil(pad / 64);
+    for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) if (roadCells.has(`${k + dx},${j + dy}`)) return true;
+    return false;
+  };
+  if (opt.roads) {
+    for (const r of scene.roads) {
+      const t = r.tags;
+      if (t.area === "yes") continue; // 步行街面状要素暂不处理
+      const segs = clipLineToRect(r.line.map(toU), RECT); // 关键：路网必须裁，否则会把地图撑爆
+      const wUnits = u(highwayWidth(t));
+      stats.roadWidths = stats.roadWidths || {};
+      {
+        const wu = Math.round(wUnits);
+        stats.roadWidths[wu] = (stats.roadWidths[wu] || 0) + 1;
+      }
+      if (!segs.length) continue;
+      for (const seg of segs) {
+        const quads = roadQuads(seg, wUnits);
+        // 大图抽稀：Source 的 MAX_MAP_PLANES 很容易被路网笔刷顶爆，隔一段画一段（视觉上仍是连续路带）
+        for (let qi = 0; qi < quads.length; qi += roadStride) {
+          const q = quads[qi];
+          // 穿模修复：路面压到建筑占地上就直接不画（宁缺一段，也不要墙里长路）
+          const qcx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4;
+          const qcy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+          if (obstacles.some(([ox0, oy0, ox1, oy1]) =>
+            qcx >= ox0 - 8 && qcx <= ox1 + 8 && qcy >= oy0 - 8 && qcy <= oy1 + 8)) continue;
+          const roadKey = `${Math.round(qcx / 64)},${Math.round(qcy / 64)}`;
+          if (roadCells.has(roadKey)) continue;
+          // 路面占位按整块四边形光栅化（问题2）：只填中心格会让岩石/树/道具漏到路面上
+          {
+            const qxs = q.map((p) => p[0]), qys = q.map((p) => p[1]);
+            const gx0 = Math.round(Math.min(...qxs) / 64), gx1 = Math.round(Math.max(...qxs) / 64);
+            const gy0 = Math.round(Math.min(...qys) / 64), gy1 = Math.round(Math.max(...qys) / 64);
+            for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) roadCells.add(`${gx},${gy}`);
+          }
+          roadCells.add(roadKey);
+          // 道路贴地形：四角各自取高度。注意必须拆成两个三角形 ——
+          // 四点贴地形后通常不共面，整块会成为"凹笔刷"，vbsp 会拒绝（FindPortalSide 报错）。
+          const rpts = q.map(([x, y]) => ({ x, y, z: H(x, y) + opt.roadHeight }));
+          // 【2026-11-24 地形】路基从 48u 加深到 160u，并用挡土墙材质：
+          // 海岛/山坡上旧版只包 48u，坡下方会露出一截黑色悬空底面。
+          const rBase = Math.min(...rpts.map((pt) => pt.z)) - 160;
+          const _rmat = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
+          const rm = { top: _rmat, side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          doc.wedge([rpts[0], rpts[1], rpts[2]], rBase, rm);
+          doc.wedge([rpts[0], rpts[2], rpts[3]], rBase, rm);
+
+          // —— 路缘石：沿道路两侧各一条（高出路面 6 units）——
+          if (opt.curbsOn) {
+            const [a, b, c2, d] = rpts;
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            if (len > 1) {
+              const nx = (a.x - d.x) / Math.max(1e-6, Math.hypot(a.x - d.x, a.y - d.y));
+              const ny = (a.y - d.y) / Math.max(1e-6, Math.hypot(a.x - d.x, a.y - d.y));
+              const cw = u(0.6); // 缘石宽 60 cm（太薄会被 vbsp 的 portal 构建搞崩）
+              for (const sgn of [1, -1]) {
+                const cur = [
+                  { x: a.x + sgn * nx * 0, y: a.y + sgn * ny * 0 },
+                  { x: b.x + sgn * nx * 0, y: b.y + sgn * ny * 0 },
+                  { x: b.x + sgn * nx * cw, y: b.y + sgn * ny * cw },
+                  { x: a.x + sgn * nx * cw, y: a.y + sgn * ny * cw },
+                ];
+                const cpts = cur.map((pt) => ({ x: pt.x, y: pt.y, z: H(pt.x, pt.y) + opt.roadHeight + 8 }));
+                // 基面压到路面以下较深，避免与路面形成共面薄层
+                doc.wedgeQuad(cpts, Math.min(...cpts.map((pt) => pt.z)) - 64, { top: opt.materialCurb, side: opt.materialCurb, bottom: "TOOLS/TOOLSNODRAW" });
+              }
+            }
+          }
+          // —— 车道虚线：只在较宽的道路中央画（每 8 m 一段，长 3 m）——
+          if (opt.laneOn && wUnits >= u(8)) {
+            const p1 = { x: (rpts[0].x + rpts[3].x) / 2, y: (rpts[0].y + rpts[3].y) / 2 };
+            const p2 = { x: (rpts[1].x + rpts[2].x) / 2, y: (rpts[1].y + rpts[2].y) / 2 };
+            const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            if (segLen > 1) {
+              const dirx = (p2.x - p1.x) / segLen, diry = (p2.y - p1.y) / segLen;
+              const nrmx = -diry, nrmy = dirx;
+              const dash = u(3), gap = u(20), halfW = u(0.22);   // 第23批：虚线间距加大，避免 t-junction 超限
+              for (let s = 0; s + dash < segLen; s += dash + gap) {
+                const ax = p1.x + dirx * s, ay = p1.y + diry * s;
+                const bx = p1.x + dirx * (s + dash), by = p1.y + diry * (s + dash);
+                const quad = [
+                  { x: ax + nrmx * halfW, y: ay + nrmy * halfW },
+                  { x: bx + nrmx * halfW, y: by + nrmy * halfW },
+                  { x: bx - nrmx * halfW, y: by - nrmy * halfW },
+                  { x: ax - nrmx * halfW, y: ay - nrmy * halfW },
+                ].map((pt) => ({ x: pt.x, y: pt.y, z: H(pt.x, pt.y) + opt.roadHeight + 3 }));
+                doc.wedgeQuad(quad, Math.min(...quad.map((pt) => pt.z)) - 8, { top: opt.materialLane, side: opt.materialLane, bottom: "TOOLS/TOOLSNODRAW" });
+                stats.laneDashes = (stats.laneDashes || 0) + 1;
+              }
+            }
+          }
+          stats.roadSegs++;
+        }
+      }
+      stats.roads++;
+      // 弯道转角补丁（第10批 B8）：相邻路段公共拐点补一块路面，盖住内弯缝隙
+      if (opt.roadCorners && segs.length > 1 && doc.solids.length < opt.brushBudget) {
+        for (let si = 0; si + 1 < segs.length; si++) {
+          const a = segs[si][1], b = segs[si + 1][0];
+          if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2) continue;
+          const vx = a[0], vy = a[1];
+          const half = wUnits / 2;
+          const pts = [
+            { x: vx - half, y: vy - half }, { x: vx + half, y: vy - half },
+            { x: vx + half, y: vy + half }, { x: vx - half, y: vy + half },
+          ].map((pt) => ({ x: pt.x, y: pt.y, z: H(pt.x, pt.y) + opt.roadHeight }));
+          const base = Math.min(...pts.map((pt) => pt.z)) - 160;
+          const _rmat = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
+          const rm = { top: _rmat, side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          doc.wedge([pts[0], pts[1], pts[2]], base, rm);
+          doc.wedge([pts[0], pts[2], pts[3]], base, rm);
+          stats.roadCorners = (stats.roadCorners || 0) + 1;
+        }
+      }
+      for (const [a, b] of segs) {
+        stats.roadLen += Math.hypot(b[0] - a[0], b[1] - a[1]) / UNITS_PER_METER / opt.scale;
+        collectedRoads.push([a, b]);
+        roadWidthBySeg.set(`${a[0]},${a[1]}|${b[0]},${b[1]}`, wUnits);
+      }
+    }
+  }
+
+  prog(66, "生成绿地与水面");
+  // 5) 绿地 / 水面
+  const greens = [];
+  const greenTags = [];
+  const waterPolys = [];
+  if (opt.greens) {
+    for (const g of scene.greens) {
+      const poly = patchPolygon(clipPolyToRect(g.ring.map(toU), RECT));
+      if (!poly) continue;
+      const _gmat = (args["material-grass"] === undefined) ? pickGround("grass") : opt.materialGrass;
+      doc.prism(poly, 0, opt.greenHeight, { top: _gmat, side: _gmat, bottom: "TOOLS/TOOLSNODRAW" });
+      greens.push(poly);
+      greenTags.push(g.tags || {});
+      stats.greens++;
+      // A. 绿地边缘成排灌木（用户要求"绿地边缘也撒一排"）
+      if (opt.bushes && !opt.metro) {
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length];
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (len < u(2)) continue;
+          const step = u(3.2);
+          const n = Math.floor(len / step);
+          const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+          for (let k = 0; k <= n; k++) {
+            if (rng() > 0.55 * opt.bushDensity) continue;
+            const t = k * step;
+            const px = a[0] + ux * t - uy * u(0.8);
+            const py = a[1] + uy * t + ux * u(0.8);
+            bushSpecs.push({ x: px, y: py, rot: rng() * 360, s: 0.5 + rng() * 0.4 });
+          }
+        }
+      }
+    }
+  }
+  if (opt.waters) {
+    for (const w of scene.waters) {
+      const poly = patchPolygon(clipPolyToRect(w.ring.map(toU), RECT));
+      if (!poly) continue;
+      // 水=brush：只有顶面贴水纹，其余面 nodraw（#10 铁律）
+      doc.prism(poly, 0, opt.waterAxis, { top: opt.materialWater, side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+      waterPolys.push(poly);
+      stats.waters++;
+    }
+  }
+
+  // 5.5) 栏杆（B）：OSM barrier + 公园边界 / 河边 / 人行道程序化矮栏杆（全部 func_detail）
+  if (opt.railings) {
+    const matsR = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+    let segs = 0;
+    const railAlong = (x1, y1, x2, y2) => {
+      if (segs >= opt.maxRailingSegs) return;
+      if (!inRect([x1, y1]) || !inRect([x2, y2])) return;
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < u(3)) return;
+      // 栏杆若落在楼体内部会被完全包住 → vbsp 报 no visible sides / Hammer 恢复 brush（问题4）
+      const _rmx = (x1 + x2) / 2, _rmy = (y1 + y2) / 2;
+      // 栏杆若落在楼体内/可玩区外（边界墙里）会被完全包住 → vbsp 报 no visible sides（问题4）
+      if (inBuilding(x1, y1, 16) || inBuilding(x2, y2, 16) || inBuilding(_rmx, _rmy, 16)) return;
+      if (!inRegion([_rmx, _rmy])) return;
+      const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const nx = -uy, ny = ux, th = 5;
+      const zmid = H((x1 + x2) / 2, (y1 + y2) / 2);
+      const z0 = zmid + 6, z1 = z0 + u(1.0);
+      const quad = [
+        [x1 + nx * th, y1 + ny * th], [x2 + nx * th, y2 + ny * th],
+        [x2 - nx * th, y2 - ny * th], [x1 - nx * th, y1 - ny * th],
+      ];
+      doc.beginDetail();
+      doc.prism(ensureCCW(quad), z0, z1, matsR);
+      const step = u(2.6);
+      const n = Math.max(1, Math.round(len / step));
+      for (let i = 0; i <= n; i++) {
+        const px = x1 + ux * (len * i) / n, py = y1 + uy * (len * i) / n;
+        const z = H(px, py);
+        doc.box(px - 5, py - 5, z + 4, px + 5, py + 5, z0 + u(1.0), matsR);
+      }
+      doc.endDetail();
+      segs++;
+      stats.railings = (stats.railings || 0) + n + 1;
+    };
+    // 5.5.1 OSM 明确标注的围栏/墙
+    for (const bar of scene.barriers) {
+      if (!Array.isArray(bar.line)) continue;
+      const pts = bar.line.map(toU);
+      for (let i = 0; i + 1 < pts.length; i++) railAlong(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    }
+    // 5.5.2 公园/绿地边界：随机挑 1/3 的边（避免整圈围死）
+    for (const poly of greens) {
+      for (let i = 0; i < poly.length; i++) {
+        if (rng() > 0.34) continue;
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        railAlong(a[0], a[1], b[0], b[1]);
+      }
+    }
+    // 5.5.3 河边：水面边界同样处理
+    for (const poly of waterPolys) {
+      for (let i = 0; i < poly.length; i++) {
+        if (rng() > 0.3) continue;
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        railAlong(a[0], a[1], b[0], b[1]);
+      }
+    }
+  }
+
+  // 5.6) 城市广场（外滩参考）：park/plaza 地块上放喷泉 + 四角长椅
+  if (opt.plazas) {
+    const stone = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+    const water = { top: opt.materialWater, side: opt.materialWater, bottom: "TOOLS/TOOLSNODRAW" };
+    const benchPool = ["models/props_fairgrounds/stadium_bench.mdl", "models/props_fairgrounds/stadium_bench3.mdl"];
+    for (let gi = 0; gi < greens.length; gi++) {
+      const t = greenTags[gi] || {};
+      const isPlaza = t.leisure === "park" || t.leisure === "plaza" || t.place === "square" || t.landuse === "recreation_ground";
+      if (!isPlaza) continue;
+      const poly = greens[gi];
+      const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+      const cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+      if (!inRect([cx, cy]) || !inRegion([cx, cy])) continue;   // 喷泉/长椅只在可玩区内生成（否则游戏里不可见）
+      const z0 = H(cx, cy);
+      // 方池 + 水面 + 中心柱（不用模型，避免缺失）
+      doc.box(cx - 160, cy - 160, z0, cx + 160, cy + 160, z0 + 24, stone);
+      doc.box(cx - 140, cy - 140, z0 + 24, cx + 140, cy + 140, z0 + 28, water);
+      doc.box(cx - 28, cy - 28, z0 + 28, cx + 28, cy + 28, z0 + 112, stone);
+      stats.fountains = (stats.fountains || 0) + 1;
+      for (const [ox, oy] of [[-260, -260], [260, -260], [-260, 260], [260, 260]]) {
+        const bx = cx + ox, by = cy + oy;
+        if (!inRegion([bx, by])) continue;
+        doc.entity("prop_static", {
+          model: benchPool[Math.floor(rng() * benchPool.length) % benchPool.length],
+          origin: `${r2(bx)} ${r2(by)} ${r2(groundZ(benchPool[0], bx, by))}`,
+          angles: `0 ${Math.round((Math.atan2(-ox, -oy) * 180) / Math.PI)} 0`, skin: "0",
+        });
+        stats.plazaProps = (stats.plazaProps || 0) + 1;
+      }
+      stats.plazas = (stats.plazas || 0) + 1;
+    }
+  }
+
+  // 5.7) 城市声景（凯凯V2 P0-4）：街道→urban.street，公园→smalltown_05.park，河岸→smalltown_01.river
+  //      声音名全部从游戏 pak01_dir.vpk 的 soundscapes_urban.res / soundscapes_smalltown.res 核对过。
+  if (opt.soundscapes) {
+    const plan = planSoundscapes({
+      roads: collectedRoads, greens, waterPolys,
+      inRect: (p) => inRect(p), H, rng,
+    });
+    for (const s of plan) {
+      doc.entity("env_soundscape", {
+        origin: `${r2(s.x)} ${r2(s.y)} ${r2(s.z)}`,
+        soundscape: s.soundscape,
+        radius: String(s.radius),
+      });
+    }
+    stats.soundscapes = plan.length;
+    stats.soundscapeKinds = plan.reduce((acc, s) => { acc[s.kind] = (acc[s.kind] || 0) + 1; return acc; }, {});
+    if (plan.length) log(`城市声景：${plan.length} 个 env_soundscape（${Object.entries(stats.soundscapeKinds).map(([k, v]) => `${k}×${v}`).join("，")}）`);
+  }
+
+  prog(74, "栽种树木（真实模型）");
+  // 6) 树木（真实模型）
+  if (opt.trees && !opt.metro) {
+    let treeCapped = 0;
+    const treeModelCounts = new Map();
+    const deadTreeCounts = new Map();
+    let deadPlaced = 0;
+    // 枯木预算：默认 share=0，一张图最多 floor(maxTrees*share) 棵；宁少勿多。
+    const deadBudget = opt.farm ? 0 : Math.floor(opt.maxTrees * opt.deadTreeShare);
+    if (opt.deadTreeShare > 0) log(`枯木点缀：上限 ${deadBudget} 棵（${(opt.deadTreeShare * 100).toFixed(1)}%）`);
+    const place = (x, y, kind) => {
+      // 【2026-11-24 海岛】陡坡/断崖上不种树：旧版树根只对齐一个点，坡面一陡
+      // 就会在悬崖外悬空，远看像一块块黑树影。坡度 >0.62 的格子直接跳过。
+      if (opt.island) {
+        const _e = u(10);
+        const _sx = (H(x + _e, y) - H(x - _e, y)) / (2 * _e);
+        const _sy = (H(x, y + _e) - H(x, y - _e)) / (2 * _e);
+        if (_sx * _sx + _sy * _sy > 0.5 * 0.5) { stats.treeOnCliff = (stats.treeOnCliff || 0) + 1; return; }
+        // 断崖边缘的树：3m 半径内地面骤降 >36u（约 0.9m）就不种，避免树根悬在岩壁外。
+        const _drop = H(x, y) - Math.min(
+          H(x - u(3), y), H(x + u(3), y), H(x, y - u(3)), H(x, y + u(3))
+        );
+        if (_drop > 36) { stats.treeOnCliff = (stats.treeOnCliff || 0) + 1; return; }
+        // 【R309 生境约束】沙滩与水下不种树：低于沙滩带上沿就直接跳过。
+        // 旧版只有坡度/断崖排除，6.3「空地补植」会把树种到沙滩甚至海床上
+        // （origin.z = H+4，海水面在 islandSeaHeight，树根等于泡在水里）。
+        // 阈值取 islandSeaHeight + 44（默认 40+44=84u，沙滩带上沿 beachHeight 是 68u），
+        // 留 16u 余量保证树根完整落在沙线以上的草地/岩坡上。
+        const _hz = H(x, y);
+        if (_hz < (opt.islandSeaHeight || 40) + 44) { stats.treeOnBeach = (stats.treeOnBeach || 0) + 1; return; }
+      }
+      // 【修正 118c】农场树退到 55m 以外：默认补植会在路边种树，实测直接挡死田景机位。
+      // 同时只保留阔叶巨树一种，避免沼泽枯柏混进来变成"烧焦的牙签"。
+      if (opt.farm && routeDist2 && routeDist2(x, y) < u(55)) return;
+      if (!inRect([x, y])) return;                       // 只放在生成区域内
+      if (!occFree(x, y, Math.max(20, u(1.4)))) { stats.treeOverlap = (stats.treeOverlap || 0) + 1; return; }
+      if (inBuilding(x, y, 30)) { stats.treeInBuilding = (stats.treeInBuilding || 0) + 1; return; }
+      if (onRoad(x, y, 180)) { stats.treeOnRoad = (stats.treeOnRoad || 0) + 1; return; } // 树不许长在路面上（含路肩缓冲区）
+      occAdd(x, y, Math.max(20, u(1.4)));
+      if (treeSpecs.length >= opt.maxTrees) { stats.treesCapped = (stats.treesCapped || 0) + 1; return; }  // 数量上限（收集阶段按 specs 计）
+      // 活树池（生态位分区，2026-12-03 / R309）：
+      //   显式 --tree-models 最优先 → 农场阔叶池 → 海岛热带海岸池 → 城市行道树池。
+      // 原实现只有「农场 vs 其它」两路，海岛上会长出行道树、城市里会长出沼泽柏；
+      // 现在按 opt.farm / opt.island 分三路生态池，室内图由外层 !opt.metro 拦掉。
+      // 不论走哪支，都过滤掉枯木/残根/倒木与 card/skybox，避免它们混进 generate。
+      const explicitPool = args["tree-models"] !== undefined;
+      const ecoPool = explicitPool ? opt.treeModels
+        : opt.farm ? FARM_TREE_MODELS
+        : opt.island ? ISLAND_TREE_MODELS
+        : CITY_TREE_MODELS;
+      const livePool = ecoPool.filter((m) => !/card|skybox/i.test(m) && !DEAD_TREE_RE.test(m));
+      // 兜底：若过滤后为空，退回该生态位原始池（再兜底到默认池），保证图里不秃。
+      const treePool = (livePool.length ? livePool
+        : (opt.farm ? FARM_TREE_MODELS : opt.island ? ISLAND_TREE_MODELS : DEFAULT_TREE_MODELS))
+        .filter((m) => !/card|skybox/i.test(m) && !DEAD_TREE_RE.test(m));
+      const deadPool = opt.farm ? [] : opt.deadTreeModels.filter((m) => DEAD_TREE_RE.test(m));
+      // 先抽“活树/枯木”，再抽具体模型：枯木受预算控制，活树走多样化抽签。
+      const useDead = deadPool.length > 0 && deadPlaced < deadBudget && rng() < opt.deadTreeShare;
+      const mdl = useDead
+        ? diversePick(deadPool, deadTreeCounts, rng, 0.5)
+        : diversePick(treePool, treeModelCounts, rng, 0.18);
+      if (useDead) deadPlaced++;
+      const rot = (rng() * 360).toFixed(1);
+      // 城市尺度：树不要巨大化（官图行道树多在 0.45~0.75 倍）。
+      // 巨型树/树丛/大柏树压到 0.18~0.30，棕榈保持细高（0.35~0.55），
+      // 行道树/中型树保持城市尺度（0.45~0.68），小树略大一点补近景层次。
+      const scaleRange =
+        /giant|cluster/i.test(mdl) ? [0.18, 0.28] :
+        /cypress_large|tree_large|large\b/i.test(mdl) ? [0.22, 0.34] :
+        /palm/i.test(mdl) ? [0.35, 0.55] :
+        /small/i.test(mdl) ? [0.55, 0.75] :
+        [0.45, 0.68];
+      const s = Number((scaleRange[0] + rng() * (scaleRange[1] - scaleRange[0])).toFixed(2));
+      // 延迟发射：等建筑/安全屋都放完，再统一剔除穿模的树
+      treeSpecs.push({ mdl, x, y, z: H(x, y) + 4, rot, s });
+      // A. 树旁灌木：每棵树 2~4 m 内 1~2 株（用户要求"公园的树附近有灌木"）
+      if (opt.bushes && !opt.metro) {
+        const n = rng() < 0.5 * opt.bushDensity ? 2 : 1;
+        for (let k = 0; k < n; k++) {
+          const ang = rng() * Math.PI * 2;
+          const dist = u(2 + rng() * 2);
+          bushSpecs.push({
+            x: x + Math.cos(ang) * dist,
+            y: y + Math.sin(ang) * dist,
+            rot: rng() * 360,
+            s: 0.55 + rng() * 0.5,
+          });
+        }
+      }
+      if (collectedTrees.length < 4000) collectedTrees.push([x, y]);
+    };
+
+    // 6.1 OSM 里显式标注的树（位置最真实）
+    for (const tr of scene.trees) {
+      const [x, y] = toU([tr.lat, tr.lon]);
+      place(x, y);
+    }
+
+    // 6.2 绿地内按密度散植
+    const areaPerTree = Math.max(30, (100 / Math.max(0.05, opt.treeDensity))) * (UNITS_PER_METER * opt.scale) ** 2;
+    const spacing = Math.max(opt.treeSpacing * UNITS_PER_METER * opt.scale, Math.sqrt(areaPerTree));
+    for (const poly of greens) {
+      for (const p of scatterInPolygon(poly, spacing, rng)) place(p.x, p.y);
+    }
+
+    // 6.3 空地补植：OSM 没标树时，整张图会秃得很假。这里在"非建筑、非路面"的空地上
+    // 按"每 ~140 m² 一棵"补种，灌木比乔木更常见，保证城里不是光秃秃的绿板。
+    {
+      const areaU2 = (TRECT[2] - TRECT[0]) * (TRECT[3] - TRECT[1]);
+      const targetTrees = Math.min(opt.maxTrees, Math.round(areaU2 / (140 * UNITS_PER_METER * UNITS_PER_METER)));
+      let tries = 0;
+      while (treeSpecs.length < targetTrees && tries < targetTrees * 12) {
+        tries++;
+        const x = TRECT[0] + rng() * (TRECT[2] - TRECT[0]), y = TRECT[1] + rng() * (TRECT[3] - TRECT[1]);
+        if (!inRect([x, y]) || onRoad(x, y, 130)) continue;
+        place(x, y);
+      }
+    }
+    // 产出一份树种使用表，方便校验“模型是否真的多用、枯木是否真降”。
+    stats.treeModelUsage = [...treeModelCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([model, count]) => ({ model: model.replace("models/props_foliage/", "").replace(".mdl", ""), count }));
+    stats.treeModelVariety = stats.treeModelUsage.length;
+    stats.deadTrees = deadPlaced;
+  }
+
+  prog(82, "布置路灯");
+  // 7) 路灯（真实模型 + 光源）
+  if (opt.lamps) {
+    let lampCapped = 0;
+    const place = (x, y) => {
+      if (!inRect([x, y])) return;
+      if (stats.lamps >= opt.maxLamps) { stats.lampsCapped = (stats.lampsCapped || 0) + 1; return; }
+      if (!occFree(x, y, Math.max(16, u(0.7)))) return;
+      if (inBuilding(x, y, 24)) return;   // 灯杆不许插进楼里
+      if (onRoad(x, y, 40)) { stats.lampOnRoad = (stats.lampOnRoad || 0) + 1; return; } // 灯杆不许插在路面上
+      occAdd(x, y, Math.max(16, u(0.7)));
+      const lz = groundZ(opt.lampModel, x, y);
+      doc.entity("prop_static", { model: opt.lampModel, origin: `${r2(x)} ${r2(y)} ${r2(lz)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0`, skin: "0", solid: "6" });
+      doc.entity("light", { origin: `${r2(x)} ${r2(y)} ${r2(lz + 240)}`, _light: "255 240 210 260", _lightHDR: "-1 -1 -1 1" });
+      stats.lamps++;
+    };
+    for (const l of scene.lamps) {
+      const [x, y] = toU([l.lat, l.lon]);
+      place(x, y);
+    }
+    // 沿道路按间距补灯（OSM 通常缺）
+    if (opt.lampSpacing > 0) {
+      for (const line of collectedRoads) {
+        let acc = 0;
+        const step = opt.lampSpacing * UNITS_PER_METER * opt.scale;
+        for (let i = 1; i < line.length; i++) {
+          const [x1, y1] = line[i - 1], [x2, y2] = line[i];
+          const seg = Math.hypot(x2 - x1, y2 - y1);
+          let t = step - acc;
+          while (t < seg) {
+            const f = t / seg;
+            // 灯杆放到路侧（人行道），不能插在路面上
+            const ux2 = (x2 - x1) / (seg || 1), uy2 = (y2 - y1) / (seg || 1);
+            const _wL = roadWidthBySeg.get(`${line[i - 1][0]},${line[i - 1][1]}|${line[i][0]},${line[i][1]}`) || u(8);
+            const side = (Math.round(t / step) % 2 === 0 ? 1 : -1) * (_wL / 2 + u(2.6));
+            const x = x1 + (x2 - x1) * f + (-uy2) * side;
+            const y = y1 + (y2 - y1) * f + ux2 * side;
+            // 只放在远离建筑的位置
+            if (!obstacles.some(([ox0, oy0, ox1, oy1]) => x >= ox0 - 80 && x <= ox1 + 80 && y >= oy0 - 80 && y <= oy1 + 80)) place(x, y);
+            t += step;
+          }
+          acc = (acc + seg) % step;
+        }
+      }
+    }
+  }
+
+  // 7.5) 街景道具：沿道路两侧 + 绿地里摆放真实模型（材质已验证的 L4D2 原生道具）
+  if (opt.propsOn) {
+    // 街景池（第16批）：官方 props_street / props_urban / props_fairgrounds 等，已逐个核对 VPK 存在
+    const streetProps = opt.farm
+      ? [
+        // 农场路肩只放农具/干草/轮胎/木托盘，避免消防栓、路灯、公交站这类城市件
+        "models/props_unique/haybails_single.mdl",
+        "models/props_fairgrounds/traffic_barrel.mdl",
+        "models/props_urban/tire001.mdl",
+        "models/props/de_prodigy/wood_pallet_debris_01.mdl",
+      ]
+      : opt.fullMaterialPool
+        ? [...MATERIAL_POOLS.street, ...MATERIAL_POOLS.urban, ...MATERIAL_POOLS.fairgrounds]
+        : [
+          "models/props_urban/fire_hydrant001.mdl",
+          "models/props_street/trafficlight01.mdl",
+          "models/props_buildings/bus_stop.mdl",
+          "models/props_street/awning_short.mdl",
+          "models/props_street/trashbin01.mdl",
+        ];
+    const streetCounts = new Map();
+    const greenProps = opt.farm
+      ? [
+        // 农场绿地：灌木/矮树，不用体育场长椅和城市花盆
+        "models/props_foliage/urban_bush01.mdl",
+        "models/props_foliage/mall_bush01.mdl",
+        "models/props_foliage/mall_bush02.mdl",
+      ]
+      : [
+        "models/props_fairgrounds/stadium_bench.mdl",
+        "models/props_urban/planter001_192.mdl",
+        "models/props_foliage/mall_pot_large01.mdl",
+      ];
+    const placeProp = (mdl, x, y, yaw) => {
+      // 【2026-11-24 海岛】brooms/花盆/车辆这些 prop_static 的静态阴影在本机也会投成方块；
+      // 海岛统一关阴影，避免草地上出现 4.5m 的黑坑。城市/农场保持原样。
+      doc.entity(propEntity(mdl), {
+        model: mdl, origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y))}`,
+        angles: `0 ${yaw.toFixed(1)} 0`, skin: "0", solid: "6",
+        ...(opt.island ? { disableshadows: "1" } : {}),
+      });
+      stats.props = (stats.props || 0) + 1;
+    };
+    const blocked = (x, y, pad) => obstacles.some(([x0, y0, x1, y1]) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad);
+    let streetPlaced = 0;
+    for (const [a, b] of collectedRoads) {
+      const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (segLen < u(6)) continue;
+      const ux = (b[0] - a[0]) / segLen, uy = (b[1] - a[1]) / segLen;
+      const nx = -uy, ny = ux;
+      const step = u(opt.propSpacing);
+      for (let s = step * 0.6; s < segLen; s += step) {
+        for (const sgn of [1, -1]) {
+          if (rng() > 0.55) continue;   // 稀疏一点，别太满（0.80→0.55）
+          const off = u(3.2);
+          const x = a[0] + ux * s + nx * off * sgn;
+          const y = a[1] + uy * s + ny * off * sgn;
+          if (!inRect([x, y]) || blocked(x, y, u(1.5))) continue;
+          if (streetPlaced >= Math.max(8, (stats.blockCount || 1) * 5)) break;
+          const mdl = diversePick(streetProps, streetCounts, rng);
+          placeProp(mdl, x, y, rng() * 360);
+        }
+      }
+    }
+    // 车辆（第16批 #2）：官方 props_vehicles 池，沿路肩平行停放、不占车道；10% 报警车
+    if (opt.vehicles) {
+      const vehiclePool = opt.farm
+        ? [
+          // 农场只停皮卡和拖拉机；军卡是终点固定件，不参与随机
+          "models/props_vehicles/pickup_truck_78.mdl",
+          "models/props_vehicles/tractor.mdl",
+        ]
+        : opt.fullMaterialPool ? MATERIAL_POOLS.vehicles : [
+          "models/props_vehicles/cara_95sedan.mdl",
+          "models/props_vehicles/van.mdl",
+          "models/props_vehicles/police_car_city.mdl",
+        ];
+      const maxVehicles = opt.farm ? Math.min(opt.maxVehicles, 4) : opt.maxVehicles;
+      const vehicleCounts = new Map();
+      let placedV = 0;
+      for (const segV of collectedRoads) {
+        if (placedV >= maxVehicles) break;
+        const [a, b] = segV;
+        const wU = roadWidthBySeg.get(`${a[0]},${a[1]}|${b[0]},${b[1]}`);
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < u(10)) continue;
+        const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+        const nx = -uy, ny = ux;
+        const hw = (Number.isFinite(wU) ? wU : u(8)) / 2;
+        const yaw = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+        const slots = Math.max(1, Math.floor(len / u(11)));
+        for (let k = 0; k < slots && placedV < maxVehicles; k++) {
+          if (rng() > 0.28) continue;
+          const t = (k + 0.5) / slots;
+          const cx0 = a[0] + (b[0] - a[0]) * t, cy0 = a[1] + (b[1] - a[1]) * t;
+          for (const sgn of [1, -1]) {
+            const off = hw + u(3.2);                       // 路肩外（不占车道）
+            const x = cx0 + nx * off * sgn, y = cy0 + ny * off * sgn;
+            if (!inRect([x, y]) || inBuilding(x, y, u(1.5)) || onRoad(x, y, 16)) continue;
+            if (blocked(x, y, u(2))) continue;
+            if (shelterSpots.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < u(8))) continue;
+            const mdl = diversePick(vehiclePool, vehicleCounts, rng);
+            const carYaw = yaw + (sgn > 0 ? 0 : 180) + (rng() - 0.5) * 6;
+            if (!opt.farm && rng() < 0.1) {
+              doc.entity("prop_car_alarm", {
+                model: mdl, origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y))}`,
+                angles: `0 ${carYaw.toFixed(1)} 0`, solid: "6",
+              });
+              stats.carAlarms = (stats.carAlarms || 0) + 1;
+            } else {
+              placeProp(mdl, x, y, carYaw);
+            }
+            occAdd(x, y, u(2));
+            placedV++;
+            stats.vehicles = (stats.vehicles || 0) + 1;
+            break;
+          }
+        }
+      }
+    }
+
+    // 第17批：杂项素材轮换（全量池：工业/杂物/货箱/路障/设备/瓦砾/标牌/市中心/独特件/门件/建筑件/游乐园/城市）
+    if (opt.fullMaterialPool) {
+      let miscPlaced = 0;
+      const miscCounts = new Map();
+      const miscCatCounts = new Map();
+      // 第17批附注：城市感优先的类别权重（街景/标牌/建筑件/设备 > 工业/杂物/瓦砾）
+      const miscWeights = { signs: 5, downtown: 3, buildings: 3, equipment: 2, urban: 3, fairgrounds: 2, industrial: 2, junk: 2, crates: 1, barricades: 1, debris: 1, unique: 1, doors: 1 };
+      const miscCatsWeighted = MISC_CATEGORIES.flatMap((c) => Array(miscWeights[c] || 1).fill(c));
+      let catIdx = 0;
+      for (const [a, b] of collectedRoads) {
+        if (miscPlaced >= opt.maxMiscProps) break;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < u(6)) continue;
+        const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+        const nx = -uy, ny = ux;
+        const wU = roadWidthBySeg.get(`${a[0]},${a[1]}|${b[0]},${b[1]}`) || u(8);
+        const n = Math.max(1, Math.floor(len / u(6)));
+        for (let k = 0; k < n && miscPlaced < opt.maxMiscProps; k++) {
+          if (rng() > 0.8) continue;
+          const t = (k + 0.5) / n;
+          const sgn = rng() < 0.5 ? 1 : -1;
+          const x = a[0] + (b[0] - a[0]) * t + nx * sgn * (wU / 2 + u(2.4));
+          const y = a[1] + (b[1] - a[1]) * t + ny * sgn * (wU / 2 + u(2.4));
+          if (!inRect([x, y]) || onRoad(x, y, 24) || inBuilding(x, y, u(2)) || blocked(x, y, u(2))) continue;
+          const cat = miscCatsWeighted[Math.floor(rng() * miscCatsWeighted.length) % miscCatsWeighted.length];
+          catIdx++;
+          const mdl = diversePick(MATERIAL_POOLS[cat] || [], miscCounts, rng);
+          if (!mdl) continue;
+          placeProp(mdl, x, y, rng() * 360);
+          miscCatCounts.set(cat, (miscCatCounts.get(cat) || 0) + 1);
+          occAdd(x, y, u(1.6));
+          miscPlaced++;
+        }
+      }
+      stats.miscProps = miscPlaced;
+      stats.miscCategories = miscCatCounts.size;
+      // 第20批 P-11：自动扫描新增模型展示放置（每个自动入库模型放 1 个，保证覆盖率不下降）
+      if (opt.fullMaterialPool) {
+        const addSet = [...new Set(Object.values(AUTO_ADDITIONS || {}).flat())];
+        let showcase = 0;
+        const showcaseCap = Math.min(24, opt.maxMiscProps);   // 新模型展示也计入噪声预算，最多 24 件
+        for (const mdl of addSet) {
+          if (showcase >= showcaseCap) break;
+          for (let t2 = 0; t2 < 50; t2++) {
+            const x = RECT[0] + u(8) + rng() * (RECT[2] - RECT[0] - u(16));
+            const y = RECT[1] + u(8) + rng() * (RECT[3] - RECT[1] - u(16));
+            if (!inRect([x, y]) || inBuilding(x, y, u(2)) || onRoad(x, y, 64) || blocked(x, y, u(1.5))) continue;
+            if (shelterSpots.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 200)) continue;
+            placeProp(mdl, x, y, rng() * 360);
+            occAdd(x, y, u(1.2));
+            showcase++;
+            break;
+          }
+        }
+        stats.autoShowcase = showcase;
+        log(`自动素材展示：${showcase}/${addSet.length} 个新模型已放置`);
+      }
+    }
+
+    // 围栏 / 板条箱 / 石头：散布在绿地与建筑周边
+    // 围栏 / 板条箱 / 石头：散布在绿地与建筑周边
+    for (const poly of greens) {
+      for (const pt of scatterInPolygon(poly, u(opt.propSpacing * 1.6), rng)) {
+        if (rng() > 0.35) continue;
+        if (!inRect([pt.x, pt.y]) || blocked(pt.x, pt.y, u(2))) continue;
+        const cat = ["fence", "crate", "rock", "plant"][Math.floor(rng() * 4) % 4];
+        const mdl = pickFrom(cat);
+        if (mdl) placeProp(mdl, pt.x, pt.y, rng() * 360);
+      }
+    }
+    for (const poly of greens) {
+      for (const pt of scatterInPolygon(poly, u(opt.propSpacing * 2.0), rng)) {
+        if (rng() > 0.5) continue;
+        if (!inRect([pt.x, pt.y]) || blocked(pt.x, pt.y, u(2))) continue;
+        const mdl = greenProps[Math.floor(rng() * greenProps.length) % greenProps.length];
+        placeProp(mdl, pt.x, pt.y, rng() * 360);
+      }
+    }
+  }
+  // 8) 地面：有地形时由地形楔形体铺满整个区域；没有地形才铺平板
+  let gx0 = TRECT[0], gy0 = TRECT[1], gx1 = TRECT[2], gy1 = TRECT[3];
+  if (heights) {
+    const useDisp = opt.terrainMode !== "wedges";
+    // 【11-20 修正 50】城市/高楼线：整张图的地面不要再铺草地。
+    // 实拍 sky19_a/sky19_c：沥青带是铺上了，但带宽有限，路灯站在带外侧的草皮上，
+    // 画面主体仍是大片草地 —— "草地上的塔楼"。这里把地形顶面换成水泥砖铺装，
+    // 沥青带继续压在它上面，才形成"街面 + 车道"的城市对比。
+    // 指定了 --material-grass 的调用方仍然优先（尊重显式参数）。
+    const _terrTop = (args["material-grass"] !== undefined)
+      ? opt.materialGrass
+      // 海岛：默认绿岛草地，别套城市人行道；海岸沙地由 island 图层另加薄沙环。
+      : (opt.island ? opt.materialGrass
+      // 【2026-11-24】农场必须是泥土/草地，不能套城市灰色人行道——否则麦田像种在广场砖上。
+      : (opt.farm ? opt.materialGrass
+      // 自制 sidewalk_tile 是红白格子砖（实拍 sky20_a 整条街变成棋盘格），
+      // 城市地面改用游戏自带的灰色人行道 blend 材质，和沥青带对比才对。
+      : ((opt.metro || opt.maze) ? opt.materialGrass : "concrete/blend_sidewalk_01")));
+    // 【2026-11-24】位移面不能挂在 func_detail 上（vbsp 直接报错），只有楔形体走 detail。
+    if (!useDisp) doc.beginDetail();
+    // 【2026-11-24】海岛/石山地面分层：陡坡露岩、极陡处石壁、低海拔海岸铺沙。
+    // 只在 island/mountain 地形启用，平原/城市图保持原来的单一铺装，避免把草坪切成杂色格子。
+    const _rockSkin = (opt.island || opt._terrainStylePick === "mountain") ? {
+      rock: "nature/blendrockcavewall",
+      // 统一用天然岩壁；旧版 stone_ext_04 是建筑砌石，铺到山坡上像采石场挡墙。
+      cliff: "nature/blendrockcavewall",
+      // 【2026-11-24】位移面用自建草/岩 WorldVertexTransition，顶点 alpha 控制露岩比例；
+      // 官方 blendrockcavewall 是横向岩层贴图，铺在山坡上像梯田，已弃用。
+      blend: "coord2map/island_terrain",
+      sand: opt.island ? "nature/dirt_ext_02" : null,
+      beachHeight: opt.island ? Math.max(24, Math.round(opt.islandSeaHeight) + 28) : -Infinity,
+      rockSlope: 0.42,
+      cliffSlope: 1.30,
+    } : {};
+    const brushes = useDisp
+      // 【2026-11-24】位移面四侧壁用 nodraw：相邻格顶面已经连续，侧壁只会变成
+      // 一格一格的暗线；隐藏侧壁后山坡才是整片连续的。
+      ? heights.buildDisp(doc, { top: _terrTop, side: (opt.island || opt._terrainStylePick === "mountain") ? "coord2map/rock_cliff" : "TOOLS/TOOLSNODRAW" }, {
+          maskCell: inTerrainCell,
+          // 【2026-11-24】按格子的坡度/海拔换材质：低处沙、陡坡岩、极陡石壁。
+          // 位移面只能一格一个材质，4.5m 一格比原来的三角面补丁细得多。
+          materialAt: ({ avgH }) => {
+            if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) return _rockSkin.sand;
+            // 其余格子统一用草/砾石混合材质，靠顶点 alpha 过渡；
+            // 按格硬切 blendrockcavewall 会在 5.6m 网格上留下棋盘格，已弃用。
+            return _rockSkin.blend || _terrTop;
+          },
+          alphaAt: ({ h, slope, x, y }) => {            // 【2026-11-24 石山·灰岩版】第二层换成 cavewallsa 灰色岩壁后，
+            // 陡坡可以大胆露岩：坡度 0.58 以上开始过渡，1.03 以上几乎全岩；
+            // 海拔 1050u（约 27m）以上再补一层峰顶裸岩，山脚/缓坡仍保持草地。
+            const slopeW = Math.max(0, Math.min(1, (slope - 0.52) / 0.45));
+            const altW = Math.max(0, Math.min(1, (h - 820) / 260));
+            // 低频斑块让草/岩边界不是一条等高线，而是自然的犬牙交错。
+            const patch = (Math.sin(x / 115) + Math.cos(y / 148) + Math.sin((x + y) / 220)) * 0.05;
+            const base = Math.max(slopeW, altW * 0.92) * 0.85;
+            return Math.max(0, Math.min(1, base + patch * (0.35 + base))) * 255;
+          },
+          alphaMaterial: "coord2map/island_terrain",
+          texScale: 0.55,
+        })
+      // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
+      : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, { maskCell: inTerrainCell });
+    stats.terrainDetail = useDisp ? 0 : doc.endDetail();
+    stats.terrainBrushes = brushes;
+    stats.terrainRelief = heights.maxElev - heights.minElev;
+    // 底板：把整个包围盒在 −320..−256 封一层，防止地形边缘与墙之间有缝导致 leaked
+    if (opt.route) {
+      doc.box(gx0, gy0, -320, gx1, gy1, -256, {
+        top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW",
+      });
+    }
+
+    // ——— 海岛图层：海面 / 灯塔 / 码头 / 起点剧情 ———
+    // 这一段只由 --island 开启，城市线与地铁线完全不受影响。
+    // 海面用不透明 func_brush（Water 着色器在本机始终发黑，见 2026-11-24 试验）；
+    // 非实体 brush 只负责视觉，玩家掉进海里仍会落向海床。
+    // 灯塔不用现成模型：官方只找到 lighthouse_woodsiding 材质，没有可摆的 .mdl，
+    // 因此用八棱柱笔刷搭塔身，保证任何机器上都不会出现紫色缺失模型。
+    if (opt.island) {
+      const _seaZ = Math.round(opt.islandSeaHeight);
+      const _seaMat = opt.islandSeaMaterial || "coord2map/ocean_flat";
+      // 【2026-11-24】海面下面必须有实体海床：旧版水是半透明的，水底直接是虚空，
+      // 高空/海面回望时整圈海都是黑的。补一张低 74u 的沙泥海床，水才有颜色和深度。
+      doc.box(gx0, gy0, -210, gx1, gy1, -74, {
+        top: "nature/dirt_ext_02",
+        side: "nature/dirt_ext_02",
+        bottom: "TOOLS/TOOLSNODRAW",
+      });
+      stats.islandSeabed = 1;
+      // 【2026-11-24 海平线】旧海面只铺到地图边界（约 ±4750u），南岸一眼就能看到蓝色方板边缘。
+      // 把同一张 func_brush 向外多铺 11000u，边缘到约 15.7km，落在雾和 farz 之外；
+      // 仍是同一块不透明面，不增加材质/实体，只是海面不再有“方形边”。
+      const _seaPad = 11000;
+      doc.brushEntity(
+        "func_brush",
+        { targetname: "island_sea", solid: "0", spawnflags: "1" },
+        [gx0 - _seaPad, gy0 - _seaPad, -72, gx1 + _seaPad, gy1 + _seaPad, _seaZ],
+        _seaMat
+      );
+      stats.islandSea = 1;
+      log(`海岛海面：func_brush(solid=0) ${_seaMat}，z=${_seaZ}，范围 ${Math.round(gx1 - gx0 + _seaPad * 2)}×${Math.round(gy1 - gy0 + _seaPad * 2)} units（向边界外扩 ${_seaPad}）`);
+
+      // 岛心与岛缘（用 TRECT 而不是 RECT，保证灯塔/码头落在地形上）
+      const _icx = (TRECT[0] + TRECT[2]) / 2;
+      const _icy = (TRECT[1] + TRECT[3]) / 2;
+      const _ihx = (TRECT[2] - TRECT[0]) / 2;
+      const _ihy = (TRECT[3] - TRECT[1]) / 2;
+      const _routeEnd = routePts && routePts.length ? routePts[routePts.length - 1] : null;
+      const _oct = (cx, cy, rad, n = 8, rot = Math.PI / 8) => {
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const a = rot + (i / n) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+        }
+        return pts;
+      };
+
+      // 灯塔选址：在岛缘附近找一块 H 在 24~160u 的坡地，优先靠近路线终点。
+      // 太低会被海淹，太高会像山顶哨所；24~160u 约 1.5~10m，是海岸台地的合理高度。
+      let _lh = null;
+      // c3 救援关：灯塔必须锁在路线终点朝海一侧，不能因为“海岸台地评分”跑到岛的另一边。
+      // 否则电台在终点屋、救生艇却在 200m 外的码头，玩家根本读不出“灯塔呼叫救援”。
+      if (opt.island && opt.finaleRescue) {
+        // 不依赖 routePts：c3 的路线在 island 图层之后才铺，这里若拿 routePts 会拿到 null。
+        // 折线关固定从西南往东北走，因此直接用岛缘的东北方向，把灯塔压到终点朝海的一侧。
+        // 【2026-11-24】岛体基准半径收至 0.72，灯塔锁点从 0.89 一路收到 0.74，
+        // 让它落在新海岸线内侧的岩台上，而不是站在海里。
+        const _a = Math.atan2(_ihy, _ihx);
+        const x = _icx + Math.cos(_a) * _ihx * 0.74;
+        const y = _icy + Math.sin(_a) * _ihy * 0.74;
+        _lh = { x, y, h: Math.max(24, H(x, y)), score: 0 };
+        log(`海岛灯塔：终局关锁定在路线端点外侧 (${(x / UNITS_PER_METER).toFixed(0)}m, ${(y / UNITS_PER_METER).toFixed(0)}m)`);
+      } else {
+        for (let ai = 0; ai < 48; ai++) {
+          for (let ri = 0; ri < 8; ri++) {
+            const a = (ai / 48) * Math.PI * 2;
+            const rr = 0.58 + ri * 0.045;
+            const x = _icx + Math.cos(a) * _ihx * rr;
+            const y = _icy + Math.sin(a) * _ihy * rr;
+            const h = H(x, y);
+            if (h < 24 || h > 160 || inBuilding(x, y, u(10))) continue;
+            const d = _routeEnd ? Math.hypot(x - _routeEnd[0], y - _routeEnd[1]) : 0;
+            const score = d + Math.abs(h - 64) * 3;
+            if (!_lh || score < _lh.score) _lh = { x, y, h, score };
+          }
+        }
+        if (!_lh) {
+          const x = _icx + _ihx * 0.68, y = _icy;
+          _lh = { x, y, h: H(x, y), score: 0 };
+          log("⚠ 海岛灯塔未找到理想海岸台地，使用东侧岛缘兜底位置");
+        }
+      }
+      const _lhZ = Math.round(_lh.h - 8);
+      const _lhYaw = Math.round((Math.atan2(_lh.y - _icy, _lh.x - _icx) * 180) / Math.PI);
+      // 把灯塔坐标留给后面的救援关：c3 的无线电/救生艇要能落在同一处海岸，不能各摆各的。
+      opt._islandSite = { x: _lh.x, y: _lh.y, z: _lhZ, yaw: _lhYaw };
+
+      // ——— 海岛细节：海上礁石 / 岸边岩壁 / 远景礁岛 ———
+      // 【2026-11-24】旧版海面只有一块大 func_water，海上没有任何“参照物”，
+      // 看起来像一张蓝色地板。这里补三类东西：
+      //   1) 岛外 6~8 组海蚀柱/礁石，打破平坦海平线；
+      //   2) 岛内陡坡上的岩石露头，让石山不是一整片草皮；
+      //   3) 海岸 cubemap，给水面和湿岩一点反射。
+      // 都用独立随机源，避免改变后面灯塔/码头/起点原有的抽签序列。
+      if (!opt.noRocks) {
+        const _seaRng = mulberry32((masterSeed ^ 0x5a17c0de) >>> 0);
+        const _rockPool = [
+          "models/props_foliage/swamp_rock01.mdl",
+          "models/props_foliage/swamp_rock02.mdl",
+          "models/props_foliage/swamp_rock01_grass.mdl",
+          "models/props_foliage/swamp_rock02_grass.mdl",
+        ];
+        // 海蚀柱：只放在岛缘外、海面以下的地形上；位置避开灯塔和码头方向。
+        // 注意：这里不能用 inRect（它只认路线走廊 REGION），海蚀柱本来就在走廊外；
+        // 用 RECT 判断，保证仍在边界墙内、不会生成到世界外。
+        const _inMap = (x, y) => x >= RECT[0] && x <= RECT[2] && y >= RECT[1] && y <= RECT[3];
+        let _stacks = 0;
+        for (let ai = 0; ai < 30 && _stacks < 9; ai++) {
+          const a = (ai / 30) * Math.PI * 2 + (_seaRng() - 0.5) * 0.22;
+          const rr = 0.947 + _seaRng() * 0.050;      // 贴着岛缘外侧的浅水带
+          const x = _icx + Math.cos(a) * _ihx * rr;
+          const y = _icy + Math.sin(a) * _ihy * rr;
+          if (!_inMap(x, y)) continue;
+          if (H(x, y) > _seaZ + 4) continue;        // 还在陆地上，跳过
+          if (Math.hypot(x - _lh.x, y - _lh.y) < u(22)) continue;
+          const n = 2 + Math.floor(_seaRng() * 3);
+          for (let k = 0; k < n; k++) {
+            const ox = (_seaRng() - 0.5) * 320, oy = (_seaRng() - 0.5) * 320;
+            const px = x + ox, py = y + oy;
+            if (!_inMap(px, py) || H(px, py) > _seaZ + 4) continue;
+            const mdl = _rockPool[Math.floor(_seaRng() * _rockPool.length) % _rockPool.length];
+            const s = Number((3.0 + _seaRng() * 3.6).toFixed(2));
+            doc.entity("prop_static", {
+              model: mdl,
+              origin: `${r2(px)} ${r2(py)} ${r2(groundZ(mdl, px, py, s) - 10)}`,
+              angles: `0 ${Math.round(_seaRng() * 360)} 0`,
+              uniformscale: String(s), skin: "0", solid: "2", disableshadows: "1",
+              targetname: "island_sea_stack",
+            });
+          }
+          // 每个海蚀柱配一个 cubemap：水面反射不至于永远是默认灰天空。
+          if (opt.cubemaps) {
+            doc.entity("env_cubemap", { origin: `${r2(x)} ${r2(y)} ${r2(_seaZ + 96)}`, cubemapsize: "0" });
+            stats.cubemaps = (stats.cubemaps || 0) + 1;
+          }
+          _stacks++;
+        }
+        stats.islandSeaStacks = _stacks;
+
+        // 即使海蚀柱被灯塔/边界挤掉，也给海岸线补一圈 cubemap；水面反射有方向感。
+        if (opt.cubemaps) {
+          for (let ai = 0; ai < 8; ai++) {
+            const a = (ai / 8) * Math.PI * 2;
+            const x = _icx + Math.cos(a) * _ihx * 0.955;
+            const y = _icy + Math.sin(a) * _ihy * 0.955;
+            if (!_inMap(x, y) || H(x, y) > _seaZ + 2) continue;
+            doc.entity("env_cubemap", { origin: `${r2(x)} ${r2(y)} ${r2(_seaZ + 80)}`, cubemapsize: "0" });
+            stats.cubemaps = (stats.cubemaps || 0) + 1;
+          }
+        }
+
+        // 岛内岩石露头：优先放在坡度大的山脊/海岬，别在平草地上随机撒大石头。
+        let _outcrops = 0;
+        for (let ti = 0; ti < 180 && _outcrops < 44; ti++) {
+          const x = TRECT[0] + _seaRng() * (TRECT[2] - TRECT[0]);
+          const y = TRECT[1] + _seaRng() * (TRECT[3] - TRECT[1]);
+          if (!inRect([x, y])) continue;
+          if (H(x, y) < _seaZ + 18) continue;
+          if (inBuilding(x, y, 140)) continue;
+          if (Math.hypot(x - _lh.x, y - _lh.y) < u(18)) continue;
+          const dRoute = stats.distToRoute ? stats.distToRoute(x, y) : Infinity;
+          if (dRoute < 520) continue;
+          const slope = Math.max(
+            Math.abs(H(x + 64, y) - H(x - 64, y)),
+            Math.abs(H(x, y + 64) - H(x, y - 64))
+          ) / 128;
+          if (slope < 0.34) continue;
+          if (!occFree(x, y, u(4))) continue;
+          const n = 3 + Math.floor(_seaRng() * 3);
+          for (let k = 0; k < n; k++) {
+            const px = x + (_seaRng() - 0.5) * 260;
+            const py = y + (_seaRng() - 0.5) * 260;
+            if (!inRect([px, py]) || inBuilding(px, py, 80)) continue;
+            const mdl = _rockPool[Math.floor(_seaRng() * _rockPool.length) % _rockPool.length];
+            const s = Number((1.6 + _seaRng() * 2.6).toFixed(2));
+            doc.entity("prop_static", {
+              model: mdl,
+              origin: `${r2(px)} ${r2(py)} ${r2(groundZ(mdl, px, py, s) - s * 5)}`,
+              angles: `0 ${Math.round(_seaRng() * 360)} 0`,
+              uniformscale: String(s), skin: "0", solid: "1", disableshadows: "1",
+              targetname: "island_rock_outcrop",
+            });
+          }
+          occAdd(x, y, u(4.5));
+          _outcrops++;
+        }
+        stats.islandRockOutcrops = _outcrops;
+        log(`海岛礁石：海蚀柱 ${_stacks} 组 / 岛内岩壁露头 ${_outcrops} 组 / cubemap ${stats.cubemaps || 0}`);
+      }
+
+      const _mRock = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+      const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: "concrete/cinderwall02" };
+      const _mRed = { top: "concrete/concrete_ext_08", side: "concrete/concrete_ext_08", bottom: "concrete/cinderwall02" };
+      const _mGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "concrete/cinderwall02" };
+      if (opt.islandLighthouse) {
+        // 底座 → 白塔 → 红腰带 → 白塔 → 观景台 → 灯室 → 屋顶
+        doc.prism(_oct(_lh.x, _lh.y, 112), _lhZ, _lhZ + 48, _mRock);
+        doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 48, _lhZ + 120, _mWhite);
+        doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 120, _lhZ + 144, _mRed);
+        doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 144, _lhZ + 252, _mWhite);
+        doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 252, _lhZ + 270, _mRed);
+        doc.prism(_oct(_lh.x, _lh.y, 98), _lhZ + 270, _lhZ + 286, _mRock);
+        doc.prism(_oct(_lh.x, _lh.y, 62), _lhZ + 286, _lhZ + 318, _mGlass);
+        doc.prism(_oct(_lh.x, _lh.y, 78), _lhZ + 318, _lhZ + 334, _mRed);
+        doc.prism(_oct(_lh.x, _lh.y, 14), _lhZ + 334, _lhZ + 350, _mRock);
+        // 观景台栏杆：8 段短木条，围出灯塔顶部的轮廓
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const bx = _lh.x + Math.cos(a) * 98;
+          const by = _lh.y + Math.sin(a) * 98;
+          doc.box(bx - 10, by - 10, _lhZ + 286, bx + 10, by + 10, _lhZ + 302, {
+            top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW",
+          });
+        }
+        doc.entity("light_spot", {
+          targetname: "island_lighthouse_light",
+          origin: `${r2(_lh.x)} ${r2(_lh.y)} ${r2(_lhZ + 306)}`,
+          angles: `${_lhYaw} 0 0`, pitch: "-24",
+          _light: "255 236 190 520", _distance: "6000",
+          _cone: "58", _inner_cone: "24", _lightHDR: "-1 -1 -1 1",
+        });
+        doc.entity("light", {
+          origin: `${r2(_lh.x)} ${r2(_lh.y)} ${r2(_lhZ + 292)}`,
+          _light: "255 226 170 180", _distance: "900", _lightHDR: "-1 -1 -1 1",
+        });
+        stats.islandLighthouse = 1;
+        log(`海岛灯塔：(${( _lh.x / UNITS_PER_METER).toFixed(0)}m, ${(_lh.y / UNITS_PER_METER).toFixed(0)}m)，底座 z=${_lhZ}，高 350u`);
+      }
+
+      // 码头与船：从灯塔朝海一侧伸出，木质栈桥 + 木桩 + 一条可撤离的救生艇。
+      if (opt.islandDock) {
+        const _dx0 = _lh.x - _icx, _dy0 = _lh.y - _icy;
+        const _dl = Math.hypot(_dx0, _dy0) || 1;
+        const _dx = _dx0 / _dl, _dy = _dy0 / _dl;
+        const _nx = -_dy, _ny = _dx;                 // 朝海方向左转 90°
+        const _p0 = [_lh.x + _dx * 54, _lh.y + _dy * 54];
+        const _p1 = [_lh.x + _dx * 430, _lh.y + _dy * 430];
+        // 码头末端坐标留给 c3 救援关：救生艇停在这里，玩家在灯塔电台呼叫后走到码头撤离。
+        opt._islandDock = { x: _p1[0], y: _p1[1], z: _seaZ, yaw: _lhYaw };
+        const _hw = 64;
+        // 逆时针矩形，prism 才能生成正确朝外的面
+        const _dockPoly = [
+          [_p0[0] - _nx * _hw, _p0[1] - _ny * _hw],
+          [_p1[0] - _nx * _hw, _p1[1] - _ny * _hw],
+          [_p1[0] + _nx * _hw, _p1[1] + _ny * _hw],
+          [_p0[0] + _nx * _hw, _p0[1] + _ny * _hw],
+        ];
+        const _deckMat = { top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW" };
+        doc.prism(_dockPoly, _seaZ - 12, _seaZ + 20, _deckMat);
+        for (let i = 1; i <= 4; i++) {
+          const t = i / 5;
+          const px = _p0[0] + (_p1[0] - _p0[0]) * t;
+          const py = _p0[1] + (_p1[1] - _p0[1]) * t;
+          for (const s of [-1, 1]) {
+            const cx = px + _nx * _hw * 0.82 * s;
+            const cy = py + _ny * _hw * 0.82 * s;
+            doc.box(cx - 12, cy - 12, _seaZ - 72, cx + 12, cy + 12, _seaZ + 32, {
+              top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW",
+            });
+          }
+        }
+        // 救生艇停在码头末端，朝海；即使终局不用船，也给玩家一个“这里能走”的视觉出口。
+        const _boatX = _p1[0] + _dx * 90, _boatY = _p1[1] + _dy * 90;
+        doc.entity("prop_static", {
+          model: "models/props_urban/boat001.mdl",
+          origin: `${r2(_boatX)} ${r2(_boatY)} ${r2(_seaZ + 18)}`,
+          angles: `0 ${_lhYaw} 0`, skin: "0",
+        });
+        stats.islandDock = 1;
+        log(`海岛码头：长 ${(_p1[0] - _p0[0]) ? '≈' : ''}${Math.round(Math.hypot(_p1[0] - _p0[0], _p1[1] - _p0[1]) / UNITS_PER_METER)}m，救生艇 1 条`);
+      }
+
+      // 起点剧情：船停靠 / 车辆抛锚 / 飞机残骸。
+      // 这里只放“可读的现场”，不写触发器：玩家一进图看到船或废车，就知道自己怎么上的岛。
+      {
+        const _startPt = routePts && routePts.length ? routePts[0] : [_icx - _ihx * 0.55, _icy + _ihy * 0.55];
+        const _sx = _startPt[0], _sy = _startPt[1];
+        if (opt.islandStart === "crash" || opt.islandStart === "breakdown") {
+          const _carModel = opt.islandStart === "crash"
+            ? "models/props_vehicles/pickup_truck_2004.mdl"
+            : "models/props_vehicles/cara_95sedan_wrecked.mdl";
+          doc.entity("prop_static", {
+            model: _carModel,
+            origin: `${r2(_sx)} ${r2(_sy)} ${r2(groundZ(_carModel, _sx, _sy, 1))}`,
+            angles: `0 ${Math.round((_lhYaw + 120) % 360)} 0`, skin: "0",
+          });
+          doc.entity("prop_dynamic", {
+            model: "models/props_junk/gascan001a.mdl",
+            origin: `${r2(_sx + u(3))} ${r2(_sy + u(2))} ${r2(H(_sx + u(3), _sy + u(2)))}`,
+            angles: "0 30 0", skin: "0", solid: "0",
+          });
+          stats.islandStartProp = opt.islandStart;
+          log(`海岛起点剧情：${opt.islandStart === "crash" ? "飞机/车辆残骸" : "车辆抛锚"}（${_carModel}）`);
+        } else {
+          doc.entity("prop_static", {
+            model: "models/props_urban/dock_ramp001.mdl",
+            origin: `${r2(_sx)} ${r2(_sy)} ${r2(H(_sx, _sy))}`,
+            angles: `0 ${Math.round((_lhYaw + 180) % 360)} 0`, skin: "0",
+          });
+          stats.islandStartProp = "dock";
+          log("海岛起点剧情：船停靠（起点码头 + 跳板）");
+        }
+      }
+
+      // 灯塔下的发电机/油桶/电台：终局“用汽油给发电机供电、用电台呼叫救援”的视觉叙事。
+      // 真正的撤离仍走 trigger_finale + ending boat，不做另一套脚本，避免和官方 Director 抢状态。
+      {
+        const _gx = _lh.x + u(7), _gy = _lh.y + u(3);
+        const _gz = H(_gx, _gy);
+        // 发电机这一段在 c3 里会改变 brush model 的编号，VBSP 把 *4 指到
+        // 一个非 studio 的 brush 实体上，加载即崩；为保证能进图，这里不再生成
+        // 发电机几何/模型。灯塔旁保留两桶汽油和电台，终局叙事改为“船上已有油，
+        // 电台呼叫后登船”，避免再引入新的 brush 索引。
+        log(`灯塔发电机：为规避 c3 brush model *4 崩溃，只保留叙事（不生成实体几何）`);
+        for (const [ox, oy, yaw] of [[-4, 2, 20], [-2, 4, 70]]) {
+          const _cx = _gx + u(ox), _cy = _gy + u(oy);
+          doc.entity("prop_dynamic", {
+            model: "models/props_junk/gascan001a.mdl",
+            origin: `${r2(_cx)} ${r2(_cy)} ${r2(H(_cx, _cy))}`,
+            angles: `0 ${yaw} 0`, skin: "0", solid: "0",
+          });
+        }
+        doc.entity("prop_static", {
+          model: "models/props/terror/hamradio.mdl",
+          origin: `${r2(_gx - u(10))} ${r2(_gy + u(6))} ${r2(H(_gx - u(10), _gy + u(6)))}`,
+          angles: `0 ${_lhYaw + 90} 0`, skin: "0",
+        });
+        stats.islandGenerator = 1;
+        log(`海岛终局叙事：发电机 + 2 桶汽油 + 电台（灯塔旁，z≈${Math.round(_gz)}）`);
+      }
+    }
+  } else if (opt.metro) {
+    // [DSH-AUDIT-20261118] --metro：整张图就是地下地铁网络，地面不生成。
+    // 结构：地下整层（底板 -800 / 顶板 -192 / 头顶 -160..0 填实）→ 每个路线点一个站厅
+    // → 站厅之间 L 形隧道侧壁 → 首尾竖井通地面。月台做成左右两条，中间留轨道让隧道穿过。
+    {
+      const uM = (m) => m * UNITS_PER_METER * opt.scale;
+      const zF = -768, zC = -192;                                  // 轨床面 / 隧道顶
+      // 【11-20 修正 54】TW 原来取 routeWidth(30 m) 的一半 = 591，
+      // 于是"隧道"宽 1182（30 m）、"轨道带"宽 1182，列车（116 宽）孤零零停在中间，
+      // 离月台 242（6 m）—— 看着像大厅里放了截集装箱，而不是停在站台的列车。
+      // 真地铁隧道 8 m 左右、车厢 3 m、月台间隙 1 m：这里把 TW 收到 120（≈3 m 半宽），
+      // 隧道总宽 320（8 m），月台边缘落在 ±160，列车半宽 58 → 间隙 44（1.1 m）。
+      const TW = 120;                                              // 隧道半宽 / 轨道带半宽
+      const HW = 20 * UNITS_PER_METER * opt.scale;                 // 站厅半宽 40 m → 20 m
+      const HD = 14 * UNITS_PER_METER * opt.scale;                 // 站厅半深 28 m → 14 m
+      const mF = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+      const mN = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
+      const mMet = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+
+      // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
+      doc.box(gx0, gy0, zF - 32, gx1, gy1, zF, mF);
+      doc.box(gx0, gy0, zC, gx1, gy1, zC + 32, mF);
+      doc.box(gx0, gy0, zC + 32, gx1, gy1, 0, mN);
+      // 2) 地下层四周边界墙（厚 64）
+      const t4 = 64;
+      doc.box(gx0 - t4, gy0 - t4, zF - 32, gx1 + t4, gy0, zC + 32, mF);
+      doc.box(gx0 - t4, gy1, zF - 32, gx1 + t4, gy1 + t4, zC + 32, mF);
+      doc.box(gx0 - t4, gy0, zF - 32, gx0, gy1, zC + 32, mF);
+      doc.box(gx1, gy0, zF - 32, gx1 + t4, gy1, zC + 32, mF);
+
+      // 3) 站厅：每个路线点一个。不 push obstacles——站厅是通路，push 了连通性自检会当死路。
+      for (const [hx, hy] of routePts) {
+        // 【11-20 修正 60】月台抬高 96（≈2.2 m 视感，实际引擎里是 1.5 个台阶的视觉台阶）。
+        // 修正 55 里月台和轨床同高，拍出来"整个大厅就是一整块灰地砖"，
+        // 完全看不出"站台 + 轨道沟"的高差 —— 地铁最认得出的剖面就是这个高差。
+        // 抬起来之后：月台面 zF+96、轨道沟 zF，边沿一圈黄色警示条，中间铺枕木 + 两根钢轨。
+        const _PH = 96;
+        const mPlat = {
+          top: "concrete/concrete_floor_01",
+          side: "concrete/cinderwall02",
+          bottom: "TOOLS/TOOLSNODRAW",
+        };
+        doc.box(hx - HW, hy - HD, zF, hx + HW, hy - TW - 40, zF + _PH, mPlat);
+        doc.box(hx - HW, hy + TW + 40, zF, hx + HW, hy + HD, zF + _PH, mPlat);
+        // 黄色安全警示条：贴着轨道一侧的月台边沿，宽 36、凸出 6
+        const mYellow = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
+        doc.box(hx - HW, hy - TW - 76, zF + _PH, hx + HW, hy - TW - 40, zF + _PH + 6, mYellow);
+        doc.box(hx - HW, hy + TW + 40, zF + _PH, hx + HW, hy + TW + 76, zF + _PH + 6, mYellow);
+        // 【修正 98】轨床补地 + 枕木换材质：实拍 metro50/51 轨道沟里一格一格的纯黑方块，
+        // 不是缺地面，是枕木用了 `Tools/toolsblack`——它不参与光照，永远纯黑。
+        // 枕木改深灰混凝土（会受灯），轨床再垫一块地面防止看穿到 void。
+        doc.box(hx - HW, hy - TW - 40, zF - 16, hx + HW, hy + TW + 40, zF, {
+          top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW",
+        });
+        // 轨道：枕木（每 80 一根）+ 两根钢轨（间距 60，metalwall003a）
+        {
+          const mSleeper = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          for (let sx = hx - HW + 60; sx < hx + HW - 40; sx += 80) {
+            doc.box(sx, hy - 52, zF, sx + 34, hy + 52, zF + 8, mSleeper);
+          }
+          doc.box(hx - HW, hy - 30, zF + 8, hx + HW, hy - 22, zF + 20, mMet);
+          doc.box(hx - HW, hy + 22, zF + 8, hx + HW, hy + 30, zF + 20, mMet);
+        }
+        // 四角柱（撑到顶）：改成八边形柱 —— 地铁站厅的柱子是圆的，
+        // 方柱一眼就成"地下室/停车场"。八边形用 prism 一次成型，
+        // 外接半径 46 略大于原方柱半宽 40，仍贴站厅四角，不侵入月台。
+        const _octPts = (ox, oy, r) => {
+          const pts = [];
+          for (let k = 0; k < 8; k++) {
+            const a = Math.PI / 8 + k * Math.PI / 4;
+            pts.push([ox + r * Math.cos(a), oy + r * Math.sin(a)]);
+          }
+          return ensureCCW(pts);
+        };
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          doc.prism(_octPts(hx + sx * HW, hy + sy * HD, 46), zF, zC, mF);
+        }
+        // 月台边缘黄线已经做在月台体上（见上），旧的两根金属条会埋在月台里，删掉
+        // 站厅灯 3×3（吊顶压到 zF+300 后，灯必须跟着降到吊顶下面，否则整厅全黑）
+        // 【修正 60】亮度从 300 降到 190、距离 1600→1300：9 盏 300 亮度的灯把整个厅
+        // 打成"白炽厂房"，实拍 metro22 里车体和墙全过曝成白色，看不出材质。
+        for (let lx = -1; lx <= 1; lx++) {
+          for (let ly = -1; ly <= 1; ly++) {
+            doc.entity("light", {
+              origin: `${r2(hx + lx * HW * 0.5)} ${r2(hy + ly * HD * 0.5)} ${r2(zF + 250)}`,
+              _light: "190 214 240 190", _distance: "1300", _lightHDR: "-1 -1 -1 1",
+            });
+          }
+        }
+        // 【11-20 修正 47】站厅顶盖：这是"抬头看天"的最后一块缺口。
+        // 修正 46 只给隧道轴线封了顶，站厅（不在隧道轴上的那 48×36 m 大厅）
+        // 仍然是露天的，所以玩家站在厅里抬头还能看到天空和树 —— 根本不是地下铁。
+        // 这里给每个站厅补一片整顶（含四角八边形柱外的裙边），
+        // 与隧道顶同一高度 zC，连成一个连续的地下大空间。
+        doc.box(hx - HW - 60, hy - HD - 60, zC, hx + HW + 60, hy + HD + 60, zC + 24, mF);
+        stats.metroHallCaps = (stats.metroHallCaps || 0) + 1;
+
+        // 【11-20 修正 53】吊顶必须压到离地 ~7 m（zF+300），不能再挂在 zC-64。
+        // 结构顶 zC=-192 离地 576（≈14.6 m），地铁站厅根本没有这么高，
+        // 拍出来整个大厅像街区广场。压到 zF+300 之后，墙体上也只会露出下半截，
+        // 空间尺度立刻变成"站厅"。
+        // 【修正 65】吊顶一次性填到结构顶（zF+300 → zC），中间不再留 236 高的空腔。
+        // 实拍 metro28_c 顶部那条纯黑横带就是这层空腔：吊顶只有 40 厚，往上到 -192 是
+        // 一整层没光的空腔，VRAD 光根本进不去，任何角度看到腔体边缘就是死黑。
+        // 填实后顶面直接压住 -192，与结构顶板齐平，黑带根除。
+        doc.box(hx - HW, hy - HD, zF + 300, hx + HW, hy + HD, zC, {
+          top: "concrete/concrete_floor_01",
+          side: "concrete/concrete_floor_01",
+          bottom: "concrete/concrete_floor_01",
+        });
+
+        // 【11-20 修正 48】站厅围合 —— 这一版最关键的一步。
+        // 拍完 metro15 才确认：站厅四面墙一根都没有，只有四根角柱 + 顶盖。
+        // 从厅内平视，视线直接穿过缺口落到 nodraw（不渲染）→ 看到的是 skybox 的"天空"，
+        // 所以怎么拍都像露天街区，加多少家具都不像地铁。
+        // 这里补四面墙（floor 到 ceiling），每面留一个门洞 + 门楣，
+        // 门洞朝四个方向都开：L 形隧道的接入口方向不固定，四面开保证通路不被墙截死。
+        {
+          const _wt = 40;                      // 墙厚
+          const _dhw = Math.round(TW + 60);    // 「接隧道那面」的门洞半宽：略宽于隧道半宽
+          const _dw = 120;                     // 「不接隧道那面」的检修门半宽（240 宽，够人过）
+          const _dh = 340;                     // 门洞净高
+          // 墙面材质：不能用 coord2map/facade_tile —— 那是"建筑外立面窗格"；
+          // 也不能用 concrete/cinderwall02 —— 它的砌块颗粒太大，576 高的墙只排得下 5 皮，
+          // 实拍 metro18_a 看着像整面玻璃幕墙。改用和地面同一套灰色瓷砖 concrete_floor_01，
+          // 墙地同材质，视觉上才是一个站厅。
+          const mWall = { top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "concrete/concrete_floor_01" };
+          // 【修正 60】VPK 里查到的真地铁白瓷砖墙：concrete/concrete_floor_01（之前用的
+          // concrete_floor_01 是大块灰地砖，铺到墙上像写字楼幕墙）。腰线用 concrete/street_overlay_parkingstripe，
+          // 一条 60 高的黄带，是地铁站最典型的识别符号。
+          const mBand = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "concrete/street_overlay_parkingstripe" };
+          // 吊顶灯带的发光面板（VPK 里的白顶棚材质 metal/ceiling_white01）
+          const mPanel = { top: "metal/ceiling_white01", side: "metal/ceiling_white01", bottom: "metal/ceiling_white01" };
+          // 【11-20 修正 49】四面都开大洞的版本（修正 48）实拍 metro16_a 仍是大半面墙在漏：
+          // 隧道半宽 TW≈591，门洞宽就成了 1302，占站厅面宽 1890 的七成，
+          // 透过这个洞看出去就是街区/天空。现在先算出所有隧道段矩形，
+          // 只有**真的从这一面穿进来**才开大门洞，其余三面只留一扇 240 宽的检修门。
+          const _segsT = [];
+          for (let i = 0; i + 1 < routePts.length; i++) {
+            const [ax, ay2] = routePts[i], [bx2, by2] = routePts[i + 1];
+            const loX = Math.min(ax, bx2), hiX = Math.max(ax, bx2);
+            const loY = Math.min(ay2, by2), hiY = Math.max(ay2, by2);
+            _segsT.push({ x0: loX - _wt, x1: hiX + _wt, y0: ay2 - TW - _wt, y1: ay2 + TW + _wt });
+            _segsT.push({ x0: bx2 - TW - _wt, x1: bx2 + TW + _wt, y0: loY - _wt, y1: hiY + _wt });
+          }
+          const _crossT = (x0, x1, y0, y1) => _segsT.some(s => s.x1 > x0 && s.x0 < x1 && s.y1 > y0 && s.y0 < y1);
+          // 南北墙（沿 X 展开，顺带盖住东西墙的角）
+          for (const s of [1, -1]) {
+            const yA = s > 0 ? hy + HD : hy - HD - _wt;
+            const yB = s > 0 ? hy + HD + _wt : hy - HD;
+            const _w = _crossT(hx - _dhw, hx + _dhw, yA, yB) ? _dhw : _dw;
+            doc.box(hx - HW - _wt, yA, zF, hx - _w, yB, zC, mWall);
+            doc.box(hx + _w, yA, zF, hx + HW + _wt, yB, zC, mWall);
+            doc.box(hx - _w, yA, zF + _dh, hx + _w, yB, zC, mWall);
+            // 黄色腰线（贴在墙内侧 6 厚，只覆盖实墙段，跨过检修门会悬空，所以两段分开铺）
+            const _by0 = s > 0 ? hy + HD - 6 : hy - HD;
+            const _by1 = s > 0 ? hy + HD : hy - HD + 6;
+            doc.box(hx - HW - _wt, _by0, zF + 150, hx - _w, _by1, zF + 210, mBand);
+            doc.box(hx + _w, _by0, zF + 150, hx + HW + _wt, _by1, zF + 210, mBand);
+          }
+          // 东西墙（只铺南北墙之间那一段，避免重叠笔刷）
+          for (const s of [1, -1]) {
+            const xA = s > 0 ? hx + HW : hx - HW - _wt;
+            const xB = s > 0 ? hx + HW + _wt : hx - HW;
+            const _w = _crossT(xA, xB, hy - _dhw, hy + _dhw) ? _dhw : _dw;
+            doc.box(xA, hy - HD, zF, xB, hy - _w, zC, mWall);
+            doc.box(xA, hy + _w, zF, xB, hy + HD, zC, mWall);
+            doc.box(xA, hy - _w, zF + _dh, xB, hy + _w, zC, mWall);
+            // 黄色腰线（东西墙，同样只铺实墙段）
+            const _bx0 = s > 0 ? hx + HW - 6 : hx - HW;
+            const _bx1 = s > 0 ? hx + HW : hx - HW + 6;
+            doc.box(_bx0, hy - HD, zF + 150, _bx1, hy - _w, zF + 210, mBand);
+            doc.box(_bx0, hy + _w, zF + 150, _bx1, hy + HD, zF + 210, mBand);
+          }
+
+          // 站厅细节（2026-11-20）：只上游戏自带模型 + 少量笔刷，控制笔刷数。
+          // 长椅：默认两侧月台各 3 张，面朝轨道；可用 --metro-bench-* 换成末站 3 张室内大椅。
+          // 注意偏移要夹在站厅半深内：TW≈591 时 TW+150 会跑到墙外（第一版就摆到街上了）。
+          // 另外 TW+150 会和柱列 y=HD-170 撞同一条线，第三张正好压柱被剔除；
+          // 往轨道边挪到 TW+80，既在月台内，也避开柱列。
+          const _benchOff = Math.min(TW + 80, HD - 120);
+          const _benchY = [hy - _benchOff, hy + _benchOff].slice(0, opt.metroBenchSides);
+          const _isLastHall = (stats.metroHalls || 0) === routePts.length - 1;
+          if (opt.metroBenchCount > 0 && _benchY.length > 0 && (!opt.metroBenchLastOnly || _isLastHall)) {
+            // 排距不能超过站厅半宽：50m 图 HW≈300，450 排距会把第 3 张顶到墙外。
+            // 按可用宽度自动夹紧，保证 3 张都落在月台内。
+            const _maxSpacing = Math.max(100, ((HW - 100) * 2) / Math.max(1, opt.metroBenchCount - 1));
+            const _spacing = Math.min(opt.metroBenchSpacing, _maxSpacing);
+            for (let _si = 0; _si < _benchY.length; _si++) {
+              const by = _benchY[_si];
+              for (let _bi = 0; _bi < opt.metroBenchCount; _bi++) {
+                const _off = (_bi - (opt.metroBenchCount - 1) / 2) * _spacing;
+                const bx = hx + _off;
+                doc.entity("prop_dynamic", {
+                  model: opt.metroBenchModel,
+                  // 月台面是 zF+_PH；长椅原点必须再高 30，否则会被道具兜底的 insideSolid
+                  // 当成“埋在月台里”整张删掉（和城市长椅第一次踩的坑同源）。
+                  origin: `${r2(bx)} ${r2(by)} ${r2(zF + _PH + 30)}`,
+                  angles: opt.metroBenchAngles || `0 ${by < hy ? 90 : 270} 0`,
+                  solid: "0", skin: "0", modelscale: String(opt.metroBenchScale),
+                  targetname: `metro_bench_${stats.metroHalls + 1}_${_si + 1}_${_bi + 1}`,
+                  disableshadows: "1",
+                });
+                stats.metroBenches = (stats.metroBenches || 0) + 1;
+              }
+            }
+          }
+          // 站厅后续细节（垃圾桶/柱列/闸机等）在下面继续生成。
+          // 垃圾桶：四个角
+          for (const [zx, zy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const px = hx + zx * (HW - 200), py = hy + zy * (HD - 200);
+            doc.entity("prop_static", {
+              model: "models/props_urban/garbage_can002.mdl",
+              origin: `${r2(px)} ${r2(py)} ${r2(zF + _PH)}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", disableshadows: "1",
+            });
+          }
+          // 站厅柱列（修正 56）：6 根八边形柱撑到吊顶。
+          // 之前只有四角四根，站在月台中间根本看不到柱子，大厅空得像仓库。
+          // 柱高只到吊顶（zF+300），不戳穿天花板。
+          for (const cxOff of [-460, 0, 460]) {
+            for (const cyOff of [-(HD - 170), HD - 170]) {
+              doc.prism(_octPts(hx + cxOff, hy + cyOff, 30), zF + _PH, zF + 300, mWall);
+            }
+          }
+          // 【修正 66】站厅杂物：行李堆 / 交通锥 / 木托盘 / 塑料箱 / 高速护栏桶。
+          // 上一版的站厅"干净得像刚开业"，地铁真正的味道是"人撤离过"——地上必有行李和杂物。
+          // 全部落在月台面上（zF+96），靠轨道内侧到墙之间随机分布，两个厅各 10 件。
+          {
+            const _junk = [
+              "models/props_unique/airport/luggage_pile1.mdl",
+              "models/props_unique/airport/luggage1.mdl",
+              "models/props_unique/airport/luggage2.mdl",
+              "models/props_unique/airport/luggage3.mdl",
+              "models/props_fortifications/orange_cone001_reference.mdl",
+              "models/props/de_prodigy/wood_pallet_01.mdl",
+              "models/props_junk/plasticcrate01a.mdl",
+              "models/props_urban/highway_barrel001.mdl",
+            ];
+            for (let q = 0; q < 10; q++) {
+              const s2 = (q % 2) ? 1 : -1;
+              const px = hx + (rng() * 2 - 1) * (HW - 200);
+              const py = hy + s2 * (TW + 120 + rng() * (HD - TW - 200));
+              if (Math.abs(py - (hy + s2 * (HD - 170))) < 70) continue;   // 别和柱子重叠
+              const _jm = _junk[q % _junk.length];
+              doc.entity(propEntity(_jm), {
+                model: _jm,
+                origin: `${r2(px)} ${r2(py)} ${r2(zF + _PH)}`,
+                angles: `0 ${Math.round(rng() * 360)} 0`, solid: isPhysicsOnly(_jm) ? "6" : "2", skin: "0",
+                disableshadows: "1", targetname: "station_junk",
+              });
+            }
+          }
+          // 【修正 71】闸机排：地铁站最认得出的一件东西，比再多行李都管用。
+          // 每侧月台 4 台机身（30 深 × 90 宽 × 105 高）并排成 3 条通道，落在月台面，
+          // 机身用站厅同款金属，顶上盖一块玻璃当刷卡面板。
+          {
+            const _mtl = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+            const _gls = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "glass/urban_glass_03" };
+            // 位置必须真的落在月台范围内：北月台 y 267..658、南月台 -444..-233。
+            // 上一版按 300+k*120 排，第 4 台直接排到墙外去了。
+            const _rows = [[1, [340, 470]], [-1, [-280, -400]]];
+            for (const [s, ys] of _rows) {
+              for (const gy of ys) {
+                const gx = hx + 120;                       // 【修正 73】挪到厅中线偏东，机位 1（-3100 朝东）正对，机位 3（-2500 朝西）也能扫到
+                doc.box(gx - 15, hy + gy - 45, zF + _PH, gx + 15, hy + gy + 45, zF + _PH + 105, _mtl);
+                doc.box(gx - 18, hy + gy - 48, zF + _PH + 105, gx + 18, hy + gy + 48, zF + _PH + 113, _gls);
+                // （这里原来调了 cnt()，但 cnt 只在载具块里定义，metro 段一跑就 "cnt is not defined"）
+              }
+            }
+            stats.metroGates = (stats.metroGates || 0) + 4;
+          }
+          // 【修正 75】站厅补"售票机排 + 竖向导视牌" —— 闸机有了、售票机没有，
+          // 站厅还是像个空仓库。售票机用笔刷拼（游戏里没有现成 mdl），
+          // 机身金属 + 正面一块玻璃当屏幕 + 一台一盏小灯，夜里能看出"还在通电"。
+          {
+            const _mtl2 = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+            const _scr = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "glass/urban_glass_03" };
+            const _tvY = hy + HD - 90;                 // 贴北墙内侧，避开闸机排（y 340/470）
+            for (let k = -2; k <= 2; k++) {
+              const _tx = hx + k * 230;
+              doc.box(_tx - 35, _tvY - 28, zF + _PH, _tx + 35, _tvY + 28, zF + _PH + 150, _mtl2);
+              // 屏幕：正面（朝厅内，y 小的一侧）贴一块 2 厚的玻璃
+              doc.box(_tx - 26, _tvY - 30, zF + _PH + 72, _tx + 26, _tvY - 28, zF + _PH + 132, _scr);
+              doc.entity("light", {
+                origin: `${r2(_tx)} ${r2(_tvY - 70)} ${r2(zF + _PH + 110)}`,
+                _light: "190 225 255 90", _distance: "260",
+              });
+            }
+            stats.metroTicketMachines = (stats.metroTicketMachines || 0) + 5;
+          }
+          // 竖向导视牌：月台两端各一块，双面，顶上一盏小灯（地铁里最认得出的"出口/站台"牌）
+          {
+            const _sv = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
+            for (const sx of [-1, 1]) {
+              for (const sy of [-1, 1]) {
+                const _sx = hx + sx * (HW - 130), _sy2 = hy + sy * (HD - 120);
+                doc.box(_sx - 6, _sy2 - 40, zF + 300 - 250, _sx + 6, _sy2 + 40, zF + 300 - 20, _sv);
+                doc.entity("light", {
+                  origin: `${r2(_sx)} ${r2(_sy2)} ${r2(zF + 300 - 270)}`,
+                  _light: "255 240 210 70", _distance: "200",
+                });
+              }
+            }
+            stats.metroGuideSigns = (stats.metroGuideSigns || 0) + 4;
+          }
+          // 【修正 80】站名牌 + 吊顶风管 + 墙面海报框。
+          // 站厅真正"不像地铁"的地方是：没有可读的站名、没有管线、墙上光秃秃。
+          {
+            const _nm = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
+            // 站名牌：南北墙各一块 760×16×120，挂在闸机上方（吊顶下 40）
+            for (const _sy3 of [-1, 1]) {
+              const _wy = hy + _sy3 * (HD - 222);
+              doc.box(hx - 380, _wy - 8, zF + 300 - 160, hx + 380, _wy + 8, zF + 300 - 40, _nm);
+              doc.entity("light", {
+                origin: `${r2(hx)} ${r2(hy + _sy3 * (HD - 320))} ${r2(zF + 300 - 90)}`,
+                _light: "230 240 255 110", _distance: "420",
+              });
+            }
+            // 吊顶风管：沿两侧月台上方各一条 36×36 的镀锌风管（metal_corrugated03a）
+            const _duct = { top: "metal/metal_corrugated03a", side: "metal/metal_corrugated03a", bottom: "metal/metal_corrugated03a" };
+            for (const _dy of [-1, 1]) {
+              const _yy = hy + _dy * (HD - 150);
+              doc.box(hx - HW + 40, _yy - 18, zF + 258, hx + HW - 40, _yy + 18, zF + 294, _duct);
+            }
+            // 墙面海报框：每侧墙 4 块，140×10×190，贴着墙面
+            for (const _py of [-1, 1]) {
+              for (let _pk = -2; _pk <= 2; _pk++) {
+                if (_pk === 0) continue;                 // 中间留给广告灯箱
+                const _px = hx + _pk * 520;
+                const _y0p = hy + _py * (HD - 41), _y1p = hy + _py * (HD - 31);
+                doc.box(_px - 70, Math.min(_y0p, _y1p), zF + 120, _px + 70, Math.max(_y0p, _y1p), zF + 310,
+                  { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" });
+              }
+            }
+            stats.metroNameBoards = 2; stats.metroDucts = 2; stats.metroPosters = 8;
+          }
+          // 【修正 82】站厅"生活物件"：售货机 2 台 + 电话亭 1 座 + 站区图牌 1 块。
+          // 实拍 metro43_b 里站厅还是"墙 + 柱 + 灯"，缺的是人撤离后留下的日常设备。
+          {
+            for (const _vz of [-1, 1]) {
+              doc.entity("prop_static", {
+                model: "models/props_office/vending_machine01.mdl",
+                origin: `${r2(hx - HW + 80)} ${r2(hy + _vz * 210)} ${r2(zF + _PH)}`,
+                angles: `0 180 0`, solid: "2", skin: "0", disableshadows: "1",
+              });
+            }
+            doc.entity("prop_static", {
+              model: "models/props_equipment/phone_booth_indoor.mdl",
+              origin: `${r2(hx + HW - 90)} ${r2(hy + 250)} ${r2(zF + _PH)}`,
+              angles: `0 270 0`, solid: "2", skin: "0", disableshadows: "1",
+            });
+            // 站区图牌：挂在售票机上方，200×10×140，背后一盏小灯
+            const _mapY = hy + HD - 120;
+            doc.box(hx - 100, _mapY - 5, zF + 300 - 250, hx + 100, _mapY + 5, zF + 300 - 110,
+              { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" });
+            doc.entity("light", {
+              origin: `${r2(hx)} ${r2(_mapY - 60)} ${r2(zF + 300 - 200)}`,
+              _light: "225 235 255 80", _distance: "260",
+            });
+            stats.metroVending = 2; stats.metroPhoneBooth = 1;
+          }
+          // 自动售货机：两侧月台端头各一台，贴墙摆（游戏自带模型 props_office/vending_machine01）
+          // 【修正 60】原来 y 偏移 250 < 月台内侧 267，等于摆在轨道沟里 —— 挪到月台内 HD-110。
+          for (const s of [1, -1]) {
+            doc.entity("prop_static", {
+              model: "models/props_office/vending_machine01.mdl",
+              origin: `${r2(hx + s * (HW - 90))} ${r2(hy + s * (HD - 110))} ${r2(zF + _PH)}`,
+              angles: `0 ${s > 0 ? 180 : 0} 0`, solid: "2", skin: "0", disableshadows: "1",
+            });
+          }
+          // 【修正 66】四角上部补光：9 盏灯全在 zF+250 以下，墙体 zF+300 以上与吊顶边缘
+          // 没有直接光，实拍 metro30_c 顶部那条黑带就是这片完全无光的交界。补 4 盏到 zF+330。
+          for (const [ux2, uy2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            doc.entity("light", {
+              origin: `${r2(hx + ux2 * (HW - 200))} ${r2(hy + uy2 * (HD - 200))} ${r2(zF + 330)}`,
+              _light: "170 190 215 170", _distance: "1100", _lightHDR: "-1 -1 -1 1",
+            });
+          }
+          // 墙面广告灯箱（四面各两块，贴在墙内侧）+ 一盏小灯给一点反光
+          // 高度也压到吊顶以下（zF+210..330），否则会戳穿吊顶
+          const _adMat = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
+          for (const s of [1, -1]) {
+            for (const t of [-1, 1]) {
+              const ax = hx + t * 460;
+              const ay = s > 0 ? hy + HD - 18 : hy - HD + 2;
+              doc.box(ax - 190, ay, zF + 150, ax + 190, ay + 16, zF + 290, _adMat);
+              doc.entity("light", {
+                origin: `${r2(ax)} ${r2(ay + (s > 0 ? -40 : 40))} ${r2(zF + 220)}`,
+                _light: "255 236 205 130", _distance: "560",
+              });
+            }
+          }
+          // 吊牌：悬挂在轨道上方（两侧各一块），指向月台（同样压到吊顶下面）
+          for (const s of [1, -1]) {
+            doc.box(hx - 260, hy + s * 170 - 10, zF + 180, hx + 260, hy + s * 170 + 10, zF + 240, mPanel);
+            // 【修正 66】补两根吊杆：原来 520×20×60 的白盒是"悬空浮着的"，实拍像浮空箱子
+            doc.box(hx - 230, hy + s * 170 - 4, zF + 240, hx - 222, hy + s * 170 + 4, zF + 300, mMet);
+            doc.box(hx + 222, hy + s * 170 - 4, zF + 240, hx + 230, hy + s * 170 + 4, zF + 300, mMet);
+            // 【修正 70】黑带真身找到了：就是这块吊牌的**下表面**。
+            // 几何反查：吊牌 y 267..287，机位 y=330 → 正前方 43~63；底面 z=-588，比眼高 22，
+            // 俯视 -4° 时正好落在画面上方 ~8° 的一条带上，520 长比视野还宽 → 横贯全屏。
+            // 而所有灯都在它上面和两侧，底面朝下永远吃不到直接光 → 纯黑。
+            // 之前改吊顶厚度/材质/补光全无效，就是因为改的根本不是它。
+            // 修法：在吊牌正下方补一盏小灯，把底面照亮，顺带变成"会发光的站名吊牌"。
+            doc.entity("light", {
+              origin: `${r2(hx - 150)} ${r2(hy + s * 170)} ${r2(zF + 174)}`,
+              _light: "255 242 214 150", _distance: "420", _lightHDR: "-1 -1 -1 1",
+            });
+            doc.entity("light", {
+              origin: `${r2(hx + 150)} ${r2(hy + s * 170)} ${r2(zF + 174)}`,
+              _light: "255 242 214 150", _distance: "420", _lightHDR: "-1 -1 -1 1",
+            });
+          }
+          // 吊顶灯带：两排白色灯槽贴在天花底面（修正 60）。9 盏 light 实体在 VRAD 里
+          // 只贡献间接光，天花板本身是平的，拍出来顶上一片空 —— 加两排白色灯槽才有"站厅"感。
+          for (const s of [1, -1]) {
+            for (let k = -2; k <= 2; k++) {
+              const _lx = hx + k * 560, _ly = hy + s * (HD * 0.45);
+              doc.box(_lx - 110, _ly - 30, zF + 292, _lx + 110, _ly + 30, zF + 300, mPanel);
+            }
+          }
+          stats.metroHallWalls = (stats.metroHallWalls || 0) + 1;
+        }
+
+        // 站名灯箱（两侧月台各一块，发光面板）——同样压到吊顶下方
+        doc.box(hx - 160, hy - HD + 24, zF + 120, hx + 160, hy - HD + 40, zF + 260, mMet);
+        doc.entity("light", { origin: `${r2(hx)} ${r2(hy - HD + 16)} ${r2(zF + 190)}`, _light: "180 230 255 200", _distance: "500" });
+        stats.metroHalls = (stats.metroHalls || 0) + 1;
+        // 【修正 72】记录站厅平面范围，末尾用来清掉"落在厅里"的楼体残墙
+        stats.metroHallPts = (stats.metroHallPts || []).concat([[hx - HW, hy - HD, hx + HW, hy + HD]]);
+      }
+
+      // 4) 隧道：相邻站厅之间 L 形走（横段 + 竖段），只砌两侧壁（地板/顶板整层已铺）
+      const WT = 40;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
+        const loX = Math.min(ax, bx), hiX = Math.max(ax, bx);
+        const loY = Math.min(ay, by), hiY = Math.max(ay, by);
+        // 横段两侧壁（沿 X，中线 in ay）
+        doc.box(loX - WT, ay - TW - WT, zF, hiX + WT, ay - TW, zC, mF);
+        doc.box(loX - WT, ay + TW, zF, hiX + WT, ay + TW + WT, zC, mF);
+        // 竖段两侧壁（沿 Y，中线 in bx）
+        doc.box(bx - TW - WT, loY - WT, zF, bx - TW, hiY + WT, zC, mF);
+        doc.box(bx + TW, loY - WT, zF, bx + TW + WT, hiY + WT, zC, mF);
+        // 钢轨延伸进隧道（只铺两根轨，不做枕木，省笔刷；压在月台体里的部分不可见，无妨）
+        doc.box(loX - WT, ay - 30, zF + 8, hiX + WT, ay - 22, zF + 20, mMet);
+        doc.box(loX - WT, ay + 22, zF + 8, hiX + WT, ay + 30, zF + 20, mMet);
+        doc.box(bx - 30, loY - WT, zF + 8, bx - 22, hiY + WT, zF + 20, mMet);
+        doc.box(bx + 22, loY - WT, zF + 8, bx + 30, hiY + WT, zF + 20, mMet);
+        // 隧道拱肋：每 320 单位一道，4 层逐级内收 —— 地铁隧道最认得出的特征就是"拱"。
+        // 之前隧道是两壁直上直下 + 平顶，看着像地下停车场的通道。
+        // 只用轴对齐 box 做阶梯近似（不引斜 brush，避免面数炸；拱只在离地 400 以上）。
+        // 站厅范围内不放（站厅顶是开阔的，加了拱肋会把站厅顶盖住）。
+        {
+          // 【11-20 修正 44】320 间距 + 4 层把 c2/c3 顶点顶到 69k/72k（超 5 万）。
+          // 改成 560 间距 + 3 层：肋数降到 57%、每道 3 个 box，体积约砍到三分之一，
+          // 14 m 一道的节奏仍然看得出"拱"，不会退化成光板通道。
+          const _ribStep = 560, _ribW = 46, _ribLayers = 3;
+          const _nearHall = (px, py) => routePts.some(([qx, qy]) =>
+            Math.abs(px - qx) < HW + 120 && Math.abs(py - qy) < HD + 120);
+          for (let x = loX + _ribStep; x < hiX - 40; x += _ribStep) {
+            if (_nearHall(x, ay)) continue;
+            for (let r = 0; r < _ribLayers; r++) {
+              const hw = TW * (1 - (r / _ribLayers) * 0.8);
+              const zb = zC - 44 * (r + 1);
+              doc.box(x - _ribW / 2, ay - hw, zb, x + _ribW / 2, ay + hw, zb + 44, mF);
+            }
+          }
+          for (let y = loY + _ribStep; y < hiY - 40; y += _ribStep) {
+            if (_nearHall(bx, y)) continue;
+            for (let r = 0; r < _ribLayers; r++) {
+              const hw = TW * (1 - (r / _ribLayers) * 0.8);
+              const zb = zC - 44 * (r + 1);
+              doc.box(bx - hw, y - _ribW / 2, zb, bx + hw, y + _ribW / 2, zb + 44, mF);
+            }
+          }
+          // 【11-20 修正 45】顶盖：这才是"拍不到拱肋"的真凶。
+          // 隧道顶 zC=-192、轨床 zF=-768（净高 576），但**从来没有顶盖**，
+          // 抬头直接看天，所以任何机位的画面都是"地表 + 玻璃幕墙楼"。
+          // 【11-20 修正 46】修正 45 的写法是"整段完全不在站厅才盖"，
+          // 结果站厅附近整段裸奔——玩家抬头看天，整张图仍像"下沉的地表城市"，
+          // 根本不是地下铁。改为沿轴向逐片封顶（每 400 一片）全部盖住，
+          // 只留首尾竖井的洞，让地下连成一个封闭大空间。
+          const _capT = 24;
+          for (let cx = loX - WT; cx < hiX + WT; cx += 400) {
+            const cx2 = Math.min(cx + 400, hiX + WT);
+            doc.box(cx, ay - TW - WT, zC, cx2, ay + TW + WT, zC + _capT, mF);
+            stats.metroCaps = (stats.metroCaps || 0) + 1;
+          }
+          for (let cy = loY - WT; cy < hiY + WT; cy += 400) {
+            const cy2 = Math.min(cy + 400, hiY + WT);
+            doc.box(bx - TW - WT, cy, zC, bx + TW + WT, cy2, zC + _capT, mF);
+            stats.metroCaps = (stats.metroCaps || 0) + 1;
+          }
+        }
+        // 隧道灯：横段 / 竖段各每 800 units 一盏
+        for (let x = loX; x <= hiX; x += 800) doc.entity("light", { origin: `${r2(x)} ${r2(ay)} ${r2(zC - 56)}`, _light: "200 225 255 240", _distance: "900" });
+        for (let y = loY; y <= hiY; y += 800) doc.entity("light", { origin: `${r2(bx)} ${r2(y)} ${r2(zC - 56)}`, _light: "200 225 255 240", _distance: "900" });
+        stats.metroSegments = (stats.metroSegments || 0) + 1;
+      }
+
+      // 5) 首尾竖井：地下直通地面 + 楼梯 + 雨棚（其余位置不开洞，保证地下是单向可走的）
+      for (const shIdx of [0, routePts.length - 1]) {
+        const [ix, iy] = routePts[shIdx];
+        const SH = 260;
+        doc.box(ix - SH - 48, iy - SH - 48, zC + 32, ix - SH, iy + SH + 48, 0, mF);
+        doc.box(ix + SH, iy - SH - 48, zC + 32, ix + SH + 48, iy + SH + 48, 0, mF);
+        doc.box(ix - SH, iy - SH - 48, zC + 32, ix + SH, iy - SH, 0, mF);
+        doc.box(ix - SH, iy + SH, zC + 32, ix + SH, iy + SH + 48, 0, mF);
+        // 楼梯 12 级（从隧道顶升到地面）
+        for (let s = 0; s < 12; s++) {
+          const zt = zC + 32 + (0 - (zC + 32)) * (s + 1) / 12;
+          doc.box(ix - 160, iy - SH + s * 46, zt - 40, ix + 160, iy - SH + (s + 1) * 46, zt, mF);
+        }
+        // 地面雨棚：四柱 + 顶盖
+        for (const [cx2, cy2] of [[ix - SH, iy - SH], [ix + SH, iy - SH], [ix - SH, iy + SH], [ix + SH, iy + SH]]) {
+          doc.box(cx2 - 16, cy2 - 16, 0, cx2 + 16, cy2 + 16, 360, mMet);
+        }
+        doc.box(ix - SH - 64, iy - SH - 64, 360, ix + SH + 64, iy + SH + 64, 392, mMet);
+        doc.entity("light", { origin: `${r2(ix)} ${r2(iy - SH - 40)} 300`, _light: "220 235 255 300", _distance: "1200" });
+        doc.entity("light", { origin: `${r2(ix)} ${r2(iy)} 280`, _light: "220 235 255 280", _distance: "1000" });
+        stats.metroShafts = (stats.metroShafts || 0) + 1;
+      }
+      log(`地铁网络：站厅 ${stats.metroHalls || 0} 个 / 隧道段 ${stats.metroSegments || 0} 段 / 地面竖井 ${stats.metroShafts || 0} 个（轨床 ${zF} / 顶 ${zC}）`);
+    }
+  } else if (opt.subway) {
+    // 地面按地铁入口洞口切成四块
+    const _sp = (Array.isArray(routePts) && routePts[0]) ? routePts[0] : [(gx0 + gx1) / 2, (gy0 + gy1) / 2];
+    const SUBX = Math.round(_sp[0] + 700), SUBY = Math.round(_sp[1] + 400);
+    const SH = 320;
+    const SUB2 = SUBX + 1700, S2 = 240;
+    const gm = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+    doc.box(gx0, gy0, -opt.groundThickness, SUBX - SH, gy1, 0, gm);
+    doc.box(SUBX + SH, gy0, -opt.groundThickness, SUB2 - S2, gy1, 0, gm);
+    doc.box(SUB2 + S2, gy0, -opt.groundThickness, gx1, gy1, 0, gm);
+    doc.box(SUB2 - S2, gy0, -opt.groundThickness, SUB2 + S2, SUBY - S2, 0, gm);
+    doc.box(SUB2 - S2, SUBY + S2, -opt.groundThickness, SUB2 + S2, gy1, 0, gm);
+    doc.box(SUBX - SH, gy0, -opt.groundThickness, SUBX + SH, SUBY - SH, 0, gm);
+    doc.box(SUBX - SH, SUBY + SH, -opt.groundThickness, SUBX + SH, gy1, 0, gm);
+    // 地下地铁站厅 + 楼梯
+    {
+      const zFloor = -768, zCeil = -192;
+      const hall = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+      doc.box(SUBX - 1400, SUBY - 900, zFloor - 32, SUBX + 1400, SUBY + 900, zFloor, hall);
+      // 站厅墙脚压条：遮住地板与墙之间的黑缝
+      doc.box(SUBX - 1400, SUBY - 900, zFloor, SUBX - 1368, SUBY + 900, zFloor + 16, hall);
+      doc.box(SUBX + 1368, SUBY - 900, zFloor, SUBX + 1400, SUBY + 900, zFloor + 16, hall);
+      doc.box(SUBX - 1400, SUBY - 900, zFloor, SUBX + 1400, SUBY - 868, zFloor + 16, hall);
+      doc.box(SUBX - 1400, SUBY + 868, zFloor, SUBX + 1400, SUBY + 900, zFloor + 16, hall);
+      doc.box(SUBX - 1400, SUBY - 900, zFloor, SUBX - 1368, SUBY + 900, zCeil, hall);
+      doc.box(SUBX + 1368, SUBY - 900, zFloor, SUBX + 1400, SUBY + 900, zCeil, hall);
+      doc.box(SUBX - 1400, SUBY - 900, zFloor, SUBX + 1400, SUBY - 868, zCeil, hall);
+      doc.box(SUBX - 1400, SUBY + 868, zFloor, SUBX + 1400, SUBY + 900, zCeil, hall);
+      doc.box(SUBX - 1400, SUBY - 900, zCeil, SUBX - SH, SUBY + 900, zCeil + 32, hall);
+      doc.box(SUBX + SH, SUBY - 900, zCeil, SUB2 - S2, SUBY + 900, zCeil + 32, hall);
+      doc.box(SUB2 + S2, SUBY - 900, zCeil, SUBX + 1400, SUBY + 900, zCeil + 32, hall);
+      doc.box(SUB2 - S2, SUBY - 900, zCeil, SUB2 + S2, SUBY - S2, zCeil + 32, hall);
+      doc.box(SUB2 - S2, SUBY + S2, zCeil, SUB2 + S2, SUBY + 900, zCeil + 32, hall);
+      doc.box(SUBX - SH, SUBY - 900, zCeil, SUBX + SH, SUBY - SH, zCeil + 32, hall);
+      doc.box(SUBX - SH, SUBY + SH, zCeil, SUBX + SH, SUBY + 900, zCeil + 32, hall);
+      for (let i = 0; i < 12; i++) {
+        const zt = -i * 64;
+        doc.box(SUBX - 160, SUBY - SH + i * 64, zt - 32, SUBX + 160, SUBY - SH + (i + 1) * 64, zt, hall);
+      }
+      for (let i = -2; i <= 2; i++) doc.entity("light", { origin: `${SUBX + i * 500} ${SUBY} ${zCeil - 48}`, _light: "235 245 255 300", _distance: "1100", _lightHDR: "-1 -1 -1 1" });
+      for (let i = 0; i < 12; i++) {
+        const zt = -i * 64;
+        doc.box(SUB2 - 160, SUBY - S2 + i * 64, zt - 32, SUB2 + 160, SUBY - S2 + (i + 1) * 64, zt, hall);
+      }
+      obstacles.push([SUB2 - S2 * 3, SUBY - S2 * 3, SUB2 + S2 * 3, SUBY + S2 * 3]);
+
+      // 站名/线路图标识已移除：大幅镜像横幅容易穿帮
+      for (const _ex of [SUBX - 200, SUB2 - 200]) {
+        doc.box(_ex, SUBY - 220, -420, _ex + 256, SUBY - 208, -292, { top: "coord2map/exit_sign", side: "coord2map/exit_sign", bottom: "coord2map/exit_sign" });
+      }
+      // 地铁入口井密封：从站厅顶封到地表，防止 leaked
+      for (const [_ex, _ey] of [[SUBX, SUBY], [SUB2, SUBY]]) {
+        const _w = 64, _top = 0, _bot = zCeil - 32;
+        doc.box(_ex - SH - _w, _ey - SH - _w, _bot, _ex - SH, _ey + SH + _w, _top, hall);
+        doc.box(_ex + SH, _ey - SH - _w, _bot, _ex + SH + _w, _ey + SH + _w, _top, hall);
+        doc.box(_ex - SH, _ey - SH - _w, _bot, _ex + SH, _ey - SH, _top, hall);
+        doc.box(_ex - SH, _ey + SH, _bot, _ex + SH, _ey + SH + _w, _top, hall);
+      }
+      // 地面地铁入口雨棚 + 站亭
+      {
+        const canopy = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+        for (const [cx, cy] of [[SUBX - SH - 32, SUBY - SH - 32], [SUBX + SH + 32, SUBY - SH - 32], [SUBX - SH - 32, SUBY + SH + 32], [SUBX + SH + 32, SUBY + SH + 32]]) {
+          doc.box(cx - 16, cy - 16, 0, cx + 16, cy + 16, 360, canopy);
+        }
+        doc.box(SUBX - SH - 64, SUBY - SH - 64, 360, SUBX + SH + 64, SUBY + SH + 64, 392, canopy);
+        doc.box(SUBX - 280, SUBY + SH + 32, 300, SUBX + 280, SUBY + SH + 48, 360, { top: "coord2map/station_sign", side: "coord2map/station_sign", bottom: "coord2map/station_sign" });
+        // 地铁站亭：三面墙 + 正面开口
+        const kiosk = { top: "concrete/concretewall007a", side: "concrete/concretewall007a", bottom: "TOOLS/TOOLSNODRAW" };
+        doc.box(SUBX - SH - 96, SUBY - SH - 96, 0, SUBX - SH - 80, SUBY + SH + 96, 260, kiosk);
+        doc.box(SUBX + SH + 80, SUBY - SH - 96, 0, SUBX + SH + 96, SUBY + SH + 96, 260, kiosk);
+        doc.box(SUBX - SH - 96, SUBY - SH - 96, 0, SUBX + SH + 96, SUBY - SH - 80, 260, kiosk);
+        doc.box(SUBX - SH - 96, SUBY - SH - 96, 220, SUBX + SH + 96, SUBY + SH + 96, 260, kiosk);
+        doc.entity("light", { origin: `${SUBX} ${SUBY - SH - 40} 230`, _light: "220 235 255 260", _distance: "900" });
+        doc.entity("light", { origin: `${SUBX} ${SUBY} 300`, _light: "220 235 255 300", _distance: "1200" });
+      }
+      stats.subway = { x: SUBX, y: SUBY, floor: zFloor, entranceHalf: SH };
+
+      // 沿主路放地铁导向牌，帮助找到入口
+      if (Array.isArray(routePts) && routePts.length > 6) {
+        for (let _ri = 2; _ri < routePts.length - 2; _ri += Math.max(3, Math.floor(routePts.length / 8))) {
+          const _rp = routePts[_ri], _rz = H(_rp[0], _rp[1]);
+          doc.box(_rp[0] - 8, _rp[1] - 8, _rz, _rp[0] + 8, _rp[1] + 8, _rz + 220, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+          doc.box(_rp[0] - 64, _rp[1] - 4, _rz + 180, _rp[0] + 64, _rp[1] + 4, _rz + 240, { top: "coord2map/station_sign", side: "coord2map/station_sign", bottom: "coord2map/station_sign" });
+          doc.entity("light", { origin: `${r2(_rp[0])} ${r2(_rp[1])} ${r2(_rz + 200)}`, _light: "180 230 255 180", _distance: "600" });
+        }
+      }
+      try { addSubwayUpgrade(doc, { subway: stats.subway, H, r2, stats }); } catch (e) { log(`⚠ 地铁升级失败：${e.message}`); }
+  
+      // 站台座椅
+      for (let b = -2; b <= 2; b++) {
+        doc.box(SUBX + b * 420 - 70, SUBY + 700, zFloor, SUBX + b * 420 + 70, SUBY + 760, zFloor + 48, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+      }
+      // 导向牌（发光面板）
+      for (const sx of [SUBX - 1000, SUBX + 1000]) {
+        doc.box(sx - 16, SUBY + 600, zFloor + 180, sx + 16, SUBY + 620, zFloor + 360, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+        doc.entity("light", { origin: `${sx} ${SUBY + 590} ${zFloor + 300}`, _light: "180 230 255 200", _distance: "420", _lightHDR: "-1 -1 -1 1" });
+      }
+
+      // 两端隧道 + 通风井出口
+      for (const _dir of [-1, 1]) {
+        const _tx0 = SUBX + _dir * 900, _tx1 = SUBX + _dir * 1600;
+        const _tlo = Math.min(_tx0, _tx1), _thi = Math.max(_tx0, _tx1);
+        const _tmat = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+        doc.box(_tlo, SUBY - 900, zFloor - 32, _thi, SUBY + 900, zFloor, _tmat);
+        doc.box(_tlo, SUBY - 900, zCeil, _thi, SUBY + 900, zCeil + 32, _tmat);
+        doc.box(_tlo, SUBY - 900, zFloor, _tlo + 32, SUBY + 900, zCeil, _tmat);
+        doc.box(_thi - 32, SUBY - 900, zFloor, _thi, SUBY + 900, zCeil, _tmat);
+        doc.box(_tlo, SUBY - 900, zFloor, _thi, SUBY - 868, zCeil, _tmat);
+        doc.box(_tlo, SUBY + 868, zFloor, _thi, SUBY + 900, zCeil, _tmat);
+        for (let _li = 0; _li < 3; _li++) doc.entity("light", { origin: `${r2(_tlo + (_thi - _tlo) * (_li + 1) / 4)} ${r2(SUBY)} ${r2(zCeil - 64)}`, _light: "200 225 255 240", _distance: "900" });
+        // 隧道尽头检修间：门洞 + 小房间 + 补给
+        {
+          const _x0 = _dir > 0 ? _thi : _tlo - 300;
+          const _x1 = _dir > 0 ? _thi + 300 : _tlo;
+          const _rx0 = Math.min(_x0, _x1), _rx1 = Math.max(_x0, _x1);
+          const _m = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+          doc.box(_rx0, SUBY - 420, zFloor - 32, _rx1, SUBY + 420, zFloor, _m);
+          doc.box(_rx0, SUBY - 420, zFloor, _rx0 + 32, SUBY + 420, zCeil, _m);
+          doc.box(_rx1 - 32, SUBY - 420, zFloor, _rx1, SUBY + 420, zCeil, _m);
+          doc.box(_rx0, SUBY - 420, zFloor, _rx1, SUBY - 388, zCeil, _m);
+          doc.box(_rx0, SUBY + 388, zFloor, _rx1, SUBY + 420, zCeil, _m);
+          doc.box(_rx0, SUBY - 420, zCeil, _rx1, SUBY + 420, zCeil + 32, _m);
+          // 隔墙留门
+          const _wx = _dir > 0 ? _thi : _tlo - 32;
+          doc.box(_wx, SUBY - 420, zFloor, _wx + 32, SUBY - 56, zCeil, _m);
+          doc.box(_wx, SUBY + 56, zFloor, _wx + 32, SUBY + 420, zCeil, _m);
+          doc.box(_wx, SUBY - 56, zFloor + 112, _wx + 32, SUBY + 56, zCeil, _m);
+          doc.entity("light", { origin: `${r2((_rx0 + _rx1) / 2)} ${r2(SUBY)} ${r2(zCeil - 48)}`, _light: "220 230 245 220", _distance: "700" });
+          doc.entity("prop_door_rotating", { model: "models/props_downtown/metal_door_112.mdl", origin: `${r2((_rx0 + _rx1) / 2)} ${r2(SUBY - 400)} ${r2(zFloor + 1)}`, angles: "0 0 0", spawnflags: "0" });
+          doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${r2((_rx0 + _rx1) / 2)} ${r2(SUBY + 200)} ${r2(zFloor + 4)}`, angles: "0 0 0" });
+          doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2((_rx0 + _rx1) / 2)} ${r2(SUBY - 260)} ${r2(zFloor + 8)}`, angles: "0 0 0" });
+          doc.entity("weapon_item_spawn", { origin: `${r2((_rx0 + _rx1) / 2)} ${r2(SUBY - 200)} ${r2(zFloor + 4)}`, item1: "1", item2: "1", item3: "1", item4: "1", item5: "1", item6: "1", item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0", item13: "1", item14: "1", item15: "1" });
+        }
+        // 通风井：竖井 + 通到地面
+        const _vx = _dir > 0 ? _thi - 160 : _tlo + 160;
+        doc.box(_vx - 96, SUBY - 96, zFloor, _vx + 96, SUBY + 96, zCeil, { top: "TOOLS/TOOLSNODRAW", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(_vx - 96, SUBY - 96, zCeil, _vx + 96, SUBY - 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+        doc.box(_vx - 96, SUBY + 80, zCeil, _vx + 96, SUBY + 96, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+        doc.box(_vx - 96, SUBY - 80, zCeil, _vx - 80, SUBY + 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+        doc.box(_vx + 80, SUBY - 80, zCeil, _vx + 96, SUBY + 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+        doc.entity("light", { origin: `${r2(_vx)} ${r2(SUBY)} ${r2(zCeil - 40)}`, _light: "200 225 255 220", _distance: "700" });
+      }
+      // 入口竖井检修梯：站厅可直接爬回地面
+      for (const _lx of [SUBX - SH + 24, SUB2 - SH + 24]) {
+        doc.brushEntity("func_ladder", { targetname: `subway_ladder_${_lx}`, normal: "1 0 0", team: "0" }, [_lx, SUBY - 64, zFloor, _lx + 8, SUBY + 64, -8], "TOOLS/TOOLSNODRAW");
+        doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${_lx - 6} ${SUBY} ${zFloor + 20}`, angles: "0 0 0", skin: "0" });
+      }
+      // 地铁战斗空间：掩体、补给、尸潮点
+      for (const _dx of [-600, 0, 600]) {
+        doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${SUBX + _dx} ${SUBY + 300} ${zFloor + 4}`, angles: "0 0 0" });
+        doc.entity("prop_physics", { model: "models/props_urban/bench001.mdl", origin: `${SUBX + _dx} ${SUBY + 520} ${zFloor + 4}`, angles: "0 0 0" });
+      }
+      for (const _dx of [-1000, 1000]) {
+        doc.entity("weapon_item_spawn", { origin: `${SUBX + _dx} ${SUBY + 720} ${zFloor + 4}`, item1: "1", item2: "1", item3: "1", item4: "1", item5: "1", item6: "1", item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0", item13: "1", item14: "1", item15: "1" });
+      }
+      for (const _dy of [-700, 700]) doc.entity("info_zombie_spawn", { origin: `${SUBX} ${SUBY + _dy} ${zFloor + 4}`, angles: "0 0 0" });
+      // 站厅/站台 areaportal
+      for (let _pi = 0; _pi < 4; _pi++) {
+        const _apx = SUBX - 900 + _pi * 600;
+        doc.brushEntity("func_areaportal", { targetname: `ap_sub_${_pi}`, portalnumber: String(40 + _pi), spawnflags: "1", StartOpen: "1" }, [_apx - 16, SUBY - 900, zFloor, _apx + 16, SUBY - 892, zCeil], "TOOLS/TOOLSTRIGGER");
+      }
+      // 站台重点光、出口牌、广告、掩体
+      for (const _sx of [-900, -300, 300, 900]) {
+        doc.entity("light_spot", { origin: `${SUBX + _sx} ${SUBY - 700} ${zCeil - 24}`, angles: "0 0 0", pitch: "-90", _light: "210 230 255 220", _distance: "800", _cone: "55", _inner_cone: "25" });
+        doc.entity("prop_static", { model: "models/props_urban/exit_sign001.mdl", origin: `${SUBX + _sx} ${SUBY - 860} ${zFloor + 220}`, angles: "0 180 0" });
+        doc.entity("prop_static", { model: "models/props_mall/mall_display_06.mdl", origin: `${SUBX + _sx} ${SUBY + 760} ${zFloor + 2}`, angles: "0 0 0" });
+        doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${SUBX + _sx} ${SUBY - 500} ${zFloor + 4}`, angles: "0 0 0" });
+      }
+      // 隧道出口牌、站厅防守补给
+      for (const _dir of [-1, 1]) {
+        const _tx = SUBX + _dir * 2350;
+        doc.entity("prop_static", { model: "models/props_urban/exit_sign001.mdl", origin: `${_tx} ${SUBY} ${zFloor + 220}`, angles: `0 ${_dir > 0 ? 0 : 180} 0` });
+        doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${_tx - _dir * 200} ${SUBY - 160} ${zFloor + 4}`, angles: "0 0 0" });
+      }
+      doc.entity("weapon_item_spawn", { origin: `${SUBX} ${SUBY + 120} ${zFloor + 4}`, item1: "1", item2: "1", item3: "1", item4: "1", item5: "1", item6: "1", item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0", item13: "1", item14: "1", item15: "1" });
+      doc.entity("info_zombie_spawn", { origin: `${SUBX} ${SUBY - 700} ${zFloor + 4}`, angles: "0 0 0" });
+      // 站台到隧道口第二道漏斗
+      for (const _bx of [-1500, -1100, 1100, 1500]) {
+        doc.entity("prop_physics", { model: "models/props_fortifications/police_barrier001_128_reference.mdl", origin: `${SUBX + _bx} ${SUBY - 820} ${zFloor + 2}`, angles: "0 0 0" });
+      }
+      // 站厅漏斗：路障收窄到 160 门洞
+      for (const _bx of [-900, -520, 520, 900]) {
+        doc.entity("prop_physics", { model: "models/props_fortifications/police_barrier001_128_reference.mdl", origin: `${SUBX + _bx} ${SUBY + 380} ${zFloor + 2}`, angles: "0 0 0" });
+      }
+      for (const _bx of [-260, 260]) {
+        doc.entity("prop_physics", { model: "models/props_fortifications/orange_cone001_reference.mdl", origin: `${SUBX + _bx} ${SUBY + 300} ${zFloor + 2}`, angles: "0 0 0" });
+      }
+      // 医疗/弹药补给
+      doc.entity("weapon_first_aid_kit_spawn", { origin: `${SUBX} ${SUBY + 500} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("light", { origin: `${SUBX} ${SUBY + 520} ${zFloor + 220}`, _light: "220 230 255 200", _distance: "800" });
+      doc.entity("weapon_pistol_spawn", { origin: `${SUBX - 800} ${SUBY + 500} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_pistol_spawn", { origin: `${SUBX + 800} ${SUBY + 500} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_smg_spawn", { origin: `${SUBX - 500} ${SUBY + 560} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_pumpshotgun_spawn", { origin: `${SUBX + 500} ${SUBY + 560} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_rifle_spawn", { origin: `${SUBX} ${SUBY - 620} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_autoshotgun_spawn", { origin: `${SUBX - 700} ${SUBY - 620} ${zFloor + 8}`, angles: "0 0 0" });
+      doc.entity("weapon_hunting_rifle_spawn", { origin: `${SUBX + 700} ${SUBY - 620} ${zFloor + 8}`, angles: "0 0 0" });
+      for (const [_mi, _mw] of [["machete", -420], ["fireaxe", -140], ["katana", 140], ["crowbar", 420]]) {
+        doc.entity("weapon_melee_spawn", { melee_weapon: _mw, origin: `${SUBX + _mi} ${SUBY + 720} ${zFloor + 8}`, angles: "0 0 0" });
+      }
+      // 站台门/分区/贴花补充
+      for (let _di = 0; _di < 6; _di++) {
+        doc.entity("prop_door_rotating", { model: "models/props_downtown/metal_door_112.mdl", origin: `${SUBX - 1000 + _di * 400} ${SUBY + 820} ${zFloor + 1}`, angles: "0 0 0", spawnflags: "0" });
+      }
+      for (let _pi = 0; _pi < 3; _pi++) {
+        doc.brushEntity("func_areaportal", { targetname: `ap_plat_${_pi}`, portalnumber: String(50 + _pi), spawnflags: "1", StartOpen: "1" }, [SUBX - 1200 + _pi * 800 - 8, SUBY + 300, zFloor, SUBX - 1200 + _pi * 800 + 8, SUBY + 308, zCeil], "TOOLS/TOOLSTRIGGER");
+      }
+      for (let _di = 0; _di < 4; _di++) {
+        doc.entity("infodecal", { texture: _di % 2 === 0 ? "decals/blood1" : "decals/dirt/dirt1", origin: `${SUBX - 1200 + (_di % 6) * 400} ${SUBY - 600 + Math.floor(_di / 6) * 300} ${zFloor + 2}` });
+      }
+      log(`地铁：站厅 ${SUBX},${SUBY}，入口洞口 ${SH * 2}u`);
+      obstacles.push([SUBX - SH * 3, SUBY - SH * 3, SUBX + SH * 3, SUBY + SH * 3]);
+      // 站台层：先把轨道坑填成可走平台，避免玩家下不去
+      doc.box(SUBX - 1200, SUBY - 900, zFloor - 160, SUBX + 1200, SUBY - 480, zFloor - 16, hall);
+      doc.box(SUBX - 1200, SUBY - 480, zFloor - 16, SUBX + 1200, SUBY - 464, zFloor, hall);
+      doc.box(SUBX - 1200, SUBY - 900, zFloor - 160, SUBX + 1200, SUBY - 520, zFloor - 96, hall);
+      doc.box(SUBX - 1200, SUBY - 520, zFloor - 96, SUBX + 1200, SUBY - 480, zFloor, hall);
+      for (let i = -4; i <= 4; i++) {
+        const dx = SUBX + i * 280;
+        doc.box(dx - 12, SUBY - 500, zFloor, dx + 12, SUBY - 470, zCeil - 32, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+      }
+      doc.box(SUBX - 1200, SUBY - 760, zFloor - 128, SUBX + 1200, SUBY - 720, zFloor - 96, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+      // 地铁列车：两节车厢停在站台侧
+      for (let c = 0; c < 2; c++) {
+        const cx0 = SUBX - 1050 + c * 1100;
+        const train = { top: "metal/metalwall003a", side: "metal/metal_door_01", bottom: "metal/metalwall003a" };
+        doc.box(cx0, SUBY - 840, zFloor - 64, cx0 + 1000, SUBY - 560, zFloor + 240, train);
+        // 车门（面向站台）
+        for (let d = 0; d < 3; d++) {
+          const dx = cx0 + 160 + d * 280;
+          doc.box(dx, SUBY - 560, zFloor - 48, dx + 120, SUBY - 552, zFloor + 160, { top: "metal/metal_door_01", side: "metal/metal_door_01", bottom: "metal/metal_door_01" });
+        }
+      }
+
+      doc.box(SUBX - 1200, SUBY - 860, zFloor - 128, SUBX + 1200, SUBY - 820, zFloor - 96, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+    }
+  }
+
+  // 9) 边界墙 + 天花板（防泄漏）；墙从地形基面一直封到最高处
+  const topZ = Math.max(opt.wallHeight, terrainTop + stats.maxZ + 128, terrainTop + 512);
+  // "开放式"：顶部封到很高的天空层，边界向外推，游玩区内看不到"盒子感"
+  const skyTop = topZ + (opt.openWorld ? opt.skyHeight : 32);
+  if (opt.walls) {
+    const t = 64, baseZ = terrainBottom;              // 墙厚 64：更实体，不像薄片
+    const wallMat = opt.materialWallSky ? "Tools/toolsskybox" : opt.materialWall;
+    const m = { top: wallMat, side: wallMat, bottom: wallMat };
+    // city-full = 整张 RECT 当城市：边界走"矩形四墙"这条经过验证的密封路径，
+    // 而不是按 REGION 格子量化（整片 RECT 做格子会在边缘留缝 → leaked）。
+    if (!opt.route || opt.cityFull) {
+      doc.box(gx0 - t, gy0 - t, baseZ, gx1 + t, gy0, skyTop, m);
+      doc.box(gx0 - t, gy1, baseZ, gx1 + t, gy1 + t, skyTop, m);
+      doc.box(gx0 - t, gy0, baseZ, gx0, gy1, skyTop, m);
+      doc.box(gx1, gy0, baseZ, gx1 + t, gy1, skyTop, m);
+    } else {
+      // 非矩形区域：用 128 单位的格子把区域"量化"，只在「格子在区域内、邻居在区域外」的地方砌墙。
+      // 这样边界是阶梯状的，但一定是水密的（按边逐段探测会在 T 型接缝处留缝，导致 leaked）。
+      const CELL = 128;
+      let segs = 0;
+      for (let x = gx0; x < gx1; x += CELL) {
+        for (let y = gy0; y < gy1; y += CELL) {
+          const xm = x + CELL / 2, ym = y + CELL / 2;
+          if (!inRegion([xm, ym])) continue;
+          // 每段向两侧多扩 16 units 与邻居搭接，消除"一根根柱子"的视觉缝隙
+          const ov = 16;
+          const probe = [
+            { inside: inRegion([xm, y - 1]), box: [x - ov, y - t, x + CELL + ov, y + 1] },
+            { inside: inRegion([xm, y + CELL + 1]), box: [x - ov, y + CELL - 1, x + CELL + ov, y + CELL + t] },
+            { inside: inRegion([x - 1, ym]), box: [x - t, y - ov, x + 1, y + CELL + ov] },
+            { inside: inRegion([x + CELL + 1, ym]), box: [x + CELL - 1, y - ov, x + CELL + t, y + CELL + ov] },
+          ];
+          for (const p of probe) {
+            if (p.inside) continue;
+            const [ax, ay, bx, by] = p.box;
+            doc.box(ax, ay, baseZ, bx, by, skyTop, m);
+            segs++;
+          }
+        }
+      }
+      stats.wallSegs = segs;
+      // 保险壳：区域墙是阶梯状的，接缝处万一有缝就会 leaked；外面再套一层密封墙彻底封死。
+      // 按 ≤2048 分块，避免整面巨型墙在 vbsp 里引发 FindPortalSide。
+      {
+        const TILE = 2048;
+        // 第22批 P-15：保险壳用 NODRAW（不可见），避免和阶梯区域墙形成两层天空（天空重影）
+        const mSeal = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
+        for (let sx = gx0 - t; sx < gx1 + t; sx += TILE) {
+          const x2 = Math.min(sx + TILE, gx1 + t);
+          doc.box(sx, gy0 - t, baseZ, x2, gy0, skyTop, m);
+          doc.box(sx, gy1, baseZ, x2, gy1 + t, skyTop, m);
+        }
+        for (let sy = gy0; sy < gy1; sy += TILE) {
+          const y2 = Math.min(sy + TILE, gy1);
+          doc.box(gx0 - t, sy, baseZ, gx0, y2, skyTop, m);
+          doc.box(gx1, sy, baseZ, gx1 + t, y2, skyTop, m);
+        }
+      }
+    }
+  }
+  if (opt.ceiling) {
+    const sky = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
+    // 天花板分块（2048），避免一整块巨型 brush 引发 FindPortalSide
+    const CT = 2048;
+    for (let cx2 = gx0 - 32; cx2 < gx1 + 32; cx2 += CT) {
+      for (let cy2 = gy0 - 32; cy2 < gy1 + 32; cy2 += CT) {
+        doc.box(cx2, cy2, skyTop, Math.min(cx2 + CT, gx1 + 32), Math.min(cy2 + CT, gy1 + 32), skyTop + 32, sky);
+      }
+    }
+  }
+
+  // outer_seal_v1：强制外包壳，保证任何情况下地图完全密封
+  {
+    const sky = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
+    const ex = 160, bz = terrainBottom - 160, tz = skyTop + 160;
+    doc.box(gx0 - ex, gy0 - ex, bz, gx1 + ex, gy1 + ex, terrainBottom, sky);
+    doc.box(gx0 - ex, gy0 - ex, skyTop, gx1 + ex, gy1 + ex, tz, sky);
+    doc.box(gx0 - ex, gy0 - ex, terrainBottom, gx1 + ex, gy0, tz, sky);
+    doc.box(gx0 - ex, gy1, terrainBottom, gx1 + ex, gy1 + ex, tz, sky);
+    doc.box(gx0 - ex, gy0, terrainBottom, gx0, gy1, tz, sky);
+    doc.box(gx1, gy0, terrainBottom, gx1 + ex, gy1, tz, sky);
+  }
+
+  // 第33批：动态云层（2D 天空上方，加法混合 + TextureScroll 漂移）
+  if (opt.clouds) {
+    ensureCloudMaterials(GEN_MAT_DIR);
+    addCloudLayers(doc, { gx0, gy0, gx1, gy1, topZ, skyTop });
+    stats.clouds = 2;
+    log("动态云层：2 层（clouds_drift / clouds_drift2，AnimatedTexture 动画）");
+  }
+
+  // 城市密度填充：在道路之间的空地补 4~8 层街区建筑（远景密度，不占用可玩室内）
+  // 【11-20 修正 59】地铁模式下必须关掉：这批楼不看站厅，直接从 -768 顶到 +352，
+  // 实拍 metro22 里从站厅内部看到的"砖墙/楼体竖板"就是它们（24 厚 × 296 长 × 1120 高）。
+  if (!opt.metro) {
+    let _n = 0;
+    const _occ = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
+    let _minX = Infinity, _maxX = -Infinity, _minY = Infinity, _maxY = -Infinity;
+    for (const c of collected) for (const q of c.poly) {
+      _minX = Math.min(_minX, q[0]); _maxX = Math.max(_maxX, q[0]);
+      _minY = Math.min(_minY, q[1]); _maxY = Math.max(_maxY, q[1]);
+    }
+    if (Number.isFinite(_minX)) {
+      const _step = 500;
+      for (let _x = _minX + 220; _x < _maxX - 220 && _n < 10; _x += _step) {
+        for (let _y = _minY + 220; _y < _maxY - 220 && _n < 10; _y += _step) {
+          if (rng() < 0.2) continue;
+          if (onRoad(_x, _y, 220)) continue;
+          if (_occ(_x, _y, 220)) continue;
+          const _w = 520 + Math.floor(rng() * 2) * 64;
+          const _d = 600 + Math.floor(rng() * 2) * 64;
+          const _g = H(_x, _y);
+          const _floors = 4 + Math.floor(rng() * 5);
+          const _unfinished = rng() < 0.18; // 烂尾楼：只有主体结构
+          const _h = _floors * 160;
+          const _mat = _floors >= 7 ? "coord2map/window_glass" : (rng() < 0.5 ? "coord2map/facade_tile" : "coord2map/facade_concrete");
+          const mats = { top: "coord2map/roof", side: _mat, bottom: "TOOLS/TOOLSNODRAW" };
+          const _x0 = _x - _w / 2, _x1 = _x + _w / 2, _y0 = _y - _d / 2, _y1 = _y + _d / 2;
+          // 防重叠：新楼完整包围盒不得与已有建筑/障碍相交
+          if (obstacles.some(([a, b, c, d]) => !(_x1 + 48 < a || _x0 - 48 > c || _y1 + 48 < b || _y0 - 48 > d))) continue;
+          const _shell = { top: "coord2map/roof", side: _mat, bottom: "coord2map/facade_concrete" };
+          doc.box(_x0, _y0, _g - 8, _x1, _y1, _g, { top: "coord2map/facade_concrete", side: _mat, bottom: "TOOLS/TOOLSNODRAW" });
+          // 屋顶在楼梯间位置开洞，保证楼梯能上屋顶
+          const _rx0 = _x0 + 40, _rx1 = _rx0 + 320, _ry0 = _y0 + 40, _ry1 = _ry0 + 320;
+          doc.box(_x0, _y0, _g + _h, _rx0, _y1, _g + _h + 16, _shell);
+          doc.box(_rx1, _y0, _g + _h, _x1, _y1, _g + _h + 16, _shell);
+          doc.box(_rx0, _y0, _g + _h, _rx1, _ry0, _g + _h + 16, _shell);
+          doc.box(_rx0, _ry1, _g + _h, _rx1, _y1, _g + _h + 16, _shell);
+          // 屋顶出口门 + areaportal
+          doc.entity("prop_door_rotating", { model: "models/props_downtown/metal_door_112.mdl", origin: `${r2(_rx0)} ${r2(_ry1)} ${r2(_g + _h + 17)}`, angles: "0 0 0", spawnflags: "0" });
+          doc.brushEntity("func_areaportal", { targetname: `ap_roof_${_n}`, portalnumber: String((_n * 5) % 64 + 1), spawnflags: "1", StartOpen: "1" }, [_rx0, _ry1 - 4, _g + _h + 16, _rx1, _ry1 + 4, _g + _h + 128], "TOOLS/TOOLSTRIGGER");
+
+          // 屋顶女儿墙/护栏，形成可走的屋顶边界
+          doc.box(_x0, _y0, _g + _h + 16, _x1, _y0 + 8, _g + _h + 80, _shell);
+          doc.box(_x0, _y1 - 8, _g + _h + 16, _x1, _y1, _g + _h + 80, _shell);
+          doc.box(_x0, _y0, _g + _h + 16, _x0 + 8, _y1, _g + _h + 80, _shell);
+          doc.box(_x1 - 8, _y0, _g + _h + 16, _x1, _y1, _g + _h + 80, _shell);
+
+          // 屋顶退台体量 + 官方水塔，打破纯长方体轮廓
+          if (rng() < 0.7) {
+            const _pw = Math.max(160, Math.round(_w * 0.36)), _pd = Math.max(160, Math.round(_d * 0.36));
+            const _px = _x0 + 40, _py = _y0 + 40, _pz = _g + _h + 16;
+            doc.box(_px, _py, _pz, _px + _pw, _py + _pd, _pz + 160, _shell);
+            doc.box(_px - 8, _py - 8, _pz + 160, _px + _pw + 8, _py + _pd + 8, _pz + 176, _shell);
+          }
+          if (rng() < 0.8) {
+            doc.entity("prop_static", { model: "models/props_buildings/watertower_001a.mdl", origin: `${r2(_x0 + _w * 0.7)} ${r2(_y0 + _d * 0.5)} ${r2(_g + _h + 16)}`, angles: `0 ${Math.round(rng() * 360)} 0`, uniformscale: "0.55", skin: "0" });
+          }
+          const _cx = (_x0 + _x1) / 2, _cy = (_y0 + _y1) / 2;
+          // 四面都有门洞：不管从哪条街看，都有入口
+          doc.box(_x0, _y0, _g, _x0 + 24, _cy - 36, _g + _h, _shell);
+          doc.box(_x0, _cy + 36, _g, _x0 + 24, _y1, _g + _h, _shell);
+          doc.box(_x0, _cy - 36, _g + 112, _x0 + 24, _cy + 36, _g + _h, _shell);
+          doc.box(_x1 - 24, _y0, _g, _x1, _cy - 36, _g + _h, _shell);
+          doc.box(_x1 - 24, _cy + 36, _g, _x1, _y1, _g + _h, _shell);
+          doc.box(_x1 - 24, _cy - 36, _g + 112, _x1, _cy + 36, _g + _h, _shell);
+          doc.box(_x0, _y0, _g, _cx - 56, _y0 + 24, _g + _h, _shell);
+          doc.box(_cx + 56, _y0, _g, _x1, _y0 + 24, _g + _h, _shell);
+          doc.box(_cx - 56, _y0, _g + 112, _cx + 56, _y0 + 24, _g + _h, _shell);
+          doc.box(_x0, _y1 - 24, _g, _cx - 56, _y1, _g + _h, _shell);
+          doc.box(_cx + 56, _y1 - 24, _g, _x1, _y1, _g + _h, _shell);
+          doc.box(_cx - 56, _y1 - 24, _g + 112, _cx + 56, _y1, _g + _h, _shell);
+
+          // 官方旋转门：住宅/办公入口
+          doc.entity("prop_door_rotating", { model: "models/props_downtown/door_interior_112_01.mdl", origin: `${r2(_cx)} ${r2(_y1 - 8)} ${r2(_g + 1)}`, angles: "0 0 0", spawnflags: "0" });
+          doc.brushEntity("func_areaportal", { targetname: `ap_bldg_${_n}`, portalnumber: String((_n * 13) % 64 + 1), spawnflags: "1", StartOpen: "1" }, [_cx - 56, _y1 - 18, _g + 1, _cx + 56, _y1 - 10, _g + 111], "TOOLS/TOOLSTRIGGER");
+          // 填充楼内部消防梯：从底层直通屋顶
+          doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${_x0 + 52} ${_y0 + 80} ${_g + 60}`, angles: "0 90 0", skin: "0" });
+
+          // infill_interior_v1：可进入的楼层/房间/家具，避免空心壳
+          {
+            const _fh = 160, _wall = 16, _hole = 150;
+            const _theme = _floors >= 7 ? "office" : (rng() < 0.5 ? "residential" : "retail");
+            const _pool = _theme === "office"
+              ? ["models/props_interiors/desk_metal.mdl", "models/props_interiors/file_cabinet1_group.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/tv.mdl"]
+              : _theme === "retail"
+              ? ["models/props_interiors/cashregister01.mdl", "models/props_mall/mall_display_06.mdl", "models/props/cs_office/vending_machine.mdl", "models/props_junk/wood_crate002a.mdl"]
+              : ["models/props_interiors/bed.mdl", "models/props_interiors/table_bedside.mdl", "models/props_downtown/dresser.mdl", "models/props_interiors/chair01.mdl"];
+            const _wmat = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete" };
+            // 一楼到二楼的楼梯（必须在第一层就有，否则永远上不去）
+            {
+              const _gx0 = _x0 + 40, _gy0 = _y0 + 40;
+              doc.beginDetail();
+              for (let _s = 0; _s < 20; _s++) {
+                doc.box(_gx0 + 32, _gy0 + _s * 16, _g, _gx0 + 160, _gy0 + (_s + 1) * 16, _g + (_s + 1) * 8, _wmat);
+              }
+              doc.endDetail();
+            }
+            for (let _f = 1; _f < _floors; _f++) {
+              const _z = _g + _f * _fh - 16;
+              // 完整楼板，留标准楼梯间洞口（192×288）
+              const _hw = 320, _hd = 320;
+              const _hx0 = _x0 + 40, _hx1 = _hx0 + _hw;
+              const _hy0 = _y0 + 40, _hy1 = _hy0 + _hd;
+              doc.box(_x0, _y0, _z, _hx0, _y1, _z + _wall, _wmat);
+              doc.box(_hx1, _y0, _z, _x1, _y1, _z + _wall, _wmat);
+              doc.box(_hx0, _y0, _z, _hx1, _hy0, _z + _wall, _wmat);
+              doc.box(_hx0, _hy1, _z, _hx1, _y1, _z + _wall, _wmat);
+              // 楼梯：18 级 × 8 高 × 16 深，总高 144，实心到楼面
+              doc.beginDetail();
+              for (let _s = 0; _s < 18; _s++) {
+                const _sy = _hy0 + _s * 16;
+                const _off = (_f % 2 === 1) ? 176 : 48;
+                doc.box(_hx0 + _off, _sy, _z + 16, _hx0 + _off + 128, _sy + 16, _z + 16 + (_s + 1) * 8, _wmat);
+              }
+              doc.endDetail();
+              // 楼梯两端接楼平台，保证上下楼都能落地
+              doc.box(_hx0, _hy0, _z + 16, _hx1, _hy0 + 64, _z + 24, _wmat);
+              doc.box(_hx0, _hy1 - 64, _z + 16, _hx1, _hy1, _z + 24, _wmat);
+              // 上一层出口平台：把楼梯顶端和楼面连起来
+              doc.box(_hx0, _hy1 - 64, _z + _fh, _hx1, _hy1 + 32, _z + _fh + 16, _wmat);
+              const _mx = (_x0 + _x1) / 2, _my = (_y0 + _y1) / 2;
+              if (!_unfinished) for (let _k = 0; _k < 6; _k++) {
+                const _mx2 = _x0 + 80 + rng() * (_x1 - _x0 - 160);
+                const _my2 = _y0 + 80 + rng() * (_y1 - _y0 - 160);
+                const _mdl = _pool[Math.floor(rng() * _pool.length)];
+                doc.entity("prop_physics", { model: _mdl, origin: `${r2(_mx2)} ${r2(_my2)} ${r2(_z + _wall + 2)}`, angles: `0 ${Math.round(rng() * 360)} 0` });
+              }
+              // 不再放整块水泥功能体，用官方家具/窗模型
+
+              // 超市/办公功能内容物（官方模型）
+              if (!_unfinished) {
+                const _rp = (m, x, y, a = 0) => doc.entity("prop_physics", { model: m, origin: `${r2(_x0 + x)} ${r2(_y0 + y)} ${r2(_z + _wall + 2)}`, angles: `0 ${a} 0` });
+                if (_theme === "retail") {
+                  for (let _s = 0; _s < 4; _s++) _rp("models/props_mall/mall_display_06.mdl", 430 + (_s % 2) * 180, 120 + Math.floor(_s / 2) * 220, 0);
+                  _rp("models/props_interiors/cashregister01.mdl", 430, 520, 90);
+                  _rp("models/props/cs_office/vending_machine.mdl", 600, 300, 180);
+                  _rp("models/props_junk/wood_crate002a.mdl", 700, 520, 0);
+                } else if (_theme === "office") {
+                  for (let _s = 0; _s < 4; _s++) {
+                    _rp("models/props_interiors/desk_metal.mdl", 430 + (_s % 2) * 200, 120 + Math.floor(_s / 2) * 200, 0);
+                    _rp("models/props/cs_office/chair_office.mdl", 470 + (_s % 2) * 200, 120 + Math.floor(_s / 2) * 200, 0);
+                  }
+                  _rp("models/props_interiors/file_cabinet1_group.mdl", 650, 460, 90);
+                  _rp("models/props_interiors/table_cafeteria.mdl", 430, 560, 0);
+                  _rp("models/props_interiors/tv.mdl", 650, 560, 180);
+                }
+              }
+
+              // 办公/超市隔墙：房间边界，不阻断主通道
+              if (!_unfinished && (_theme === "office" || _theme === "retail")) {
+                const _px = _x0 + 400;
+                // 纵向隔墙，中间留 112 门洞
+                doc.box(_px, _y0 + 40, _z + _wall, _px + 12, _y0 + 360, _z + _fh, _wmat);
+                doc.box(_px, _y0 + 472, _z + _wall, _px + 12, _y1 - 40, _z + _fh, _wmat);
+                doc.box(_px, _y0 + 360, _z + _wall + 112, _px + 12, _y0 + 472, _z + _fh, _wmat);
+                // 横向隔墙，中间留 112 门洞
+                doc.box(_px + 12, _y0 + 520, _z + _wall, _x0 + 400 + 240, _y0 + 532, _z + _fh, _wmat);
+                doc.box(_px + 352, _y0 + 520, _z + _wall, _x1 - 40, _y0 + 532, _z + _fh, _wmat);
+                doc.box(_px + 240, _y0 + 520, _z + _wall + 112, _px + 352, _y0 + 532, _z + _fh, _wmat);
+              }
+
+              // 住宅户型：客厅/卧室/厨房/餐厅/卫生间，用官方家具
+              if (_theme === "residential" && !_unfinished) {
+                const _ax = _x0 + 400, _aw = _x1 - _ax - 32;
+                if (_aw > 180) {
+                  const _put = (m, x, y, a = 0) => doc.entity("prop_physics", { model: m, origin: `${r2(x)} ${r2(y)} ${r2(_z + _wall + 2)}`, angles: `0 ${a} 0` });
+                  // 纵向隔墙（留 96 门洞）
+                  doc.box(_ax, _y0 + 40, _z + _wall, _ax + 8, _y0 + 340, _z + _fh, _wmat);
+                  doc.box(_ax, _y0 + 436, _z + _wall, _ax + 8, _y1 - 40, _z + _fh, _wmat);
+                  doc.box(_ax, _y0 + 340, _z + _wall + 96, _ax + 8, _y0 + 436, _z + _fh, _wmat);
+                  // 横向隔墙（卧室/客厅）
+                  doc.box(_ax + 8, _y0 + 400, _z + _wall, _ax + 260, _y0 + 408, _z + _fh, _wmat);
+                  doc.box(_ax + 356, _y0 + 400, _z + _wall, _x1 - 32, _y0 + 408, _z + _fh, _wmat);
+                  doc.box(_ax + 260, _y0 + 400, _z + _wall + 96, _ax + 356, _y0 + 408, _z + _fh, _wmat);
+                  // 卧室
+                  _put("models/props_interiors/bed.mdl", _ax + 70, _y0 + 150, 0);
+                  _put("models/props_interiors/table_bedside.mdl", _ax + 170, _y0 + 150, 0);
+                  _put("models/props_downtown/dresser.mdl", _ax + 40, _y0 + 300, 90);
+                  // 客厅
+                  _put("models/props_interiors/sofa_chair01.mdl", _ax + 70, _y0 + 480, 180);
+                  _put("models/props_interiors/tv.mdl", _ax + 70, _y0 + 610, 0);
+                  _put("models/props_interiors/table_folding.mdl", _ax + 160, _y0 + 540, 0);
+                  // 厨房
+                  _put("models/props_interiors/stove02.mdl", _ax + 60, _y0 + 700, 0);
+                  _put("models/props_interiors/sink_kitchen.mdl", _ax + 150, _y0 + 700, 0);
+                  _put("models/props_interiors/table_kitchen.mdl", _ax + 100, _y0 + 800, 0);
+                  // 卫生间
+                  _put("models/props_interiors/toilet.mdl", _ax + 260, _y0 + 700, 180);
+                  _put("models/props_interiors/bathroomsink01.mdl", _ax + 260, _y0 + 800, 180);
+                  _put("models/props_interiors/medicinecabinet01_mirror.mdl", _ax + 260, _y0 + 880, 180);
+                }
+              }
+              for (const _wx of [_x0 + 90, (_x0 + _x1) / 2 - 28, _x1 - 118]) {
+                doc.box(_wx, _y1 + 1, _z + 40, _wx + 56, _y1 + 3, _z + 96, { top: "Tools/toolsblack", side: "Tools/toolsblack", bottom: "Tools/toolsblack" });
+                doc.entity("prop_static", { model: "models/props_downtown/window03_56_96_flat.mdl", origin: `${r2(_wx)} ${r2(_y1 + 4)} ${r2(_z + 40)}`, angles: "0 0 0" });
+              }
+              if (_f % 2 === 0) {
+                doc.box(_x0 + 80, _y1 + 2, _z + 8, _x0 + 280, _y1 + 52, _z + 20, _wmat);
+                doc.box(_x0 + 80, _y1 + 48, _z + 20, _x0 + 280, _y1 + 56, _z + 88, _wmat);
+              }
+              // 贴花与重点光，补室内氛围
+              for (let _di = 0; _di < 3; _di++) {
+                doc.entity("infodecal", { texture: _di === 0 ? "decals/blood1" : "decals/dirt/dirt1", origin: `${r2(_x0 + 80 + rng() * (_x1 - _x0 - 160))} ${r2(_y0 + 80 + rng() * (_y1 - _y0 - 160))} ${r2(_z + _wall + 1)}` });
+              }
+              // 楼层房间门 + areaportal
+              if (!_unfinished) {
+                const _pdx = _x0 + 400;
+                doc.entity("prop_door_rotating", { model: "models/props_downtown/door_interior_112_01.mdl", origin: `${r2(_pdx)} ${r2(_y0 + 416)} ${r2(_z + _wall + 1)}`, angles: "0 90 0", spawnflags: "0" });
+                doc.brushEntity("func_areaportal", { targetname: `ap_floor_${_n}_${_f}`, portalnumber: String((_n * 7 + _f) % 64 + 1), spawnflags: "1", StartOpen: "1" }, [_pdx - 4, _y0 + 360, _z + _wall, _pdx + 4, _y0 + 472, _z + _wall + 112], "TOOLS/TOOLSTRIGGER");
+              }
+
+              doc.entity("light_spot", { origin: `${r2((_x0 + _x1) / 2)} ${r2((_y0 + _y1) / 2)} ${r2(_z + _fh - 24)}`, angles: "0 0 0", pitch: "-90", _light: "255 240 210 220", _distance: "700", _cone: "45", _inner_cone: "20" });
+              doc.entity("light", { origin: `${r2((_x0 + _x1) / 2)} ${r2((_y0 + _y1) / 2)} ${r2(_z + _fh - 40)}`, _light: "255 245 225 320", _distance: "900", _lightHDR: "-1 -1 -1 1" });
+              for (const [_lx, _ly] of [[_x0 + 96, _y0 + 96], [_x1 - 96, _y0 + 96], [_x0 + 96, _y1 - 96], [_x1 - 96, _y1 - 96]]) {
+                doc.entity("light", { origin: `${r2(_lx)} ${r2(_ly)} ${r2(_z + _fh - 40)}`, _light: "255 235 205 220", _distance: "700" });
+              }
+            }
+            collected.push({ poly: [[_x0, _y0], [_x1, _y0], [_x1, _y1], [_x0, _y1]], height: _g + _h, infill: true, unfinished: _unfinished });
+          }
+          obstacles.push([_x - _w / 2, _y - _d / 2, _x + _w / 2, _y + _d / 2]);
+          _n++;
+        }
+      }
+    }
+    stats.densityBuildings = _n;
+    log(`城市密度填充：${_n} 栋街区建筑`);
+  }
+
+  // 居民楼聚合成小区：围墙 + 大门 + 栏杆
+  {
+    const _inf = collected.filter((c) => c.infill);
+    const _groups = [];
+    for (const c of _inf) {
+      const cx = c.poly.reduce((a, q) => a + q[0], 0) / c.poly.length;
+      const cy = c.poly.reduce((a, q) => a + q[1], 0) / c.poly.length;
+      let g = _groups.find((q) => Math.hypot(q.cx - cx, q.cy - cy) < 1800);
+      if (!g) { g = { cx, cy, items: [] }; _groups.push(g); }
+      g.items.push(c);
+    }
+    let _walls = 0;
+    for (const g of _groups) {
+      if (g.items.length < 2) continue;
+      const xs = g.items.flatMap((c) => c.poly.map((q) => q[0]));
+      const ys = g.items.flatMap((c) => c.poly.map((q) => q[1]));
+      const x0 = Math.min(...xs) - 220, x1 = Math.max(...xs) + 220;
+      const y0 = Math.min(...ys) - 220, y1 = Math.max(...ys) + 220;
+      const z = H((x0 + x1) / 2, (y0 + y1) / 2);
+      const wall = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+      const rail = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+      const gh = 96, th = 16;
+      // 北/东/西三面
+      doc.box(x0, y0, z, x1, y0 + th, z + gh, wall);
+      doc.box(x0, y0, z, x0 + th, y1, z + gh, wall);
+      doc.box(x1 - th, y0, z, x1, y1, z + gh, wall);
+      // 南面留大门
+      const gx = (x0 + x1) / 2;
+      doc.box(x0, y1 - th, z, gx - 110, y1, z + gh, wall);
+      doc.box(gx + 110, y1 - th, z, x1, y1, z + gh, wall);
+      doc.box(gx - 110, y1 - th, z + 120, gx + 110, y1, z + gh, wall);
+      doc.box(gx - 130, y1 - 40, z, gx - 110, y1 + 20, z + gh + 48, rail);
+      doc.box(gx + 110, y1 - 40, z, gx + 130, y1 + 20, z + gh + 48, rail);
+      // 墙顶栏杆
+      doc.box(x0, y0, z + gh, x1, y0 + 6, z + gh + 48, rail);
+      doc.box(x0, y0, z + gh, x0 + 6, y1, z + gh + 48, rail);
+      doc.box(x1 - 6, y0, z + gh, x1, y1, z + gh + 48, rail);
+      // 矮墙辅助台阶：由外向内升高，最后一步贴墙
+      for (let _s = 0; _s < 6; _s++) {
+        const _sy0 = y1 + (6 - _s) * 28;
+        doc.box(gx - 320, _sy0, z, gx - 256, _sy0 + 28, z + (_s + 1) * 16, wall);
+      }
+      doc.box(gx - 320, y1 - 16, z + 96, gx - 256, y1 + 28, z + 112, wall);
+      _walls++;
+    }
+    stats.compoundWalls = _walls;
+    log(`小区围墙：${_walls} 个院落`);
+
+    // 【修正 95】街面脏污贴花：整城压平后地面干净得发新，缺"用了很多年"的痕迹。
+    // 旧版每个路线点只撒 1 张，整图 6 张等于没有；改成沿折线每 ~170 units 一张，
+    // 横向随机偏 ±街宽 30%，dirt 为主、血渍占三成，全部贴地 +2。
+    if (Array.isArray(routePts)) {
+      let _dc = 0;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const len = Math.hypot(bx2 - ax, by2 - ay);
+        if (len < 200) continue;
+        const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+        const half = u(zoneSpec(routeZones[i]).width) / 2;
+        const n = Math.max(2, Math.round(len / 170));
+        for (let j = 0; j < n && _dc < 90; j++) {
+          const t = (j + rng()) / n;
+          const off = (rng() * 2 - 1) * half * 0.3;
+          const px2 = ax + (bx2 - ax) * t + (-uy) * off;
+          const py2 = ay + (by2 - ay) * t + ux * off;
+          doc.entity("infodecal", {
+            texture: rng() < 0.7 ? "decals/dirt/dirt1" : "decals/blood1",
+            origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2) + 2)}`,
+          });
+          _dc++;
+        }
+      }
+      stats.streetDecals = _dc;
+      log(`街面贴花：${_dc} 张（dirt 七成 / blood 三成，贴地）`);
+    }
+
+    // 街道家具多样化
+    // 【修正 121】农场图不摆城市街具：草坪/田地里出现垃圾桶、长椅、路灯非常出戏。
+    if (!opt.farm && Array.isArray(routePts)) {
+      const _furn = ["models/props_street/firehydrant.mdl", "models/props_street/trafficlight01.mdl", "models/props_street/newspaper_dispensers.mdl", "models/props_street/mail_dropbox.mdl", "models/props_street/electrical_box01.mdl", "models/props_urban/garbage_can002.mdl", "models/props_urban/dumpster001.mdl", "models/props_urban/bench002.mdl", "models/props_street/bollards_512.mdl", "models/props_fortifications/barricade001_128_reference.mdl", "models/props_downtown/street_lamp01.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_plants/claypot03.mdl", "models/props_urban/plastic_chair001.mdl"];
+      for (let _fi = 0; _fi < routePts.length; _fi += 2) {
+        const _p = routePts[_fi], _q = routePts[_fi + 1] || _p;
+        let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        const _nx = -_dy, _ny = _dx;
+        for (const _side of [-1, 1]) {
+          const _px = _p[0] + _nx * 410 * _side, _py = _p[1] + _ny * 410 * _side;
+          const _pz = H(_px, _py);
+          const _mdl = _furn[(_fi + (_side > 0 ? 3 : 0)) % _furn.length];
+          doc.entity("prop_static", { model: _mdl, origin: `${r2(_px)} ${r2(_py)} ${r2(_pz + 2)}`, angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI)} 0` });
+        }
+      }
+    }
+
+    // 街道车辆、路障、锥桶，增加城市密度
+    if (!opt.farm && Array.isArray(routePts)) {
+      const _cars = ["models/props_vehicles/cara_84sedan.mdl", "models/props_vehicles/cara_95sedan.mdl", "models/props_vehicles/cara_69sedan.mdl", "models/props_vehicles/cara_95sedan_wrecked.mdl", "models/props_vehicles/pickup_truck_78.mdl", "models/props_vehicles/pickup_truck_2004.mdl", "models/props_vehicles/van.mdl", "models/props_vehicles/flatnose_truck.mdl", "models/props_vehicles/longnose_truck.mdl", "models/props_vehicles/suv_2001.mdl", "models/props_vehicles/taxi_city.mdl", "models/props_vehicles/taxi_rural.mdl", "models/props_vehicles/ambulance.mdl", "models/props_vehicles/police_car_city.mdl", "models/props_vehicles/police_car_rural.mdl"];
+      for (let _ri = 2; _ri < routePts.length - 2; _ri += 3) {
+        const _p = routePts[_ri], _q = routePts[_ri + 1] || _p;
+        let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        const _nx = -_dy, _ny = _dx;
+        for (const _side of [-1, 1]) {
+          const _px = _p[0] + _nx * 680 * _side, _py = _p[1] + _ny * 680 * _side;
+          const _pz = H(_px, _py);
+          const _mi = (_ri + (_side > 0 ? 1 : 0)) % _cars.length;
+          doc.entity("prop_physics", { model: _cars[_mi], origin: `${r2(_px)} ${r2(_py)} ${r2(_pz + 4)}`, angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI + 90)} 0` });
+          if (_ri % 6 === 0) {
+            doc.entity("prop_physics", { model: "models/props_fortifications/orange_cone001_reference.mdl", origin: `${r2(_px + _dx * 90)} ${r2(_py + _dy * 90)} ${r2(_pz + 2)}`, angles: "0 0 0" });
+            doc.entity("prop_physics", { model: "models/props_fortifications/police_barrier001_128_reference.mdl", origin: `${r2(_px - _dx * 90)} ${r2(_py - _dy * 90)} ${r2(_pz + 2)}`, angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI)} 0` });
+          }
+        }
+      }
+    }
+
+    // 沿街官方街具，填满空街
+    if (!opt.farm && Array.isArray(routePts)) {
+      for (let _ri = 1; _ri < routePts.length - 1; _ri += 2) {
+        const _p = routePts[_ri];
+        const _q = routePts[_ri + 1] || _p;
+        let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        const _sx = -_dy, _sy = _dx;
+        for (const _side of [-1, 1]) {
+          const _bx = _p[0] + _sx * 220 * _side, _by = _p[1] + _sy * 220 * _side;
+          const _bz = H(_bx, _by);
+          doc.entity("prop_static", { model: "models/props_urban/bench001.mdl", origin: `${r2(_bx)} ${r2(_by)} ${r2(_bz + 2)}`, angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI)} 0` });
+          doc.entity("prop_static", { model: "models/props_street/trashbin01.mdl", origin: `${r2(_bx + _sx * 80)} ${r2(_by + _sy * 80)} ${r2(_bz + 2)}`, angles: "0 0 0" });
+          if (_ri % 4 === 0) doc.entity("prop_physics", { model: "models/props_junk/dumpster_2.mdl", origin: `${r2(_bx - _sx * 80)} ${r2(_by - _sy * 80)} ${r2(_bz + 4)}`, angles: "0 0 0" });
+        }
+      }
+    }
+  }
+
+  // 统一外挂消防梯：每栋多层楼都有垂直通道
+  {
+    let _n = 0;
+    for (const c of collected) {
+      const _xs = c.poly.map(q => q[0]), _ys = c.poly.map(q => q[1]);
+      const _x0 = Math.min(..._xs), _y0 = Math.min(..._ys), _y1 = Math.max(..._ys);
+      const _g = H(_x0 + 24, (_y0 + _y1) / 2);
+      if (c.height - _g < 300) continue;
+      doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${_x0 + 12} ${_y0 + 80} ${_g + 60}`, angles: "0 90 0", skin: "0" });
+      _n++;
+    }
+    stats.fireLadders = _n;
+    log(`外挂消防梯：${_n} 部`);
+  }
+
+
+  // FIX319：单独补 -319,502 这栋无通道楼
+  // 【修正 121】农场图不要这段城市补丁：否则麦田中央会凭空出现一部消防梯。
+  if (!opt.farm) {
+    const _fx = -319, _fy = 502, _fg = H(_fx, _fy);
+    doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${_fx - 28} ${_fy + 16} ${_fg + 60}`, angles: "0 90 0", skin: "0" });
+  }
+
+
+  prog(90, "放置出生点与光照");
+  // 10) 出生点 + 环境光（出生点放在地形上）
+  const cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
+  // 出生点：优先放在靠近中心的路面上（街道开局更自然，也不会被树丛包住）
+  let start = null;
+  if (collectedRoads.length) {
+    let best = null, bestD = Infinity;
+    for (const [a, b] of collectedRoads) {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const d = Math.hypot(mx - cx, my - cy);
+      if (d < bestD) { bestD = d; best = [mx, my]; }
+    }
+    if (best && bestD < Math.max(gx1 - gx0, gy1 - gy0) * 0.45) start = best;
+  }
+  if (!start) start = findFreeSpot(cx, cy, obstacles) || [cx, cy];
+  // 路线模式：出生点必须落在路线起点（而不是地图中心）
+  // 修正 118s：旧逻辑取"离地图中心最近的路线点"，四点折线时正好落在第 3 点，
+  // 而终点救援货车也放在近端广场 —— 农场图变成"出生点就是终点"。
+  // 农场图强制从 routePts[0] 出生；城市图暂不改，避免影响已验收的六张图。
+  // 【海岛】同样必须从 routePts[0] 出生：否则 136m 的穿山线会把玩家丢在路线中段，
+  // 起点船坞/残骸剧情全在身后，玩家一睁眼就已经快到终局灯塔了。
+  if (routePts && routePts.length) {
+    if (opt.farm || opt.island) {
+      start = [routePts[0][0], routePts[0][1]];
+    } else {
+      let _bp = routePts[0], _bd = Infinity;
+      for (const _p of routePts) {
+        const _d = Math.hypot(_p[0] - cx, _p[1] - cy);
+        if (_d < _bd) { _bd = _d; _bp = _p; }
+      }
+      start = [_bp[0], _bp[1]];
+    }
+  }
+  // 出生点贴近第一栋街区建筑，避免落在地图边缘空场
+  if (Array.isArray(collected) && collected.length && Array.isArray(collectedRoads) && collectedRoads.length) {
+    const b0 = collected[0];
+    const bx = b0.poly.reduce((s, p) => s + p[0], 0) / b0.poly.length;
+    const by = b0.poly.reduce((s, p) => s + p[1], 0) / b0.poly.length;
+    let bp = null, bd = Infinity;
+    for (const [a, b] of collectedRoads) {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const d = Math.hypot(mx - bx, my - by);
+      if (d < bd) { bd = d; bp = [mx, my]; }
+    }
+    if (bp && bd < 1600) start = bp;
+  }
+  // 安全屋不必在路中心：沿"背离路线"方向后撤，让出主通道，门朝路开
+  {
+    const nxt = routePts && routePts.length > 1 ? routePts[1] : [cx, cy];
+    const dx = nxt[0] - start[0], dy = nxt[1] - start[1];
+    const L = Math.hypot(dx, dy) || 1;
+    const cand = [start[0] - (dx / L) * 320, start[1] - (dy / L) * 320];
+    startRoomCenter = inRegion(cand) ? cand : [start[0], start[1]];
+  }
+  const startZ = H(startRoomCenter[0], startRoomCenter[1]) + 32;
+  // 出生朝向 = 第一目标（routePts[1]）方向，玩家一出生就面向路线推进方向（第12批 P0-1）
+  const _firstGoal = routePts && routePts.length > 1 ? routePts[1] : [cx, cy];
+  const _spawnYaw = (Math.atan2(_firstGoal[1] - startRoomCenter[1], _firstGoal[0] - startRoomCenter[0]) * 180) / Math.PI;
+  doc.entity("info_player_start", { origin: `${r2(startRoomCenter[0])} ${r2(startRoomCenter[1])} ${r2(startZ)}`, angles: `0 ${_spawnYaw.toFixed(1)} 0` });
+  // 人机队友站位：不依赖 console sb_add，战役开局时按 Order 站到起点周围
+  {
+    const survivorNames = ["coach", "rochelle", "ellis", "nick"];
+    const spots = [[-90, -60], [90, -60], [-90, 70], [90, 70]];
+    for (let si = 0; si < 4; si++) {
+      doc.entity("info_survivor_position", {
+        origin: `${r2(startRoomCenter[0] + spots[si][0])} ${r2(startRoomCenter[1] + spots[si][1])} ${r2(startZ)}`,
+        angles: `0 ${_spawnYaw.toFixed(1)} 0`,
+        targetname: `survivor_start_${si + 1}`,
+        Order: `${si + 1}`,
+        SurvivorName: survivorNames[si],
+      });
+    }
+  }
+  // —— 光照 / 雾 / 天气（由 lib/weather.mjs 统一换算）——
+  // 【修正 116】亮度分量（第 4 个数）按 --light-boost 放大；颜色不变，只把太阳/天光调亮。
+  const _boostLight = (s) => {
+    const p = String(s).trim().split(/\s+/).map(Number);
+    if (p.length >= 4 && Number.isFinite(p[3])) p[3] = Math.round(p[3] * (opt.lightBoost || 1));
+    return p.join(" ");
+  };
+  // 【修正 118】农场曝光/日照按官方图量级重设。
+  // 起因：wheat5 实拍整张图白成一片——白天基准 skyBright=600，配上新加的自动曝光 1~6，
+  // HDR 直接被压到过曝。官方 c2m1 的 light_environment 只有 2，c5m1 是 1000 但曝光 1~5。
+  // 农场走"低亮度 + 自动曝光"这条官方路线：太阳 5、环境 4，天空盒才能显出蓝天而不是灰白。
+  // 修正 118h：麦田近景发黑——麦丛自身投影把田内照成暗块，纯太阳光（1.2）+环境光 2 抬不起来。
+  // 提高环境光到 8（仍低于官方白天地图 10~25 的量级），太阳压到 2，靠自动曝光收敛。
+  let _leLight = _boostLight(wx.light), _leAmb = _boostLight(wx.ambient);
+  if (opt.farm) {
+    // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
+    // 太阳提到 2.1、环境光压到 4，保留蓝天补光但让直射光真正压出明暗和长影。
+    // 【修正 155】关键根因：light_environment 的亮度是 Source 的“色 0~255 + 强度几百级”，
+    // 之前写 2.x 等于把太阳关到几乎为零（BSP worldlight intensity 只有 0.01），
+    // 地面全靠农舍点光源照亮，所以怎么调都没有影子。这里把太阳恢复到 600 级。
+    _leLight = "255 212 160 380";
+    _leAmb = "96 108 132 96"; // 农场环境光抬高：麦田背光面不再变成黑茎，阴影里保留暖色细节
+  } else if (opt.island) {
+    // 【2026-11-24】海岛光照从“通用白天”里单独拉出来：暖白太阳 + 偏蓝海雾补光。
+    // 环境光给到 92 级，背光岩壁不会黑成剪影；太阳 470 级，海面高光有方向，
+    // 再交给下面的自动曝光收敛，避免整张图白成一张纸。
+    // 只有“晴天·白天”用这套暖光；阴雨/黄昏继续沿用 weather.mjs 的天气参数。
+    if (wx.weather === "clear" && wx.time === "day") {
+      _leLight = "255 226 180 420";
+      _leAmb = "112 136 164 120";
+    } else {
+      _leLight = _boostLight(wx.light);
+      _leAmb = _boostLight(wx.ambient);
+    }
+  }
+  doc.entity("light_environment", {
+    // 【修正 137】vbsp worldlights 里完全没有太阳数据，vrad 只认点光源。
+    // 先恢复标准 origin/pitch 和正常亮度，另用点光源补光做验证。
+    origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 64)}`,
+    // 【修正 157】太阳方位 180°，侧光从镜头左后方打来，
+    // 影子横着扫向土路右侧，既保留受光面又能在路面看见影子；强度 400 避免麦子过曝。
+    // 【2026-11-24】海岛用 135°，让西南向光线斜切海岸，海蚀柱会投出长影。
+    angles: opt.farm ? "0 180 0" : (opt.island ? "0 135 0" : "0 0 0"), pitch: wx.pitch,
+    _light: _leLight, _ambient: _leAmb,
+    // 【修正 132】wheat77 的 BSP 里 LDR/HDR lightdata 各只有 4% 非零，地面采样全 0；
+    // 之前 _lightHDR 写 "-1 -1 -1 1"，HDR pass 可能把它当负值直接烘黑。
+    // 这里把 LDR/HDR 用同一组值，并显式给 _ambientHDR，先排除这个变量。
+    _lightHDR: _leLight, _ambientHDR: _leAmb, _lightscaleHDR: "1",
+  });
+  // 【修正 117】官方图全部带 env_tonemap_controller + logic_auto（自动曝光 1~6、rate 0.25），
+  // 没有它时 HDR 曝光压得很低，天空和远景会发黑（农场图实拍 wheat3 就是这个症状）。
+  // 【2026-11-24】不再只给农场：所有生成图都加自动曝光，只是上限按场景区分——
+  //   农场 2.5（保住麦穗和谷仓白边）、海岛 2.8（海面高光更容易收住）、城市/地铁 2.2（夜景不飘）。
+  {
+    const _toneMax = opt.farm ? 2.4 : (opt.island ? 2.7 : 2.2);
+    const _toneMin = opt.island ? 0.9 : 1.0;
+    doc.entity("env_tonemap_controller", {
+      targetname: "tonemap_global", spawnflags: "1",
+      origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 256)}`,
+    });
+    doc.entity("logic_auto", {}, [
+      ["OnMapSpawn", "tonemap_global", "SetAutoExposureMin", String(_toneMin), "0", "-1"],
+      ["OnMapSpawn", "tonemap_global", "SetAutoExposureMax", String(_toneMax), "0", "-1"],
+      ["OnMapSpawn", "tonemap_global", "SetTonemapRate", "0.25", "0", "-1"],
+      ["OnMapSpawn", "tonemap_global", "SetTonemapPercentBrightPixels", "5", "0", "-1"],
+    ]);
+  }
+  if (wx.sun) {
+    doc.entity("env_sun", {
+      origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 512)}`,
+      angles: opt.farm ? "0 180 0" : (opt.island ? "0 135 0" : "0 200 0"), pitch: wx.pitch,
+      suncolor: `${wx.sunColor[0]} ${wx.sunColor[1]} ${wx.sunColor[2]}`,
+      size: String(wx.sunSize), overlaysize: opt.farm ? "64" : (opt.island ? "48" : "0"),
+    });
+  }
+  // 【2026-11-24 光照】统一阴影方向/颜色：海岛与农场都需要长而柔和的定向影，
+  // 不然树冠、岩壁和麦丛会各自投出硬黑三角。maxdistance 3000 兼顾远景与性能。
+  doc.entity("shadow_control", {
+    origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 32)}`,
+    angles: opt.farm ? "78 180 0" : (opt.island ? "72 135 0" : "80 0 0"),
+    // 旧版 58 60 72 太黑，树影/岩壁在坡面上是一块块纯黑三角；
+    // 抬到蓝灰 96 108 128，影子仍有方向，但暗部保留岩石和草的颜色。
+    color: "112 118 132",
+    distance: "120",
+    maxdistance: "3000",
+  });
+  doc.entity("env_fog_controller", {
+    origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 128)}`,
+    fogcolor: wx.fog, fogcolor2: wx.fog,
+    fogdir: "1 0 0",
+    fogstart: String(wx.fogStart), fogend: String(wx.fogEnd),
+    // 2026-11-22：远裁从 fogend+2000 收紧到 fogend+1000；仍大于雾终，不会在雾未收口时硬切
+    fogmaxdensity: String(wx.fogDensity ?? 1), farz: String(wx.fogEnd + 1000), nearz: "16",
+    fogenable: "1", fogenable2: "0",
+  });
+
+  // 降水（第19批 P-09）：func_precipitation 拆成 1024u 的多个中型 brush，覆盖可玩区；雷暴加大 Density
+  if (false && wx.precip) {
+    // L4D2 官方雨：info_particle_system（rain_01 / rain_storm）
+    try {
+      const _pEff = wx.weather === "storm" ? "rain_storm" : "rain_01";
+      let _pn = 0;
+      for (let _px = gx0; _px < gx1 && _pn < 48; _px += 3000) {
+        for (let _py = gy0; _py < gy1 && _pn < 48; _py += 3000) {
+          const _pcx = _px + 800, _pcy = _py + 800;
+          if (!inRect([_pcx, _pcy]) || inBuilding(_pcx, _pcy, 64)) continue;
+          const _pz = H(_pcx, _pcy);
+          const _tn = `rain_t_${_pn}`;
+          doc.entity("info_particle_target", { targetname: _tn, origin: `${r2(_pcx)} ${r2(_pcy)} ${r2(_pz + 16)}` });
+          doc.entity("info_particle_system", { targetname: `rain_p_${_pn}`, effect_name: _pEff, start_active: "1", cpoint1: _tn, origin: `${r2(_pcx)} ${r2(_pcy)} ${r2(_pz + 900)}` });
+          _pn++;
+        }
+      }
+      doc.entity("env_wind", { origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 512)}`, minwind: "20", maxwind: "60", winddir: "0 90 0" });
+      stats.rainParticles = _pn;
+      log(`粒子雨：${_pEff}，${_pn} 个 info_particle_system`);
+    } catch (e) { log(`⚠ 粒子雨创建失败：${e.message}`); }
+
+    const p = wx.precip;
+    const isStorm = wx.weather === "storm";
+    let density = p.type === 1 ? 160 : (isStorm ? 190 : 120);
+    density = Math.max(10, Math.round(density * (opt.rainScale || 1)));
+    if (opt.rainDensity) density = Math.max(1, Math.round(opt.rainDensity));
+    const rainAlpha = opt.rainAlpha !== null ? Math.max(0, Math.min(255, Math.round(opt.rainAlpha))) : p.alpha;
+    const rainSpeed = Math.max(0.2, opt.rainScale || 1);
+    const tile = 1024;
+    let nTiles = 0;
+    for (let tx = gx0; tx < gx1; tx += tile) {
+      for (let ty = gy0; ty < gy1; ty += tile) {
+        const x1 = Math.min(gx1, tx + tile), y1 = Math.min(gy1, ty + tile);
+        if (!inRect([(tx + x1) / 2, (ty + y1) / 2])) continue;
+        if (inBuilding((tx + x1) / 2, (ty + y1) / 2, 32)) continue;
+        doc.brushEntity("func_precipitation", {
+          preciptype: p.type === 0 ? "0" : "1",                       // 0=雨 1=雪
+          rendercolor: `${p.color[0]} ${p.color[1]} ${p.color[2]}`,
+          renderamt: "100",
+          minSpeed: String(Math.round(p.minSpeed * rainSpeed)), maxSpeed: String(Math.round(p.maxSpeed * rainSpeed)),
+          spawnrate: p.type === 1 ? "700" : "800",
+        }, [tx, ty, Math.max(0, skyTop - 8192), x1, y1, skyTop - 32], "TOOLS/TOOLSNODRAW");
+        nTiles++;
+      }
+    }
+    stats.precip = p.type === 1 ? "snow" : "rain";
+    stats.precipTiles = nTiles;
+    log(`降水：${stats.precip}，${nTiles} 块降雨体积（Density ${density}）`);
+    if (isStorm || wx.weather === "rain") {
+      doc.entity("env_tonemap_controller", {
+        targetname: "WeatherTonemap",
+        origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 128)}`,
+        min_exposure: "0.35", max_exposure: "0.9", rate: "0.8",
+      });
+      if (isStorm) {
+        const th = (SOUND_POOLS.thunder || []).find((s) => /weather\/thunderstorm\/thunder_\d/i.test(s)) || (SOUND_POOLS.thunder || []).find((s) => /thunder_\d/i.test(s)) || (SOUND_POOLS.thunder || [])[0];
+        const msg = th ? th.replace(/^sound\//i, "") : null;
+        if (msg) {
+          doc.entity("ambient_generic", {
+            origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 192)}`,
+            message: msg, health: "8", radius: "6000", pitch: "100", spawnflags: "0",
+          });
+          stats.thunderSound = msg;
+          log(`雷声音效（自动扫描入库）：${msg}`);
+        }
+        const li = (SOUND_POOLS.lightning || [])[0];
+        if (li) { stats.lightningSound = li.replace(/^sound\//i, ""); log(`闪电音效可用（下批接入逻辑定时器）：${stats.lightningSound}`); }
+      }
+      if (wx.weather === "rain" || isStorm) {
+        const rn = (SOUND_POOLS.rain || []).find((s) => /rainscapes\/.*rain.*loop/i.test(s)) || (SOUND_POOLS.rain || []).find((s) => /rainscapes\//i.test(s)) || (SOUND_POOLS.rain || [])[0];
+        if (rn) {
+          doc.entity("ambient_generic", {
+            origin: `${r2(cx + 128)} ${r2(cy)} ${r2(topZ - 160)}`,
+            message: rn.replace(/^sound\//i, ""), health: "6", radius: "5000", pitch: "100", spawnflags: "0",
+          });
+          stats.rainSound = rn.replace(/^sound\//i, "");
+          log(`雨声音效（自动扫描入库）：${stats.rainSound}`);
+        }
+      }      if (!stats.thunderSound && isStorm) log(`⚠ 雷暴：未找到可用雷声音效（扫描报告见 maps/scan-report.json）`);
+    }
+  }
+  // 天气状态机：闪电灯 + 雷声实体
+  if (false && wx.precip) {
+    // L4D2 官方雨：info_particle_system（rain_01 / rain_storm）
+    try {
+      const _pEff = wx.weather === "storm" ? "rain_storm" : "rain_01";
+      let _pn = 0;
+      for (let _px = gx0; _px < gx1 && _pn < 48; _px += 3000) {
+        for (let _py = gy0; _py < gy1 && _pn < 48; _py += 3000) {
+          const _pcx = _px + 800, _pcy = _py + 800;
+          if (!inRect([_pcx, _pcy]) || inBuilding(_pcx, _pcy, 64)) continue;
+          const _pz = H(_pcx, _pcy);
+          const _tn = `rain_t_${_pn}`;
+          doc.entity("info_particle_target", { targetname: _tn, origin: `${r2(_pcx)} ${r2(_pcy)} ${r2(_pz + 16)}` });
+          doc.entity("info_particle_system", { targetname: `rain_p_${_pn}`, effect_name: _pEff, start_active: "1", cpoint1: _tn, origin: `${r2(_pcx)} ${r2(_pcy)} ${r2(_pz + 900)}` });
+          _pn++;
+        }
+      }
+      doc.entity("env_wind", { origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 512)}`, minwind: "20", maxwind: "60", winddir: "0 90 0" });
+      stats.rainParticles = _pn;
+      log(`粒子雨：${_pEff}，${_pn} 个 info_particle_system`);
+    } catch (e) { log(`⚠ 粒子雨创建失败：${e.message}`); }
+
+    doc.entity("light", { targetname: "storm_flash", origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 256)}`, _light: "255 255 255 900", _distance: "5000", spawnflags: "1" });
+    doc.entity("ambient_generic", { targetname: "storm_thunder", message: (stats.thunderSound || "weather/thunderstorm/thunder_1.wav"), health: "10", radius: "8000", spawnflags: "1" });
+  }
+  // 单粒子雨测试：先只放 1 个 info_particle_system，确认地图能加载
+  if (false && wx.precip) {
+    const _rx = cx, _ry = cy, _rz = H(cx, cy);
+    doc.entity("info_particle_system", { targetname: "single_rain", effect_name: "storm_cloud_parent", start_active: "1", cpoint7_parent: "0", cpoint6_parent: "0", cpoint5_parent: "0", cpoint4_parent: "0", cpoint3_parent: "0", cpoint2_parent: "0", cpoint1_parent: "0", origin: `${r2(_rx)} ${r2(_ry)} ${r2(_rz + 900)}` });
+    log(`单粒子雨：${wx.weather === "storm" ? "rain_storm" : "rain_01"} @ ${Math.round(_rx)},${Math.round(_ry)}`);
+  }
+  // 单体积雨测试：只覆盖出生点，验证 func_precipitation 是否可见
+  if (wx.precip) {
+    const _sx = cx, _sy = cy, _sg = H(_sx, _sy);
+    doc.brushEntity("func_precipitation", { targetname: "rain", preciptype: wx.weather === "storm" ? "6" : "4", rendercolor: "47 47 47", renderamt: "100", minSpeed: "25", maxSpeed: "35" }, [_sx - 2048, _sy - 2048, _sg + 16, _sx + 2048, _sy + 2048, _sg + 4096], "TOOLS/TOOLSNODRAW");
+    log("单体积雨：func_precipitation 2048 半径");
+  }
+  // 屏幕雨覆盖层：不依赖粒子/体积，保证可见
+  if (false && wx.precip) {
+    doc.entity("env_screenoverlay", { targetname: "rain_screen", OverlayName1: "coord2map/rain_overlay", OverlayTime1: "3600", OverlayName2: "coord2map/rain_overlay", OverlayTime2: "3600" });
+    doc.entity("logic_auto", {}, [["OnMapSpawn", "rain_screen", "StartOverlays", "", "0", "-1"]]);
+    log("屏幕雨：env_screenoverlay coord2map/rain_overlay");
+  }
+  // 官方 Hard Rain 天气层（从 c4m3 整块搬入）
+  if (false && wx.weather === "storm") {
+    doc.entity("sky_camera", { origin: "0 0 -3568", scale: "0.0625", angles: "0 0 0" });
+    doc.entity("info_particle_system", { targetname: "official_storm_cloud", effect_name: "storm_cloud_parent", start_active: "1", origin: "0 0 -3568", cpoint7_parent: "0", cpoint6_parent: "0", cpoint5_parent: "0", cpoint4_parent: "0", cpoint3_parent: "0", cpoint2_parent: "0", cpoint1_parent: "0" });
+    doc.entity("info_particle_system", { targetname: "official_storm_flash", effect_name: "storm_lightning_screenglow", start_active: "0", origin: "42 -224 -3584", cpoint7_parent: "0", cpoint6_parent: "0", cpoint5_parent: "0", cpoint4_parent: "0", cpoint3_parent: "0", cpoint2_parent: "0", cpoint1_parent: "0" });
+    log("官方天气层：sky_camera + storm_cloud_parent + storm_lightning_screenglow");
+  }
+  // 3D 天空盒 + 官方 Hard Rain 天气层
+  if (wx.weather === "storm") {
+    try {
+      addStorm3d(doc, { x0: gx0, y0: gy0, x1: gx1, y1: gy1, topZ, gameDir: join(opt.game, "left4dead2"), mapDir: resolve("maps") });
+      log("天气层：3D 天空盒 + 官方 c4m4 实例 + 全图雨体积");
+    } catch (e) { log(`⚠ 天气层失败：${e.message}`); }
+  }
+  // 夜间：沿道路中线补光，保证求生者路线看得见（用户要求）
+  if (wx.night) {
+    const lamps = nightLights(collectedRoads, { step: 700, max: 260, height: 260 });
+    for (const l of lamps) {
+      if (!inRect([l.x, l.y])) continue;
+      doc.entity("light", {
+        origin: `${r2(l.x)} ${r2(l.y)} ${r2(H(l.x, l.y) + l.z)}`,
+        _light: l.light, _lightHDR: "-1 -1 -1 1",
+        _distance: "460", _fifty_percent_distance: "220",
+      });
+      stats.nightLights = (stats.nightLights || 0) + 1;
+    }
+    // 出生点再补一盏，避免开局脚下一片黑
+    doc.entity("light", {
+      origin: `${r2(start[0])} ${r2(start[1])} ${r2(startZ + 220)}`,
+      _light: "255 240 210 300", _lightHDR: "-1 -1 -1 1", _distance: "520",
+    });
+    stats.nightLights = (stats.nightLights || 0) + 1;
+  }
+
+  // —— VScript 随机事件层（凯凯V2 P0-1）：logic_script 挂 urban_random.nut ——
+  //    门锁 / 灯光闪烁 / 救援关刷尸强度都在运行时随机，不进编译几何。
+  if (opt.vscript) {
+    doc.entity("logic_script", {
+      origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 160)}`,
+      vscripts: "urban_random",
+    });
+    stats.logicScript = 1;
+    log("VScript：logic_script → urban_random（脚本文件随 VMF 一起导出）");
+  }
+
+  // —— 玩法层：安全屋 / 检查点 / 物资 / 丧尸刷新点 ——
+  // 依据官图做法（c1m1 有 4 个 info_player_start=起点+检查点、51 个 weapon_item_spawn、
+  // 26 个 info_zombie_spawn、prop_door_rotating 做安全屋门）
+  if (opt.gameplay) {
+    // 玩法路线：路线模式直接用 routePts；矩形模式沿"离出生点由近到远"的主干道取 4 个点，
+    // 这样检查点、物资、丧尸点会顺着真实街道铺开，而不是只在出生点附近打转。
+    let rp = routePts && routePts.length >= 3 ? routePts : null;
+    if (!rp) {
+      const mids = collectedRoads
+        .filter(([a, b]) => inRect(a) && inRect(b))
+        .map(([a, b]) => [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+          Math.hypot((a[0] + b[0]) / 2 - start[0], (a[1] + b[1]) / 2 - start[1])])
+        .sort((x, y) => x[1] - y[1]);
+      rp = [[start[0], start[1]]];
+      if (mids.length >= 3) {
+        for (const t of [0.35, 0.7, 1.0]) {
+          const pick = mids[Math.min(mids.length - 1, Math.floor((mids.length - 1) * t))];
+          if (pick) rp.push(pick[0]);
+        }
+      } else {
+        rp.push([(gx0 + gx1) / 2, (gy0 + gy1) / 2]);
+        rp.push([gx1 - (gx1 - gx0) * 0.2, gy1 - (gy1 - gy0) * 0.2]);
+      }
+    }
+
+    // —— 【修正 74】街道完整化（只给非地铁图）——
+    // 实拍 sky26 暴露的问题：街面是一整块人行道砖，没有车道、没有路缘、没有店面，
+    // 于是"街道"读起来像一块空地，怎么加道具都不像城。
+    // 这里沿真实路线铺三件套：柏油车道（跟随地形分片）+ 两侧路缘石 + 中线虚线，
+    // 再给临街立面补玻璃橱窗与店招。全部是加性笔刷，不动既有几何。
+    // 【修正 118d】农场跳过整套"城市街道三件套"：柏油车道 + 白路缘 + 中线虚线
+    // 会盖在土路上，俯瞰时整条路变成红砖+白虚线，完全不像农场土路。
+    if (!opt.metro && !opt.farm && rp.length >= 2) {
+      try {
+        const RW = u(10), CURB_W = u(0.8), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
+        const roadMat = { top: "concrete/blacktop_ext_02", side: "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
+        const curbMat = { top: "concrete/blend_sidewalk_01", side: "concrete/blend_sidewalk_01", bottom: "TOOLS/TOOLSNODRAW" };
+        const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
+        const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
+        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0;
+        for (let i = 1; i < rp.length; i++) {
+          const [ax, ay] = rp[i - 1], [bx, by] = rp[i];
+          const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+          if (len < u(6)) continue;
+          const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+          const n = Math.max(1, Math.round(len / SL));
+          // 【修正 89】地面台阶根源：车道每 192 units 取一次地形高度，而地形格子 21~32 m，
+          // 于是路被切成一层层台子。改成每整段只取两端高度、段内线性插值 → 路面是连续斜坡。
+          // 【修正 90】配合走廊压平，直接取 H(mx,my) 即可——地图高度函数已沿路线平滑。
+          const zA = Math.round(H(ax, ay)), zB = Math.round(H(bx, by));
+          for (let k = 0; k < n; k++) {
+            const t0 = k / n, t1 = (k + 1) / n;
+            const sx = ax + dx * t0, sy = ay + dy * t0, ex = ax + dx * t1, ey = ay + dy * t1;
+            const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+            const zt = Math.round(H(mx, my)) + 4;
+            // 车道
+            doc.prism(ensureCCW([
+              [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
+              [ex - nx * RW / 2, ey - ny * RW / 2], [sx - nx * RW / 2, sy - ny * RW / 2],
+            ]), zt - 48, zt, roadMat);   // 加深到 48，遮住地形阶梯露出的缝
+            nRoad++;
+            // 路缘石（两侧各一条，比车道高 14）
+            for (const s of [1, -1]) {
+              const o = s * (RW / 2 + CURB_W / 2);
+              doc.prism(ensureCCW([
+                [sx + nx * (o - CURB_W / 2), sy + ny * (o - CURB_W / 2)], [ex + nx * (o - CURB_W / 2), ey + ny * (o - CURB_W / 2)],
+                [ex + nx * (o + CURB_W / 2), ey + ny * (o + CURB_W / 2)], [sx + nx * (o + CURB_W / 2), sy + ny * (o + CURB_W / 2)],
+              ]), zt - 56, zt + CURB_H, curbMat);
+              nCurb++;
+            }
+            // 中线虚线：沿路程每 320 一段、实 110（用停车线材质，沥青底+黄虚线，边界看不出来）
+            const along = k * (len / n);
+            if (along % 320 < 110) {
+              const c0 = [sx - nx * 4, sy - ny * 4], c1 = [ex - nx * 4, ey - ny * 4];
+              doc.prism(ensureCCW([
+                [c0[0] + nx * 4, c0[1] + ny * 4], [c1[0] + nx * 4, c1[1] + ny * 4],
+                [c1[0] - nx * 4, c1[1] - ny * 4], [c0[0] - nx * 4, c0[1] - ny * 4],
+              ]), zt, zt + 1, lineMat);
+              nDash++;
+            }
+            // 斑马线：每 ~700 一段，横跨整条车道（roadcrosswalk_overlay 自带白条+沥青底，
+            // 与车道同色，只看得出白条）
+            if (along % 704 < 120 && nCross < 60) {
+              doc.prism(ensureCCW([
+                [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
+                [ex - nx * RW / 2, ey - ny * RW / 2], [sx - nx * RW / 2, sy - ny * RW / 2],
+              ]), zt + 1, zt + 2, crossMat);
+              nCross++;
+            }
+          }
+        }
+        stats.streetRoad = nRoad; stats.streetCurbs = nCurb; stats.streetDashes = nDash; stats.streetCross = nCross;
+        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 中线 ${nDash} 段 / 斑马线 ${nCross} 处`);
+
+        // —— 临街店面：沿路线 20 m 内的立面，补玻璃橱窗 + 店招 + 暖光 ——
+        // 店面必须等**合成楼**也放完（合成楼在 5300+ 行才生成），
+        // 这里先存路线，再把整套 pass 挂到 stats 上，稍后调用。
+        stats.streetRp = rp.map((p) => [p[0], p[1]]);
+        stats.__storefrontPass = () => {
+        const rp2 = stats.streetRp;
+        const distToRoute = (px, py) => {
+          let best = Infinity;
+          for (let i = 1; i < rp2.length; i++) {
+            const [ax, ay] = rp2[i - 1], [bx, by] = rp2[i];
+            const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+            let t = ((px - ax) * dx + (py - ay) * dy) / L2;
+            t = Math.max(0, Math.min(1, t));
+            const qx = ax + dx * t, qy = ay + dy * t;
+            const d = Math.hypot(px - qx, py - qy);
+            if (d < best) best = d;
+          }
+          return best;
+        };
+        const glassMat = { top: "metal/metalwall003a", side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【修正 113】店招原来清一色 coord2map/shopfront（白底红条），一条街全一样，
+        // 远看就是"每栋楼腰上缠了同一条红白带"。改成四种店招材质轮流用：
+        // 红白灯箱 / 深色金属板 / 米黄瓷砖墙 / 灰泥墙，街面立刻有"一间间店"的区别。
+        const signMats = [
+          { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: "metal/metalwall003a", side: "tile/urban_tilewall01a", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: "metal/metalwall003a", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" },
+        ];
+        // 【修正 79】楼体窗格：33 栋楼全是"砖墙 + 几条竖缝"，这是街景最空的根因。
+        // 按每条已登记的立面，铺 3 层 × 每 4 m 一扇的窗（1200×100 的窗洞感），
+        // 只铺临街 60 m 内的立面，总窗数封顶 520 块，避免顶点数继续往上顶。
+        const winMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【修正 103】亮灯窗：夜里整条街窗全是同一块暗玻璃，天际线死板。约 1/4 窗换暖色亮窗（只换材质，不增面数）。
+        const winMatLit = { top: "metal/metalwall003a", side: "coord2map/window_lit", bottom: "TOOLS/TOOLSNODRAW" };
+        let nWin = 0;
+        let nGlass = 0, nSign = 0, nShopLight = 0, nNeon = 0;
+        const edges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(6));
+        // 调试：立面到路线的距离分布（判断"临街"阈值该给多少）
+        if (process.env.C2M_DBG) {
+          const ds = edges.map((e) => Math.round(distToRoute((e.ax + e.bx) / 2, (e.ay + e.by) / 2)));
+          ds.sort((a, b) => a - b);
+          log(`[DBG] 立面 ${ds.length} 条，距离 min=${ds[0]} 中位=${ds[Math.floor(ds.length / 2)]} max=${ds[ds.length - 1]}`);
+        }
+        for (const e of edges) {
+          if (nGlass >= 340) break;
+          const mx = (e.ax + e.bx) / 2, my = (e.ay + e.by) / 2;
+          if (distToRoute(mx, my) > u(44)) continue;
+          const ux = (e.bx - e.ax) / e.L, uy = (e.by - e.ay) / e.L;
+          const z0 = e.base + 26, z1 = e.base + Math.min(e.gh - 40, 190);
+          if (z1 - z0 < 60) continue;
+          // 合成楼每面正中都有一扇 128 宽的门：橱窗只能铺在门两侧，否则玻璃会把门封死
+          const doorGap = 148;
+          const midL = e.L / 2;
+          const spans = e.L > doorGap + u(4)
+            ? [[40, Math.max(40, midL - doorGap / 2)], [Math.min(e.L - 40, midL + doorGap / 2), e.L - 40]]
+            : [[40, e.L - 40]];
+          for (const [p0, p1] of spans) {
+            if (p1 - p0 < u(3)) continue;
+            const gx0 = e.ax + ux * p0, gy0 = e.ay + uy * p0;
+            const gx1 = e.ax + ux * p1, gy1 = e.ay + uy * p1;
+            // 橱窗：贴在墙面外侧 3~7，厚 4
+            doc.prism(ensureCCW([
+              [gx0 + e.nx * 3, gy0 + e.ny * 3], [gx1 + e.nx * 3, gy1 + e.ny * 3],
+              [gx1 + e.nx * 7, gy1 + e.ny * 7], [gx0 + e.nx * 7, gy0 + e.ny * 7],
+            ]), z0, z1, glassMat);
+            nGlass++;
+          }
+          // 店招：整面一条（门洞上方空间够，不挡人），外挑 3~9
+          doc.prism(ensureCCW([
+            [e.ax + ux * 40 + e.nx * 3, e.ay + uy * 40 + e.ny * 3], [e.bx - ux * 40 + e.nx * 3, e.by - uy * 40 + e.ny * 3],
+            [e.bx - ux * 40 + e.nx * 9, e.by - uy * 40 + e.ny * 9], [e.ax + ux * 40 + e.nx * 9, e.ay + uy * 40 + e.ny * 9],
+          ]), z1 + 8, Math.min(z1 + 68, e.base + e.gh - 8), signMats[nSign % signMats.length]);
+          nSign++;
+          // 【修正 84】霓虹竖招牌：每两间店一块竖条灯箱（tile/yellow02 + 暖光），
+          // 夜里街面唯一"有颜色、会发光"的东西，比再摆十个垃圾桶显眼。
+          if (nSign % 2 === 1) {
+            const neonMat = { top: "tile/yellow02", side: "tile/yellow02", bottom: "tile/yellow02" };
+            const _nx0 = e.ax + ux * 40 + e.nx * 4, _ny0 = e.ay + uy * 40 + e.ny * 4;
+            const _lw = u(1.2);
+            const _nTop = Math.min(z1 + 260, e.base + e.gh - 30);
+            if (_nTop > z1 + 80) {
+              doc.prism(ensureCCW([
+                [_nx0, _ny0], [_nx0 + ux * _lw, _ny0 + uy * _lw],
+                [_nx0 + ux * _lw + e.nx * 6, _ny0 + uy * _lw + e.ny * 6],
+                [_nx0 + e.nx * 6, _ny0 + e.ny * 6],
+              ]), z1 + 60, _nTop, neonMat);
+              doc.entity("light", {
+                origin: `${r2(_nx0 + e.nx * 24)} ${r2(_ny0 + e.ny * 24)} ${r2(z1 + 130)}`,
+                _light: "255 226 130 70", _distance: "300",
+              });
+              nNeon++;
+            }
+          }
+          // 每两间店面给一盏暖光（打亮橱窗和招牌，夜里才像"还在营业"）
+          if (nSign % 2 === 1) {
+            doc.entity("light", {
+              origin: `${r2(mx + e.nx * 40)} ${r2(my + e.ny * 40)} ${r2(e.base + 150)}`,
+              _light: "255 214 160 120", _distance: "300", _lightHDR: "-1 -1 -1 1",
+            });
+            nShopLight++;
+          }
+        }
+        stats.storefrontGlass = nGlass; stats.storefrontSigns = nSign; stats.streetNeon = nNeon;
+        log(`店面：橱窗 ${nGlass} 面 / 店招 ${nSign} 块 / 霓虹 ${nNeon} 块 / 暖光 ${nShopLight} 盏`);
+
+        // —— 【修正 99】立面挂件：空调外机 + 店面雨棚 ——
+        // 现在立面是"平墙 + 一条玻璃 + 一条店招"，太干净；真实老楼的二层以上墙面上
+        // 挂满外机、管线、雨棚。外机用 props_urban/air_conditioner001（VPK 已确认），
+        // 贴外墙 7 units、高度 3.6~5 m；雨棚用 props_street/awning_short，压在店招下方。
+        {
+          let nAC = 0, nAwn = 0;
+          for (const e of edges) {
+            if (nAC >= 150) break;
+            const mxA = (e.ax + e.bx) / 2, myA = (e.ay + e.by) / 2;
+            if (distToRoute(mxA, myA) > u(44)) continue;
+            const uxA = (e.bx - e.ax) / e.L, uyA = (e.by - e.ay) / e.L;
+            const yawA = Math.round(Math.atan2(e.ny, e.nx) * 180 / Math.PI);   // 模型 +X 朝外法线
+            // 外挑距离必须大于墙厚，否则外机会被"埋进实体"过滤掉（第一版固定 7，墙面厚 16+，只剩 34 台）
+            const outA = (e.t || 16) + 12;
+            for (let p = u(2); p < e.L - u(2) && nAC < 150; p += u(5)) {
+              const px = e.ax + uxA * p + e.nx * outA, py = e.ay + uyA * p + e.ny * outA;
+              const pz = e.base + u(3.6) + rng() * u(1.4);
+              doc.entity("prop_static", {
+                model: "models/props_urban/air_conditioner001.mdl",
+                origin: `${r2(px)} ${r2(py)} ${r2(pz)}`,
+                angles: `0 ${yawA} 0`, solid: "0", skin: "0", disableshadows: "1",
+                targetname: "street_furniture",
+              });
+              nAC++;
+            }
+            if (nAwn < 120 && e.L > u(6)) {
+              const px = e.ax + uxA * (e.L / 2) + e.nx * (outA + 2), py = e.ay + uyA * (e.L / 2) + e.ny * (outA + 2);
+              doc.entity("prop_static", {
+                model: "models/props_street/awning_short.mdl",
+                origin: `${r2(px)} ${r2(py)} ${r2(e.base + u(3.2))}`,
+                angles: `0 ${yawA} 0`, solid: "0", skin: "0", disableshadows: "1",
+                targetname: "street_furniture",
+              });
+              nAwn++;
+            }
+          }
+          stats.facadeAC = nAC; stats.facadeAwnings = nAwn;
+          log(`立面挂件：空调外机 ${nAC} 台 / 雨棚 ${nAwn} 个`);
+        }
+
+        // —— 楼体窗格（修正 79）：临街 60 m 内的立面，逐层铺窗 ——
+        {
+          const _wEdges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(8));
+          const _winW = u(1.5), _winH = u(2.1), _gapZ = u(2.9), _stepX = u(3.8);
+          for (const e of _wEdges) {
+            if (nWin >= 340) break;
+            const mx = (e.ax + e.bx) / 2, my = (e.ay + e.by) / 2;
+            if (distToRoute(mx, my) > u(60)) continue;
+            const ux2 = (e.bx - e.ax) / e.L, uy2 = (e.by - e.ay) / e.L;
+            const zTop = e.base + e.gh - u(2);
+            for (let zz = e.base + u(6.2); zz + _winH < zTop && zz < e.base + u(15); zz += _gapZ) {
+              for (let p = u(1.2); p + _winW <= e.L - u(1.2); p += _stepX) {
+                if (nWin >= 340) break;
+                const x0 = e.ax + ux2 * p, y0 = e.ay + uy2 * p;
+                const x1 = e.ax + ux2 * (p + _winW), y1 = e.ay + uy2 * (p + _winW);
+                doc.prism(ensureCCW([
+                  [x0, y0], [x1, y1],
+                  [x1 + e.nx * ((e.t || 16) + 4), y1 + e.ny * ((e.t || 16) + 4)], [x0 + e.nx * ((e.t || 16) + 4), y0 + e.ny * ((e.t || 16) + 4)],
+                ]), zz, zz + _winH, (rng() < 0.24 ? winMatLit : winMat));
+                nWin++;
+              }
+            }
+          }
+          stats.facadeWindows = nWin;
+          log(`楼体窗格：${nWin} 扇`);
+        }
+
+        // —— 【修正 97】楼体檐口带：窗格只铺到 base+15 m，上面几十米是一整片砖，
+        // 远看就是一根方柱子。给临街立面的上部立面加两道外挑 9 units 的横向檐口
+        // （上部立面 45% 处 + 靠顶 30 units 处），立面立刻能看出"层"，也接住路灯的斜光。
+        {
+          const _bandMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          let nBand = 0;
+          for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
+            if (nBand >= 210) break;                       // 硬上限：别把笔刷/t-junction 顶穿
+            const mx2 = (e.ax + e.bx) / 2, my2 = (e.ay + e.by) / 2;
+            if (distToRoute(mx2, my2) > u(44)) continue;
+            const topZ = e.top || (e.base + e.gh);
+            const baseZ = e.bandBase !== undefined ? e.bandBase : (e.base + e.gh);
+            const zBody = topZ - baseZ;                       // 上部立面净高
+            if (zBody < u(12)) continue;
+            for (const r of [0.45, 0.92]) {
+              if (nBand >= 210) break;
+              const zb = baseZ + Math.round(zBody * r);
+              if (zb + 16 > topZ) continue;
+              doc.prism(ensureCCW([
+                [e.ax, e.ay], [e.bx, e.by],
+                [e.bx + e.nx * 9, e.by + e.ny * 9], [e.ax + e.nx * 9, e.ay + e.ny * 9],
+              ]), zb, zb + 16, _bandMat);
+              nBand++;
+            }
+          }
+          stats.facadeBands = nBand;
+          log(`楼体檐口带：${nBand} 道（临街立面两道/栋）`);
+        }
+        // —— 【修正 100】上部楼层窗：窗格只铺到 base+15 m，再往上几十米全是裸砖，
+        // 实拍里正对镜头就是三面大砖墙。给临街立面 15 m 以上继续铺"疏窗"：
+        // 竖向每 3.6 m 一层、横向每 5.2 m 一扇，尺寸 1.8×2.4 m，硬上限 300 扇。
+        {
+          const _uMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
+          const _uMatLit = { top: "metal/metalwall003a", side: "coord2map/window_lit", bottom: "TOOLS/TOOLSNODRAW" };   // 亮灯窗
+          const _uwW = u(1.8), _uwH = u(2.4), _uwStepX = u(5.2), _uwStepZ = u(3.6);
+          let nUW = 0;
+          for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
+            if (nUW >= 300) break;
+            const mx3 = (e.ax + e.bx) / 2, my3 = (e.ay + e.by) / 2;
+            if (distToRoute(mx3, my3) > u(44)) continue;
+            const ux3 = (e.bx - e.ax) / e.L, uy3 = (e.by - e.ay) / e.L;
+            const topZ = e.top || (e.base + e.gh);
+            const baseZ = e.bandBase !== undefined ? e.bandBase : (e.base + e.gh);
+            for (let zz = baseZ + u(15); zz + _uwH < topZ - u(4); zz += _uwStepZ) {
+              if (nUW >= 300) break;
+              for (let p = u(2); p + _uwW <= e.L - u(2); p += _uwStepX) {
+                if (nUW >= 300) break;
+                const x0 = e.ax + ux3 * p, y0 = e.ay + uy3 * p;
+                const x1 = e.ax + ux3 * (p + _uwW), y1 = e.ay + uy3 * (p + _uwW);
+                doc.prism(ensureCCW([
+                  [x0, y0], [x1, y1],
+                  [x1 + e.nx * ((e.t || 16) + 4), y1 + e.ny * ((e.t || 16) + 4)], [x0 + e.nx * ((e.t || 16) + 4), y0 + e.ny * ((e.t || 16) + 4)],
+                ]), zz, zz + _uwH, (rng() < 0.3 ? _uMatLit : _uMat));
+                nUW++;
+              }
+            }
+          }
+          stats.facadeUpperWindows = nUW;
+          log(`上部楼层窗：${nUW} 扇`);
+        }
+        // —— 【修正 101】楼体巨型广告牌：空调外机/雨棚这类小挂件在街面机位看不见，
+        // 直接换尺度——贴楼体上部挂 16×5 m 自发光灯箱（neon 呼吸/闪烁/脉冲三色轮换），
+        // 板前再补一盏灯把墙面照亮，夜里一眼就能看出"这是城市不是方盒子"。上限 18 块。
+        {
+          const _bbFrame = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+          const _bbMats = ["coord2map/neon_breath", "coord2map/neon_flicker", "coord2map/neon_pulse"];
+          let nBB = 0, nBBLight = 0;
+          for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(14))) {
+            if (nBB >= 0) break;   // 【修正 101 停用】广告牌实测飘到 89 m 高空，几何放弃，代码留档
+            const mxx = (e.ax + e.bx) / 2, myy = (e.ay + e.by) / 2;
+            if (distToRoute(mxx, myy) > u(60)) continue;
+            const bTop = e.top || (e.base + e.gh);
+            // 【修正 101c】合成高楼被 16 层切块，e.base 是该块的底（可能在半空），
+            // 用 bandBase（整栋落地高度）算挂板高度，否则广告牌会飘到 100 m 高空跑出视野。
+            const bBase = (typeof H === "function") ? H(mxx, myy) : e.base;   // 街道真地面高度
+            if (bTop - bBase < u(35)) continue;              // 矮楼不挂，免得贴到人脸上
+            const bw = Math.min(e.L - u(6), u(16));           // 板宽
+            const bh = u(5);                                  // 板高
+            const zb0 = Math.min(bTop - u(8) - bh, bBase + u(24));
+            if (zb0 < bBase + u(12)) continue;
+            if (bw < u(9)) continue;
+            const ux4 = (e.bx - e.ax) / e.L, uy4 = (e.by - e.ay) / e.L;
+            const cxp = e.ax + ux4 * (e.L / 2), cyp = e.ay + uy4 * (e.L / 2);
+            const k0 = -(bw / 2), k1 = bw / 2;
+            const lx0 = cxp + ux4 * k0, ly0 = cyp + uy4 * k0;
+            const lx1 = cxp + ux4 * k1, ly1 = cyp + uy4 * k1;
+            // 背框：比灯箱大一圈，贴着墙（外挑 12~16）
+            doc.beginDetail();   // 广告牌属装饰层，编进 func_detail 避免切 vis
+            doc.prism(ensureCCW([
+              [lx0, ly0], [lx1, ly1],
+              [lx1 + e.nx * 16, ly1 + e.ny * 16], [lx0 + e.nx * 16, ly0 + e.ny * 16],
+            ]), bTop - u(10) - bh - u(1.5), bTop - u(10) + u(1.5), _bbFrame);
+            // 灯箱面：外挑 16~22，左右各内缩 1.5 m，颜色按序轮换
+            const mat = { top: "tile/yellow02", side: _bbMats[nBB % 3], bottom: "tile/yellow02" };
+            const ix0 = cxp + ux4 * (k0 + u(1.5)), iy0 = cyp + uy4 * (k0 + u(1.5));
+            const ix1 = cxp + ux4 * (k1 - u(1.5)), iy1 = cyp + uy4 * (k1 - u(1.5));
+            doc.prism(ensureCCW([
+              [ix0, iy0], [ix1, iy1],
+              [ix1 + e.nx * 22, iy1 + e.ny * 22], [ix0 + e.nx * 22, iy0 + e.ny * 22],
+            ]), bTop - u(10) - bh, bTop - u(10), mat);
+            doc.endDetail();
+            // 板前补光：从板中心往墙打，照亮背面砖墙，同时给街面一点彩光
+            doc.entity("light", {
+              origin: `${r2(cxp + e.nx * 40)} ${r2(cyp + e.ny * 40)} ${r2(zb0 + bh / 2)}`,
+              _light: nBB % 3 === 2 ? "150 255 190 200" : "255 225 190 200",
+              _distance: "1100", _lightHDR: "-1 -1 -1 1",
+            });
+            nBB++; nBBLight++;
+          }
+          stats.billboards = nBB;
+          log(`楼体广告牌：${nBB} 块（含灯 ${nBBLight} 盏）`);
+        }
+        // —— 街灯照明（修正 81）：整张图此前 0 盏灯，夜里街面全靠 skybox 环境光，暗到看不出细节 ——
+        // 沿路线每 ~480 units 一盏暖光（点到地面 240 高，dist 900），上限 56 盏避免 lightstyle 爆掉。
+        {
+          let _nLamp = 0;
+          for (let i = 1; i < rp2.length; i++) {
+            if (_nLamp >= 90) break;
+            const [ax, ay] = rp2[i - 1], [bx, by] = rp2[i];
+            const L = Math.hypot(bx - ax, by - ay) || 1;
+            for (let t = 200; t < L; t += 300) {   // 【修正 105】480→300：灯距缩短，街面光斑连续
+              if (_nLamp >= 90) break;
+              const px = ax + (bx - ax) * t / L, py = ay + (by - ay) * t / L;
+              const gz = (typeof H === "function") ? H(px, py) : 0;
+              // 【修正 107】按 B 站笔记"光源分层"改：路灯光改用 light_spot 锥形光，
+              // pitch -70 往下打，_cone 72° 形成可见光锥，地面出现方向明确的光斑（点光源做不出）。
+              doc.entity("light_spot", {
+                origin: `${r2(px)} ${r2(py)} ${r2(gz + 250)}`,
+                angles: "0 0 0",
+                pitch: "-70",
+                _light: "255 208 152 320",
+                _distance: "1400",
+                _cone: "72",
+                _inner_cone: "30",
+                _exponent: "2",
+                _lightHDR: "-1 -1 -1 1",
+              });
+              // 【修正 105b】灯下光斑：远距灯光摊得太开，地面看不出灯在哪。补一盏 120 高、dist 520 的近灯。
+              doc.entity("light", {
+                origin: `${r2(px)} ${r2(py)} ${r2(gz + 120)}`,
+                _light: "255 214 164 260", _distance: "520", _lightHDR: "-1 -1 -1 1",
+              });
+              _nLamp++;
+            }
+          }
+          stats.streetLamps = _nLamp;
+          // 【修正 104】高位柔光：广场和路口只有路灯点时，中景整片灰。
+          // 每个路线点上方 520 放一盏大范围暖光（dist 2200），把街面整体托亮。
+          let _nFlood = 0;
+          for (const [fx, fy] of rp2) {
+            const gz2 = (typeof H === "function") ? H(fx, fy) : 0;
+            doc.entity("light", {
+              origin: `${r2(fx)} ${r2(fy)} ${r2(gz2 + 520)}`,
+              _light: "255 224 186 220", _distance: "2200", _lightHDR: "-1 -1 -1 1",
+            });
+            _nFlood++;
+          }
+          stats.plazaFloods = _nFlood;
+          log(`街灯：${_nLamp} 盏 / 广场柔光：${_nFlood} 盏`);
+        }
+        };
+      } catch (e) {
+        log(`⚠ 街道完整化失败：${e.message}`);
+      }
+    }
+
+    // 简易安全屋：三面实墙 + 正面留门洞 + 天花板 + 内部灯
+    const occAt = (x, y, pad) => obstacles.some(([x0, y0, x1, y1]) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad);
+    // 在 footprint 内采样取最低地形 —— 安全屋绝不悬空、也不半截埋进坡里
+    const groundMin = (cx0, cy0, hx, hy) => {
+      let m = H(cx0, cy0);
+      for (const dx of [-hx, 0, hx]) for (const dy of [-hy, 0, hy]) m = Math.min(m, H(cx0 + dx, cy0 + dy));
+      return m;
+    };
+    const shed = (sx, sy, isRescue = false) => {
+      const half = 200, th = SPEC.wallThickness, hgt = SPEC.safeRoom.h, doorW = SPEC.doorWidth;
+      const z0 = Math.floor(groundMin(sx, sy, half, half)) - 4, z1 = z0 + hgt;
+      // 海岛安全屋是渔屋/船坞值班房：墙面换成码头木板，别让出生点变成城市砖房。
+      const _shedWallMat = opt.island ? "wood/wood_dock_pylon_01" : opt.materialWall;
+      const m = { top: opt.materialGround, side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
+
+      // 门朝哪边开：4 个方向各探 300/600 units，选最空的一侧（避免出生点被围死）
+      const dirs = [
+        { k: "y-", p: (d) => [sx, sy - d] },
+        { k: "x+", p: (d) => [sx + d, sy] },
+        { k: "y+", p: (d) => [sx, sy + d] },
+        { k: "x-", p: (d) => [sx - d, sy] },
+      ];
+      let best = dirs[0], bestScore = Infinity;
+      for (const d of dirs) {
+        let score = 0;
+        for (const dist of [300, 600, 900]) {
+          const [qx, qy] = d.p(dist);
+          if (occAt(qx, qy, 40) || !inRect([qx, qy])) score += 1;
+        }
+        if (score < bestScore) { bestScore = score; best = d; }
+      }
+
+      const wallY0 = (x0, y0, x1, y1) => doc.box(x0, y0, z0, x1, y1, z1, m);
+      // 三面实墙
+      if (best.k !== "y-") wallY0(sx - half, sy - half, sx + half, sy - half + th);
+      if (best.k !== "y+") wallY0(sx - half, sy + half - th, sx + half, sy + half);
+      if (best.k !== "x-") wallY0(sx - half, sy - half, sx - half + th, sy + half);
+      if (best.k !== "x+") wallY0(sx + half - th, sy - half, sx + half, sy + half);
+      // 门那面：两段墙 + 门楣
+      if (best.k === "y-" || best.k === "y+") {
+        const wy = best.k === "y-" ? sy - half : sy + half - th;
+        wallY0(sx - half, wy, sx - doorW / 2, wy + th);
+        wallY0(sx + doorW / 2, wy, sx + half, wy + th);
+        doc.box(sx - doorW / 2, wy, z1 - 64, sx + doorW / 2, wy + th, z1, m);
+      } else {
+        const wx = best.k === "x-" ? sx - half : sx + half - th;
+        wallY0(wx, sy - half, wx + th, sy - doorW / 2);
+        wallY0(wx, sy + doorW / 2, wx + th, sy + half);
+        doc.box(wx, sy - doorW / 2, z1 - 64, wx + th, sy + doorW / 2, z1, m);
+      }
+      // 第62批：安全屋门洞挂一扇 func_door，出生时先关门，避免直接看到室外黑色几何
+      doc.box(sx - half, sy - half, z1, sx + half, sy + half, z1 + th, { top: opt.materialGround, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质）
+      // 地板：把室内垫平（z0−24 ~ z0+4），坡地上也不会一脚踩进土里
+      doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "wood/wood_dock_pylon_01" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
+      // 门口台阶，保证能走出去（地形起伏时不会卡在门槛）
+      doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
+      doc.entity("light", {
+        origin: `${r2(sx)} ${r2(sy)} ${r2(z1 - 24)}`,
+        _light: "255 236 200 320", _lightHDR: "-1 -1 -1 1", _distance: "420",
+      });
+      // Checkpoint 标准件（第13批 P0-83）：官方 checkpoint 门模型居中 + info_landmark
+      {
+        const doorYaw = (best.k === "y-" || best.k === "y+") ? 0 : 90;   // 第34批：门板沿墙方向
+        const _dcx = (best.k === "x-" || best.k === "x+") ? (best.k === "x-" ? sx - half : sx + half) : sx - doorW / 2;
+        const _dcy = (best.k === "y-" || best.k === "y+") ? (best.k === "y-" ? sy - half : sy + half) : sy - doorW / 2;
+        (() => {
+  let x0, y0, x1, y1;
+  if (best.k === "y-" || best.k === "y+") {
+    const wy = best.k === "y-" ? sy - half : sy + half;
+    x0 = sx - doorW / 2; x1 = sx + doorW / 2; y0 = wy; y1 = wy + th;
+  } else {
+    const wx = best.k === "x-" ? sx - half : sx + half;
+    y0 = sy - doorW / 2; y1 = sy + doorW / 2; x0 = wx; x1 = wx + th;
+  }
+  // 单人模式：安全屋门洞保持敞开
+})();
+        doc.entity("info_landmark", {
+          targetname: "checkpoint_landmark",
+          origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 4)}`,
+        });
+        stats.checkpointDoors = (stats.checkpointDoors || 0) + 1;
+        stats.doorRecords.push({ kind: "checkpoint", ox: _dcx, oy: _dcy, width: doorW, hinge: "center", spawnflags: 8192 });
+      }
+      shelterSpots.push([sx, sy]);
+      // 单人模式：不生成队友出生点
+      stats.shelters = (stats.shelters || 0) + 1;
+
+      // —— 救援房间（救援关）：旋转门 + 3 个 info_survivor_rescue ——
+      if (isRescue) {
+        stats.rescueRooms = (stats.rescueRooms || 0) + 1;
+        stats.doorRecords.push({ kind: "rescue", ox: sx, oy: sy, width: doorW, hinge: "edge", spawnflags: 256 });
+        stats.rescueSurvivorSpawns = 0;
+        // 门的位置：根据 doorEdge 方向取外墙中点
+        const doorAt = best.k === "y-" ? [sx, sy - half]
+          : best.k === "y+" ? [sx, sy + half]
+            : best.k === "x-" ? [sx - half, sy]
+              : [sx + half, sy];
+        // 第28批：救援房门也改成封洞 brush 门（与 shed 门洞等宽等厚）
+        {
+          let bx0, by0, bx1, by1, hx, hy;
+          if (best.k === "y-" || best.k === "y+") {
+            const _wy = best.k === "y-" ? sy - half : sy + half - th;
+            bx0 = sx - doorW / 2; bx1 = sx + doorW / 2; by0 = _wy; by1 = _wy + th;
+            hx = bx0; hy = (by0 + by1) / 2;
+          } else {
+            const _wx = best.k === "x-" ? sx - half : sx + half - th;
+            by0 = sy - doorW / 2; by1 = sy + doorW / 2; bx0 = _wx; bx1 = _wx + th;
+            hx = (bx0 + bx1) / 2; hy = by0;
+          }
+          doc.brushEntity("func_door_rotating", {
+                // 第32批：不显式写 origin，让引擎按 brush 包围盒自动定 pivot（避免几何被 origin 二次偏移）
+            angles: "0 0 0", spawnflags: "256", speed: "100", distance: "90", wait: "3",
+          }, [bx0, by0, z0 + 1, bx1, by1, z1 - 64], "metal/metalwall003a");
+        }
+        // 房间内三个重生点（玩家死亡后在这里复活）
+        const offs = [[-half * 0.45, -half * 0.3], [half * 0.4, -half * 0.25], [0, half * 0.4]];
+        for (const [ox, oy] of offs) {
+          doc.entity("info_survivor_rescue", {
+            origin: `${r2(sx + ox)} ${r2(sy + oy)} ${r2(z0 + 4)}`,
+            angles: `0 ${Math.round((Math.atan2(ox, oy) * 180) / Math.PI)} 0`,
+          });
+          stats.rescueSurvivorSpawns += 1;
+        }
+        doc.entity("info_landmark", {
+          origin: `${r2(sx)} ${r2(sy)} ${r2(z1 - 32)}`,
+          targetname: "rescue_room",
+        });
+      }
+      stats.shelterDoors = stats.shelterDoors || {};
+      stats.shelterDoors[best.k] = (stats.shelterDoors[best.k] || 0) + 1;
+    };
+
+    // 起点安全屋（压到建筑里就不建：宁可露天开局，也不要出生点被楼包住）
+    shed(startRoomCenter[0], startRoomCenter[1]); // 第59批：出生点必须有封闭安全屋，不再因附近建筑跳过
+    // 可选迷宫：DFS 保证入口到出口必有路
+    if (opt.maze) {
+      const _mspot = findFreeSpot(startRoomCenter[0] - 1700, startRoomCenter[1] + 1200, obstacles) || [startRoomCenter[0] - 1700, startRoomCenter[1] + 1200];
+      addMaze(doc, { ox: _mspot[0], oy: _mspot[1], H, r2, stats, size: 9, cell: 260 });
+      log(`迷宫：${_mspot[0]},${_mspot[1]}，9×9，DFS 保证通路 + 回路`);
+    }
+    // 出生安全屋武器：至少冲锋枪/霰弹枪
+    {
+      const _sz = H(startRoomCenter[0], startRoomCenter[1]) + 8;
+      const _sx = startRoomCenter[0], _sy = startRoomCenter[1];
+      doc.entity("weapon_smg_spawn", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+      doc.entity("weapon_pumpshotgun_spawn", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+      doc.entity("weapon_pistol_spawn", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
+      doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0" });
+    }
+    // 安全屋已无条件生成
+
+    // 只保留起点一个 info_player_start；路线拐点不再塞玩家出生点
+    // （H+32 很容易落进楼体/屋顶，引擎会报 Invalid counterterrorist spawnpoint）
+    stats.checkpoints = 0;
+    // 人行横道（#24）：路线节点附近铺 overlay（VPK 已确认 concrete/roadcrosswalk_overlay 存在）
+    if (opt.crosswalks) {
+      for (let i = 1; i < rp.length - 1; i++) {
+        const px = rp[i][0], py = rp[i][1];
+        if (!inRect([px, py])) continue;
+        doc.entity("info_overlay", {
+          material: "concrete/roadcrosswalk_overlay",
+          startu: "0", endu: "0.5", startv: "0", endv: "0.5",
+          BasisOrigin: `${r2(px)} ${r2(py)} ${r2(H(px, py) + opt.roadHeight + 1)}`,
+          BasisU: "1 0 0", BasisV: "0 1 0", BasisNormal: "0 0 1",
+          texscale: "1", fadeDist: "0", rendermode: "0",
+        });
+        stats.crosswalks = (stats.crosswalks || 0) + 1;
+      }
+    }
+    // 终点安全屋（同样后撤离开路中线，门朝路；压到建筑里就不建）
+    const endP = rp[rp.length - 1];
+    {
+      const prev = rp[rp.length - 2] || endP;
+      const dx = endP[0] - prev[0], dy = endP[1] - prev[1];
+      const L = Math.hypot(dx, dy) || 1;
+      const cand = [endP[0] + (dx / L) * 320, endP[1] + (dy / L) * 320];
+      endRoomCenter = inRegion(cand) ? cand : [endP[0], endP[1]];
+    }
+    if (!occAt(endRoomCenter[0], endRoomCenter[1], 300)) shed(endRoomCenter[0], endRoomCenter[1], true);
+    else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
+
+    // 终点安全屋：进入即结束战役（换到下一张图 / credits）
+    // 【海岛 c3 关键】开了 --finale-rescue 的关不能在这里放 changelevel credits：
+    // 终点安全屋往往就在灯塔/码头的路线上，玩家一进终点屋就被换图，救援关等于没得玩。
+    if (!opt.finaleRescue) {
+      const _ex = endRoomCenter[0], _ey = endRoomCenter[1], _ez = H(_ex, _ey);
+      doc.entity("game_end", { targetname: "finale_game_end" });
+      doc.entity("point_servercommand", { targetname: "finale_endcmd" });
+      // 【修正 76】地铁里这块 1400×1400×392 的换图触发把**整个站厅+月台**都罩住了，
+      // 玩家一出隧道就直接被 changelevel credits —— 站厅等于没得玩。
+      // 地铁改成"只认列车车厢本身"（下面 rescue_board 收窄到车厢外沿 600×480），
+      // 这里把通用大块缩成 1×1×1 的空壳，只保留实体供别处引用。
+      const _trig = opt.metro
+        ? [_ex - 0.5, _ey - 0.5, _ez + 8, _ex + 0.5, _ey + 0.5, _ez + 400]
+        : [_ex - 700, _ey - 700, _ez + 8, _ex + 700, _ey + 700, _ez + 400];
+      doc.brushEntity("trigger_multiple", { targetname: "finale_end_trigger", wait: "0", spawnflags: "1" }, _trig, "TOOLS/TOOLSTRIGGER", [
+        ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
+      ]);
+      stats.finaleEndTrigger = 1;
+    }
+
+    // ——— 终点形式（2026-11-20 新增）：在终屋旁停一辆救援载具 ———
+    // 原先六张图的终点只有"进屋踩线换图"一种，连着玩下来完全分不出关卡。
+    // 这里按 L4D2 各章救援载具做五种外形（改装大巴 / 新闻直升机 / 救生艇 /
+    // C-130 运输机 / 地铁列车），全部用世界笔刷拼出来 —— 不引用外部模型，
+    // 因为模型名写错不会报错，只会在游戏里变成隐形实体（踩过的坑）。
+    // 载具是实体方块会挡人，所以放在终屋侧向 1150 units 的空地，不压撤离路径。
+    {
+      const ENDING = String(opt.ending || "door").toLowerCase();
+      const ENDING_OK = ["bus", "helicopter", "boat", "plane", "train", "truck"];
+      if (ENDING_OK.includes(ENDING) && endRoomCenter) {
+        const _vx0 = endRoomCenter[0], _vy0 = endRoomCenter[1], _vz0 = H(_vx0, _vy0);
+        const _prev = rp[rp.length - 2] || rp[rp.length - 1];
+        let _dx = _vx0 - _prev[0], _dy = _vy0 - _prev[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        let _sx = 0, _sy = 0, _vxT = 0, _vyT = 0;
+        // 【11-20 修正 49】光判"点不在建筑 AABB 内"没用：窄巷里的点同样不在 AABB 内，
+        // 结果直升机被塞进 3 m 宽的死巷，实机任何机位都被两侧砖墙挡死、高空机位直接判死。
+        // 这次加"净空"指标：点到最近建筑边界的距离必须够放下整台载具。
+        // 另外把路线最后几个节点（广场）也列为候选 —— 巷道放不下就退到最近的广场。
+        const _need = ENDING === "helicopter" ? 620 : ENDING === "plane" ? 950 : 720;
+        const _clear = (x, y) => {
+          let best = 1e9;
+          for (const [x0, y0, x1, y1] of obstacles) {
+            const dx = Math.max(x0 - x, 0, x - x1);
+            const dy = Math.max(y0 - y, 0, y - y1);
+            const d = Math.hypot(dx, dy);
+            if (d < best) best = d;
+          }
+          return best;
+        };
+        const _cands = [];
+        // 【11-20 修正 51】先试路线近端的广场（玩家必经的开阔地），再试终屋四周的环。
+        // 原因是终屋本身是个 400×400 的砖房，载具放在它背后的巷子里，
+        // 玩家在正常路线上永远看不到 —— 等于白建。广场优先能保证"一眼看见"。
+        for (let _k = rp.length - 2; _k >= Math.max(0, rp.length - 7); _k--) {
+          const [qx, qy] = rp[_k];
+          _cands.push([qx, qy, 1, 0]);
+        }
+        for (const _dist of [1150, 1500, 1850, 2200, 2550]) {
+          for (const [cxx, cyy] of [[_dx, _dy], [-_dy, _dx], [_dy, -_dx], [-_dx, -_dy]]) {
+            _cands.push([_vx0 + cxx * _dist, _vy0 + cyy * _dist, cxx, cyy]);
+          }
+        }
+        for (const [px, py, cxx, cyy] of _cands) {
+          if (!inRegion([px, py])) continue;
+          if (inBuilding(px, py, 200)) continue;
+          if (_clear(px, py) < _need) continue;
+          const _len = Math.hypot(cxx, cyy) || 1;
+          _sx = cxx / _len; _sy = cyy / _len;
+          _vxT = px; _vyT = py;
+          break;
+        }
+        // 【11-20 修正 55】地铁里的列车不能随便找空地停：绕场搜索会把它塞进 600×116 的窄巷，
+        // 车身贴着砖墙、脚下没有轨、旁边没有月台，实拍出来就是一截集装箱（metrotrain3_b_street）。
+        // 地铁图的"正确位置"是现成的：站厅以 routePts 为心，中央留了 hy±(TW+40) 的轨道带。
+        // 直接把列车吸附到**离终屋最近的站厅中线**，沿 X 轴放，天然带月台和拱肋。
+        if (opt.metro && ENDING === "train" && Array.isArray(routePts) && routePts.length) {
+          let _bi = 0, _bd = 1e9;
+          routePts.forEach(([hx, hy], i) => {
+            const d = Math.hypot(hx - _vx0, hy - _vy0);
+            if (d < _bd) { _bd = d; _bi = i; }
+          });
+          _sx = 1; _sy = 0;
+          _vxT = routePts[_bi][0]; _vyT = routePts[_bi][1];
+          log(`地铁列车终局：吸附到最近站厅 (${Math.round(_vxT)}, ${Math.round(_vyT)})，距终屋 ${Math.round(_bd)}`);
+        }
+        if (_sx === 0 && _sy === 0) {
+          log(`终点形式 ${ENDING}：终屋与路线近端都找不到净空 ${_need} 的空地，跳过载具`);
+        } else {
+        // 【11-20 修正 52】vz 必须用**落点自己的地面高度**。
+        // 旧写法取的是终屋 (_vx0,_vy0) 的高度，但候选点常常在坡上（route-rise 12 m），
+        // 结果直升机按终屋高度摆，整台被埋进土里 —— 实机上四个机位全看不到机体。
+        const vx = _vxT, vy = _vyT, vz = H(_vxT, _vyT);
+        const SG = _sx >= 0 ? 1 : -1;        // 车头朝远离终屋的一侧
+        // 【11-20 修正 50】车身材质换成波纹金属：metalwall001a 在夜里反光成浅灰，
+        // 列车看着像一截混凝土管。VPK 里实测存在 metal/metal_corrugated03a / 04a。
+        const MB = "metal/metal_corrugated03a";  // 车身主体（波纹钢板）
+        const MT = "metal/metal_corrugated04a";  // 亮件/裙板（深一档）
+        const MG = "metal/ceiling_white01";      // 【修正 83】原 glass/urban_glass_03 夜景全黑，改灯板
+        const MD = "Tools/toolsblack";           // 暗件/轮胎
+        const M = (m) => ({ top: m, side: m, bottom: m }); // 底面也用同材质：nodraw 从下方看是一条黑洞
+        const B = (a, b, c, d, e, f, mat) => doc.box(
+          SG > 0 ? vx + a : vx - d, vy + b, vz + c,
+          SG > 0 ? vx + d : vx - a, vy + e, vz + f, M(mat));
+        let _n = 0;
+        const cnt = () => { _n++; };
+        // 【11-20 修正 53】载具必须走 func_detail。
+        // 实测 skyscraper_c3 的 vbsp 一直是失败的：Too many t-junctions to fix up!
+        // （4033 prims / 65556 indices > 65536），BSP 停在旧版本，
+        // 所以前几轮机位拍的全是老图 —— 载具根本没进编译。
+        // 载具是纯装饰，改成 detail 笔刷后不参与 BSP 切分，t-junction 压力立刻降下来。
+        if (!opt.farm) doc.beginDetail();
+        if (ENDING === "train") {
+          // 地铁列车：14 m 车体，侧窗 + 四道门 + 受电弓，配色走冷灰金属
+          B(-280, -58, 24, 280, 58, 168, MB); cnt();
+          B(-288, -54, 168, 288, 54, 180, MB); cnt();   // 【修正 67】车顶从 metal_corrugated04a（暗）改回车身亮材质、厚度 18→12：实拍 metro31_c 车顶那条黑带就是它
+          // 【修正 83】侧窗改"车内灯板"材质：glass/urban_glass_03 在夜景和全亮下都近黑，
+          // 实拍里就是那块"悬空黑面片"。换成 metal/ceiling_white01 后车窗是亮的，列车才像"还通着电"。
+          B(-250, -63, 104, 250, -56, 152, "metal/ceiling_white01"); cnt();
+          B(-250, 56, 104, 250, 63, 152, "metal/ceiling_white01"); cnt();
+          for (const _z of [-230, 190]) {
+            B(_z, -62, 20, _z + 40, -56, 156, MT); cnt();
+            B(_z, 56, 20, _z + 40, 62, 156, MT); cnt();
+            B(_z + 39, -63, 20, _z + 41, -55, 156, MD); cnt();
+            B(_z + 39, 55, 20, _z + 41, 63, 156, MD); cnt();
+          }
+          // 通长底裙：把车体压到地上，去掉"悬空"观感
+          B(-282, -62, 0, 282, 62, 24, MD); cnt();
+          B(-200, -68, 0, -120, 68, 30, MD); cnt();
+          B(120, -68, 0, 200, 68, 30, MD); cnt();
+          // 【修正 87】受电弓原来是 Tools/toolsblack（不参与光照 → 纯黑方块），
+          // 这就是悬了几轮的"站厅黑面片"。改用浅金属，车顶才像个受电弓。
+          B(-26, -6, 186, 26, 6, 232, "metal/metalwall003a"); cnt();
+          B(276, -34, 92, 286, -8, 118, MT); cnt();
+          B(276, 8, 92, 286, 34, 118, MT); cnt();
+          // 【11-20 修正 57】车头与侧窗：加这三组才不像"集装箱"
+          //   ① 端面挡风玻璃（深色玻璃，占端面上半）
+          //   ② 侧窗立柱：原来是一条通长玻璃带，切成 5 段窗
+          //   ③ 转向架：车体下两组轮架，把车"压"在轨道上
+          B(278, -44, 96, 282, 44, 156, MG); cnt();          // 挡风玻璃
+          B(282, -46, 20, 286, 46, 44, MD); cnt();           // 排障器
+          for (let _wx = -250; _wx <= 250; _wx += 100) {
+            B(_wx, -64, 100, _wx + 12, -55, 156, MT); cnt();  // 左侧窗立柱
+            B(_wx, 55, 100, _wx + 12, 64, 156, MT); cnt();    // 右侧窗立柱
+          }
+          // 在夜景/全亮下都呈近黑。给两侧窗带背后各加一条车厢内灯板（metal/ceiling_white01），
+          // 从外面看就是"车里还亮着"，黑块变成亮窗。
+          for (const _bx of [-190, 120]) {
+            B(_bx, -62, 0, _bx + 70, 62, 22, MD); cnt();      // 转向架
+          }
+        } else if (ENDING === "helicopter") {
+          // 新闻直升机：机舱 + 尾梁 + 主旋翼十字 + 起落橇
+          B(-110, -52, 70, 110, 52, 150, MB); cnt();
+          B(-152, -34, 82, -110, 34, 138, MT); cnt();
+          B(-320, -14, 104, -110, 14, 126, MB); cnt();
+          B(-352, -8, 104, -320, 8, 186, MT); cnt();
+          B(-356, -38, 136, -348, 38, 148, MD); cnt();
+          B(-8, -8, 150, 8, 8, 166, MD); cnt();
+          B(-250, -5, 164, 250, 5, 171, MD); cnt();
+          B(-5, -250, 164, 5, 250, 171, MD); cnt();
+          B(-96, -60, 30, 96, -48, 38, MD); cnt();
+          B(-96, 48, 30, 96, 60, 38, MD); cnt();
+          B(-60, -56, 38, -52, -50, 68, MD); cnt();
+          B(52, -56, 38, 60, -50, 68, MD); cnt();
+          B(-60, 50, 38, -52, 56, 68, MD); cnt();
+          B(52, 50, 38, 60, 56, 68, MD); cnt();
+          B(-110, -54, 110, 110, -50, 124, MT); cnt();
+        } else if (ENDING === "bus") {
+          // 改装大巴：装甲裙 + 车顶护栏 + 前铲，致敬"坠机险途"那辆
+          B(-240, -62, 44, 240, 62, 160, MB); cnt();
+          B(-248, -70, 0, 248, 70, 26, MD); cnt();
+          B(-240, -64, 12, 240, 64, 44, MT); cnt();
+          B(-210, -58, 160, 150, 58, 180, MD); cnt();
+          B(240, -72, 0, 300, 72, 86, MT); cnt();
+          for (const _w of [-180, 130]) {
+            B(_w, -74, 0, _w + 50, -56, 44, MD); cnt();
+            B(_w, 56, 0, _w + 50, 74, 44, MD); cnt();
+          }
+          B(-220, -63, 96, 220, -57, 140, MG); cnt();
+          B(-220, 57, 96, 220, 63, 140, MG); cnt();
+        } else if (ENDING === "boat") {
+          // 救生艇：船体 + 收窄船艏 + 舷边 + 驾驶台 + 舷外机
+          B(-200, -60, 0, 200, 60, 50, MB); cnt();
+          B(200, -36, 0, 280, 36, 44, MB); cnt();
+          B(-210, -66, 50, 200, -58, 68, MT); cnt();
+          B(-210, 58, 50, 200, 66, 68, MT); cnt();
+          B(-40, -40, 50, 80, 40, 130, MB); cnt();
+          B(-30, -42, 96, 70, -38, 122, MG); cnt();
+          B(-260, -18, 20, -200, 18, 64, MD); cnt();
+          B(-120, -40, 50, -60, 40, 62, MT); cnt();
+        } else if (ENDING === "plane") {
+          // C-130 运输机：机身 + 平直主翼 + 尾翼 + 四台螺旋桨
+          B(-520, -70, 110, 520, 70, 230, MB); cnt();
+          B(520, -40, 120, 600, 40, 210, MT); cnt();
+          B(-120, -620, 190, 80, 620, 222, MB); cnt();
+          B(-560, -180, 270, -470, 180, 292, MB); cnt();
+          B(-580, -16, 230, -510, 16, 380, MB); cnt();
+          for (const _e of [-460, -300, 300, 460]) {
+            B(-40, _e - 20, 150, 40, _e + 20, 190, MD); cnt();
+            B(42, _e - 62, 162, 48, _e + 62, 178, MD); cnt();
+          }
+          B(-340, -12, 40, -240, 12, 110, MD); cnt();
+        } else {
+          // truck：农场图用游戏自带军卡模型，城市图保留原来的笔刷平头货车
+          if (opt.farm) {
+            // 真模型有驾驶室/车厢/轮子，从车尾看也不再是一块白板
+          } else {
+          B(-250, -60, 30, -110, 60, 190, MB); cnt();   // 驾驶室
+          B(-110, -62, 30, 260, 62, 176, MT); cnt();     // 车厢
+          B(-252, -66, 0, 262, 66, 34, MD); cnt();       // 底盘
+          for (const _w of [-190, 150]) {
+            B(_w, -72, 0, _w + 46, -56, 40, MD); cnt();
+            B(_w, 56, 0, _w + 46, 72, 40, MD); cnt();
+          }
+          B(-248, -62, 96, -112, -56, 150, MG); cnt();
+          }
+        }
+        // 载具几何到此为止，收口成 func_detail
+        if (!opt.farm) doc.endDetail();
+        // 农场图：真实军卡替换白盒子。模型长轴朝路线终点，车尾正对玩家来路。
+        if (opt.farm) {
+          // 【修正 128b】土路 +2u、p2 补丁顶面 +2.1u，军卡 origin 设 vz+5：
+          // hull 底 = 524-2.58 = 521.42，补丁顶 521.1，压 0.32u，不悬空也不被防埋剔除。
+          const _truckYaw = Math.atan2(_dy, _dx) * 180 / Math.PI - 90;
+          doc.entity("prop_static", {
+            model: "models/props_vehicles/army_truck.mdl",
+            origin: `${r2(vx)} ${r2(vy)} ${r2(vz + 6)}`,
+            angles: `0 ${r2(_truckYaw)} 0`,
+            solid: "6",
+          });
+          stats.farmTruckModel = 1;
+        }
+        // 登车撤离触发：踩进来即换图（复用终点那套已验证的 changelevel）
+        // 【修正 68】救援触发体积的笔刷材质从 TOOLS/TOOLSTRIGGER 改成 TOOLS/TOOLSNODRAW。
+        // 实拍 fb（mat_fullbright 1）时顶部那条纯黑横带全亮模式下**依旧纯黑**，
+        // 说明它不是"没照到的面"而是根本不参与光照的面/不可见材质；
+        // 而这块 1240×680×276 的触发体积正好罩在站厅头顶（顶面 z=-488，比吊顶 -468 只低 20），
+        // 三个机位里只有站在月台上、视线扫过它顶面的那个角度会看到——就是那条黑带。
+        // 换成 nodraw（编译器认的"不渲染"材质）后，它既保留触发功能又不再出画面。
+        doc.brushEntity("trigger_multiple", { targetname: "rescue_board", wait: "0", spawnflags: "1" },
+          // 地铁：只认车厢外沿一圈（600×480），月台其余地方随便逛；其它载具保持原尺寸
+          opt.metro
+            ? [vx - 300, vy - 240, vz - 6, vx + 300, vy + 240, vz + 290]
+            : opt.farm
+              ? [vx - 250, vy - 250, vz + 4, vx + 250, vy + 250, vz + 280]
+              : [vx - 620, vy - 340, vz + 4, vx + 620, vy + 340, vz + 280], "TOOLS/TOOLSNODRAW", [
+            ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
+          ]);
+        // 载具灯：给金属一点反射，别让它在夜里变成一块黑板
+        doc.entity("light", {
+          origin: `${r2(vx)} ${r2(vy)} ${r2(vz + 230)}`,
+          _light: "255 196 150 260", _distance: "900", _lightHDR: "-1 -1 -1 1",
+        });
+        stats.endingForm = ENDING;
+        stats.endingBoxes = _n;
+        log(`终点形式：${ENDING}（${_n} 块笔刷，位置 ${Math.round(vx)},${Math.round(vy)}）`);
+        }
+      }
+    }
+
+    // 中途安全屋：把长路线切成两段
+    if (rp.length > 8) {
+      const _mid = rp[Math.floor(rp.length / 2)];
+      if (!occAt(_mid[0], _mid[1], 300)) shed(_mid[0], _mid[1], true);
+    }
+    // 迷宫支路 + choke point
+    if (rp.length > 10) {
+      const _wallMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+      let _alleys = 0;
+      for (let _ai = 6; _ai < rp.length - 4 && _alleys < 3; _ai += 6) {
+        const _p = rp[_ai], _q = rp[_ai + 1] || _p;
+        let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        const _nx = -_dy, _ny = _dx, _side = _alleys % 2 === 0 ? 1 : -1;
+        const _cx = _p[0] + _nx * 620 * _side, _cy = _p[1] + _ny * 620 * _side;
+        if (occAt(_cx, _cy, 220)) continue;
+        const _z = H(_cx, _cy);
+        // 两侧墙
+        for (const _off of [-88, 88]) {
+          doc.box(_cx + _dx * -360 + _nx * _off - 8, _cy + _dy * -360 + _ny * _off - 8, _z,
+                  _cx + _dx * 360 + _nx * _off + 8, _cy + _dy * 360 + _ny * _off + 8, _z + 128, _wallMat);
+        }
+        // 尽头墙 + 掩体
+        doc.box(_cx + _dx * 360 - 96, _cy + _dy * 360 - 96, _z, _cx + _dx * 360 + 96, _cy + _dy * 360 + 96, _z + 128, _wallMat);
+        doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${r2(_cx + _dx * 260)} ${r2(_cy + _dy * 260)} ${r2(_z + 4)}`, angles: "0 0 0" });
+        _alleys++;
+      }
+      // 两处 choke point：横向墙留 160 门洞
+      for (const _ci of [Math.floor(rp.length * 0.35), Math.floor(rp.length * 0.7)]) {
+        const _p = rp[_ci], _q = rp[Math.min(_ci + 1, rp.length - 1)];
+        let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
+        const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+        const _nx = -_dy, _ny = _dx, _z = H(_p[0], _p[1]);
+        doc.box(_p[0] - _nx * 500, _p[1] - _ny * 500, _z, _p[0] - _nx * 80, _p[1] - _ny * 80, _z + 120, _wallMat);
+        doc.box(_p[0] + _nx * 80, _p[1] + _ny * 80, _z, _p[0] + _nx * 500, _p[1] + _ny * 500, _z + 120, _wallMat);
+        doc.brushEntity("func_areaportal", { targetname: `ap_choke_${_ci}`, portalnumber: String((_ci * 3) % 64 + 1), spawnflags: "1", StartOpen: "1" }, [_p[0] - _nx * 80 - 8, _p[1] - _ny * 80 - 8, _z, _p[0] + _nx * 80 + 8, _p[1] + _ny * 80 + 8, _z + 120], "TOOLS/TOOLSTRIGGER");
+      }
+    }
+
+    // 中途安全屋补给 + 街边近战
+    if (rp.length > 8) {
+      const _mid = rp[Math.floor(rp.length / 2)];
+      doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2(_mid[0])} ${r2(_mid[1])} ${r2(H(_mid[0], _mid[1]) + 8)}`, angles: "0 0 0" });
+      doc.entity("weapon_smg_spawn", { origin: `${r2(_mid[0] - 80)} ${r2(_mid[1] - 80)} ${r2(H(_mid[0], _mid[1]) + 8)}`, angles: "0 0 0" });
+      for (const [_ox, _oy] of [[320, 0], [-320, 0], [0, 320]]) {
+        doc.entity("prop_physics", { model: "models/props_fortifications/barricade001_128_reference.mdl", origin: `${r2(_mid[0] + _ox)} ${r2(_mid[1] + _oy)} ${r2(H(_mid[0], _mid[1]) + 2)}`, angles: "0 0 0" });
+      }
+      doc.entity("info_zombie_spawn", { origin: `${r2(_mid[0] + 700)} ${r2(_mid[1])} ${r2(H(_mid[0], _mid[1]) + 4)}`, angles: "0 0 0" });
+      for (let _mi = 2; _mi < rp.length - 2; _mi += 5) {
+        const _mp = rp[_mi];
+        doc.entity("weapon_melee_spawn", { melee_weapon: ["machete", "fireaxe", "katana", "crowbar"][_mi % 4], origin: `${r2(_mp[0] + 460)} ${r2(_mp[1])} ${r2(H(_mp[0], _mp[1]) + 6)}`, angles: "0 0 0" });
+      }
+    }
+
+    // 路线中段尸潮点/掩体
+    if (rp.length > 6) {
+      for (let _hi = 3; _hi < rp.length - 2; _hi += 3) {
+        const _hp = rp[_hi];
+        doc.entity("info_zombie_spawn", { origin: `${r2(_hp[0])} ${r2(_hp[1])} ${r2(H(_hp[0], _hp[1]) + 4)}`, angles: "0 0 0" });
+        doc.entity("prop_physics", { model: "models/props_junk/wood_crate002a.mdl", origin: `${r2(_hp[0] + 160)} ${r2(_hp[1])} ${r2(H(_hp[0], _hp[1]) + 4)}`, angles: "0 0 0" });
+      }
+    }
+
+    // ——— 救援关（finale）：无线电 → 载具 → path_track → 全员上车检测 → 封路 ———
+    const finaleRoll = mulberry32(((Number(opt.seed ?? 12345) ^ 0x9e3779b9) >>> 0))();
+    const isFinale = opt.finaleRescue === true || (opt.finaleChance > 0 && finaleRoll < opt.finaleChance);
+    if (isFinale) {
+      stats.finale = true;
+      stats.finaleEntities = { trigger_finale: 0, path_track: 0, trigger_multiple: 0, func_brush: 0, logic_relay: 0, info_survivor_position: 0 };
+      const _isIslandBoat = !!(opt.island && String(opt.ending).toLowerCase() === "boat");
+      const _site = opt._islandSite || { x: endRoomCenter[0], y: endRoomCenter[1], z: H(endRoomCenter[0], endRoomCenter[1]), yaw: 0 };
+      const _useLhFinale = !!(opt.island && opt.finaleRescue && opt._islandSite);
+      const ex = _useLhFinale ? _site.x : endRoomCenter[0];
+      const ey = _useLhFinale ? _site.y : endRoomCenter[1];
+      const ez = H(ex, ey);
+      const trigMat = "TOOLS/TOOLSTRIGGER";
+      // 海岛 c3 的特殊撤离：无线电在灯塔，救生艇停在码头末端；
+      // 触发无线电后船灯亮、船体可见，玩家走到码头触发全员登船，而不是在内陆叫来一辆卡车。
+      const _dock = opt._islandDock || _site;
+      const tx = _isIslandBoat ? _dock.x : ex + 360;
+      const ty = _isIslandBoat ? _dock.y : ey;
+      const tz = _isIslandBoat ? (_dock.z + 22) : H(tx, ty);
+      // 非海岛才铺 path_track；日志里也会引用节点数，所以这里先给出 0/6。
+      const nodes = _isIslandBoat ? 0 : 6;
+      // 1) 无线电：trigger_finale（救援关主实体）+ 可见模型
+      // 【修正 2026-11-22】trigger_finale 在这里是笔刷实体，但引擎把它当 CBaseAnimating，
+      // 加载时拿 brush model *4 当 studio model，直接崩在
+      // "Setting CBaseAnimating to non-studio model *4 (type:1)"。
+      // 改用普通 trigger_multiple：仍然由玩家踩进灯塔电台范围启动救援，
+      // 连接 FinaleRelay / 幸存者位置控制不变；不再让引擎碰 trigger_finale 的模型路径。
+      doc.brushEntity("trigger_multiple", {
+        targetname: "FinaleTrigger",
+        wait: "0",
+        spawnflags: "1",
+      }, [ex - 96, ey - 96, ez, ex + 96, ey + 96, ez + 128], trigMat, [
+        ["OnTrigger", "FinaleRelay", "Trigger"],
+        ["OnTrigger", "SurvivorPosForce", "Trigger"],
+        ["OnTrigger", "SurvivorPosRelease", "Trigger", "", "0.01"],
+      ]);
+      stats.finaleEntities.trigger_multiple++;
+      doc.entity("prop_dynamic", {
+        model: "models/props/terror/hamradio.mdl",
+        origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 2)}`,
+        angles: "0 0 0", solid: "6",
+      });
+      // 4.5) 救援交互高亮 + 分点出生控制（第12批 P0-4）
+      doc.entity("env_glow", {
+        model: "sprites/glow01.vmt",
+        origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 40)}`,
+        rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
+      });
+      doc.entity("logic_relay", { targetname: "SurvivorPosForce" }, [
+        ["OnTrigger", "MapDirector", "ForceSurvivorPositions"],
+      ]);
+      doc.entity("logic_relay", { targetname: "SurvivorPosRelease" }, [
+        ["OnTrigger", "MapDirector", "ReleaseSurvivorPositions", "", "0.01"],
+      ]);
+      stats.finaleEntities.logic_relay += 2;
+      // 2) 触发后：载具出现 + 前进 + 封路
+      const _finaleRelayOut = [
+        ["OnTrigger", "TruckCheck", "Enable"],
+        ["OnTrigger", "ReturnBlock", "SolidityOn"],
+        ["OnTrigger", "ReturnNav", "Enable"],
+      ];
+      // 海岛是“船停着等你上船”，不需要 func_train 的 Start；城市/地铁仍有货车驶离。
+      if (!_isIslandBoat) _finaleRelayOut.unshift(["OnTrigger", "TruckProp", "Enable"]);
+      if (!_isIslandBoat) _finaleRelayOut.splice(2, 0, ["OnTrigger", "TruckEngine", "Start"]);
+      doc.entity("logic_relay", {
+        targetname: "FinaleRelay",
+        StartDisabled: "1",
+      }, _finaleRelayOut);
+      stats.finaleEntities.logic_relay++;
+      // 3) 载具：城市/地铁是 func_train 刷体沿 path_track 驶离；
+      //    海岛是救生艇停在码头末端，无线电触发后才解除隐藏，玩家走到码头登船。
+      if (!_isIslandBoat) {
+        doc.brushEntity("func_train", {
+          targetname: "TruckEngine", solidity: "2", rendermode: "10",
+          spawnflags: "1", target: "TruckPath01", speed: "300",
+        }, [tx - 16, ty - 16, tz, tx + 16, ty + 16, tz + 16], trigMat);
+        stats.finaleEntities.func_brush++;
+        doc.entity("prop_dynamic", {
+          model: "models/props/de_nuke/truck_nuke.mdl",
+          targetname: "TruckProp", parentname: "TruckEngine",
+          origin: `${r2(tx)} ${r2(ty)} ${r2(tz)}`, angles: "0 0 0",
+          StartDisabled: "1", disableshadows: "1", solid: "6",
+        });
+        // 4) path_track 链：从载具起点到地图东侧边缘
+        const nodes = 6;
+        const x1 = RECT[2] - 512;
+        for (let i = 0; i < nodes; i++) {
+          const px = tx + ((x1 - tx) * i) / (nodes - 1);
+          const pz = H(px, ty);
+          const kv = {
+            targetname: `TruckPath${String(i + 1).padStart(2, "0")}`,
+            // path_track 的 origin 会成为 func_train 的**原点位置**，必须和刷体中心同高，
+            // 否则车一启动就往上跳 40 单位（原来写的 pz+48 就是悬空的）。
+            origin: `${r2(px)} ${r2(ty)} ${r2(pz + 8)}`,
+            speed: "300",
+          };
+          if (i < nodes - 1) kv.target = `TruckPath${String(i + 2).padStart(2, "0")}`;
+          if (i === 0) kv.targetname = "TruckPath01";
+          doc.entity("path_track", kv, i === nodes - 1 ? [["OnPass", "FinaleRelay2", "Trigger"]] : null);
+          stats.finaleEntities.path_track++;
+        }
+      } else {
+        // 海岛救援船已经在 island 图层放在码头末端（prop_static，静态小船模型）。
+        // 不再生成第二个 prop_dynamic：boat001 / 救援拖船在这个位置都会让引擎拿
+        // brush model *4 当 CBaseAnimating 模型，导致进图即崩。
+        // 无线电只负责打开 TruckCheck；玩家走到码头末端触发登船。
+        stats.islandRescueBoat = 1;
+        log(`海岛救援：救生艇已在码头末端静态停放 (${Math.round(tx)},${Math.round(ty)})，无线电触发后开放登船判定`);
+      }
+      // 5) 车厢范围的 trigger_multiple（全员到齐）
+      doc.brushEntity("trigger_multiple", {
+        targetname: "TruckCheck", StartDisabled: "1", spawnflags: "1", wait: "1",
+      }, [tx - 96, ty - 64, tz - 16, tx + 96, ty + 64, tz + 128], trigMat, [
+        ["OnStartTouch", "FinaleRelay2", "Trigger"],
+      ]);
+      stats.finaleEntities.trigger_multiple++;
+      // 6) 封路（固体开关）+ 导航阻挡
+      doc.brushEntity("func_brush", {
+        targetname: "ReturnBlock", solidity: "0", StartDisabled: "1",
+      }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], "TOOLS/TOOLSNODRAW");
+      stats.finaleEntities.func_brush++;
+      doc.brushEntity("func_nav_blocker", {
+        targetname: "ReturnNav", StartDisabled: "1", teamToBlock: "2",
+      }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], trigMat);
+      // 7) 结局：过场降级为直接结束（摄像头/淡出需要 point_viewcontrol，见回报说明）
+      doc.entity("logic_relay", {
+        targetname: "FinaleRelay2",
+      }, [
+        ["OnTrigger", "FinaleEnd", "EndGame"],
+      ]);
+      stats.finaleEntities.logic_relay++;
+      // 8) 小黑屋传送位 ×4
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2;
+        doc.entity("info_survivor_position", {
+          origin: `${r2(ex - 96 + Math.cos(ang) * 96)} ${r2(ey - 96 + Math.sin(ang) * 96)} ${r2(ez + 4)}`,
+          angles: `0 ${Math.round((ang * 180) / Math.PI)} 0`,
+        });
+        stats.finaleEntities.info_survivor_position++;
+      }
+      doc.entity("game_end", { targetname: "FinaleEnd" });
+      log(`救援关：无线电 trigger_multiple + ${nodes} 个 path_track + trigger_multiple + 2 个 func_brush + 4 个 info_survivor_position`);
+    }
+
+    // —— 规格实体：weapon×5 / ammo×3 / pill×2 / trigger_once×2 ——
+    {
+      const pick = (arr, k) => arr[Math.floor(k * arr.length) % arr.length] || arr[0];
+      const spots = [];
+      for (let i = 1; i < rp.length; i++) {
+        const [ax, ay] = rp[i - 1], [bx2, by2] = rp[i];
+        spots.push([ax + (bx2 - ax) * 0.35, ay + (by2 - ay) * 0.35]);
+        spots.push([ax + (bx2 - ax) * 0.7, ay + (by2 - ay) * 0.7]);
+      }
+      if (!spots.length) spots.push([cx, cy]);
+      const put = (cls, pt, ang) => {
+        if (!inRegion(pt)) return;
+        doc.entity(cls, { origin: `${r2(pt[0])} ${r2(pt[1])} ${r2(H(pt[0], pt[1]) + 16)}`, angles: `0 ${ang} 0` });
+      };
+      for (let i = 0; i < 5; i++) put("weapon_rifle_spawn", pick(spots, i * 0.37 + 0.1), rng() * 360);
+      for (let i = 0; i < 3; i++) put("weapon_ammo_spawn", pick(spots, i * 0.51 + 0.3), rng() * 360);
+      for (let i = 0; i < 2; i++) put("weapon_pain_pills_spawn", pick(spots, i * 0.63 + 0.2), rng() * 360);
+      // 街道中段 + 首栋楼门厅各一个恐慌事件挂载点。
+      // trigger_once 必须带 brush：只写点实体会被 vbsp 判成
+      // "Inserted trigger_once with no model"，运行时玩家踩不到，
+      // 后面即使补了 connections 也永远不触发。
+      const putTrigger = (pt) => {
+        if (!inRegion(pt)) return;
+        const tz = H(pt[0], pt[1]) + 16;
+        doc.brushEntity("trigger_once", { origin: `${r2(pt[0])} ${r2(pt[1])} ${r2(tz)}`, angles: "0 0 0", spawnflags: "1" },
+          [pt[0] - 160, pt[1] - 160, tz - 8, pt[0] + 160, pt[1] + 160, tz + 120],
+          "TOOLS/TOOLSTRIGGER");
+        stats.triggerOnce = (stats.triggerOnce || 0) + 1;
+      };
+      if (spots.length > 1) putTrigger(spots[Math.floor(spots.length / 2)]);
+      putTrigger(startRoomCenter || start);
+      stats.specEntities = 12;
+    }
+
+    // 物资密度对齐官图：实测官图每万 m² 约 2.1~4.3 个 weapon_item_spawn（均值 2.9），
+    // 300m 图约 65 个、500m 图约 80 个；这里按面积算目标值，广场先撒、路线补给再补足。
+    const spawnItems = () => {
+      const on = new Set();
+      const pool = [1, 3, 4, 5, 6, 7, 9, 10, 11, 14];
+      while (on.size < 6) on.add(pool[Math.floor(rng() * pool.length)]);
+      const kv = {};
+      for (let k = 1; k <= 15; k++) kv[`item${k}`] = on.has(k) ? "1" : "0";
+      return kv;
+    };
+    const areaM2 = ((gx1 - gx0) / UNITS_PER_METER) * ((gy1 - gy0) / UNITS_PER_METER);
+    const itemTarget = Math.max(24, Math.min(110, Math.round((areaM2 / 10000) * 2.9)));
+    stats.itemTarget = itemTarget;
+    for (const [px, py] of rp) {
+      const cnt = 3 + Math.floor(rng() * 3);
+      for (let k = 0; k < cnt; k++) {
+        if ((stats.itemSpawns || 0) >= itemTarget) break;
+        const ox = px + (rng() - 0.5) * 600, oy = py + (rng() - 0.5) * 600;
+        if (!inRect([ox, oy])) continue;
+        doc.entity("weapon_item_spawn", {
+          origin: `${r2(ox)} ${r2(oy)} ${r2(H(ox, oy) + 8)}`,
+          angles: `0 ${Math.round(rng() * 360)} 0`,
+          ...spawnItems(),
+        });
+        stats.itemSpawns = (stats.itemSpawns || 0) + 1;
+      }
+    }
+
+    // 补给：把剩余名额沿**真实路网**铺满（官图密度 2.9/万㎡），保证整张图走哪都有子弹
+    {
+      const need = () => itemTarget - ((stats.itemSpawns || 0) + (stats.routeSupplies || 0));
+      const step = 700;
+      for (const [a, b] of collectedRoads) {
+        if (need() <= 0) break;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const k = Math.max(1, Math.round(len / step));
+        for (let j = 1; j <= k && need() > 0; j++) {
+          const t = j / k;
+          const px = a[0] + (b[0] - a[0]) * t + (rng() - 0.5) * 220;
+          const py = a[1] + (b[1] - a[1]) * t + (rng() - 0.5) * 220;
+          if (!inRect([px, py]) || occAt(px, py, 30) || inBuilding(px, py, 40)) continue;
+          doc.entity("weapon_item_spawn", {
+            origin: `${r2(px)} ${r2(py)} ${r2(H(px, py) + 8)}`,
+            angles: `0 ${Math.round(rng() * 360)} 0`,
+            ...spawnItems(),
+          });
+          stats.routeSupplies = (stats.routeSupplies || 0) + 1;
+        }
+      }
+    }
+
+    // 丧尸刷新点：沿路线两侧撒；开阔区/终局加压更多，窄巷少一些（参考官图节奏）
+    const zoneWeight = { street: 1.0, alley: 0.75, plaza: 1.5, finale: 2.0 };
+    const zoneAvg = routeZones.length
+      ? routeZones.reduce((s, z) => s + (zoneWeight[z] || 1), 0) / routeZones.length
+      : 1;
+    const zombieCount = Math.min(90, Math.round(rp.length * 8 * zoneAvg));
+    stats.zombiePlan = `${zombieCount} 个（节奏加权 ${zoneAvg.toFixed(2)}×）`;
+    for (let i = 0; i < zombieCount; i++) {
+      const segT = rng();
+      const si = Math.min(rp.length - 2, Math.floor(rng() * (rp.length - 1)));
+      const ax = rp[si][0], ay = rp[si][1];
+      const bx = rp[si + 1][0], by = rp[si + 1][1];
+      const px = ax + (bx - ax) * segT, py = ay + (by - ay) * segT;
+      const ang = rng() * Math.PI * 2, dist = 900 + rng() * 1600;
+      const zx = px + Math.cos(ang) * dist, zy = py + Math.sin(ang) * dist;
+      if (!inRect([zx, zy]) || inBuilding(zx, zy, 40)) continue;
+      doc.entity("info_zombie_spawn", {
+        origin: `${r2(zx)} ${r2(zy)} ${r2(H(zx, zy) + 8)}`, angles: `0 ${Math.round(rng() * 360)} 0`,
+      });
+      stats.zombieSpawns = (stats.zombieSpawns || 0) + 1;
+    }
+
+    // 导演
+    doc.entity("info_director", { targetname: "director", origin: `${r2(cx)} ${r2(cy)} ${r2(topZ)}` });
+
+    // 城市中心手动尸潮：即使 nav flow 不完整也能刷怪，不依赖 cheat
+    const _cityMobs = [];
+    const _mobOffsets = [[-260, -120], [260, -120], [-260, 180], [260, 180]];
+    for (let mi = 0; mi < _mobOffsets.length; mi++) {
+      const mx = cx + _mobOffsets[mi][0], my = cy + _mobOffsets[mi][1];
+      if (!inRect([mx, my]) || inBuilding(mx, my, 40)) continue;
+      const mob = doc.entity("info_zombie_spawn", {
+        targetname: `city_manual_mob_${mi + 1}`,
+        origin: `${r2(mx)} ${r2(my)} ${r2(H(mx, my) + 8)}`,
+        angles: "0 0 0", population: "default",
+      });
+      _cityMobs.push(mob);
+    }
+    if (_cityMobs.length) {
+      const _mz = H(cx, cy);
+      const _outs = _cityMobs.map((m) => ["OnStartTouch", `city_manual_mob_${_cityMobs.indexOf(m) + 1}`, "SpawnZombie", "", "0", "-1"]);
+      _outs.push(["OnStartTouch", "director", "PanicEvent", "", "0", "-1"]);
+      doc.brushEntity("trigger_once", { targetname: "city_manual_panic", spawnflags: "1" },
+        [cx - 420, cy - 420, _mz, cx + 420, cy + 420, _mz + 260],
+        "TOOLS/TOOLSTRIGGER", _outs);
+      stats.manualHorde = _cityMobs.length;
+    }
+  }
+
+  // —— 路线路面 + 导向箭头：先让"路"看得见，再谈好玩 ——
+  if (routePts && routePts.length >= 2) {
+    // 路面宽度随区段收窄：巷子 6m，其余 9m
+    const roadM = "concrete/blacktop_ext_02";   // 第23批：每段下面再按池挑
+    // 2026-11-20：原来 stepLen=384，一段路面跨 1.5 个地形格，而地形是每 8 m 一个
+    // **平顶盒子**（顶面取四角平均）。斜地上路面这平面会整段沉到草皮底下，
+    // 实拍 skyc3m_a_street 整个街区看不到一条沥青，就是这个原因。
+    // 段长压到 128（≈半格地形），路面跟着地形走；再抬高到 +20，压住格内高差。
+    const stepLen = 128;
+    const ROAD_LIFT = 20;
+    const roadMats = { top: roadM, side: roadM, bottom: "TOOLS/TOOLSNODRAW" };
+    const distToRoute = (x, y) => {
+      let best = Infinity;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const dx = bx2 - ax, dy = by2 - ay;
+        const L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+        best = Math.min(best, Math.hypot(x - (ax + dx * t), y - (ay + dy * t)));
+      }
+      return best;
+    };
+    stats.distToRoute = distToRoute;
+
+    for (let i = 0; i + 1 < routePts.length; i++) {
+      const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+      const len = Math.hypot(bx2 - ax, by2 - ay);
+      if (len < 8) continue;
+      // 2026-11-20 第二版：原来只铺 zone.road（6~9 m）宽，
+      // 走廊却有 12~15 m，两侧全剩草地，实拍就是"草地上的塔楼"。
+      // 现在铺到接近走廊满宽（两侧各留 75 给楼根），沥青才连成街面。
+      // 修正 118j：农场不能铺"走廊满宽"的沥青/土路面板——roadW 会取 zone.width-150，
+      // 半径 190m 时接近 186m，整片农场被一块抬高 20u 的大板盖住，俯瞰就是一条巨型栈道。
+      // 修正 118q：12m 仍然太宽，像一条铺装车道；收窄到 9m 的双车道土路，两侧留出路肩。
+      // 【R310 修】海岛是土路/山道，不能套城市「走廊满宽」路板：
+      // route-width 45m 会算出 45-3.8 ≈ 41m 宽的柏油大板，把整条走廊铺成沥青，
+      // 连带把 188 棵树里的 171 棵判成「压在路面上」删掉（R310 实测，lim=0 仍删 171，
+      // 证明是 onRoad 而非 distToRoute 在删）。海岛收到 5m 山道，两侧仍是草地/沙地。
+      const roadW = opt.farm ? u(9) : (opt.island ? u(5) : Math.max(u(zoneSpec(routeZones[i]).road), u(zoneSpec(routeZones[i]).width) - 150));
+      // 【修正 128】农场土路保持 +2u：0.1u/1u 都试过，vbsp/vrad 会把路面判成与地形共面，
+      // 整片前景直接黑掉（wheat72_p1 / wheat73_p1）。2u 是这套地形网格的安全高度。
+      // 白路缘由 p1 不再铺补丁来减弱：p1 只保留两条路缘线，不再有 11m 白色方框。
+      const roadLift = opt.farm ? 2 : ROAD_LIFT;
+      const roadM = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
+      const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+      const nx = -uy, ny = ux;
+      // 修正 118n：farm 地面是整城压平的，不需要每 128u 切一段贴地形；
+      // 修正 121：但整段不切会让单个三角面长 200m，vrad 的 lightmap 上限把 luxel 拉成 2~3m 的方格，
+      // 实拍就是"土路铺了水泥砖"。改成 512u 一段 + lightmap 8，既压住方格，也不会出现密集木排缝。
+      const n = opt.farm ? Math.max(1, Math.ceil(len / 512)) : Math.max(1, Math.ceil(len / stepLen));
+      for (let k = 0; k < n; k++) {
+        const t0 = k / n, t1 = (k + 1) / n;
+        const Ax = ax + ux * len * t0, Ay = ay + uy * len * t0;
+        const Bx = ax + ux * len * t1, By = ay + uy * len * t1;
+        const corners = [
+          [Ax + nx * roadW / 2, Ay + ny * roadW / 2],
+          [Bx + nx * roadW / 2, By + ny * roadW / 2],
+          [Bx - nx * roadW / 2, By - ny * roadW / 2],
+          [Ax - nx * roadW / 2, Ay - ny * roadW / 2],
+        ].map(([x, y]) => ({ x, y, z: H(x, y) + roadLift }));
+        // 四点贴地形必须拆两个三角形，否则成凹笔刷
+        const base = Math.min(...corners.map((p) => p.z)) - 24;
+        const _roadMats = { top: roadM, side: roadM, bottom: "TOOLS/TOOLSNODRAW" };
+        // 【修正 139】农场地形/路面统一回 8u/luxel：地图偏小能承受，光照过渡更细腻。
+        // （此前怀疑 32 高 lightmap 导致地面全黑，已证实真正原因是 vvis -fast，见 wheat86）
+        if (opt.farm) _roadMats.lightmap = 8;
+        doc.wedge([corners[0], corners[1], corners[2]], base, _roadMats);
+        doc.wedge([corners[0], corners[2], corners[3]], base, _roadMats);
+          // 第18批 P-03：路线路面 tiles 注册进 roadCells（与 OSM 路网同一套避让）
+        {
+          const xsR = corners.map((c) => c.x), ysR = corners.map((c) => c.y);
+          const padCells = Math.ceil(roadW / 2 / 64) + 1;
+          for (let gx = Math.floor(Math.min(...xsR) / 64) - padCells; gx <= Math.ceil(Math.max(...xsR) / 64) + padCells; gx++)
+            for (let gy = Math.floor(Math.min(...ysR) / 64) - padCells; gy <= Math.ceil(Math.max(...ysR) / 64) + padCells; gy++)
+              roadCells.add(`${gx},${gy}`);
+        }
+      }
+      // 修正 118q：农场土路加两道纵向车辙。
+      // 修正 118r：直线车辙太像两条铁轨，改成沿路缓慢摆动 ±0.3m、约 6% 段落断开，
+      // 读成"车压出来的辙"而不是两条贴上去的深色条。
+      if (opt.farm) {
+        const rutMat = { top: "coord2map/farm_rut", side: "coord2map/farm_rut", bottom: "TOOLS/TOOLSNODRAW" };
+        const rutOff = u(2.2), rutHalf = u(0.4), rutStep = 512;
+        const rutWave = (s, side) => side * rutOff + Math.sin(s / u(18) + (side > 0 ? 0 : 1.3)) * u(0.3);
+        const nRut = Math.max(1, Math.ceil(len / rutStep));
+        for (let k = 0; k < nRut; k++) {
+          // 两端各留 4%，车辙不顶到路口/终点，避免和广场铺面打架
+          const q0 = 0.04 + 0.92 * (k / nRut), q1 = 0.04 + 0.92 * ((k + 1) / nRut);
+          const A2x = ax + ux * len * q0, A2y = ay + uy * len * q0;
+          const B2x = ax + ux * len * q1, B2y = ay + uy * len * q1;
+          for (const side of [-1, 1]) {
+            if (rng() < 0.06) continue;             // 少量断段，避免车辙像连续导轨
+            const oA = rutWave(len * q0, side), oB = rutWave(len * q1, side);
+            const pts = [
+              [A2x + nx * (oA - rutHalf), A2y + ny * (oA - rutHalf)],
+              [B2x + nx * (oB - rutHalf), B2y + ny * (oB - rutHalf)],
+              [B2x + nx * (oB + rutHalf), B2y + ny * (oB + rutHalf)],
+              [A2x + nx * (oA + rutHalf), A2y + ny * (oA + rutHalf)],
+            ].map(([x, y]) => ({ x, y, z: H(x, y) + roadLift + 0.2 }));
+            // 四点矩形必须拆成两个三角楔，整块四边楔会让 vbsp 报 duplicate plane
+            const rutBase = Math.min(...pts.map((p) => p.z)) - 6;
+            doc.wedge([pts[0], pts[1], pts[2]], rutBase, rutMat);
+            doc.wedge([pts[0], pts[2], pts[3]], rutBase, rutMat);
+            stats.farmRuts = (stats.farmRuts || 0) + 1;
+          }
+        }
+      }
+    }
+
+    // 【修正 133】对照实验：把路口补丁整块停掉，确认它是不是 vrad 全图烘黑的元凶。
+    // wheat68 没有补丁时 p1/p2 都是亮的，69 加补丁后开始出现黑图，优先怀疑这块薄盒子。
+    if (false && opt.farm && routePts.length >= 3) {
+      const patchHalf = u(9) / 2 + u(1.2);
+      for (let i = routePts.length - 2; i + 1 < routePts.length; i++) {
+        const [px, py] = routePts[i];
+        const pz = H(px, py);
+        // 补丁顶面 +2.1u，比 2u 土路高 0.1u；军卡 origin 设 vz+6，车底压住补丁。
+        doc.box(px - patchHalf, py - patchHalf, pz + 2, px + patchHalf, py + patchHalf, pz + 2.1, {
+          top: opt.materialRoad, side: opt.materialRoad, bottom: "TOOLS/TOOLSNODRAW",
+        });
+        stats.farmRoadPatches = (stats.farmRoadPatches || 0) + 1;
+      }
+    }
+
+    // 修正 118q：土路边缘补枯草丛，打断"路肩一刀切"的硬边。
+    // 修正 118r：间距 5m→3.2m、概率 58%→68%，用更小的 0.4~0.75 倍模型，
+    // 把路肩补成连续的杂草带，而不是每隔几米一个黑点。
+    if (opt.farm) {
+      let _weeds = 0;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const len = Math.hypot(bx2 - ax, by2 - ay);
+        if (len < u(8)) continue;
+        const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+        const nx = -uy, ny = ux;
+        for (let d = u(2); d < len - u(2); d += u(3.2)) {
+          for (const side of [-1, 1]) {
+            if (rng() > 0.68) continue;
+            const off = side * (u(4.6) + u(0.3) + rng() * u(1.2));
+            const jitter = (rng() - 0.5) * u(4);
+            const px = ax + ux * d + nx * off + ux * jitter;
+            const py = ay + uy * d + ny * off + uy * jitter;
+            if (!inRegion([px, py])) continue;
+            const mdl = rng() < 0.68
+              ? "models/props_foliage/mall_grass_bush01_dirt.mdl"
+              : "models/props_foliage/mall_grass_bush01.mdl";
+            doc.entity(propEntity(mdl), {
+              model: mdl,
+              origin: `${r2(px)} ${r2(py)} ${r2(H(px, py) + 1)}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`,
+              solid: "0", skin: "0", disableshadows: "1",
+              uniformscale: (0.40 + rng() * 0.35).toFixed(2),
+            });
+            _weeds++;
+          }
+        }
+      }
+      stats.farmWeeds = _weeds;
+    }
+
+    // 第23批 P-17：车道虚线 + 井盖（默认关：radius160 已接近 t-junction 上限，--lane-details 才开）
+    if (opt.laneDetails) {
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const len = Math.hypot(bx2 - ax, by2 - ay);
+        if (len < 8) continue;
+        const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+        const roadW = u(zoneSpec(routeZones[i]).road);
+        for (let dd = 0; dd < len; dd += 4096) {
+          const px = ax + ux * dd, py = ay + uy * dd;
+          const qx = px + ux * 128, qy = py + uy * 128;
+          const zl = Math.max(H(px, py), H(qx, qy)) + 4;
+          doc.box(Math.min(px, qx) - 3, Math.min(py, qy) - 3, zl, Math.max(px, qx) + 3, Math.max(py, qy) + 3, zl + 1, { top: opt.materialLane, side: opt.materialLane, bottom: "TOOLS/TOOLSNODRAW" });
+          stats.laneMarks = (stats.laneMarks || 0) + 1;
+        }
+        for (let dd = 800; dd < len; dd += 1600) {
+          const mx = ax + ux * dd + (rng() - 0.5) * roadW * 0.5;
+          const my = ay + uy * dd + (rng() - 0.5) * roadW * 0.5;
+          const mdl = pickGround("detail");
+          doc.entity(propEntity(mdl), { model: mdl, origin: `${r2(mx)} ${r2(my)} ${r2(H(mx, my) + 2)}`, angles: `0 ${(rng() * 360).toFixed(0)} 0`, skin: "0", solid: "6" });
+          stats.manholes = (stats.manholes || 0) + 1;
+        }
+      }
+    }
+
+    // 导向箭头：每隔 ~1500 units 一个，紧贴路面（+3），绝不浮空
+    // 【修正 117】农场图跳过：土路上刷高速公路的橙色箭头贴花太出戏。
+    if (!opt.farm) for (let i = 0; i + 1 < routePts.length; i++) {
+      const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+      const len = Math.hypot(bx2 - ax, by2 - ay);
+      if (len < 8) continue;
+      const yaw = (Math.atan2(by2 - ay, bx2 - ax) * 180) / Math.PI;
+      for (let d = 400; d < len; d += 800) {
+        const t = d / len;
+        const x = ax + (bx2 - ax) * t, y = ay + (by2 - ay) * t;
+        if (!inRect([x, y])) continue;
+        doc.entity("infodecal", {
+          texture: "decals/checkpointarrow01_orange",
+          origin: `${r2(x)} ${r2(y)} ${r2(H(x, y) + 3)}`,
+          angles: `0 ${yaw.toFixed(1)} 0`,
+        });
+        stats.arrows = (stats.arrows || 0) + 1;
+      }
+    }
+  }
+
+  // —— 沿途侧室（第12批 P0-2）：沿路线每 ~260 units 在走廊外侧掏一个小壁龛，
+  //    2.4×2.4 m、三面墙+顶（加性 box，不 carve），内放 1 物资 + 1~2 感染点。
+  // 【修正 122】农场图不做城市侧室：壁龛用的是城市墙材质，出现在麦田边就是水泥小屋。
+  if (opt.sideRooms && !opt.farm && routePts && routePts.length > 1) {
+    let placed = 0;
+    const maxSide = Math.max(0, opt.maxSideRooms);
+    for (let si = 0; si + 1 < routePts.length && placed < maxSide; si++) {
+      const [ax, ay] = routePts[si], [bx, by] = routePts[si + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len < 200) continue;
+      const n = Math.round(len / 260);
+      const ux = (bx - ax) / len, uy = (by - ay) / len;
+      for (let k = 1; k <= n && placed < maxSide; k++) {
+        if ((si + k) % 2 === 0) continue;
+        const t = k / (n + 1);
+        const rcx = ax + (bx - ax) * t, rcy = ay + (by - ay) * t;
+        const sideSign = (si + k) % 2 === 0 ? 1 : -1;
+        const nx = -uy * sideSign, ny = ux * sideSign;      // 从走廊中心指向外侧
+        const zw2 = routeZones && routeZones[si] ? zoneSpec(routeZones[si]).width : 24;
+        const baseOff = u(zw2) / 2 + u(1.2);                 // 走廊半宽 + 约 1.2 m
+        // 依次向外找空地：避开路面/建筑/占用格
+        let px = 0, py = 0, okSpot = false;
+        for (const extra of [0, 96, 192, 320, 448]) {
+          const ox = rcx + nx * (baseOff + extra), oy = rcy + ny * (baseOff + extra);
+          if (!inRegion([ox, oy])) continue;
+          if (onRoad(ox, oy, 110)) continue;
+          if (inBuilding(ox, oy, 80)) continue;
+          if (!occFree(ox, oy, 96)) continue;
+          px = ox; py = oy; okSpot = true; break;
+        }
+        if (!okSpot) continue;
+        const z0 = Math.floor(H(px, py));
+        const w2 = 48, hgt = 112;
+        const mats = { top: opt.materialGround, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+        doc.beginDetail();
+        // 地板
+        doc.box(px - w2, py - w2, z0 - 4, px + w2, py + w2, z0 + 2, { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" });
+        // 三面墙：按主导轴决定朝向
+        if (Math.abs(nx) >= Math.abs(ny)) {
+          const wx = px + Math.sign(nx) * w2;                // 背墙
+          doc.box(wx - 8, py - w2, z0, wx + 8, py + w2, z0 + hgt, mats);
+          doc.box(px - w2, py - w2 - 8, z0, px + w2, py - w2 + 8, z0 + hgt, mats);
+          doc.box(px - w2, py + w2 - 8, z0, px + w2, py + w2 + 8, z0 + hgt, mats);
+        } else {
+          const wy = py + Math.sign(ny) * w2;
+          doc.box(px - w2, wy - 8, z0, px + w2, wy + 8, z0 + hgt, mats);
+          doc.box(px - w2 - 8, py - w2, z0, px - w2 + 8, py + w2, z0 + hgt, mats);
+          doc.box(px + w2 - 8, py - w2, z0, px + w2 + 8, py + w2, z0 + hgt, mats);
+        }
+        // 顶
+        doc.box(px - w2 - 8, py - w2 - 8, z0 + hgt, px + w2 + 8, py + w2 + 8, z0 + hgt + 8, mats);
+        doc.endDetail();
+        // 物资 + 感染点
+        doc.entity("weapon_item_spawn", {
+          origin: `${r2(px)} ${r2(py)} ${r2(z0 + 6)}`, angles: "0 0 0",
+          item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+          item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+          item13: "1", item14: "1", item15: "1",
+        });
+        const zc2 = Math.max(2, Math.round(n / 2));
+        for (let zi = 0; zi < zc2; zi++) {
+          doc.entity("info_zombie_spawn", { origin: `${r2(px - 16 + zi * 16)} ${r2(py - 16)} ${r2(z0 + 6)}`, angles: `0 ${Math.round((nx * 90))} 0` });
+        }
+        occAdd(px, py, 64);
+        placed++;
+      }
+    }
+    stats.sideRooms = placed;
+    log(`沿途侧室：${placed} 个（物资 ${placed} / 感染点 ${placed + Math.floor(placed / 2)}）`);
+  }
+  // —— 合成模式：路是骨架，建筑/掩体/植被全部沿路生成（不依赖 OSM）——
+  // 【修正 122】农场图仍要进这个分支：农舍/谷仓/麦田都在里面生成；只把城市专属的街具/车辆/店面跳过。
+  // 【2026-11-24 修复】旧条件只有 opt.noOsm，农场默认没开 noOsm，整个农场内容（谷仓/麦田/轮作）
+  // 全被跳过，VMF 里只剩零散树。农场必须显式进这个分支。
+  if ((opt.noOsm || opt.farm) && routePts) {
+    prog(91, "沿路径生成建筑与掩体");
+    const wallMats = { top: opt.materialGround, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+    const floorMats = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+    const occAt2 = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
+
+    const synthHouse = (bx, by, w, d, towardX, towardY) => {
+      const x0 = r2(bx - w / 2), x1 = r2(bx + w / 2), y0 = r2(by - d / 2), y1 = r2(by + d / 2);
+      // 【修正 110】立面贴图按楼坐标哈希选一张游戏自带"整面窗排"贴图：
+      // composite003/005 = 写字楼幕墙（512px 四排窗）、gen22 = 浅色住宅小窗格、
+      // composite007 = 深色玻璃幕墙。uv 1.0 让 512px 铺 512 units（约 4 层），
+      // 窗排密度和贴图设计一致，且不增加任何几何/顶点（预算已顶死）。
+      // 【修正 112】主力换成自建夜景立面（深色玻璃 + 随机亮灯窗，512px 对应 3~4 层），
+      // 原版游戏贴图只留一小部分做色彩变化。视觉上立刻从"白天白楼"变成"夜里亮着灯的城市"。
+      const _fmats = [
+        "coord2map/facade_office_night",   // 浅灰写字楼，4列6排窗，约 1/8 亮灯
+        "coord2map/facade_office_night",
+        "coord2map/facade_brick_night",    // 红砖住宅，3列5排小窗
+        "coord2map/facade_brick_night",
+        "coord2map/facade_glass_night",    // 深色玻璃幕墙，5列8排
+      ];
+      // 【修正 114】农场图不能贴夜景写字楼：农舍用游戏自带"整面窗+木百叶"的米黄灰泥墙
+      // （composite001）、红砖墙（brick28b）、灰木板（barn01）。低层 + 真实窗贴图，白天也立得住。
+      const _farmMats = [
+        "buildings/composite001",          // 米黄灰泥 + 蓝百叶窗（最像农舍）
+        "buildings/composite001",
+        "buildings/brick28b",              // 红砖农舍
+        "wood/barn01",                     // 灰木板棚屋
+      ];
+      const _fm = opt.farm
+        ? _farmMats[Math.abs(Math.round((x0 + y0) / 40)) % _farmMats.length]
+        : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length];
+      const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: 1.0 };
+      // 楼基取四角最低地形，绝不悬空
+      // 取 footprint 内最高/最低地形：地板必须高过最高点（否则地形戳穿地板），
+      // 再用"地基"从最低点补到地板高度（否则楼会悬空）
+      let gMin = H(bx, by), gMax = H(bx, by);
+      for (const [qx, qy] of [[bx - w / 2, by - d / 2], [bx + w / 2, by - d / 2], [bx - w / 2, by + d / 2], [bx + w / 2, by + d / 2], [bx, by]]) {
+        const hh = H(qx, qy);
+        gMin = Math.min(gMin, hh);
+        gMax = Math.max(gMax, hh);
+      }
+      const gz = Math.ceil(gMax) + 4;   // 室内地面：平整，且高于地块内任何地形
+      // 【11-20 修正 41】楼高原先写死 208 + rng()*3*32（≈5~8 m，两层仓库），
+      // 这才是"高楼线看着像仓库群"的真病根 —— --default-levels / --max-height
+      // 在 z1 那条 OSM 路径上用，合成楼（skyscraper 全是合成楼）压根没读过它们。
+      // 现在按 default-levels × floor-height 算，并允许 ±1 层错落；上限受 max-height 约束。
+      // city / 地铁这类 default-levels=1 的图仍落到 2 层（和旧值等量级），不会误伤。
+      const _lv = Math.max(2, opt.defaultLevels + ((rng() < 0.34) ? 1 : 0) - ((rng() < 0.18) ? 1 : 0));
+      const hgt = Math.min(Math.round(u(_lv * opt.floorHeight)), Math.round(u(opt.maxHeight)));
+      if (process.env.C2M_DBG) console.error('[HGT] lvl=' + opt.defaultLevels + ' _lv=' + _lv + ' hgt=' + hgt + ' maxH=' + opt.maxHeight + ' floorH=' + opt.floorHeight);
+      const t = 24, doorW = 128, doorH = 176;   // 墙厚 24：更"实体"，不穿模
+      const wall = (ax, ay, bx2, by2, z0, z1) =>
+        doc.box(Math.min(ax, bx2), Math.min(ay, by2), z0, Math.max(ax, bx2), Math.max(ay, by2), z1, facadeMats);
+      // --solid-buildings：整栋实心块（不可进入，最稳）
+      if (opt.solidBuildings) {
+        doc.box(x0, y0, gz - 8, x1, y1, gz + hgt + 16, wallMats);
+        stats.synthBuildings = (stats.synthBuildings || 0) + 1;
+        return;
+      }
+      // 地板 / 天花板
+      doc.box(x0, y0, Math.floor(gMin) - 16, x1, y1, gz, floorMats);   // 地基+地板一体，顶面平整
+      doc.box(x0, y0, gz + hgt, x1, y1, gz + hgt + 16, wallMats);
+      // 四面墙：每面中间都留门洞（不是画完再"覆盖"，那样门洞根本不存在）
+      const cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2;
+      // 【修正 108】winMats 加 uv:2.2：窗口笔刷本身是"16%~78% 楼高"的一条长竖窗，
+      // 贴图默认 0.25 缩放时 256px 要铺 26m，整条窗只有一两格纹理 → 看着像一块巨型玻璃板。
+      // 把 uv 提到 2.2，256px 铺约 116 units（≈2.9m），一条长窗上就叠出一整排窗户。
+      const winMats = { top: opt.materialWindow, side: opt.materialWindow, bottom: "TOOLS/TOOLSNODRAW", lightmap: opt.lightmapDetail, uv: 2.2 };
+      // 一段外墙 + 中间一扇合法窗洞（96~112 宽 × 96 高，窗台 72）。
+      // 做法：分块 box 拼出洞口（等价于 Hammer 的 clip 切轮廓），绝不 carve → 几何 100% 合法。
+      const wallSpanY = (wy, a, b) => {
+        const span = b - a;
+        if (!(span > 40)) return;
+        // 【修正 110】不再在墙上开"贯穿楼身的竖窗洞"：立面贴图已经画好整排窗，
+        // 再开洞只会露出黑洞，还白吃顶点预算。整段实心墙 + 贴图 = 最省的做法。
+        wall(a, wy, b, wy + t, gz, gz + hgt);
+        stats.windows = (stats.windows || 0) + 1;   // 仅作统计（贴图窗，不是几何洞）
+      };
+      const wallSpanX = (wx, a, b) => {
+        const span = b - a;
+        if (!(span > 40)) return;
+        wall(wx, a, wx + t, b, gz, gz + hgt);
+        stats.windows = (stats.windows || 0) + 1;
+      };
+      const wallY = (wy) => {
+        wallSpanY(wy, x0, cx0 - doorW / 2);
+        wallSpanY(wy, cx0 + doorW / 2, x1);
+        doc.box(cx0 - doorW / 2, wy, gz + doorH, cx0 + doorW / 2, wy + t, gz + hgt, wallMats);
+        stats.doors = (stats.doors || 0) + 1;
+      };
+      const wallX = (wx) => {
+        wallSpanX(wx, y0, cy0 - doorW / 2);
+        wallSpanX(wx, cy0 + doorW / 2, y1);
+        doc.box(wx, cy0 - doorW / 2, gz + doorH, wx + t, cy0 + doorW / 2, gz + hgt, wallMats);
+        stats.doors = (stats.doors || 0) + 1;
+      };
+      wallY(y1 - t);
+      wallY(y0);
+      wallX(x0);
+      wallX(x1 - t);
+      // 【修正 74】合成楼（skyscraper 全线都是合成楼）也要登记四面外立面，
+      // 否则街面店招/橱窗那一步拿到 0 条边（实拍 sky26 的店面 0 面就是这个原因）。
+      if (!opt.metro) {
+        stats.facadeEdges = stats.facadeEdges || [];
+        const _fb = { base: gz, gh: hgt, t, top: gz + hgt, bandBase: gz + u(12) };   // 合成楼：gh 就是楼高，檐口从 12 m 起算
+        stats.facadeEdges.push(
+          { ax: x0, ay: y0, bx: x1, by: y0, L: x1 - x0, nx: 0, ny: -1, ..._fb, isDoor: false },
+          { ax: x0, ay: y1, bx: x1, by: y1, L: x1 - x0, nx: 0, ny: 1, ..._fb, isDoor: false },
+          { ax: x0, ay: y0, bx: x0, by: y1, L: y1 - y0, nx: -1, ny: 0, ..._fb, isDoor: false },
+          { ax: x1, ay: y0, bx: x1, by: y1, L: y1 - y0, nx: 1, ny: 0, ..._fb, isDoor: false },
+        );
+      }
+      // ——「不像砖块」的三件套：女儿墙 / 角部壁柱 / 楼层腰线 ——
+      // 之前楼一加高就成了 38m 的光板砖块（实拍 sky2_a_top 就是这么个东西），
+      // 缺少高层建筑最基本的檐口与竖向构件。这里全部塞进 func_detail，不占世界笔刷。
+      doc.beginDetail();
+      if (opt.farm) {
+        // 【修正 116】农舍不能再用城市的"女儿墙 + 壁柱 + 腰线"三件套 —— 那会让农舍看起来
+        // 像写字楼。改成真正的人字屋顶（屋脊沿长边）+ 外挑檐 + 一根烟囱，剪影立刻变乡村。
+        const _rM = { top: "coord2map/roof", side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.7 };
+        const _P = (px2, py2, pz2) => ({ x: px2, y: py2, z: pz2 });
+        const _ov = 36, _rz = gz + hgt + 118;
+        if (w >= d) {
+          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], gz + hgt - 8, _rM);
+          doc.wedge([_P(x0 - _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], gz + hgt - 8, _rM);
+        } else {
+          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x0 - _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], gz + hgt - 8, _rM);
+          doc.wedge([_P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], gz + hgt - 8, _rM);
+        }
+        // 砖砌烟囱：从屋脊旁穿出，农舍剪影里最容易被认出的一根竖线
+        const _chM = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW", uv: 0.6 };
+        doc.box(cx0 + 60, y0 + 70, gz + hgt + 40, cx0 + 130, y0 + 140, gz + hgt + 210, _chM);
+      } else {
+      const pw = 56, po = 6;
+      // 檐口/腰线换浅色混凝土：原来和墙体同一个 cinderwall 材质，远看完全消失，
+      // 塔楼就退化成一整块砖板（实拍 skyc3f_d_top2）。换材质只改 face 的贴图，面数不变。
+      const trimMats = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+      // 女儿墙：只做楼顶四条边（内凹 2 让出楼顶面），不封顶
+      doc.box(x0 - po, y0 - po, gz + hgt, x1 + po, y0 + 2, gz + hgt + pw, trimMats);
+      doc.box(x0 - po, y1 - 2, gz + hgt, x1 + po, y1 + po, gz + hgt + pw, trimMats);
+      doc.box(x0 - po, y0 + 2, gz + hgt, x0 + 2, y1 - 2, gz + hgt + pw, trimMats);
+      doc.box(x1 - 2, y0 + 2, gz + hgt, x1 + po, y1 - 2, gz + hgt + pw, trimMats);
+      // 角部壁柱：四角 30×30，向外凸 10，从地面通到女儿墙顶
+      for (const [pax, pay] of [[x0, y0], [x1 - 30, y0], [x0, y1 - 30], [x1 - 30, y1 - 30]]) {
+        doc.box(pax - 10, pay - 10, gz, pax + 40, pay + 40, gz + hgt + pw, wallMats);
+      }
+      // 楼层腰线：每 3 层一道 12 高、外凸 8，打断"一根到底"的光板感
+      const _fh = u(opt.floorHeight), _nf = Math.max(1, Math.round(hgt / _fh));
+      for (let f = 8; f < _nf; f += 8) {   // 【修正 106】4→8 层：顶点预算顶死，先减腰线腾空间
+        const bz = gz + f * _fh;
+        doc.box(x0 - 8, y0 - 8, bz, x1 + 8, y0 + 2, bz + 12, trimMats);
+        doc.box(x0 - 8, y1 - 2, bz, x1 + 8, y1 + 8, bz + 12, trimMats);
+        doc.box(x0 - 8, y0 + 2, bz, x0 + 2, y1 - 2, bz + 12, trimMats);
+        doc.box(x1 - 2, y0 + 2, bz, x1 + 8, y1 - 2, bz + 12, trimMats);
+      }
+      // 【修正 106】合成楼竖向分格带：窗格/店面那几步只作用于 OSM 多边形楼，
+      // 而这些合成高楼是更后面的循环里生成的，所以广场周边楼一扇窗都没有（VMF 实测 0 扇）。
+      // 这里直接用本楼坐标加 3 道竖向浅灰带，让塔楼在远景就能看出"有分格、不是一块砖"。
+      {
+        // 【修正 109】竖带原来用 facade_concrete（浅奶油色），在夜景里像一排发光灯柱。
+        // 换成深灰砖 cinderwall02 + 收窄到 110，读成"竖向壁柱/凹槽"而不是发光板。
+        const _vMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
+        const _W = x1 - x0, _D = y1 - y0;
+        for (const frac of [0.25, 0.75]) {   // 两道即可，多了顶点爆
+          const bx0 = x0 + _W * frac - 55;
+          doc.box(bx0, y0 - 4, gz + u(4), bx0 + 110, y0 + 2, gz + hgt - u(4), _vMat);      // 北立面
+          doc.box(bx0, y1 - 2, gz + u(4), bx0 + 110, y1 + 4, gz + hgt - u(4), _vMat);      // 南立面
+          const by0 = y0 + _D * frac - 55;
+          doc.box(x0 - 4, by0, gz + u(4), x0 + 2, by0 + 110, gz + hgt - u(4), _vMat);      // 西立面
+          doc.box(x1 - 2, by0, gz + u(4), x1 + 4, by0 + 110, gz + hgt - u(4), _vMat);      // 东立面
+        }
+      }
+      }
+      doc.endDetail();
+      if (w > d) wall(cx0 - 8, y0 + t, cx0 + 8, cy0 - 64, gz, gz + hgt - 12), wall(cx0 - 8, cy0 + 64, cx0 + 8, y1 - t, gz, gz + hgt - 12);
+      else wall(x0 + t, cy0 - 8, cx0 - 64, cy0 + 8, gz, gz + hgt - 12), wall(cx0 + 64, cy0 - 8, x1 - t, cy0 + 8, gz, gz + hgt - 12);
+      // 室内灯
+      doc.entity("light", {
+        origin: `${r2(cx0)} ${r2(cy0)} ${r2(gz + hgt - 32)}`,
+        _light: "255 236 200 300", _distance: "380", _lightHDR: "-1 -1 -1 1",
+      });
+      obstacles.push([x0, y0, x1, y1]);
+      stats.synthBuildings = (stats.synthBuildings || 0) + 1;
+    };
+
+    // 城市加密填充：在空地按街区网格补住宅/商铺，提高密度
+    // 【修正 114】农场图跳过：麦田要的是大片开阔地，54 栋密集住宅会把田全占掉。
+    // 海岛同样跳过：无人岛不该出现城市商品房，5 栋夜景楼会直接毁掉海岸线。
+    if (!opt.farm && !opt.island) {
+      let _infill = 0;
+      const _step = 380;   // 格点密度：整张 RECT 下约 20×20 个候选位
+      // [无网兜底] OSM 拉不到楼时 collected 为空，原 +-Infinity 边界会让循环一次都不执行
+      // （实测 c1/c2 只出 1 栋楼就是这个原因）。退到"路线走廊 + 外围"当边界。
+      const _rpX = routePts.map((p) => p[0]);
+      const _rpY = routePts.map((p) => p[1]);
+      const _bMinX = collected.length ? Math.min(...collected.map(c => Math.min(...c.poly.map(q => q[0])))) + 300 : RECT[0] + 500;
+      const _bMaxX = collected.length ? Math.max(...collected.map(c => Math.max(...c.poly.map(q => q[0])))) - 300 : RECT[2] - 500;
+      const _bMinY = collected.length ? Math.min(...collected.map(c => Math.min(...c.poly.map(q => q[1])))) + 300 : RECT[1] + 500;
+      const _bMaxY = collected.length ? Math.max(...collected.map(c => Math.max(...c.poly.map(q => q[1])))) - 300 : RECT[3] - 500;
+      for (let _gx = _bMinX;
+           _gx < _bMaxX && _infill < 54;
+           _gx += _step) {
+        for (let _gy = _bMinY;
+             _gy < _bMaxY && _infill < 54;
+             _gy += _step) {
+          if (rng() < 0.25) continue;
+          if (onRoad(_gx, _gy, 155)) continue;   // 道路避让 260→155：楼可以贴着街边站，别把半边城让成空地
+          // 出生点净空：楼压到出生点上玩家会卡在墙里（实拍 sky8_b_street 就是贴着墙角）
+          if (Math.hypot(_gx - routePts[0][0], _gy - routePts[0][1]) < 900) continue;
+          const _w = 760 + Math.floor(rng() * 4) * 148;   // 19~30 m 街区尺度（原 7.6~14 m 太小）
+          const _d = 760 + Math.floor(rng() * 4) * 148;
+          if (occAt2(_gx, _gy, Math.max(_w, _d) * 0.55)) continue;
+          synthHouse(_gx, _gy, _w, _d, 0, 0);
+          _infill++;
+        }
+      }
+      stats.infillBuildings = _infill;
+      log(`城市加密：新增 ${_infill} 栋填充建筑`);
+    }
+
+    // 每个广场旁 0~N 栋楼
+    for (const [px, py] of routePts) {
+      for (let k = 0; k < opt.synthBuildings; k++) {
+        if (rng() < 0.25) continue;
+        const ang = rng() * Math.PI * 2;
+        // 【修正 123】农场农舍离检查点太近会把玩家挤到门廊上（实拍 farmwalk_leg1）：
+        // 城市 640~1420u 保持原样；农场退到 1500~2200u（约 38~56m），既围出农场院子又不贴脸。
+        const dist = opt.farm ? (u(1500) + rng() * u(700)) : (640 + rng() * 780);
+        const bx = px + Math.cos(ang) * dist, by = py + Math.sin(ang) * dist;
+        const w = 320 + Math.round(rng() * 5) * 64;   // 8~13m
+        const d = 320 + Math.round(rng() * 5) * 64;
+        // 不能挡在路中央：离路线中线必须超过"该段走廊半宽 + 楼体半径 + 余量"，
+        // 否则楼房会把通道截断成死路（实测 seed 33 就断过）
+        const routeDist = typeof stats.distToRoute === "function" ? stats.distToRoute(bx, by) : Infinity;
+        const clear = u(11) + Math.max(w, d) * 0.5;
+        if (routeDist < clear) continue;
+        if (!inRegion([bx, by]) || occAt2(bx, by, Math.max(w, d) * 0.75)) continue;
+        synthHouse(bx, by, w, d, px - bx, py - by);
+      }
+    }
+
+    // 店面 pass：合成楼在上一段才生成，店招/橱窗必须等它们落完再统一铺（修正 74）
+    // 【修正 114】农场图跳过：农舍/谷仓不挂城市霓虹店招。
+    // 海岛也跳过：岛上只有灯塔、码头、渔屋，霓虹灯牌会直接穿帮。
+    if (!opt.farm && !opt.island && typeof stats.__storefrontPass === "function") {
+      try { stats.__storefrontPass(); } catch (e) { log(`⚠ 店面失败：${e.message}`); }
+    }
+
+    // ============================================================
+    // 【修正 114】农场/麦田专用内容（--farm）
+    //   ① 红谷仓（木笔刷 + 白饰边 + 人字屋顶 + 大门洞）
+    //   ② 甘蔗/高草田块（游戏自带 cane_field_split01~05，五块拼成 74×62m 田）
+    //   ③ 筒仓（props_mill/silo_01，官方 11m 高圆筒）
+    //   ④ 干草捆 + 木栅栏 + 田埂杂物
+    // 目标：站在土路上能一眼读出"收割季的农场"，而不是低层城市。
+    // ============================================================
+    if (opt.farm) {
+      prog(92, "麦田/农场场景");
+      // 【修正 119a】uv 0.5 时一张 256 贴图只铺 2m，16 条竖板被压成 12cm 宽的细纹，
+      // 远处 mip 一平均就剩一块橙色平板。放到 2.0（约 8m 一循环）后板宽约 0.5m，
+      // 远看仍有竖向板缝，近看能读出木板的明暗差。
+      const _barnWall = { top: opt.materialGround, side: "coord2map/barn_red", bottom: "TOOLS/TOOLSNODRAW", uv: 2.0 };
+      const _barnTrim = { top: "coord2map/barn_white", side: "coord2map/barn_white", bottom: "TOOLS/TOOLSNODRAW", uv: 1.0 };
+      const _barnFloor = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+      // 【修正 118】谷仓屋顶从浅色 coord2map/roof 换成深色沥青瓦：
+      // 实拍里米白屋顶配红墙太像"玩具屋"，美式谷仓的剪影需要深色屋面压住。
+      // 修正 118k：shingles_ext_01 在高曝光下仍被压成米白，换深灰金属瓦，屋面才读成"深色屋顶"。
+      // 修正 118q：blacktop_ext_02 在农场强曝光下依旧偏米褐；改用自绘深灰褐沥青瓦，
+      // 横向瓦排 + 错缝 + 锈迹，红墙的剪影才立得住。
+      const _barnRoof = { top: "coord2map/barn_roof", side: "coord2map/barn_roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.45 };
+      const _woodFence = { top: "wood/barn01", side: "wood/barn01", bottom: "TOOLS/TOOLSNODRAW", uv: 0.4 };
+      const _distRoute = typeof stats.distToRoute === "function" ? stats.distToRoute : () => Infinity;
+      let _barn = 0, _silo = 0, _field = 0, _bale = 0, _fence = 0, _house = 0, _plot = 0;
+
+      // ①-(-1) 田块拼布：麦田不能是一整片同色沙地。沿路两侧铺 12 块 40×30m 的薄"地块"，
+      // 干草/枯草/裸土/青草四种材质轮换，只抬高 4 units，形成真实的农田马赛克。
+      // 位置选在离路 60~75m 的外圈（房子在 31~38m，田在 60m），四角都校验在可玩区内。
+      {
+        // 【修正 119f】`nature/dirt_ext_01` 在强曝光下是一块均匀浅灰"水泥板"，
+        // 俯瞰时像停车场；裸土块换成收割后的 `hay001` 干草茬，读成已收割田。
+        const _plotMats = ["nature/hay001", "nature/hay001", "nature/grasswithered00", "nature/ground_grass02"];
+        let _pi = 0;
+        for (let i = 0; i + 1 < routePts.length && _plot < 12; i++) {
+          const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+          const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+          const nx = -(by2 - ay) / L, ny = (bx2 - ax) / L;
+          for (const side of [1, -1]) {
+            for (const t of [0.25, 0.75]) {
+              if (_plot >= 12) break;
+              const off = u(60) + rng() * u(14);
+              const px2 = ax + (bx2 - ax) * t + nx * off * side;
+              const py2 = ay + (by2 - ay) * t + ny * off * side;
+              const pw = u(36) + rng() * u(10), pd = u(26) + rng() * u(9);
+              let ok = true;
+              for (const [dx2, dy2] of [[pw / 2, pd / 2], [-pw / 2, pd / 2], [pw / 2, -pd / 2], [-pw / 2, -pd / 2]]) {
+                if (!inRect([px2 + dx2, py2 + dy2])) { ok = false; break; }
+              }
+              if (!ok) continue;
+              if (occAt2(px2, py2, Math.max(pw, pd) * 0.35)) continue;
+              const z = Math.round(H(px2, py2));
+              const m = { top: _plotMats[_pi % 4], side: _plotMats[_pi % 4], bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+              doc.box(px2 - pw / 2, py2 - pd / 2, z - 4, px2 + pw / 2, py2 + pd / 2, z + 4, m);
+              _pi++; _plot++;
+            }
+          }
+        }
+        log(`农场地块拼布：${_plot} 块（干草/枯草/裸土/青草轮换）`);
+      }
+
+      // ①-0 农舍：沿土路两侧每 ~40m 一栋 2 层小楼（米黄灰泥/红砖/木板轮换），
+      // 形成"路两边是院子、院子后面才是田"的农场纵深，而不是一条空路通向麦田。
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        const n = Math.max(1, Math.round(L / u(58)));
+        for (let j = 0; j < n; j++) {
+          const t2 = (j + 0.5) / n;
+          const px2 = ax + (bx2 - ax) * t2, py2 = ay + (by2 - ay) * t2;
+          const side = (i + j) % 2 === 0 ? 1 : -1;
+          const off = u(38) + rng() * u(14);
+          const hx = px2 + (-uy) * off * side, hy = py2 + ux * off * side;
+          if (!inRect([hx, hy])) continue;
+          if (occAt2(hx, hy, 260)) continue;
+          if (Math.hypot(hx - routePts[0][0], hy - routePts[0][1]) < 500) continue;
+          synthHouse(hx, hy, 360 + Math.round(rng() * 3) * 40, 300 + Math.round(rng() * 3) * 40, px2 - hx, py2 - hy);
+          _house++;
+        }
+      }
+
+      // ① 红谷仓：矩形墙体 + 朝路一侧开 2.4m 大门 + 白色角柱/门框 + 人字屋顶
+      const farmBarn = (bx, by, w, d, face) => {
+        const x0 = r2(bx - w / 2), x1 = r2(bx + w / 2), y0 = r2(by - d / 2), y1 = r2(by + d / 2);
+        const gz = Math.round(H(bx, by));
+        const hgt = 348, t = 26, dw = 236, dh = 292;
+        const wall = (ax, ay, bx2, by2, z0, z1, m) =>
+          doc.box(Math.min(ax, bx2), Math.min(ay, by2), z0, Math.max(ax, bx2), Math.max(ay, by2), z1, m || _barnWall);
+        // 地基 + 室内地面
+        doc.box(x0, y0, gz - 12, x1, y1, gz, _barnFloor);
+        // 门所在的那面墙分三段（左墙 / 右墙 / 门楣），其余三面整段
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (face === "S" || face === "N") {
+          const wy = face === "S" ? y1 - t : y0;
+          wall(x0, wy, cx - dw / 2, wy + t, gz, gz + hgt);
+          wall(cx + dw / 2, wy, x1, wy + t, gz, gz + hgt);
+          wall(cx - dw / 2, wy, cx + dw / 2, wy + t, gz + dh, gz + hgt);
+        } else {
+          wall(x0, y0, x0 + t, y1, gz, gz + hgt);
+          wall(x1 - t, y0, x1, y1, gz, gz + hgt);
+        }
+        if (face === "E" || face === "W") {
+          const wx = face === "E" ? x1 : x0;
+          const n = face === "E" ? 1 : -1;   // 朝屋外的方向
+          // 修正 118l：旧版直接把整个门洞填成 38 厚的白盒子，正面看是"半面白墙"。
+          // 改成贴在红墙外的白门框：两侧立柱 + 门楣，中间露出深色木门板。
+          doc.box(wx, cy - dw / 2 - 18, gz, wx + n * 10, cy - dw / 2, gz + dh + 18, _barnTrim);
+          doc.box(wx, cy + dw / 2, gz, wx + n * 10, cy + dw / 2 + 18, gz + dh + 18, _barnTrim);
+          doc.box(wx, cy - dw / 2 - 18, gz + dh, wx + n * 10, cy + dw / 2 + 18, gz + dh + 18, _barnTrim);
+          doc.box(wx + n * 2, cy - dw / 2 + 8, gz + 4, wx + n * 8, cy + dw / 2 - 8, gz + dh - 4,
+            { top: "coord2map/barn_door", side: "coord2map/barn_door", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 });
+        }
+        if (face === "S" || face === "N") {
+          // 门框白饰边 + 门内深色木板（不透明，读成关着的大门）
+          const wy = face === "S" ? y1 : y0 - t;
+          doc.box(cx - dw / 2 - 18, wy - 4, gz, cx - dw / 2, wy + t + 4, gz + dh + 18, _barnTrim);
+          doc.box(cx + dw / 2, wy - 4, gz, cx + dw / 2 + 18, wy + t + 4, gz + dh + 18, _barnTrim);
+          doc.box(cx - dw / 2, wy - 4, gz + dh, cx + dw / 2, wy + t + 4, gz + dh + 18, _barnTrim);
+          doc.box(cx - dw / 2 + 6, wy + 6, gz + 4, cx + dw / 2 - 6, wy + t + 2, gz + dh - 4,
+            { top: "coord2map/barn_door", side: "coord2map/barn_door", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 });
+        }
+        // 四角白饰柱 + 檐口白带：红墙白边是美式谷仓最容易被识别的剪影
+        // 修正 118l：34×34 的窄角柱，避免 52 宽的白柱在正面读成半面白墙。
+        for (const [px, py] of [[x0, y0], [x1 - 34, y0], [x0, y1 - 34], [x1 - 34, y1 - 34]]) {
+          doc.box(px - 4, py - 4, gz, px + 34, py + 34, gz + hgt + 8, _barnTrim);
+        }
+        for (const [ax, ay, bx2, by2] of [[x0 - 8, y0 - 8, x1 + 8, y0 + 6], [x0 - 8, y1 - 6, x1 + 8, y1 + 8], [x0 - 8, y0, x0 + 6, y1], [x1 - 6, y0, x1 + 8, y1]]) {
+          doc.box(ax, ay, gz + hgt - 26, bx2, by2, gz + hgt, _barnTrim);
+        }
+        // 人字屋顶：屋脊沿长边，两片楔形，外挑 56
+        const ov = 56, rZ = gz + hgt + 150;
+        const P = (x, y, z) => ({ x, y, z });
+        if (w >= d) {
+          doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
+          doc.wedge([P(x0 - ov, y1 + ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
+        } else {
+          doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x0 - ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
+          doc.wedge([P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
+        }
+        // 屋内暖光 + 门口物资
+        doc.entity("light", { origin: `${r2(cx)} ${r2(cy)} ${r2(gz + 220)}`, _light: "255 226 178 260", _distance: "520" });
+        obstacles.push([x0, y0, x1, y1]);
+        _barn++;
+      };
+
+      // 谷仓选址：贴着路线中段路径点的外侧（离中线 70m，田在 60m 处、互不打架），
+      // 大门朝路 —— 从土路上正面看到红墙 + 白门框 + 双筒仓，是最稳的"农场第一眼"。
+      for (let i = 1; i < routePts.length - 1 && _barn < 3; i++) {
+        const [px, py] = routePts[i];
+        const [ax2, ay2] = routePts[i - 1], [bx3, by3] = routePts[i + 1];
+        const dx = bx3 - ax2, dy = by3 - ay2, L = Math.hypot(dx, dy) || 1;
+        const nx = -dy / L, ny = dx / L;
+        for (const side of [1, -1]) {
+          if (_barn >= 3) break;
+          const off = u(70);
+          const bx = px + nx * off * side, by = py + ny * off * side;
+          if (!inRect([bx, by])) continue;
+          if (_distRoute(bx, by) < 900) continue;
+          if (occAt2(bx, by, 520)) continue;
+          // 门朝路：谷仓在路的哪一侧，就把门开在朝向路的那面墙
+          const face = Math.abs(nx) > Math.abs(ny)
+            ? (nx * side > 0 ? "W" : "E")
+            : (ny * side > 0 ? "S" : "N");
+          farmBarn(bx, by, 760, 520, face);
+          // 筒仓贴着谷仓长边外侧，2 个一组（一个高筒 + 一个矮筒）
+          for (const [ox, oy, mdl] of [[-520, -260, "models/props_mill/silo_01.mdl"], [610, 240, "models/props_mill/silo_02.mdl"]]) {
+            const sx = bx + ox, sy = by + oy;
+            if (!inRect([sx, sy])) continue;
+            doc.entity("prop_static", {
+              model: mdl, origin: `${r2(sx)} ${r2(sy)} ${r2(groundZ(mdl, sx, sy))}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", disableshadows: "1",
+              targetname: "farm_silo",
+            });
+            _silo++;
+          }
+          // 谷仓旁干草捆堆：9→6，减少同一块地里的重复小件
+          for (let k = 0; k < 6; k++) {
+            const hx = bx + (rng() - 0.5) * (760 + 500), hy = by + (rng() - 0.5) * (520 + 460);
+            if (!inRect([hx, hy])) continue;
+            if (occAt2(hx, hy, 80)) continue;
+            const baleModel = k % 3 === 0 ? "models/props/de_inferno/hay_bail_stack.mdl" : "models/props_unique/haybails_single.mdl";
+            doc.entity("prop_static", {
+              model: baleModel,
+              origin: `${r2(hx)} ${r2(hy)} ${r2(groundZ(baleModel, hx, hy))}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", disableshadows: "1",
+              targetname: "farm_bale",
+            });
+            _bale++;
+          }
+        }
+      }
+
+      // ② 甘蔗/高草田块：五块模型拼成 ~63×53m 的田（uniformscale 0.85），随机转 0°/90°。
+      // 选址改在**路段中点**而不是路径点：中点离两侧端点都远，横向偏 60m 后四角仍在
+      // 可玩区内（路径点附近是广场，偏出去就撞到区域边界）。四角逐一校验，避免田角漏到墙外。
+      const _fieldFits = (fx, fy, yaw, hw, hh) => {
+        for (const [dx, dy] of [[hw, hh], [-hw, hh], [hw, -hh], [-hw, -hh]]) {
+          const rx = yaw === 90 ? -dy : dx, ry = yaw === 90 ? dx : dy;
+          if (!inRect([fx + rx, fy + ry])) return false;
+        }
+        return true;
+      };
+      const _fieldSites = [];
+      let _bigFieldCount = 0;
+      // 【2026-11-24 大田】wheat_patch01 实测是稀疏大三角叶片，俯拍像黄色尖刺，已弃用；
+      // 回到实测最自然的 wheat_field_s01 长条麦丛。田块放大后仍用两层错位：
+      // 整格一层保底，半格错位一层补密度，田面连片但重叠只有两级。
+      // 半宽 7 时一片田约 96×78m；行距 240×150u。
+      const _bigHalf = opt.farmFieldHalf;
+      const _wStepX = 240, _wStepY = 150;
+      const _bigHW = (2 * _bigHalf * _wStepX + 430) / 2;   // units，含单块模型半宽
+      const _bigHH = (2 * _bigHalf * _wStepY + 630) / 2;   // units，含单块模型半深
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        if (_bigFieldCount >= opt.maxFarmFields) break;
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const mx = (ax + bx2) / 2, my = (ay + by2) / 2;
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const nx = -(by2 - ay) / L, ny = (bx2 - ax) / L;   // 路线法线
+        for (const side of [1, -1]) {
+          if (_bigFieldCount >= opt.maxFarmFields) break;
+          // 大田更宽后，中心要再往外让一点，避免田边压到 9m 土路。
+          const off = u(63) + rng() * u(6);
+          const fx = mx + nx * off * side;
+          const fy = my + ny * off * side;
+          const yaw = rng() < 0.5 ? 0 : 90;
+          if (!_fieldFits(fx, fy, yaw, _bigHW, _bigHH)) continue;
+          if (_distRoute(fx, fy) < u(36)) continue;
+          if (occAt2(fx, fy, 350)) continue;
+          _fieldSites.push([fx, fy, yaw, side, _bigHalf]);
+          _bigFieldCount++;
+        }
+      }
+      // 【修正 121】在 p1/p2 两个必经点前方 85m、右侧 32m 各补一片 6×6 麦田：
+      // 原方案只在路段中点撒大田，玩家走到 p1/p2 抬头只能看到空草地，整张图读不出"麦田"。
+      // 近景田放右侧：p1/p2 左侧都有农舍挡视线，右侧是空场；田块 solid 0，只做视觉不挡路。
+      // 近景田不围栅栏，避免 45×36m 大栅栏比田还抢眼；优先右侧，被建筑/边界拒绝时换左侧。
+      const _addNearField = (baseIdx) => {
+        const [ax, ay] = routePts[baseIdx];
+        const [bx2, by2] = routePts[baseIdx + 1] || routePts[baseIdx];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        for (const side of [-1, 1]) {
+          const fx = ax + ux * u(85) + (-uy) * u(32) * side;
+          const fy = ay + uy * u(85) + ux * u(32) * side;
+          if (!_fieldFits(fx, fy, 0, u(24.5), u(19.5))) continue;
+          if (_distRoute(fx, fy) < u(28)) continue;
+          if (occAt2(fx, fy, 300)) continue;
+          _fieldSites.push([fx, fy, 0, side, 2.5, true]);
+          log(`近景麦田：p${baseIdx} 前方 85m 侧向 32m @ (${Math.round(fx)},${Math.round(fy)})`);
+          break;
+        }
+      };
+      // 【修正 131】wheat76 去掉近景田后 p1 的麦田明显变空；wheat71 带这两片时
+      // BSP 里实际 prop 是 865 个，静态道具并没有丢，所以恢复这两片，回到 wheat71 的密度。
+      _addNearField(1);
+      _addNearField(2);
+
+      // 远景田交给上面路段中点的 6 个候选位；端点附近是广场，不再额外塞田。
+
+      for (const [fx, fy, yaw, side, half = opt.farmFieldHalf, near = false] of _fieldSites) {
+        // 记录麦田净空区：树/灌木发射时跳过，别让乔木把整片麦浪切成碎块。
+        const _zoneHW = near ? u(24.5) : _bigHW;
+        const _zoneHH = near ? u(19.5) : _bigHH;
+        farmClearZones.push({ x: fx, y: fy, r: Math.hypot(_zoneHW, _zoneHH) + u(3) });
+        // 【修正 118】田里改成 12 块自建"麦田块"（每块 18×18m，内含 6×6 丛交叉麦秆）。
+        // 旧的 5 块 cane_field 换皮只是把厚叶片染黄，几何还是像龙舌兰；
+        // 新模型是真的交叉面片 + 麦穗 alpha 贴图，远看才是一片麦浪。
+        // 【修正 118f】回到 cane 模型自建副本（材质已验证能换），但把它压到 0.25 倍：
+        // 原始田块高 218 units（5.5m），模型几何缩到 0.3 后约 1.6m，正好是麦子高度；
+        // 单块模型约 11×16m，每片田 6×6 块 + 三层错位拼成 ~45×36m。
+        for (let gx = -half; gx <= half; gx++) {
+          for (let gy = -half; gy <= half; gy++) {
+            // 【修正 119d】模型几何缩到 0.3 后单丛约 11×16m，旧行距 380×240 会露出大片空地。
+            // 【2026-11-24】再收紧到 240×150，并用 4 层错位（0/半格/四分之一/四分之三）填缝，
+            // 单丛之间不再露出草皮，远看才连成一片金黄。
+            const ox = gx * _wStepX, oy = gy * _wStepY;
+            const cx2 = fx + (yaw === 90 ? -oy : ox);
+            const cy2 = fy + (yaw === 90 ? ox : oy);
+            if (!inRect([cx2, cy2])) continue;
+            for (const [dx2, dy2] of [
+              [0, 0],
+              [_wStepX / 2, _wStepY / 2],
+            ]) {
+              // 【2026-11-24 大田】field_s01 是细长麦丛，必须两层错位才能铺满；
+              // 旧版 4 层是黑色星芒的主要来源，现在只保留两层。
+              const px2 = cx2 + (yaw === 90 ? -dy2 : dx2);
+              const py2 = cy2 + (yaw === 90 ? dx2 : dy2);
+              if (!inRect([px2, py2])) continue;
+              doc.entity("prop_static", {
+                model: "models/props_foliage/wheat_field_s01.mdl",
+                origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+                // 【2026-11-24】同一片田统一朝向，只留 ±3° 微差；旧版 ±12° 会把麦浪切成
+                // 一块块方向不同的“补丁”，远看反而破碎。
+                angles: `0 ${r2(yaw + (rng() < 0.5 ? 0 : 180) + (rng() - 0.5) * 6)} 0`, solid: "0", skin: "0", disableshadows: "1",
+                // field_s01 几何已在 MDL 内缩到约 1.6m 高，vbsp 忽略这里的 uniformscale。
+                uniformscale: "1.0",
+                targetname: "farm_field",
+              });
+            }
+          }
+        }
+        // 【2026-11-24】田边围栏减量：旧版四边全围，108 段栅栏比麦田还抢眼。
+        // 现在默认只围“离路线最远的一条边”，并在两端各做 3 段短回折；
+        // 近路一侧完全敞开，玩家视线能直接穿进麦田，围栏数量约降到原来的 1/3。
+        // 需要更完整围栏时用 --farm-fence-sides 2，完全不围用 --farm-fence-sides 0。
+        if (half >= 2.5 && !near && opt.farmFenceSides > 0) {
+          const halfX = yaw === 90 ? _bigHH : _bigHW;
+          const halfY = yaw === 90 ? _bigHW : _bigHH;
+          const step = u(5.2);
+          const _fenceProp = (px2, py2, ang) => {
+            if (!inRect([px2, py2])) return;
+            if (_distRoute(px2, py2) < 260) return;
+            doc.entity("prop_static", {
+              model: "models/props/de_inferno/wood_fence.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(groundZ("models/props/de_inferno/wood_fence.mdl", px2, py2, 1.8) + 1)}`,
+              angles: `0 ${ang} 0`, solid: "2", skin: "0", disableshadows: "1",
+              uniformscale: "1.8", targetname: "farm_fence",
+            });
+            _fence++;
+          };
+          const _fenceRun = (x1, y1, x2, y2, ang, cap = 99) => {
+            const len = Math.hypot(x2 - x1, y2 - y1);
+            const n = Math.max(1, Math.round(len / step));
+            for (let k = 0; k <= n && k <= cap; k++) {
+              const t2 = n === 0 ? 0 : k / n;
+              _fenceProp(x1 + (x2 - x1) * t2, y1 + (y2 - y1) * t2, ang);
+            }
+          };
+          // 四条边按“边中点到路线距离”排序，最远的一条先围。
+          const _edges = [
+            { x1: fx - halfX, y1: fy - halfY, x2: fx + halfX, y2: fy - halfY, ang: 0, horiz: true, side: -1 },
+            { x1: fx - halfX, y1: fy + halfY, x2: fx + halfX, y2: fy + halfY, ang: 0, horiz: true, side: 1 },
+            { x1: fx - halfX, y1: fy - halfY, x2: fx - halfX, y2: fy + halfY, ang: 90, horiz: false, side: -1 },
+            { x1: fx + halfX, y1: fy - halfY, x2: fx + halfX, y2: fy + halfY, ang: 90, horiz: false, side: 1 },
+          ].map((e) => ({
+            ...e,
+            d: _distRoute((e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2),
+          })).sort((a, b) => b.d - a.d);
+          for (let ei = 0; ei < Math.min(opt.farmFenceSides, _edges.length); ei++) {
+            const e = _edges[ei];
+            _fenceRun(e.x1, e.y1, e.x2, e.y2, e.ang);
+            // 只在最远边做短回折，形成“三面敞开的田埂”，比四面围死更透气。
+            if (ei === 0) {
+              const dir = e.horiz ? Math.sign(fy - e.y1) : Math.sign(fx - e.x1);
+              for (let k = 1; k <= 3; k++) {
+                if (e.horiz) {
+                  _fenceProp(e.x1, e.y1 + dir * step * k, 90);
+                  _fenceProp(e.x2, e.y2 + dir * step * k, 90);
+                } else {
+                  _fenceProp(e.x1 + dir * step * k, e.y1, 0);
+                  _fenceProp(e.x2 + dir * step * k, e.y2, 0);
+                }
+              }
+            }
+          }
+        }
+
+        // ——— 其他作物：在麦田外缘种几簇甘蔗/高粱，给整片金黄加绿色节奏 ———
+        // 模型用官方 cane_field_split01~05，压到 0.58~0.78 倍（约 3.2~4.3m），
+        // 不挡路、不抢麦田主体；近路一侧跳过，避免作物贴到玩家脸上。
+        // 【2026-11-24 取消田边甘蔗】cane_field_split 的厚叶片在麦田里是深绿近黑，
+        // 俯拍/近景像一排黑茎，和金色麦海冲突；轮作改由干草垛与外圈草地表达。
+        if (false && half >= 2.5 && !near) {
+          const _caneModels = [
+            "models/props_foliage/cane_field_split01.mdl",
+            "models/props_foliage/cane_field_split02.mdl",
+            "models/props_foliage/cane_field_split03.mdl",
+            "models/props_foliage/cane_field_split04.mdl",
+            "models/props_foliage/cane_field_split05.mdl",
+          ];
+          const halfX = yaw === 90 ? _bigHH : _bigHW;
+          const halfY = yaw === 90 ? _bigHW : _bigHH;
+          let _crop = 0;
+          for (const [ex, ey, ang] of [
+            [0, -1, 0], [0, 1, 0], [-1, 0, 90], [1, 0, 90],
+          ]) {
+            for (let k = 0; k < 4; k++) {
+              const t2 = (k + 0.5) / 4;
+              const along = (t2 - 0.5) * 2 * (ex === 0 ? halfX : halfY) * 0.62;
+              const px2 = fx + (ex === 0 ? along : ex * (halfX + u(4.2)));
+              const py2 = fy + (ey === 0 ? along : ey * (halfY + u(4.2)));
+              if (!inRect([px2, py2])) continue;
+              if (_distRoute(px2, py2) < u(9)) continue;
+              const mdl = _caneModels[(_crop + k) % _caneModels.length];
+              const s = Number((0.58 + rng() * 0.20).toFixed(2));
+              doc.entity("prop_static", {
+                model: mdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(groundZ(mdl, px2, py2, s))}`,
+                angles: `0 ${r2(ang + (rng() - 0.5) * 18)} 0`,
+                solid: "0", skin: "0", disableshadows: "1", uniformscale: String(s),
+                targetname: "farm_crop_cane",
+              });
+              _crop++;
+            }
+          }
+          stats.farmCropCane = (stats.farmCropCane || 0) + _crop;
+          log(`田边轮作：${_crop} 簇甘蔗/高粱（半宽 ${(halfX / UNITS_PER_METER).toFixed(0)}m）`);
+        }
+        // 【2026-11-24 其他作物】麦田外缘加干草垛：金黄麦海外围出现圆柱/方垛，
+        // 远看能读出“收割过的农场”，也打破纯麦田的单一色块。solid 0，不挡路。
+        if (half >= 2.5 && !near) {
+          const halfX = yaw === 90 ? _bigHH : _bigHW;
+          const halfY = yaw === 90 ? _bigHW : _bigHH;
+          const _hayModels = [
+            "models/props/de_inferno/hay_bail_stack.mdl",
+            "models/props_unique/haybails_single.mdl",
+          ];
+          let _hay = 0;
+          for (const [ex, ey] of [[0, -1], [0, 1]]) {
+            const bx = fx + (ex === 0 ? (rng() - 0.5) * halfX * 0.55 : ex * (halfX + u(7)));
+            const by = fy + (ey === 0 ? (rng() - 0.5) * halfY * 0.55 : ey * (halfY + u(7)));
+            if (!inRect([bx, by])) continue;
+            if (_distRoute(bx, by) < u(11)) continue;
+            for (let k = 0; k < 3; k++) {
+              const px2 = bx + (k === 0 ? 0 : (rng() - 0.5) * u(8));
+              const py2 = by + (k === 0 ? 0 : (rng() - 0.5) * u(8));
+              if (!inRect([px2, py2]) || _distRoute(px2, py2) < u(9)) continue;
+              const mdl = _hayModels[k === 0 ? 0 : 1];
+              const s = Number((k === 0 ? 0.78 : 0.95 + rng() * 0.15).toFixed(2));
+              doc.entity("prop_static", {
+                model: mdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(groundZ(mdl, px2, py2, s))}`,
+                angles: `0 ${r2(rng() * 360)} 0`,
+                solid: "0", skin: "0", disableshadows: "1", uniformscale: String(s),
+                targetname: "farm_hay",
+              });
+              _hay++;
+            }
+          }
+          stats.farmHay = (stats.farmHay || 0) + _hay;
+          log(`田边干草垛：${_hay} 个`);
+        }
+        // 修正 118m：麦丛自遮挡+低太阳让田内偏暗；每片田中心加两盏大半径暖光，
+        // 只提亮麦穗体积，不改全局曝光（改曝光会把谷仓白边再次曝飞）。
+        for (const off of [[-900, 0], [900, 0]]) {
+          const lx = fx + (yaw === 90 ? 0 : off[0]);
+          const ly = fy + (yaw === 90 ? off[0] : 0);
+          doc.entity("light", {
+            origin: `${r2(lx)} ${r2(ly)} ${r2(H(lx, ly) + 320)}`,
+            _light: "255 226 176 90",
+            _distance: "1500",
+          });
+        }
+        _field++;
+      }
+
+      // 【修正 124】路肩麦丛：大田离 p1/p2 太远且被农舍挡住，单靠大田画面里看不到麦子。
+      // 沿主路 p1→p2、p2→终点两段，路肩两侧 12m 放单块麦田模型（solid 0，不挡人），
+      // 每段 3 个位置 × 左右两侧，保证玩家走在主路上视野里一定有麦浪。
+      {
+        let _rw = 0;
+        for (let si = 1; si + 1 < routePts.length; si++) {
+          const [ax, ay] = routePts[si], [bx2, by2] = routePts[si + 1];
+          const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+          const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+          for (const t of [0.2, 0.55, 0.85]) {
+            const cx2 = ax + (bx2 - ax) * t, cy2 = ay + (by2 - ay) * t;
+            for (const side of [-1, 1]) {
+              const px2 = cx2 + (-uy) * u(12) * side;
+              const py2 = cy2 + ux * u(12) * side;
+              if (!inRect([px2, py2])) continue;
+              if (_distRoute(px2, py2) < u(7)) continue;
+              if (occAt2(px2, py2, 120)) continue;
+              doc.entity("prop_static", {
+                model: "models/props_foliage/wheat_field_s01.mdl",
+                origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+                angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + (side > 0 ? 90 : -90) + (rng() - 0.5) * 16)} 0`,
+                solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+                targetname: "farm_field",
+              });
+              _rw++;
+            }
+          }
+        }
+        log(`路肩麦丛：${_rw} 块`);
+      }
+
+      // 【修正 142】p2 右侧补一小片密集麦田：p2 视角右边现在是纯草坪，
+      // 读不出"麦田农场"。用 3×3 块麦丛拼成约 27m 见方的田，离路 45m，不挡车。
+      {
+        const [ax, ay] = routePts[2];
+        const [bx2, by2] = routePts[3] || routePts[2];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        const nx = uy, ny = -ux;   // 行进方向右侧法线
+        // 【修正 144】wheat90 把田拉到 p2 前 18m、右 30m，实拍里仍只是地平线上一条金边。
+        // 再把田压到 p2 右侧 26m、沿路线从 p2-27m 铺到 p2+27m：
+        // 最近一块中心离路心 19m、模型半宽 9m，田边离路心约 10m，不压 9m 宽路面；
+        // p2 机位看过去，右侧会是一整片近景麦墙而不是远处金线。
+        const cxp = ax + ux * u(0) + nx * u(26);
+        const cyp = ay + uy * u(0) + ny * u(26);
+        let _p2w = 0;
+        for (let r = -1; r <= 1; r++) {
+          for (let c = -1; c <= 1; c++) {
+            const px2 = cxp + ux * (c * u(9)) + nx * (r * u(7));
+            const py2 = cyp + uy * (c * u(9)) + ny * (r * u(7));
+            if (!inRect([px2, py2])) continue;
+            if (_distRoute(px2, py2) < u(10)) continue;
+            if (occAt2(px2, py2, 120)) continue;
+            doc.entity("prop_static", {
+              model: "models/props_foliage/wheat_field_s01.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+              angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + 90 + (rng() - 0.5) * 6)} 0`,
+              solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+              targetname: "farm_field",
+            });
+            _p2w++;
+          }
+        }
+        log(`p2 右侧麦田：${_p2w} 块`);
+      }
+
+      // 【修正 146】wheat92 的近景麦带最前一块在 p2 机位右边缘被 FOV 切掉，画面里只剩远田。
+      // 把 4 块整体往里收：右 15m、前进 12/24/36/48m，田边离路心约 6m，
+      // 正好压在路右肩；第一块离机位约 25m，p2 右半屏能看到近景麦浪而不是一条远金线。
+      {
+        const [ax, ay] = routePts[2];
+        const [bx2, by2] = routePts[3] || routePts[2];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        const nx = uy, ny = -ux;
+        let _p2near = 0;
+        for (const f of [12, 24, 36, 48]) {
+          const px2 = ax + ux * u(f) + nx * u(15);
+          const py2 = ay + uy * u(f) + ny * u(15);
+          if (!inRect([px2, py2])) continue;
+          if (_distRoute(px2, py2) < u(10)) continue;
+          if (occAt2(px2, py2, 140)) continue;
+          doc.entity("prop_static", {
+            model: "models/props_foliage/wheat_field_s01.mdl",
+            origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+            angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + 90 + (rng() - 0.5) * 6)} 0`,
+            solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+            targetname: "farm_field",
+          });
+          _p2near++;
+        }
+        log(`p2 右侧近景麦带：${_p2near} 块`);
+      }
+
+      // 【修正 147】p1 左侧近景也补 3 块麦田。p1 机位左边是大片空草地，
+      // 远处的白农舍/红谷仓被拉得很远；沿 p1→p2 方向左侧 15m、前进 12/24/36m
+      // 铺 3 块单田，田边离路心约 6m，p1 画面左半屏有近景麦浪，农场感更完整。
+      {
+        const [ax, ay] = routePts[1];
+        const [bx2, by2] = routePts[2] || routePts[1];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        const nx = -uy, ny = ux;   // 行进方向左侧法线
+        let _p1near = 0;
+        for (const f of [12, 24, 36]) {
+          const px2 = ax + ux * u(f) + nx * u(15);
+          const py2 = ay + uy * u(f) + ny * u(15);
+          if (!inRect([px2, py2])) continue;
+          if (_distRoute(px2, py2) < u(10)) continue;
+          if (occAt2(px2, py2, 140)) continue;
+          doc.entity("prop_static", {
+            model: "models/props_foliage/wheat_field_s01.mdl",
+            origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+            angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) - 90 + (rng() - 0.5) * 6)} 0`,
+            solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+            targetname: "farm_field",
+          });
+          _p1near++;
+        }
+        log(`p1 左侧近景麦带：${_p1near} 块`);
+      }
+
+      // 【修正 148】乡村公路缺少竖向节奏：沿 p1→p2、p2→终点两段左侧 12m
+      // 各插 5 根 `models/props_urban/telephone_pole001.mdl` 电线杆，间距约 40~50m。
+      // 杆子离路心 12m，不挡主路；只做视觉，solid 2 让玩家撞得到但不会卡住 AI 主线。
+      {
+        let _pole = 0;
+        for (const si of [1, 2]) {
+          const [ax, ay] = routePts[si];
+          const [bx2, by2] = routePts[si + 1] || routePts[si];
+          const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+          const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+          const nx = -uy, ny = ux;   // 左侧法线
+          for (const t of [0.22, 0.68]) {
+            const px2 = ax + (bx2 - ax) * t + nx * u(12);
+            const py2 = ay + (by2 - ay) * t + ny * u(12);
+            if (!inRect([px2, py2])) continue;
+            if (_distRoute(px2, py2) < u(9)) continue;
+            if (occAt2(px2, py2, 80)) continue;
+            doc.entity("prop_static", {
+              model: "models/props_urban/telephone_pole001.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(groundZ("models/props_urban/telephone_pole001.mdl", px2, py2))}`,
+              angles: `0 ${r2(Math.round(rng() * 360))} 0`,
+              solid: "2", skin: "0", disableshadows: "0",
+              targetname: "farm_pole",
+            });
+            _pole++;
+          }
+        }
+        log(`路边电线杆：${_pole} 根`);
+      }
+
+      // ③ 田里/路上散落的干草捆：每片田 5→3，补近景但不把田面撒满
+      for (const [fx, fy] of _fieldSites) {
+        for (let k = 0; k < 3; k++) {
+          const hx = fx + (rng() - 0.5) * 1100, hy = fy + (rng() - 0.5) * 1100;
+          if (!inRect([hx, hy]) || _distRoute(hx, hy) < 180) continue;
+          if (occAt2(hx, hy, 70)) continue;
+          const baleModel = "models/props_unique/haybails_single.mdl";
+          doc.entity("prop_static", {
+            model: baleModel,
+            origin: `${r2(hx)} ${r2(hy)} ${r2(groundZ(baleModel, hx, hy))}`,
+            angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", disableshadows: "1",
+            targetname: "farm_bale",
+          });
+          _bale++;
+        }
+      }
+      // 【2026-11-24 麦田净化】大田范围内不再混种乔木/灌木：实测 621 丛麦里混进 123 株
+      // urban_bush01 等深色阔叶灌木，近景像一排黑茎，远看也会把金色麦海打碎。
+      // 这里按田块旋转包围盒（外扩 80u 缓冲）剔除已收集的树/灌木，保证田里只有麦子。
+      {
+        const _inAnyField = (x, y) => {
+          for (const [fx, fy, yaw, side, half] of _fieldSites) {
+            const hw = (2 * half * _wStepX + 430) / 2 + 80;
+            const hh = (2 * half * _wStepY + 630) / 2 + 80;
+            const dx = x - fx, dy = y - fy;
+            const lx = yaw === 90 ? dy : dx, ly = yaw === 90 ? dx : dy;
+            if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) return true;
+          }
+          return false;
+        };
+        let _cutTree = 0, _cutBush = 0;
+        for (let i = treeSpecs.length - 1; i >= 0; i--) {
+          if (_inAnyField(treeSpecs[i].x, treeSpecs[i].y)) { treeSpecs.splice(i, 1); _cutTree++; }
+        }
+        for (let i = bushSpecs.length - 1; i >= 0; i--) {
+          if (_inAnyField(bushSpecs[i].x, bushSpecs[i].y)) { bushSpecs.splice(i, 1); _cutBush++; }
+        }
+        log(`麦田净化：剔除田内乔木 ${_cutTree} 棵 / 灌木 ${_cutBush} 株`);
+      }
+      stats.farm = { barns: _barn, houses: _house, silos: _silo, fields: _field, bales: _bale, fences: _fence };
+      log(`农场：农舍 ${_house} / 谷仓 ${_barn} / 筒仓 ${_silo} / 大田 ${_field} 片（每片 ${opt.farmFieldHalf * 2 + 1}×${opt.farmFieldHalf * 2 + 1} 位点×2 层，约 ${((_bigHW * 2) / UNITS_PER_METER).toFixed(0)}×${((_bigHH * 2) / UNITS_PER_METER).toFixed(0)}m）/ 干草捆 ${_bale} / 栅栏 ${_fence} 段 / 轮作作物 ${stats.farmCropCane || 0} 簇 / 车辙 ${stats.farmRuts || 0} 条 / 路缘草 ${stats.farmWeeds || 0} 丛`);
+    }
+
+    // 通道里的掩体：低墙，逼玩家贴边打
+    // 【修正 125】农场不摆混凝土掩体：`concrete/blacktop_ext_02` 矮墙在麦田里像水泥地磅，
+    // p1 实拍直接变成一块贴在检查点旁的水泥台。干草捆/木栅栏已经足够当掩体。
+    if (!opt.farm) for (let i = 0; i + 1 < routePts.length; i++) {
+      const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      const k = Math.max(1, Math.round(len / SPEC.corridor.coverStep));
+      const ux = (bx - ax) / (len || 1), uy = (by - ay) / (len || 1);
+      for (let j = 1; j < k; j++) {
+        if (rng() < 0.35) continue;
+        const t2 = j / k;
+        const cx2 = ax + (bx - ax) * t2, cy2 = ay + (by - ay) * t2;
+        const side = rng() < 0.5 ? 1 : -1;
+        const zw = zoneSpec(routeZones[i]).width;
+        const off = side * (u(zw) / 2 - 48);
+        const px2 = cx2 + (-uy) * off, py2 = cy2 + ux * off;
+        if (!inRegion([px2, py2])) continue;
+        const w2 = SPEC.corridor.coverW + Math.round(rng() * 3) * 64, h2 = SPEC.corridor.coverH;
+        doc.box(px2 - w2 / 2, py2 - 32, 0, px2 + w2 / 2, py2 + 32, h2, { top: "concrete/blacktop_ext_02", side: "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" });
+        stats.cover = (stats.cover || 0) + 1;
+      }
+    }
+
+    // 街面细节：路灯 / 垃圾桶 / 水泥袋堆。
+    // 合成模式（--no-osm）没有真实路网，第 7 节的路灯只能沿 collectedRoads 布，而这里是空的，
+    // 结果整条街除了地砖什么都没有（实拍 skyc3g_d_top2 右半边就是一片空地）。
+    //
+    // 2026-11-20 第二版：第一版用世界笔刷拼（杆 14×14×252 + 两侧对称横杆 68×12），
+    // 实拍 skyc3j_a_street 出来是"白色石柱顶着两根横杆"，像球门框；垃圾桶是一块白方砖；
+    // 沙袋堆还用了沥青材质。根因两条：① metal/metalwall003a 在夜里被照成浅灰石材；
+    // ② 横杆两侧对称、没有灯头，剪影根本不成立。
+    // 改用 VPK 里确认存在的游戏自带模型，顺手把 44 组笔刷换成 prop_static，
+    // c3 已经很紧的 t-junction 余量反而松了一点：
+    //   models/props_downtown/street_lamp01.mdl    路灯（灯臂朝街心）
+    //   models/props_urban/garbage_can002.mdl      垃圾桶
+    //   models/props/de_prodigy/concretebags*.mdl  水泥袋，当沙袋堆用，三个变体轮换
+    // ============================================================
+    // 【R311 M2-04】杂物秩序化基础件（场景分档 + 簇化摆放）
+    // 背景：R310 实测 island_c1 有 211 件非植被 props，其中 102 件街面杂物。
+    // 原实现每件独立取随机位置 + 随机朝向，视觉上读作「碎片噪点」而不是「废墟堆积」；
+    // 同时四段判断只有 !metro && !farm，海岛被全量套用了城市垃圾语汇。
+    // 下面两个基础件供「广场近景杂物 / 街面杂物」两段共用。
+    // ============================================================
+
+    // 海岛/渔港杂物池：只用荒岛与码头真会出现的物件 ——
+    // 木箱、纸箱、塑料渔获箱、油桶、废轮胎、水泥砖、垃圾堆。
+    // 明确排除城市语汇：购物车、报刊售卖机、交通锥、塑料护栏桶（它们属于市政街道）。
+    const JUNK_ISLAND = [
+      "models/props_junk/wood_crate002a.mdl",
+      "models/props_junk/cardboard_box04.mdl",
+      "models/props_junk/cardboard_box05.mdl",
+      "models/props_junk/plasticcrate01a.mdl",
+      "models/props_urban/oil_drum001.mdl",
+      "models/props_urban/tire001.mdl",
+      "models/props_junk/cinderblock01a.mdl",
+      "models/props_fairgrounds/garbage_pile01.mdl",
+    ];
+
+    // 簇化摆放：把「单件随机撒点」改成「成堆摆放」。
+    // 一个堆 = 同族 2~4 件沿同一基向量排列（默认 30u ≈ 0.9m 一件），
+    // 朝向共享堆基准 ±spread 度，视觉上读作「一堆同类东西」。
+    // 返回真实落地的件数（inRegion / occAt2 挡住的不计入）。
+    const placeCluster = ({ x, y, yaw, models, cnt, gap = 30, spread = 18 }) => {
+      let placed = 0;
+      const rad = (yaw * Math.PI) / 180;
+      const vx = Math.cos(rad), vy = Math.sin(rad);
+      for (let i = 0; i < cnt; i++) {
+        const d = (i - (cnt - 1) / 2) * gap;
+        const px = x + vx * d, py = y + vy * d;
+        if (!inRegion([px, py])) continue;
+        if (occAt2(px, py, 44)) continue;
+        const mdl = models[i % models.length];
+        doc.entity(propEntity(mdl), {
+          model: mdl,
+          origin: `${r2(px)} ${r2(py)} ${r2(H(px, py))}`,
+          angles: `0 ${Math.round(yaw + (rng() - 0.5) * spread * 2)} 0`,
+          solid: isPhysicsOnly(mdl) ? "6" : "2", skin: "0", disableshadows: "1",
+          targetname: "street_furniture",
+        });
+        placed++;
+      }
+      return placed;
+    };
+
+    // 【修正 114】农场图跳过街具：田边没有路灯/垃圾桶/报箱，改由农场段自己摆干草捆与木栅栏。
+    if (!opt.metro && !opt.farm) {
+      // 修正 58：街具从 3 类扩到 6 类。原来只有路灯/垃圾桶/水泥袋，
+      // 每 260 一段就这三件循环，整条街看两屏就腻。新增消防栓、报箱、花坛，
+      // 三件一组轮换，密度不变但种类翻倍（都是 VPK 里确认存在的模型）。
+      let _lamp = 0, _bin = 0, _bag = 0, _hyd = 0, _news = 0, _plant = 0;
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const len = Math.hypot(bx2 - ax, by2 - ay);
+        const k = Math.max(1, Math.round(len / 150));      // 【修正 94】260→150：街具密度翻倍，街道才不像空地
+        const ux = (bx2 - ax) / (len || 1), uy = (by2 - ay) / (len || 1);
+        const zw = zoneSpec(routeZones[i]).width;
+        for (let j = 0; j < k; j++) {
+          const t2 = (j + 0.5) / k;
+          const cx2 = ax + (bx2 - ax) * t2, cy2 = ay + (by2 - ay) * t2;
+          // 贴着**走廊内缘**摆（原来按 zw/2+40 往外放，正好落进楼里，绝大多数被 occAt2 挡掉了）
+          const off = Math.max(60, u(zw) / 2 - 26);
+          for (const side of [1, -1]) {
+          if ((i + j) % 3 === 2 && side < 0) continue;        // 少量错开，别两侧对脸
+          const px2 = cx2 + (-uy) * off * side, py2 = cy2 + ux * off * side;
+          if (!inRegion([px2, py2])) continue;
+          if (occAt2(px2, py2, 56)) continue;               // 别长在楼里
+          const pz = H(px2, py2);
+          const pick = (i + j) % 6;
+          if (pick === 0 && _lamp < 48) {
+            // 灯臂朝街心：横向法线 n = (-uy, ux)，side 决定在哪一侧，内指方向 = -n*side。
+            // 模型默认朝 +X，所以 yaw = atan2(内指.y, 内指.x)。
+            const yaw = Math.round(Math.atan2(-ux * side, uy * side) * 180 / Math.PI);
+            doc.entity("prop_static", {
+              model: "models/props_downtown/street_lamp01.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+              angles: `0 ${yaw} 0`, solid: "0", skin: "0", disableshadows: "1", targetname: "street_furniture",
+            });
+            doc.entity("light", {
+              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 258)}`,
+              _light: "255 226 178 240", _distance: "760", _lightHDR: "-1 -1 -1 1",
+            });
+            _lamp++;
+          } else if (pick === 1 && _bin < 40) {
+            // 【R311 M2-04】海岛不摆城市垃圾桶：荒岛/渔港没有市政保洁，
+            // 改摆渔港油桶（oil_drum001），这是码头上真实的物件。
+            doc.entity("prop_static", {
+              model: opt.island ? "models/props_urban/oil_drum001.mdl" : "models/props_urban/garbage_can002.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", targetname: "street_furniture",
+            });
+            _bin++;
+          } else if (pick === 2 && _bag < 40) {
+            // 【R311 M2-04】海岛不摆建筑工地水泥袋，改木箱（渔获箱/补给箱）。
+            // 【R311 修】木箱是 dynamic-only 模型，实体类必须走 propEntity()，
+            // 否则写成 prop_static 会被 vbsp 静默删掉（这 8 件就是这么消失的）。
+            const bagMdl = opt.island
+              ? "models/props_junk/wood_crate002a.mdl"
+              : [
+                  "models/props/de_prodigy/concretebags.mdl",
+                  "models/props/de_prodigy/concretebags2.mdl",
+                  "models/props/de_prodigy/concretebags3.mdl",
+                ][_bag % 3];
+            doc.entity(propEntity(bagMdl), {
+              model: bagMdl,
+              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+              angles: `0 ${Math.round(rng() * 360)} 0`, solid: isPhysicsOnly(bagMdl) ? "6" : "2", skin: "0", targetname: "street_furniture",
+            });
+            _bag++;
+          } else if (pick === 3 && _hyd < 24) {
+            // 消防栓：贴路边，朝街心。
+            // 【R311 M2-04】海岛没有市政消防管网，改摆废轮胎（渔港/营地常见的堆弃物）。
+            doc.entity("prop_static", {
+              model: opt.island ? "models/props_urban/tire001.mdl" : "models/props_street/firehydrant.mdl",
+              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+              angles: `0 ${Math.round(Math.atan2(-ux * side, uy * side) * 180 / Math.PI)} 0`,
+              solid: "2", skin: "0", targetname: "street_furniture",
+            });
+            _hyd++;
+          } else if (pick === 4 && _news < 24) {
+            // 报刊售卖机（成组模型，自带两三个箱子）
+            // 【R311 M2-04】海岛没有报刊亭，改纸箱（补给/漂流物）。
+            // 【R311 补】纸箱不再单件散落：两件一摞、沿路向排开，读作「卸货后堆在路边」。
+            if (opt.island) {
+              const _n = placeCluster({ x: px2, y: py2, yaw: Math.round((Math.atan2(uy, ux) * 180) / Math.PI), models: ["models/props_junk/cardboard_box04.mdl"], cnt: 2, gap: 26 });
+              _news += Math.max(1, _n);
+            } else {
+              doc.entity("prop_static", {
+                model: "models/props_street/newspaper_dispensers.mdl",
+                origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+                angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", targetname: "street_furniture",
+              });
+              _news++;
+            }
+          } else if (_plant < 24) {
+            // 花坛：三个尺寸轮换，压在人行道内侧。
+            // 【R311 M2-04】海岛没有市政花坛，改垃圾堆（garbage_pile01）——
+            // 它本身就是一个「成堆」的模型，比撒十件小垃圾更读得出「一堆废弃物」。
+            // 【R311 补】两堆并排（间距 46u ≈ 1.2m），单堆看着像模型掉地上，两堆才像清理过的死角。
+            if (opt.island) {
+              const _n = placeCluster({ x: px2, y: py2, yaw: Math.round((Math.atan2(uy, ux) * 180) / Math.PI), models: ["models/props_fairgrounds/garbage_pile01.mdl"], cnt: 2, gap: 46 });
+              _plant += Math.max(1, _n);
+            } else {
+              const plantMdl = [
+                "models/props_urban/planter001_128.mdl",
+                "models/props_urban/planter001_192.mdl",
+                "models/props_urban/planter001_320.mdl",
+              ][_plant % 3];
+              doc.entity("prop_static", {
+                model: plantMdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
+                angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", targetname: "street_furniture",
+              });
+              // 【修正 96】花坛里补一丛灌木：花池模型本身是空石槽，光摆槽子像工地围挡。
+              doc.entity("prop_static", {
+                model: "models/props_foliage/mall_grass_bush01.mdl",
+                origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 58)}`,
+                angles: `0 ${Math.round(rng() * 360)} 0`, solid: "0", skin: "0", disableshadows: "1",
+                targetname: "street_furniture",
+              });
+              _plant++;
+            }
+          }
+          }
+        }
+      }
+      stats.streetLamps = _lamp; stats.streetBins = _bin; stats.streetBags = _bag;
+      stats.streetHydrants = _hyd; stats.streetNews = _news; stats.streetPlanters = _plant;
+      log(`街面细节：路灯 ${_lamp} / 垃圾桶 ${_bin} / 水泥袋 ${_bag} / 消防栓 ${_hyd} / 报箱 ${_news} / 花坛 ${_plant}（prop_static）`);
+    }
+
+    // 【11-20 修正 63】街边残车 —— 高楼街道缺的最后一味"城市感"。
+    // 之前整条街只有路灯/垃圾桶/花坛，画面干净得像新建的开发区；
+    // 末日街景最抢眼的其实是"停在路边的废弃车"。VPK 里确认存在这些车模型：
+    //   props_vehicles/cara_95sedan_wrecked.mdl（烧毁轿车）
+    //   props_vehicles/pickup_truck_78.mdl / pickup_truck_2004.mdl
+    //   props_vehicles/taxi_city.mdl / police_car_rural.mdl
+    // 沿路线每 ~1000 units 摆一台，左右交替，车身沿街向 ±6° 歪着停，
+    // 贴走廊内缘（离楼 110）不挡中间通行带。
+    // 【修正 114】农场图跳过：田埂上停一排出租车/警车太出戏，农场段只留拖拉机式载具笔刷。
+    if (!opt.metro && !opt.farm) {
+      let _car = 0;
+      // 【R311 M2-04】车型按生态位分档：荒岛上只会有渔民/护林的皮卡与货车，
+      // 出租车（taxi_city）、警车（police_car_rural）、烧毁轿车是城市街景语汇，
+      // 出现在海岛上直接出戏（R310 实测 island_c1 被撒了 12 台含出租车的车）。
+      const _carModels = opt.island
+        ? [
+            "models/props_vehicles/pickup_truck_78.mdl",
+            "models/props_vehicles/pickup_truck_2004.mdl",
+            "models/props_vehicles/van.mdl",
+            "models/props_vehicles/longnose_truck.mdl",
+          ]
+        : [
+            "models/props_vehicles/cara_95sedan_wrecked.mdl",
+            "models/props_vehicles/pickup_truck_78.mdl",
+            "models/props_vehicles/taxi_city.mdl",
+            "models/props_vehicles/pickup_truck_2004.mdl",
+            "models/props_vehicles/police_car_rural.mdl",
+          ];
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const len = Math.hypot(bx2 - ax, by2 - ay);
+        if (len < 400) continue;
+        const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+        const zw = zoneSpec(routeZones[i]).width;
+        const off = Math.max(120, u(zw) / 2 - 110);
+        const n = Math.max(1, Math.round(len / 520));   // 【修正 92】700→520：街边车更密，街道才像被堵死的末日城
+        for (let j = 0; j < n; j++) {
+          if (_car >= 64) break;                        // 34→64：上限同步放宽
+          const t2 = (j + 0.55) / n;
+          const side = ((i + j) % 2) ? 1 : -1;
+          const cx2 = ax + (bx2 - ax) * t2 + (-uy) * off * side;
+          const cy2 = ay + (by2 - ay) * t2 + ux * off * side;
+          if (!inRegion([cx2, cy2])) continue;
+          if (occAt2(cx2, cy2, 96)) continue;
+          const pz = H(cx2, cy2);
+          const yaw = Math.round(Math.atan2(uy, ux) * 180 / Math.PI + (rng() - 0.5) * 12);
+          doc.entity("prop_static", {
+            model: _carModels[_car % _carModels.length],
+            origin: `${r2(cx2)} ${r2(cy2)} ${r2(pz)}`,
+            angles: `0 ${yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
+            targetname: "street_furniture",
+          });
+          _car++;
+        }
+      }
+      stats.streetCars = _car;
+      log(`街边残车：${_car} 台（prop_static，贴走廊内缘交替）`);
+
+      // 【修正 92】广场残车群：街边有车了，55 m 广场中心还是空的，走进广场像走进停车场空地。
+      // 每个路线点（= 一个广场中心）撒 2~3 台横七竖八的残车，偏离中心 4 m 以上、半径不超过广场 55%，
+      // 保证不堵住穿广场的通行带。
+      let _car2 = 0;
+      for (let i = 0; i < routePts.length; i++) {
+        const [px2, py2] = routePts[i];
+        const halfP = u(opt.routePlaza) / 2;
+        // 【R311 M2-04】海岛的空地（渔港/营地）只停 1~2 台；城市广场保留原来 2~3 台。
+        // 【R315 M2-04】城市广场也收到 1~2 台：原 2~3 台让 55m 广场中心像停车场。
+        const cnt = 1 + (rng() < 0.5 ? 1 : 0);
+        // 【R311 M2-04】取该广场处的路线切线作为「停车朝向基准」。
+        // 原实现直接 rng()*360，车在广场里 360° 任意摆，违反停车必有车道约束的常识。
+        const _segI = Math.max(0, Math.min(i, routePts.length - 2));
+        const _segB = routePts[_segI + 1] || routePts[_segI];
+        const _dx = _segB[0] - routePts[_segI][0], _dy = _segB[1] - routePts[_segI][1];
+        const _roadYaw = Math.round((Math.atan2(_dy, _dx) * 180) / Math.PI);
+        for (let j = 0; j < cnt; j++) {
+          const ang = rng() * Math.PI * 2;
+          const rad = u(4) + rng() * (halfP * 0.55);
+          const cx2 = px2 + Math.cos(ang) * rad, cy2 = py2 + Math.sin(ang) * rad;
+          if (!inRegion([cx2, cy2])) continue;
+          if (occAt2(cx2, cy2, 110)) continue;
+          // 【R315 M2-04】城市广场残车也回到「车道约束」：原实现 rng()*360 让车在广场里横七竖八，
+          // 违反「停车必沿车道/边线」的常识。改为沿广场所在路段切线斜列（城市 ±14°，海岛 ±6°）。
+          const _yaw = _roadYaw + Math.round((rng() - 0.5) * (opt.island ? 12 : 28));
+          doc.entity("prop_static", {
+            model: _carModels[(i + j) % _carModels.length],
+            origin: `${r2(cx2)} ${r2(cy2)} ${r2(H(cx2, cy2))}`,
+            angles: `0 ${_yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
+            targetname: "street_furniture",
+          });
+          _car2++;
+        }
+      }
+      stats.plazaCars = _car2;
+      log(`广场残车群：${_car2} 台（每个广场 1~2 台，沿海岛/城市路段切线对齐）`);
+
+      // 【修正 93】广场近景杂物：站在广场里时最近 5~15 m 常常是空地，画面就显得"空"。
+      // 每个路线点在 60~200 units 半径内撒 8 件小杂物（锥桶/托盘/塑料箱/轮胎/护栏桶），
+      // 只求近景有东西，全部避让 36 units 通行圈，不挡路。
+      // 【R311 M2-04】海岛改「3 处近景堆 × 2 件同族」，沿指向广场中心的方向排开；
+      // 原实现每点 8 件极坐标随机 + 随机朝向，32 件读作一圈噪点。
+      {
+        if (opt.island) {
+          let _jn2 = 0, _cl2 = 0;
+          for (const [px3, py3] of routePts) {
+            for (let g = 0; g < 3; g++) {
+              const ang = rng() * Math.PI * 2, rad = u(4.5) + rng() * u(6.5);
+              const cx3 = px3 + Math.cos(ang) * rad, cy3 = py3 + Math.sin(ang) * rad;
+              if (!inRegion([cx3, cy3])) continue;
+              const _grp = _cl2 % 3;
+              const _pool = _grp === 0
+                ? ["models/props_junk/wood_crate002a.mdl"]
+                : _grp === 1
+                  ? ["models/props_urban/oil_drum001.mdl"]
+                  : ["models/props_urban/tire001.mdl"];
+              // 堆的排布方向沿半径指向广场中心，读作「靠里码放」
+              const yawC = Math.round((Math.atan2(py3 - cy3, px3 - cx3) * 180) / Math.PI);
+              const _n = placeCluster({ x: cx3, y: cy3, yaw: yawC, models: _pool, cnt: 3, gap: 30 });
+              if (_n > 0) { _jn2 += _n; _cl2++; }
+            }
+          }
+          stats.plazaJunk = _jn2;
+          log(`广场近景杂物：${_jn2} 件 / ${_cl2} 堆（海岛档：木箱/油桶/轮胎，靠边成摞）`);
+        } else {
+          // 【R315 M2-04】城市广场近景杂物也成堆：原来每个广场 8 件各自随机极角 + 随机朝向 rng()*360，
+          // 走近广场看到的是一圈散落噪点。现在每个广场摆 3 处「同族两件」，堆的排布方向沿半径
+          // 指向广场中心（读作靠里码放），同堆两件只沿该方向前后错开，朝向共享 ±15°。
+          const _smallJunk = [
+            "models/props_fortifications/orange_cone001_reference.mdl",
+            "models/props_de_prodigy/wood_pallet_01.mdl",
+            "models/props_junk/plasticcrate01a.mdl",
+            "models/props_urban/tire001.mdl",
+            "models/props_urban/highway_barrel001.mdl",
+            "models/props_crates/static_crate_40.mdl",
+          ];
+          let _jn2 = 0, _cl2 = 0;
+          for (const [px3, py3] of routePts) {
+            for (let g = 0; g < 3; g++) {
+              const ang = rng() * Math.PI * 2, rad = u(4) + rng() * u(7.5);
+              const cx3 = px3 + Math.cos(ang) * rad, cy3 = py3 + Math.sin(ang) * rad;
+              if (!inRegion([cx3, cy3])) continue;
+              const _sm = _smallJunk[_cl2 % _smallJunk.length];
+              const yawC = Math.round((Math.atan2(py3 - cy3, px3 - cx3) * 180) / Math.PI);
+              const _n = placeCluster({ x: cx3, y: cy3, yaw: yawC, models: [_sm], cnt: 2, gap: 32, spread: 15 });
+              if (_n > 0) { _jn2 += _n; _cl2++; }
+            }
+          }
+          stats.plazaJunk = _jn2;
+          log(`广场近景杂物：${_jn2} 件 / ${_cl2} 堆（城市档：同族两件靠里码放）`);
+        }
+      }
+    }
+    // 【11-20 修正 66】街面杂物：末日街景的"脏"是靠堆出来的。
+    // 之前街具都是"整整齐齐一件一件"，像刚布完展的样板街；真实废弃街区是
+    // 护栏桶、交通锥、轮胎堆、木托盘、塑料箱、购物车混着垃圾堆在墙根。
+    // 这里按 ~220 单位一件、靠走廊内缘 55%~92% 的位置随机撒，密度比街具高，
+    // 但都压在路缘，不挡中间通行带。
+    // 【修正 114】农场图跳过：购物车/塑料箱这类城市垃圾不进麦田，农场垃圾单独摆。
+    // 【R311 M2-04】拆成海岛 / 城市两支：
+    //   海岛走「堆化」——每 ~20m 一个堆位，堆型按 木箱/油桶/轮胎/垃圾堆 四类轮换，
+    //   同堆只用同族模型、2~4 件沿路向排开（placeCluster），件数从 102 降到 <=64，
+    //   视觉上从「碎片噪点」变成「几处废墟堆」。
+    //   城市保留原逻辑不动（本轮只做样板，避免一次改动波及 8 张城市图）。
+    if (!opt.metro && !opt.farm) {
+      if (opt.island) {
+        let _jn = 0, _cl = 0;
+        for (let i = 0; i + 1 < routePts.length; i++) {
+          const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+          const len = Math.hypot(bx2 - ax, by2 - ay);
+          if (len < 300) continue;
+          const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+          const zw = zoneSpec(routeZones[i]).width;
+          const half = u(zw) / 2;
+          const yawRoad = Math.round((Math.atan2(uy, ux) * 180) / Math.PI);
+          const k = Math.max(1, Math.round(len / u(14)));   // 【R311】20m→14m 一个堆位，避免岛上只剩 9 堆太荒
+          for (let j = 0; j < k; j++) {
+            if (_jn >= 64) break;
+            const t2 = (j + 0.5) / k;
+            const side = (i + j) % 2 ? 1 : -1;
+            // 压在路缘带 0.78 半径处：既贴边，又不侵入中间通行带
+            const off = Math.max(u(4), half * 0.78);
+            const cx2 = ax + (bx2 - ax) * t2 + (-uy) * off * side;
+            const cy2 = ay + (by2 - ay) * t2 + ux * off * side;
+            if (!inRegion([cx2, cy2])) continue;
+            const _grp = _cl % 4;
+            const _pool = _grp === 0
+              ? ["models/props_junk/wood_crate002a.mdl"]
+              : _grp === 1
+                ? ["models/props_urban/oil_drum001.mdl"]
+                : _grp === 2
+                  ? ["models/props_urban/tire001.mdl"]
+                  : ["models/props_fairgrounds/garbage_pile01.mdl"];
+            // 垃圾堆模型自带「堆」体量，1 件即可；其余堆 3~5 件（R311：2~4→3~5，单堆要成摞）
+            const _cnt = _grp === 3 ? 1 : 3 + Math.floor(rng() * 3);
+            const _n = placeCluster({ x: cx2, y: cy2, yaw: yawRoad, models: _pool, cnt: _cnt, gap: 30 });
+            if (_n > 0) { _jn += _n; _cl++; }
+          }
+        }
+        stats.streetJunk = _jn;
+        stats.streetJunkClusters = _cl;
+        log(`街面杂物：${_jn} 件 / ${_cl} 堆（海岛档：木箱/油桶/轮胎/垃圾堆，同族成堆）`);
+      } else {
+        const _junkModels = [
+          "models/props_urban/highway_barrel001.mdl",
+          "models/props_fortifications/orange_cone001_reference.mdl",
+          // 【R316 修】tirestack3.mdl 在 stock 客户端不存在，vbsp 报 Error loading studio model，
+          // 进游戏会显示成巨大的 ERROR 红色标记。已从池里移除，轮胎类由下一行 tire001 承担。
+          "models/props_urban/tire001.mdl",
+          "models/props_de_prodigy/wood_pallet_01.mdl",
+          "models/props_de_prodigy/wood_pallet_debris_01.mdl",
+          "models/props_junk/plasticcrate01a.mdl",
+          "models/props_crates/static_crate_40.mdl",
+          "models/props_urban/shopping_cart001.mdl",
+          "models/props_junk/barrel_fire.mdl",
+        ];
+        // 【R315 M2-04】城市街面杂物从「单件散撒」改成「同族两件沿路向码放」：
+        // 原实现每 120u 两侧各撒一件、朝向 rng()*360，一百多件互不相干，读作噪点；
+        // 现在堆位放大到 300u，每堆位两侧各一处、每处同族两件沿路向前后错开 34u，
+        // 朝向共享路向 ±12°（沿路缘码放的常识），件数随之下降约两成。
+        let _jn = 0, _cl = 0;
+        for (let i = 0; i + 1 < routePts.length; i++) {
+          const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+          const len = Math.hypot(bx2 - ax, by2 - ay);
+          if (len < 300) continue;
+          const k = Math.max(1, Math.round(len / 300));
+          const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+          const zw = zoneSpec(routeZones[i]).width;
+          const half = u(zw) / 2;
+          const yawRoad = Math.round((Math.atan2(uy, ux) * 180) / Math.PI);
+          for (let j = 0; j < k; j++) {
+            if (_jn >= 170) break;
+            for (const side of [1, -1]) {
+              if (_jn >= 170) break;
+              const t2 = (j + 0.5) / k;
+              const off = Math.max(90, half * 0.82);
+              const cx2 = ax + (bx2 - ax) * t2 + (-uy) * off * side;
+              const cy2 = ay + (by2 - ay) * t2 + ux * off * side;
+              if (!inRegion([cx2, cy2])) continue;
+              const _km = _junkModels[_cl % _junkModels.length];
+              const _n = placeCluster({ x: cx2, y: cy2, yaw: yawRoad, models: [_km], cnt: 2, gap: 34, spread: 12 });
+              if (_n > 0) { _jn += _n; _cl++; }
+            }
+          }
+        }
+        stats.streetJunk = _jn;
+        stats.streetJunkClusters = _cl;
+        log(`街面杂物：${_jn} 件 / ${_cl} 堆（城市档：同族两件沿路向码放）`);
+      }
+    }
+    // 路上补给：合成模式没有路网，就沿路线本体每隔 ~800 units 放一个物资点
+    for (let i = 0; i + 1 < routePts.length; i++) {
+      const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      const n = Math.max(1, Math.round(len / 800));
+      for (let j = 1; j < n; j++) {
+        const t2 = j / n;
+        const sx2 = ax + (bx - ax) * t2, sy2 = ay + (by - ay) * t2;
+        if (!inRegion([sx2, sy2])) continue;
+        doc.entity("weapon_item_spawn", {
+          origin: `${r2(sx2)} ${r2(sy2)} ${r2(H(sx2, sy2) + 8)}`,
+          angles: "0 0 0",
+          item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+          item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+          item13: "1", item14: "1", item15: "1",
+        });
+        stats.routeSupplies = (stats.routeSupplies || 0) + 1;
+      }
+    }
+  }
+
+  prog(93, "写出 VMF 文件");
+  // 10.5) 相机：斜上方俯视，Hammer++ 打开即可看到全貌（而不是盯着地面）
+  if (!flag(args["no-camera"], false)) {
+    const camX = gx0 + (gx1 - gx0) * 0.12;
+    const camY = gy0 + (gy1 - gy0) * 0.12;
+    const camZ = Math.max(terrainTop, 0) + 900;
+    const dx = (gx0 + gx1) / 2 - camX;
+    const dy = (gy0 + gy1) / 2 - camY;
+    const dz = (Math.max(terrainTop, 0) + 40) - camZ;
+    const yaw = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const pitch = (Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI;
+    doc.entity("camera", {
+      origin: `${r2(camX)} ${r2(camY)} ${r2(camZ)}`,
+      angles: `${pitch.toFixed(1)} ${yaw.toFixed(1)} 0`,
+      fov: "90",
+    });
+    doc.opts.activeCamera = "0";
+  }
+  // 11) 写出
+  // 输出位置：--out-dir 优先（必为目录）；否则 --out 可以是 .vmf 文件，也可以是目录
+  // （目录判断：以分隔符结尾、本身已存在且是目录、或没有 .vmf 后缀）。
+  let outPath;
+  if (opt.outDir) {
+    outPath = resolve(opt.outDir, `${opt.name}.vmf`);
+  } else {
+    const o = resolve(opt.out);
+    const looksDir = /[\\/]$/.test(opt.out) || !/\.vmf$/i.test(o) || (existsSync(o) && statSync(o).isDirectory());
+    outPath = looksDir ? join(o, `${opt.name}.vmf`) : o;
+  }
+  // —— 农场防风树：沿路线右侧 56~60m 种两排阔叶树，给低角度晨光提供长影投射物 ——
+  // 放在 55m 以外，避免像默认补植那样挡死 p1/p2 的田景机位；影子仍能斜着扫过土路。
+  if (opt.farm && Array.isArray(routePts) && routePts.length >= 3) {
+    const _windRows = [
+      { seg: 1, side: 58, items: [
+        { along: 62, mdl: "models/props_foliage/mall_tree_large01.mdl", s: 0.82 },
+        { along: 100, mdl: "models/props_foliage/urban_tree01_medium.mdl", s: 0.78 },
+        { along: 138, mdl: "models/props_foliage/tree_city01.mdl", s: 0.74 },
+      ] },
+      { seg: 2, side: 56, items: [
+        { along: 68, mdl: "models/props_foliage/urban_tree_giant01_medium.mdl", s: 0.70 },
+        { along: 104, mdl: "models/props_foliage/mall_tree_large01.mdl", s: 0.78 },
+        { along: 140, mdl: "models/props_foliage/urban_trees_cluster02.mdl", s: 0.55 },
+      ] },
+    ];
+    for (const row of _windRows) {
+      const a = routePts[row.seg], b = routePts[row.seg + 1];
+      if (!a || !b) continue;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 1) continue;
+      const fx = dx / len, fy = dy / len;
+      // 面向路线前进方向时的右手边（东南侧）；晨光从东边来，树影会往西北横过土路。
+      const rx = fy, ry = -fx;
+      for (const t of row.items) {
+        const x = a[0] + fx * u(t.along) + rx * u(row.side);
+        const y = a[1] + fy * u(t.along) + ry * u(row.side);
+        treeSpecs.push({
+          mdl: t.mdl,
+          x, y, z: H(x, y) + 4,
+          rot: (rng() * 360).toFixed(1),
+          s: t.s,
+          solid: "0", // 防风树只做视觉/投影，不加碰撞，避免影响已烘好的 nav
+        });
+      }
+    }
+    log("农场防风树：6 棵（距路线 56~60m，低角度晨光长影用）");
+  }
+
+  // —— 统一发射树木：此时建筑与安全屋都已就位，压到它们身上的一律不生成 ——
+  {
+    let skipped = 0;
+    for (const tr of treeSpecs) {
+      if (!inRect([tr.x, tr.y])) { skipped++; continue; }
+      if (inBuilding(tr.x, tr.y, 48)) { skipped++; continue; }
+      if (shelterSpots.some(([sx, sy]) => Math.hypot(tr.x - sx, tr.y - sy) < 260)) { skipped++; continue; }
+      // 【2026-11-24】麦田里不长乔木：否则树冠把整片金黄切碎，远看像荒地。
+      if (farmClearZones.some((z) => Math.hypot(tr.x - z.x, tr.y - z.y) < z.r)) { skipped++; continue; }
+      doc.entity("prop_static", {
+        model: tr.mdl,
+        origin: `${r2(tr.x)} ${r2(tr.y)} ${r2(groundZ(tr.mdl, tr.x, tr.y, tr.s) - (opt.island ? 10 : 2))}`,
+        angles: `0 ${tr.rot} 0`,
+        uniformscale: String(tr.s),
+        skin: "0",
+        ...(tr.solid ? { solid: tr.solid } : {}),
+        // 【2026-11-24 海岛·树影】官方 foliage 模型的静态阴影在这里会投成一块方块，
+        // 在陡坡上就是一个 4.5m 的黑洞（实测截图里有树干的方形黑坑）。
+        // 海岛全部树关阴影，改由光照和灌木补层次；其他图保持原样。
+        ...(opt.island ? { disableshadows: "1" } : {}),
+      });
+      stats.trees++;
+    }
+    stats.treesSkippedClip = skipped;
+  }
+
+  // —— 统一发射灌木（A）：树旁 1~2 株 + 绿地边缘成排，避开建筑与路面 ——
+  if (opt.bushes && bushSpecs.length > 0) {
+    // 灌木池（第40轮扩到 13 种）：叶片形态/颜色/高度各不相同，避免同一丛灌木重复。
+    const bushPool = [
+      "models/props_foliage/mall_bush01.mdl",
+      "models/props_foliage/mall_bush02.mdl",
+      "models/props_foliage/mall_grass_bush01.mdl",
+      "models/props_foliage/mall_grass_bush01_dirt.mdl",
+      "models/props_foliage/urban_bush01.mdl",
+      "models/props_foliage/urban_bush02.mdl",
+      "models/props_foliage/urban_bush_angled_128.mdl",
+      "models/props_foliage/urban_fern01.mdl",
+      "models/props_foliage/urban_grass_bush01.mdl",
+      "models/props_foliage/mall_fern01.mdl",
+      "models/props_foliage/mall_bigleaves_plant01.mdl",
+      "models/props_foliage/mall_bigleaves_plant02.mdl",
+      "models/props_foliage/urban_bigplant01.mdl",
+    ];
+    const bushCounts = new Map();
+    let placed = 0;
+    for (const bs of bushSpecs) {
+      if (placed >= opt.maxBushes) break;
+      if (!inRect([bs.x, bs.y])) continue;
+      if (inBuilding(bs.x, bs.y, 20)) continue;
+      if (onRoad(bs.x, bs.y, 140)) continue; // 第18批 P-03：灌木离路 ≥140u
+      // 【2026-11-24】麦田净空：灌木也不要在麦浪里冒头，田边再种即可。
+      if (farmClearZones.some((z) => Math.hypot(bs.x - z.x, bs.y - z.y) < z.r)) continue;
+      const mdl = diversePick(bushPool, bushCounts, rng, 0.18);
+      doc.entity("prop_static", {
+        model: mdl,
+        origin: `${r2(bs.x)} ${r2(bs.y)} ${r2(groundZ(mdl, bs.x, bs.y, Number(bs.s)))}`,
+        angles: `0 ${bs.rot.toFixed(1)} 0`,
+        uniformscale: String(Number(bs.s.toFixed(2))),
+        skin: "0",
+        ...(opt.island ? { disableshadows: "1" } : {}),
+      });
+      placed++;
+    }
+    stats.bushes = placed;
+  }
+
+  // —— 岩石：散布在绿地/空地，避开路面、建筑、安全屋、水面 ——
+  // 【2026-11-24 农场禁石】swamp_rock 系列在麦田里是深灰近黑的大块，近景像黑礁石，
+  // 与金色麦海冲突；农场图不再散岩石，岩石只保留给海岛/城市。
+  if (!opt.noRocks && !opt.farm) {
+    // 岩石池（第40轮）：只保留真正的石头，去掉 swamp_rockcypress01/02（柏树根/残根）。
+    // 那两种模型远看就是一排枯树桩，在城市/地铁里尤其像烂木头。
+    const rockModels = [
+      "models/props_foliage/swamp_rock01.mdl",
+      "models/props_foliage/swamp_rock01_grass.mdl",
+      "models/props_foliage/swamp_rock02.mdl",
+      "models/props_foliage/swamp_rock02_grass.mdl",
+    ].filter((m) => !(opt.farm && /cypress/i.test(m)));   // 农场仍禁石，保留原逻辑
+    const rockCounts = new Map();
+    const areaU = (RECT[2] - RECT[0]) * (RECT[3] - RECT[1]);
+    const rockCap = opt.rocks > 0 ? opt.rocks : Math.min(400, Math.max(20, Math.round(areaU / (u(30) * u(30))))); // 第16批密度上限：1/900m²、总数≤400
+    const target = rockCap;
+    let placed = 0, tries = 0;
+    while (placed < target && tries < target * 12) {
+      tries++;
+      const x = RECT[0] + rng() * (RECT[2] - RECT[0]);
+      const y = RECT[1] + rng() * (RECT[3] - RECT[1]);
+      if (!inRect([x, y])) continue;
+      if (inBuilding(x, y, 40)) continue;
+      if (onRoad(x, y, 250)) continue; // 第18批 P-03：岩石离路 ≥250u（含模型半径+留白）
+      if (shelterSpots.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 260)) continue;
+      if (!occFree(x, y, Math.max(20, u(1.2)))) continue;
+      const mdl = diversePick(rockModels, rockCounts, rng, 0.22);
+      const s = Number((0.7 + rng() * 1.2).toFixed(2));
+      doc.entity("prop_static", {
+        model: mdl,
+        origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y, s))}`,
+        angles: `0 ${(rng() * 360).toFixed(1)} 0`,
+        uniformscale: String(s),
+        skin: "0",
+      });
+      occAdd(x, y, Math.max(20, u(1.2)));
+      placed++;
+    }
+    stats.rocks = placed;
+  }
+
+  // 第18批 P-03：生成后二次剔除——岩石/树/灌木距路线路面或 OSM 路面过近的一律移除
+  if (stats.distToRoute) {
+    let removedRock = 0, removedTree = 0;
+    for (let i = doc.entities.length - 1; i >= 0; i--) {
+      const e = doc.entities[i];
+      if (!e.includes('"classname" "prop_static"')) continue;
+      // 街具必须豁免：models/props_downtown/street_lamp01.mdl 的 "street" 里含 "tree"，
+      // 会被下面的 /tree/ 正则当成树，又因为贴着路边（<180 单位）整批删掉。
+      // 18 盏路灯就是这么全灭的，VMF 里一条 street_lamp01 都不剩。
+      if (e.includes("street_furniture")) continue;
+      const mm = e.match(/"model"\s+"([^"]+)"/);
+      if (!mm) continue;
+      const model = mm[1];
+      const isRock = /swamp_rock|rockcypress/i.test(model);
+      // 【修正 119b】`props/de_inferno/wood_fence.mdl` 的 "inferno" 里含 "fern"，
+      // 会被树木正则误判成蕨类，整批当"路边树"删掉；田边木栅栏必须排除。
+      const isTree = !/de_inferno/i.test(model) && /tree|cypress|palm|bush|fern/i.test(model);
+      if (!isRock && !isTree) continue;
+      const om = e.match(/"origin"\s+"(-?[\d.]+) (-?[\d.]+)/);
+      if (!om) continue;
+      const x = Number(om[1]), y = Number(om[2]);
+      const lim = isRock ? 250 : (opt.island ? 60 : 180);
+      // 【R310 修】海岛不铺沥青，岛上植被本来就该贴着走道两侧长。
+      // 旧值 180u（4.57m）是给城市沥青路面留的路缘净空，套到 island 上会把
+      // 188 棵树里的 186 棵全剔掉（R310 实测日志「树(含灌木) 186 个」），
+      // 结果海岛变成一座光秃秃的岛。海岛降到 60u（1.5m）只清压在路正中的树；
+      // 岩石仍保留 250u（石头挡路会卡 BOT，必须清）。
+      const tooClose = stats.distToRoute(x, y) < lim || onRoad(x, y, lim);
+      if (tooClose) {
+        doc.entities.splice(i, 1);
+        if (isRock) removedRock++; else removedTree++;
+      }
+    }
+    stats.routeAvoidRockRemoved = removedRock;
+    stats.routeAvoidTreeRemoved = removedTree;
+
+    if (removedRock || removedTree) log(`路线避让剔除：岩石 ${removedRock} 个 / 树(含灌木) ${removedTree} 个`);
+  }
+
+  // ============================================================
+  // 【R311 M2-04】海岛场景清扫：把「城市专有街具与车型」从岛上剔除。
+  // 背景：街具/家具/车辆散落在多个段落（街面细节、街道家具、沿街街具、广场杂物…），
+  // 其中若干段只判断 !opt.farm，海岛会漏进来少量城市物件（R311 实测：garbage_can002 ×1、
+  // bench001 ×2）。逐段加条件容易漏，所以在生成后统一扫一遍。
+  // 只对 island 生效，其余 14 张图零影响。
+  // 有意保留：plasticcrate01a（塑料渔获箱在渔港合理）、bench001（码头长椅可保留）、
+  //           boat001（救生艇）、dock_ramp001（跳板）、gascan001a（终局汽油桶）。
+  // ============================================================
+  if (opt.island) {
+    // 城市专有清单：市政环卫 / 消防 / 报刊邮筒 / 交通信号 / 护栏 / 空调 / 市政花盆 /
+    // 购物车 / 出租车警车救护车 / 家用轿车与 SUV。
+    const _cityOnly = [
+      /garbage_can002/i, /dumpster001/i, /fire_hydrant001/i, /firehydrant/i,
+      /newspaper_dispensers/i, /mail_dropbox/i, /electrical_box01/i, /trafficlight01/i,
+      /bollards_512/i, /barricade001/i, /plastic_chair001/i, /claypot03/i,
+      /air_conditioner001/i, /planter001/i, /shopping_cart001/i,
+      /taxi_city/i, /taxi_rural/i, /police_car_city/i, /police_car_rural/i, /ambulance/i,
+      /cara_69sedan/i, /cara_84sedan/i, /cara_95sedan/i, /suv_2001/i,
+    ];
+    let _swept = 0;
+    for (let i = doc.entities.length - 1; i >= 0; i--) {
+      const e = doc.entities[i];
+      if (!e.includes('"classname" "prop_static"') && !e.includes('"classname" "prop_physics"')) continue;
+      const mm = e.match(/"model"\s+"([^"]+)"/);
+      if (!mm) continue;
+      if (_cityOnly.some((re) => re.test(mm[1]))) {
+        doc.entities.splice(i, 1);
+        _swept++;
+      }
+    }
+    stats.islandCitySwept = _swept;
+    log(`海岛场景清扫：剔除城市专有街具/车型 ${_swept} 件`);
+  }
+
+  // 城市可玩性升级：屋顶天桥 + 穿城河/桥 + 地铁通风竖井
+  try {
+    addUrbanUpgrade(doc, { buildings: collected, water: (scene.waters || []).map((w) => w.ring || w), H, r2, stats, opt, route: routePts, subway: stats.subway, mapX0: gx0, mapY0: gy0, mapX1: gx1, mapY1: gy1 });
+
+    try { if (false) addStreetGreenery(doc, { roads: collectedRoads, H, r2, stats, inBuilding, onRoad, inRegion, rng }); log(`道路绿化：绿化带 ${stats.greenStrips || 0} / 行道树 ${stats.streetTrees || 0} / 实体 ${doc.entities.filter((e) => e.includes('street_greenery')).length}`); } catch (e) { log(`⚠ 道路绿化失败：${e.message}`); }
+    log(`可玩性升级：屋顶天桥 ${stats.roofBridges || 0} / 河桥 ${stats.riverBridges || 0} / 地铁竖井 ${stats.subwayVents || 0}`);
+  } catch (e) { log(`⚠ 可玩性升级失败：${e.message}`); }
+  // 第19批 P-10：水体（func_water）——抬升式水池/水渠（避免改动 terrain 私有高度数组）
+  if (opt.water !== "none") {
+    const waterMat = opt.materialWater || "liquids/urbanwater_river";
+    const count = opt.water === "river" ? 1 : 2;
+    let placedW = 0, triesW = 0;
+    while (placedW < count && triesW < 500) {
+      triesW++;
+      const long = opt.water === "river" ? 768 : 384;
+      const short = opt.water === "river" ? 192 : 288;
+      const horizontal = rng() < 0.5;
+      const wW = horizontal ? long : short, wH = horizontal ? short : long;
+      const cxW = RECT[0] + u(20) + rng() * (RECT[2] - RECT[0] - u(40));
+      const cyW = RECT[1] + u(20) + rng() * (RECT[3] - RECT[1] - u(40));
+      const x0 = cxW - wW / 2, x1 = cxW + wW / 2, y0 = cyW - wH / 2, y1 = cyW + wH / 2;
+      if (x0 < RECT[0] + u(4) || x1 > RECT[2] - u(4) || y0 < RECT[1] + u(4) || y1 > RECT[3] - u(4)) continue;
+      if (inBuilding(cxW, cyW, Math.max(wW, wH) / 2 + u(2))) continue;
+      if (stats.distToRoute && stats.distToRoute(cxW, cyW) < 220) continue;   // 不挡主路线
+      if (onRoad(cxW, cyW, 128)) continue;
+      if (shelterSpots.some(([sx, sy]) => Math.hypot(cxW - sx, cyW - sy) < 320)) continue;
+      const hC = H(cxW, cyW);
+      const hMax = Math.max(H(x0, y0), H(x1, y0), H(x1, y1), H(x0, y1));
+      const hMinW = Math.min(H(x0, y0), H(x1, y0), H(x1, y1), H(x0, y1), hC);
+      if (hMax - hMinW > 16) { log(`⚠ 水体跳过：坡地落差 ${Math.round(hMax - hMinW)}u > 16u`); continue; }
+      if (hMax - hC > 96) continue;   // 太陡不放
+      const rim = 24, rimH = 56;
+      const matsRim = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+      // 池底
+      doc.box(x0, y0, hMax - 48, x1, y1, hMax + 6, matsRim);
+      // 四边池沿（抬升式，岸边可见）
+      doc.box(x0, y0, hMax + 6, x1, y0 + rim, hMax + rimH, matsRim);
+      doc.box(x0, y1 - rim, hMax + 6, x1, y1, hMax + rimH, matsRim);
+      doc.box(x0, y0 + rim, x0 + rim, y1 - rim, hMax + 6, hMax + rimH, matsRim);
+      doc.box(x1 - rim, y0 + rim, x1, y1 - rim, hMax + 6, hMax + rimH, matsRim);
+      // 水面（低于池沿 20u）：用静态 brush 代替 func_water，避免 Director 崩溃
+      doc.box(x0 + rim, y0 + rim, hMax + 4, x1 - rim, y1 - rim, hMax + rimH - 20, { top: waterMat, side: waterMat, bottom: waterMat });
+      placedW++;
+      stats.waterBodies = (stats.waterBodies || 0) + 1;
+      stats.waterMat = waterMat;
+      log(`水体：${opt.water} 一处（${Math.round(wW)}×${Math.round(wH)}u，水面 z=${Math.round(hMax + rimH - 20)}）`);
+    }
+    if (!placedW) log("⚠ 水体：未找到合适位置（可能太靠近路线/建筑），本图未生成");
+  }
+
+  // —— 点实体必须落在可玩区域内，否则会漏出去（"Entity light ... leaked"）——
+  {
+    let dropped = 0;
+    for (let i = doc.entities.length - 1; i >= 0; i--) {
+      const m = doc.entities[i].match(/"origin"\s+"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/);
+      if (!m) continue;
+      const ex = Number(m[1]), ey = Number(m[2]);
+      // 【修正 119b】田边栅栏常压在田块外缘，inRect 合法但 inRegion 不覆盖；
+      // 它们不是会漏进虚空的点实体，且已通过 inRect 校验，放行，否则四边只剩零星几段。
+      if (doc.entities[i].includes('"targetname" "farm_fence"')) continue;
+      // 【海岛例外】灯塔/码头/救生艇/发电机这些点实体本来就在路线走廊之外，
+      // 但都在已铺地形的 TRECT 内，不能按 inRegion 删除，否则海岛上只剩空气。
+      if (opt.island && ex >= TRECT[0] && ex <= TRECT[2] && ey >= TRECT[1] && ey <= TRECT[3]) continue;
+      if (!inRegion([ex, ey])) { doc.entities.splice(i, 1); dropped++; }
+    }
+    if (dropped) log(`⚠ 有 ${dropped} 个点实体落在区域外，已移除（否则会泄漏）`);
+  }
+
+  // —— 连通性自检：起点→终点必须走得到，杜绝死路 ——
+  if (startRoomCenter && endRoomCenter) {
+    const step = Math.max(128, Math.round(u(4)));
+    const x0 = RECT[0], y0 = RECT[1];
+    const nxg = Math.floor((RECT[2] - RECT[0]) / step) + 1;
+    const nyg = Math.floor((RECT[3] - RECT[1]) / step) + 1;
+    const passable = (ix, iy) => {
+      const x = x0 + ix * step, y = y0 + iy * step;
+      return inRegion([x, y]) && !obstacles.some(([a, b, c, d]) => x >= a - 16 && x <= c + 16 && y >= b - 16 && y <= d + 16);
+    };
+    const toIdx = (pt) => [Math.round((pt[0] - x0) / step), Math.round((pt[1] - y0) / step)];
+    const [sxI, syI] = toIdx(startRoomCenter);
+    const [exI, eyI] = toIdx(endRoomCenter);
+    const seen = new Set();
+    const q = [[sxI, syI]];
+    seen.add(sxI + ',' + syI);
+    let reached = false;
+    while (q.length) {
+      const [cx2, cy2] = q.pop();
+      if (Math.abs(cx2 - exI) <= 1 && Math.abs(cy2 - eyI) <= 1) { reached = true; break; }
+      for (const [dx2, dy2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ax2 = cx2 + dx2, ay2 = cy2 + dy2;
+        if (ax2 < 0 || ay2 < 0 || ax2 >= nxg || ay2 >= nyg) continue;
+        const k = ax2 + ',' + ay2;
+        if (seen.has(k) || !passable(ax2, ay2)) continue;
+        seen.add(k);
+        q.push([ax2, ay2]);
+      }
+    }
+    stats.routeConnected = reached;
+    stats.routeWalkCells = seen.size;
+    log(reached ? `路线连通性：起点→终点走得到（可行走格 ${seen.size} 个）` : "⚠ 路线不连通：起点到终点被挡住，检查建筑是否压住了通道");
+  }
+  // —— 3D 天空盒（最小版，#15）：地图外侧独立密封盒 + sky_camera(0.0625) + 1/16 缩小剪影 ——
+  if (opt.sky3d) {
+    const S = 1024;                     // 盒子半边长
+    const ox = RECT[2] + 2048;          // 放在主图外侧（仍在 ±16000 内）
+    const t = 16;                       // 壳厚 16（hollow -16）
+    const shell = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
+    doc.box(ox - S - t, -S - t, -S - t, ox + S + t, S + t, -S, shell);   // 底
+    doc.box(ox - S - t, -S - t, S, ox + S + t, S + t, S + t, shell);     // 顶
+    doc.box(ox - S - t, -S - t, -S, ox + S + t, -S + t, S, shell);       // y-
+    doc.box(ox - S - t, S - t, -S, ox + S + t, S + t, S, shell);         // y+
+    doc.box(ox - S - t, -S, -S, ox - S, S, S, shell);                    // x-
+    doc.box(ox + S, -S, -S, ox + S + t, S, S, shell);                    // x+
+    // 内部剪影（全 func_detail；1/16 缩放：80 m 钟楼 → 197 units）
+    doc.beginDetail();
+    const sm = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+    doc.box(ox - 40, -40, 0, ox + 40, 40, 200, sm);          // 钟楼剪影
+    doc.box(ox + 120, -100, 0, ox + 240, 20, 140, sm);       // 高楼 A
+    doc.box(ox - 280, 80, 0, ox - 160, 200, 170, sm);        // 高楼 B
+    doc.endDetail();
+    doc.entity("sky_camera", { origin: `${r2(ox)} 0 0`, scale: "0.0625" });
+    stats.sky3d = (stats.sky3d || 0) + 1;
+    log(`3D 天空盒：外壳 6 面（toolsskybox）+ 3 栋剪影 + sky_camera(scale 0.0625) @ ${r2(ox)} 0 0`);
+  }
+
+  // —— 世界坐标安全检查：Source 世界是 ±16384，超出的笔刷/实体会让 vbsp 直接失败 ——
+  const MAX_EXTENT = 16000;
+  const validateExtents = (arr, label) => {
+    let dropped = 0;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      // 只检查坐标：先把 "id"/"hammerid" 这类会一路涨到 16000+ 的编号剥掉，
+      // 否则大图（上万笔刷）会把编号当坐标，成片误删——这正是之前"上千笔刷超范围"的假警报。
+      const clean = String(arr[i])
+        .replace(/"id"\s+"-?\d+"/g, "")
+        .replace(/"hammerid"\s+"-?\d+"/g, "");
+      const nums = clean.match(/-?\d+(?:\.\d+)?/g) || [];
+      if (nums.some((n) => Math.abs(Number(n)) > MAX_EXTENT)) { arr.splice(i, 1); dropped++; }
+    }
+    if (dropped) log(`⚠ ${label} 中有 ${dropped} 个超出 ±${MAX_EXTENT} 世界范围，已丢弃（否则 vbsp 会失败）`);
+    return dropped;
+  };
+  const droppedSolids = validateExtents(doc.solids, "笔刷");
+  // 第29批：brush 实体含大量世界坐标平面点，不能整段数字扫描（会误删）；只校验 origin
+  const droppedEnts = (() => {
+    let dropped = 0;
+    for (let i = doc.entities.length - 1; i >= 0; i--) {
+      const m = doc.entities[i].match(/"origin"\s+"(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)"/);
+      if (!m) continue;
+      if ([m[1], m[2], m[3]].some((v) => Math.abs(Number(v)) > MAX_EXTENT)) { doc.entities.splice(i, 1); dropped++; }
+    }
+    if (dropped) log(`⚠ 实体 中有 ${dropped} 个 origin 超出 ±${MAX_EXTENT} 世界范围，已丢弃`);
+    return dropped;
+  })();
+  if (droppedSolids || droppedEnts) stats.droppedOutOfRange = (droppedSolids || 0) + (droppedEnts || 0);
+
+  // —— 第11批 B：道具出界 / 埋进实体的兜底 ——
+  // 1) 贴地 prop 抬高，避免 origin 正好落在地面笔刷面上被判 "outside the map"；
+  // 2) 仍然落在世界笔刷实体内部的 prop 直接剔除（游戏里看不见）。
+  if (opt.propClamp) {
+    const solidPlanes = [];
+    // 同时记录每块笔刷的 AABB：街具要靠它找回"脚下真实铺装顶面"（见下面的 street_furniture 分支）
+    const solidBoxes = [];
+    for (const s of doc.solids) {
+      const planes = [];
+      let minx = Infinity, miny = Infinity, minz = Infinity;
+      let maxx = -Infinity, maxy = -Infinity, maxz = -Infinity;
+      const re = /"plane"\s+"\(([-\d.]+) ([-\d.]+) ([-\d.]+)\) \(([-\d.]+) ([-\d.]+) ([-\d.]+)\) \(([-\d.]+) ([-\d.]+) ([-\d.]+)\)"/g;
+      let m;
+      while ((m = re.exec(s))) {
+        const a = [Number(m[1]), Number(m[2]), Number(m[3])];
+        const b2 = [Number(m[4]), Number(m[5]), Number(m[6])];
+        const c2 = [Number(m[7]), Number(m[8]), Number(m[9])];
+        for (const p of [a, b2, c2]) {
+          if (p[0] < minx) minx = p[0]; if (p[0] > maxx) maxx = p[0];
+          if (p[1] < miny) miny = p[1]; if (p[1] > maxy) maxy = p[1];
+          if (p[2] < minz) minz = p[2]; if (p[2] > maxz) maxz = p[2];
+        }
+        const ux = b2[0] - a[0], uy = b2[1] - a[1], uz = b2[2] - a[2];
+        const vx = c2[0] - a[0], vy = c2[1] - a[1], vz = c2[2] - a[2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const L = Math.hypot(nx, ny, nz);
+        if (L < 1e-6) continue;
+        nx /= L; ny /= L; nz /= L;
+        planes.push([nx, ny, nz, nx * a[0] + ny * a[1] + nz * a[2]]);
+      }
+      if (planes.length >= 4) solidPlanes.push(planes);
+      if (maxx > minx) solidBoxes.push({ minx, miny, minz, maxx, maxy, maxz });
+    }
+    const insideSolid = (x, y, z) => {
+      for (const planes of solidPlanes) {
+        let ok = true;
+        for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z < p[3] - 0.15) { ok = false; break; }
+        if (ok) return true;
+      }
+      return false;
+    };
+    let bumped = 0, dropped = 0;
+    for (let i = doc.entities.length - 1; i >= 0; i--) {
+      const ent = doc.entities[i];
+      const cm = ent.match(/"classname"\s+"([^"]+)"/);
+      const om = ent.match(/"origin"\s+"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/);
+      if (!cm || !om) continue;
+      if (!/^prop_(static|dynamic|physics)$/.test(cm[1])) continue;
+      const ex = Number(om[1]), ey = Number(om[2]), ez = Number(om[3]);
+      const hTerrain = H(ex, ey);
+      // 【美学修正 20261124】旧逻辑把所有贴地 prop 统一抬到 H+4，模型 hull_min≈0 的道具
+      // 会整体悬空 4u，农场的栅栏/电线杆尤其明显。这里只对“确实埋进地形”的原点做最小抬升，
+      // 不再一刀切 +4；真正压进铺装笔刷的道具，下面按脚下实体顶面/最小步进抬出。
+      let ez2 = ez <= hTerrain - 2 ? hTerrain + 1 : ez;
+      // 街具专用：H() 只是地形高程，沥青/人行道铺装顶面常比它高 10~20。
+      if (/"targetname"\s+"street_furniture"/.test(ent)) {
+        let top = -Infinity;
+        for (const b of solidBoxes) {
+          if (ex < b.minx - 1 || ex > b.maxx + 1 || ey < b.miny - 1 || ey > b.maxy + 1) continue;
+          if (b.maxz <= ez2 + 80 && b.maxz > top) top = b.maxz;
+        }
+        if (Number.isFinite(top)) ez2 = top + 0.5;
+      }
+      // 只抬到刚好离开实体，不做 4u/8u 的整体跳高；抬 64u 仍埋着就剔除。
+      let lift = 0;
+      while (insideSolid(ex, ey, ez2) && lift < 64) {
+        ez2 += 4;
+        lift += 4;
+      }
+      if (insideSolid(ex, ey, ez2)) { doc.entities.splice(i, 1); dropped++; continue; }
+      if (ez2 !== ez) {
+        doc.entities[i] = ent.replace(om[0], `"origin" "${r2(ex)} ${r2(ey)} ${r2(ez2)}"`);
+        bumped++;
+      }
+    }
+    stats.propsBumped = bumped;
+    stats.propsOutDropped = dropped;
+    if (bumped || dropped) log(`道具兜底：贴地抬高 ${bumped} 个 / 剔除埋进实体 ${dropped} 个`);
+  }
+  // 地铁长椅计数以清理后的实体为准，避免“日志 3 张、VMF 只剩 2 张”。
+  if (opt.metro && opt.metroBenchCount > 0) {
+    stats.metroBenches = doc.entities.filter((e) => /"targetname"\s+"metro_bench_/.test(e)).length;
+  }
+  // 第60批：清掉安全屋内部的树/杂物，避免黑色树冠穿墙
+  if (false && shelterSpots.length) {
+    doc.entities = doc.entities.filter((e) => {
+      if (!/"classname"\s+"prop_/.test(e)) return true;
+      if (/props_foliage|concertinawire/.test(e)) return false;
+      const m = e.match(/"origin"\s+"([-\d.]+) ([-\d.]+) ([-\d.]+)"/);
+      if (!m) return true;
+      const x = +m[1], y = +m[2];
+      return !shelterSpots.some((p) => Math.hypot(x - p[0], y - p[1]) < 1200);
+    });
+  }
+  // 临时诊断：出生点 2500u 内所有 prop 全删，确认黑色几何是否为模型
+  if (false && startRoomCenter) {
+    const [_sx, _sy] = startRoomCenter;
+    doc.entities = doc.entities.filter((e) => {
+      if (!/"classname"\s+"prop_/.test(e)) return true;
+      const m = e.match(/"origin"\s+"([-\d.]+) ([-\d.]+) ([-\d.]+)"/);
+      if (!m) return true;
+      return Math.hypot(+m[1] - _sx, +m[2] - _sy) >= 2500;
+    });
+  }
+  // 诊断：删除出生点 600u 内 func_door，验证黑色几何是否门
+  if (startRoomCenter) {
+    const [_sx, _sy] = startRoomCenter;
+    doc.entities = doc.entities.filter((e) => {
+      if (!/"classname"\s+"func_door"/.test(e)) return true;
+      const m = e.match(/"origin"\s+"([-\d.]+) ([-\d.]+) ([-\d.]+)"/);
+      if (!m) return true;
+      return Math.hypot(+m[1] - _sx, +m[2] - _sy) >= 600;
+    });
+  }
+  // 诊断：删除出生点 800u 内 infodecal
+  if (startRoomCenter) {
+    const [_sx, _sy] = startRoomCenter;
+    doc.entities = doc.entities.filter((e) => {
+      if (!/"classname"\s+"infodecal"/.test(e)) return true;
+      const m = e.match(/"origin"\s+"([-\d.]+) ([-\d.]+) ([-\d.]+)"/);
+      if (!m) return true;
+      return Math.hypot(+m[1] - _sx, +m[2] - _sy) >= 800;
+    });
+  }
+  log(`写前绿化实体 ${doc.entities.filter((e) => e.includes('street_greenery')).length}`);
+
+  // 长椅回灌（2026-11-22）：放在道具兜底清理之后，避免刚生成的 prop_dynamic
+  // 被 insideSolid 当成“埋进实体”删掉。默认 0，只有城市线显式 --extra-benches 才生效。
+  // 关键：prop_dynamic + solid 0，是七图实拍验证过的可靠路径；静态 prop lump 会崩 marksurfaces。
+  if (!opt.farm && opt.extraBenches > 0 && Array.isArray(routePts) && routePts.length >= 2) {
+    let _placed = 0;
+    for (let _bi = 1; _bi < routePts.length && _placed < opt.extraBenches; _bi++) {
+      const _p = routePts[_bi];
+      const _a = routePts[_bi - 1], _b = routePts[_bi + 1] || _p;
+      let _dx = _b[0] - _a[0], _dy = _b[1] - _a[1];
+      const _L = Math.hypot(_dx, _dy) || 1; _dx /= _L; _dy /= _L;
+      const _nx = -_dy, _ny = _dx;
+      let _ok = false;
+      // 从广场中心向两侧找空位；偏移量按 260/180/340 units 回退，避开车辆和花坛。
+      for (const _off of [260, 180, 340]) {
+        if (_ok) break;
+        for (const _side of [1, -1]) {
+          if (_ok) break;
+          const _bx = _p[0] + _nx * _off * _side;
+          const _by = _p[1] + _ny * _off * _side;
+          if (!inRegion([_bx, _by])) continue;
+          if (inBuilding(_bx, _by, 70)) continue;
+          if (!occFree(_bx, _by, 70)) continue;
+          const _bz = H(_bx, _by);
+          doc.entity("prop_dynamic", {
+            targetname: `gen_bench_${_placed + 1}`,
+            model: "models/props_urban/bench001.mdl",
+            origin: `${r2(_bx)} ${r2(_by)} ${r2(_bz + 2)}`,
+            angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI)} 0`,
+            modelscale: "1.0", solid: "0", skin: "0", fadedist: "2000",
+          });
+          _placed++;
+          _ok = true;
+        }
+      }
+    }
+    stats.extraBenches = _placed;
+    log(`长椅回灌：${_placed} 张（请求 ${opt.extraBenches}）`);
+  }
+
+  let vmfText = doc.toString();
+  // 【2026-11-24 海岛·静态阴影】L4D2 在本机把部分 prop_static（花盆/大树/车辆）的
+  // 阴影投成一块 4.5m 的方块，草地上看起来像地形黑洞。海岛的静态道具统一关阴影，
+  // 城市/农场不动。只处理 classname=prop_static 的实体块，不碰灯光/触发器。
+  if (opt.island) {
+    let _noShadow = 0;
+    vmfText = vmfText.replace(/entity\r?\n\{[^}]*"classname"\s+"prop_static"[^}]*\}/g, (block) => {
+      if (/"disableshadows"/.test(block)) return block;
+      _noShadow++;
+      return block.replace(/\r?\n\}\s*$/, '\n\t"disableshadows" "1"\n}');
+    });
+    log(`海岛静态阴影：${_noShadow} 个 prop_static 补 disableshadows（消除方块黑坑）`);
+  }
+  // 第23批 P-18：清理 dev/测试纹理（只处理视觉 brush 材质名）。
+  // 【海岛修正】dev/ocean / dev/oceanbeneath 是正式海水 Water 材质，不是测试纹理；
+  // 之前一刀切替换成 cinderwall02，直接把海面变成一堵砖墙，vbsp 还报
+  // "$bottommaterial missing"。这里显式放过 ocean 前缀。
+  {
+    const _dev = (vmfText.match(/"material"\s+"dev\/(?!ocean)[^"]*"/g) || []).length;
+    if (_dev) {
+      vmfText = vmfText.replace(/"material"\s+"dev\/(?!ocean)[^"]*"/g, '"material" "concrete/cinderwall02"');
+      log(`纹理清理（P-18）：替换 dev/测试纹理 ${_dev} 处 → concrete/cinderwall02`);
+    }
+    stats.devMaterialsFixed = _dev;
+  }
+  console.error("EXTRA_LEN", extraEntityText.length);
+  if (extraEntityText.length) {
+    const _ex = "\n" + extraEntityText.join("\n");
+    const _ci = vmfText.indexOf("\ncameras");
+    vmfText = _ci >= 0 ? vmfText.slice(0, _ci) + _ex + vmfText.slice(_ci) : vmfText + _ex;
+  }
+  stats.planes = (vmfText.match(/"plane"/g) || []).length;
+  // 第17批：素材使用覆盖率（按白名单）
+  {
+    const used = new Set();
+    for (const mm of vmfText.matchAll(/"model"\s+"([^"]+)"/g)) {
+      const p = mm[1];
+      if (/^models\//i.test(p)) used.add(p);
+    }
+    const wl = new Set(MATERIAL_WHITELIST);
+    const usedPool = [...used].filter((p) => wl.has(p));
+    stats.materialUsed = usedPool.length;
+    stats.materialWhitelist = wl.size;
+    stats.materialCoverage = Math.round((usedPool.length / Math.max(1, wl.size)) * 1000) / 10;
+    stats.skyboxFaces = (vmfText.match(/TOOLS\/TOOLSSKYBOX/g) || []).length;
+    stats.skyCameras = (vmfText.match(/"classname" "sky_camera"/g) || []).length;
+    log(`天空检查（P-15）：skybox 面 ${stats.skyboxFaces} / sky_camera ${stats.skyCameras}（2D+3D 只允许一套）`);
+    log(`素材使用统计：本次用 ${usedPool.length} 个模型 / 白名单共 ${wl.size} 个（覆盖率 ${stats.materialCoverage}%）`);
+    const _doors = stats.doorRecords || [];
+    const _water = (vmfText.match(/"classname" "func_water"/g) || []).length;
+    const _skyCam = (vmfText.match(/"classname" "sky_camera"/g) || []).length;
+    log(`质量门：门 ${_doors.length}（spawnflags1280/宽112/pivot=洞边） / func_water ${_water} / sky_camera ${_skyCam} / 楼梯 ${stats.stairRecords.length} 段`);
+    for (const d of _doors.slice(0, 20)) log(`  门[${d.kind}] @ ${Math.round(d.ox)},${Math.round(d.oy)} 宽${d.width} flags${d.spawnflags}`);
+  }
+// 【修正 72】清掉"落在地铁站厅里"的楼体残墙。
+// 现场证据：metro37_a 机位正前方 200 米横着一道砌块隔墙，查 VMF 得到两块
+// 40×2406×576 的 cinderwall02（x -2843..-2803 / -2563..-2523），是两栋窄楼的外墙，
+// 剔楼那一步没把它们剔掉，于是整个站厅被切成了走廊。
+// 这里在写出前做一次文本级清理：只删"含 cinderwall02 + 高≥400 + 中心落在站厅范围内"的 solid，
+// 月台板（96 高）和站厅自己的墙（concrete_floor_01）都不会被误删。
+function removeHallStrayWalls(text, boxes) {
+  if (!boxes || !boxes.length) return text;
+  const lines = text.split("\n");
+  const keep = [];
+  let i = 0, dropped = 0;
+  while (i < lines.length) {
+    if (lines[i].trim() === "solid") {
+      let depth = 0, j = i;
+      const block = [];
+      for (; j < lines.length; j++) {
+        block.push(lines[j]);
+        depth += (lines[j].match(/{/g) || []).length;
+        depth -= (lines[j].match(/}/g) || []).length;
+        if (depth === 0 && j > i) { j++; break; }
+      }
+      const s = block.join("\n");
+      if (/cinderwall02/i.test(s)) {
+        const P = /\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)/g;
+        let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, m;
+        while ((m = P.exec(s))) {
+          const x = +m[1], y = +m[2], z = +m[3];
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+          z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+        }
+        const tall = z1 - z0 >= 400;
+        // 按"相交"判定而不是"中心"：残墙在 y 方向伸到 2473（远超站厅 658），中心点落在厅外，
+        // 上一版用中心判全漏了。只要它的平面范围与站厅内部相交、且是整面高墙，就删。
+        if (tall && boxes.some(([a, b, cc, d]) => x0 < cc - 40 && x1 > a + 40 && y0 < d - 40 && y1 > b + 40)) {
+          dropped++; i = j; continue;
+        }
+      }
+      keep.push(...block); i = j; continue;
+    }
+    keep.push(lines[i]); i++;
+  }
+  if (dropped) log(`站厅内部残墙清理：删除 ${dropped} 块落进站厅的高墙`);
+  return keep.join("\n");
+}
+  try {
+    mkdirSync(dirname(outPath), { recursive: true });
+    vmfText = removeHallStrayWalls(vmfText, opt.metro ? stats.metroHallPts : null);
+    // 【R316】地铁图（--metro）的地下空间是主玩法，地下光源必须保留，其余类型一律清扫：
+// 否则 subway_upgrade 留下的孤立地下光源会把整张图判成泄漏，连锁导致无 .prt、无 lightmap。
+    vmfText = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(vmfText)), { dropUndergroundLights: !opt.metro })));
+  writeFileSync(outPath, vmfText, "utf8");
+  // 空间自检脚本用本文件所在目录拼路径，不能用相对 cwd 的 "tool/space-audit.mjs"：
+  // build_campaign.ps1 会先 Push-Location 到 tool\ 再调本脚本，cwd 已是 tool\，
+  // 拼出来就成了 tool\tool\space-audit.mjs，自检每次都失败（日志里那条「空间自检失败」）。
+  try { execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "space-audit.mjs"), outPath, opt.name], { stdio: "inherit" }); } catch (e) { log(`⚠ 空间自检失败：${e.message}`); }
+  } catch (e) {
+    if (e.code === "EPERM" || e.code === "EACCES") {
+      // 常见原因：Windows「受控文件夹访问」保护桌面/文档、杀软拦截、文件被 Hammer++ 占用
+      const fallback = resolve("maps", `${opt.name}.vmf`);
+      console.log(`⚠ 输出目录不可写（${e.code}）：${dirname(outPath)}`);
+      console.log(`  可能是 Windows 受控文件夹访问 / 杀软拦截 / 文件被占用，已自动改写到：${fallback}`);
+      mkdirSync(dirname(fallback), { recursive: true });
+      writeFileSync(fallback, vmfText, "utf8");
+      outPath = fallback;
+    } else {
+      throw e;
+    }
+  }
+  console.log(`📁 输出目录：${dirname(outPath)}`);
+
+  // 11.5) 外部资源（凯凯V2 P0-1 / P0-2）：VScript 与霓虹 VMT 随 VMF 一起落地到输出目录。
+  //       --package 时会被塞进 addon VPK；--compile 时临时同步进游戏 materials 供 vbsp 解析。
+  const assetDir = join(dirname(outPath), `${opt.name}.assets`);
+  const emitted = { vscript: null, vmtDir: null, vmtFiles: [] };
+  if (opt.vscript) {
+    const nutPath = join(assetDir, "scripts", "vscripts", "urban_random.nut");
+    mkdirSync(dirname(nutPath), { recursive: true });
+    writeFileSync(nutPath, urbanRandomNut({ seed: opt.seed ?? 0 }), "utf8");
+    emitted.vscript = nutPath;
+    console.log(`📜 VScript 脚本：${nutPath}`);
+  }
+  if (wx && wx.weather === "storm") {
+    const weatherNut = join(assetDir, "scripts", "vscripts", "coord2map_weather.nut");
+    mkdirSync(dirname(weatherNut), { recursive: true });
+    const weatherSrc = resolve("tool", "vscripts", "coord2map_weather.nut");
+    if (existsSync(weatherSrc)) { copyFileSync(weatherSrc, weatherNut); console.log(`🌩 天气脚本：${weatherNut}`); }
+  }
+  if (opt.neon) {
+    const vmtDir = join(assetDir, "materials", "coord2map");
+    mkdirSync(vmtDir, { recursive: true });
+    for (const m of NEON_MATERIALS) {
+      writeFileSync(join(vmtDir, m.file), m.vmt, "utf8");
+      emitted.vmtFiles.push(m.name);
+    }
+    emitted.vmtDir = vmtDir;
+    console.log(`🪧 霓虹材质：${vmtDir}（${NEON_MATERIALS.length} 个 VMT 代理）`);
+  }
+  if (opt.soundscapes && stats.soundscapes) {
+    console.log(`🔊 城市声景：${stats.soundscapes} 个 env_soundscape（urban.street / smalltown_05.park / smalltown_01.river）`);
+  }
+
+  // VMF 是主产物：明确提示可以直接用 Hammer++ 打开（编译/打包都是可选项）
+  const hammerExe = join(opt.game, "bin", "hammerplusplus.exe");
+  console.log("");
+  console.log(`📄 VMF 已生成（可直接用 Hammer++ 打开）：${outPath}`);
+  if (existsSync(hammerExe)) console.log(`   Hammer++：${hammerExe}`);
+  else console.log("   ⚠ 没找到 hammerplusplus.exe，请按 --game 指定游戏目录");
+  if (opt.openHammer) {
+    if (existsSync(hammerExe)) {
+      try {
+        spawn(hammerExe, [outPath], { detached: true, stdio: "ignore" }).unref();
+        console.log("   已启动 Hammer++ 打开该地图");
+      } catch (e) { console.log(`   ⚠ 启动 Hammer++ 失败：${e.message}`); }
+    } else {
+      console.log("   ⚠ 找不到 Hammer++，无法自动打开");
+    }
+  }
+
+  const previewJson = outPath.replace(/\.vmf$/i, ".json");
+  writeFileSync(previewJson, JSON.stringify({
+    bounds: { x0: gx0, y0: gy0, x1: gx1, y1: gy1 },
+    region: REGION,                     // 可玩区域（--route 时是非矩形的一组矩形）
+    route: routePts,                    // 路线折线（起点→拐点→终点）
+    topZ, scale: opt.scale, unitsPerMeter: UNITS_PER_METER, spawn: start,
+    vscript: emitted.vscript, neonMaterials: emitted.vmtFiles,
+    soundscapes: stats.soundscapes || 0, soundscapeKinds: stats.soundscapeKinds || {},
+    neonSigns: stats.neonSigns || 0, logicScript: stats.logicScript || 0,
+    buildings: collected, trees: collectedTrees, roads: collectedRoads,
+    terrain: heights ? {
+      nx: heights.nx, ny: heights.ny, cellX: heights.cellX, cellY: heights.cellY,
+      minElev: heights.minElev, maxElev: heights.maxElev,
+      heights: Array.from({ length: heights.ny }, (_, j) =>
+        Array.from({ length: heights.nx }, (_, i) => Math.round(heights.heightAt(RECT[0] + heights.cellX * i, RECT[1] + heights.cellY * j)))),
+    } : null,
+  }), "utf8");
+
+  // 15) 自动清理旧图：同一输出目录只保留最近 N 张（默认 10）。
+  // 只清理"本工具记录过、且仍在原路径"的文件：历史记录模板在 .coord2map-history.json；
+  // 图被用户移动/改名后原路径找不到 → 直接跳过，不报错、不追究。
+  if (opt.autoClean) {
+    try {
+      const keepN = Math.max(1, opt.keepMaps);
+      const histFile = join(dirname(outPath), ".coord2map-history.json");
+      let history = [];
+      try { history = JSON.parse(readFileSync(histFile, "utf8")); } catch { history = []; }
+      if (!Array.isArray(history)) history = [];
+      history = history.filter((e) => e && typeof e.name === "string" && Array.isArray(e.files));
+      const assetsDir = join(dirname(outPath), `${opt.name}.assets`);
+      const pathFor = (ext) => outPath.replace(/\.vmf$/i, ext);
+      const entry = {
+        name: opt.name,
+        at: new Date().toISOString(),
+        files: [outPath, pathFor(".json"), pathFor(".bsp"), pathFor(".prt"), pathFor(".log"), pathFor(".vpk"), pathFor(".lin")],
+        dirs: [assetsDir],
+      };
+      history = history.filter((e) => e.name !== opt.name);
+      history.unshift(entry);
+      const kept = history.slice(0, keepN);
+      const dropped = history.slice(keepN);
+      let removed = 0;
+      const isFile = (p) => { try { return typeof p === "string" && existsSync(p) && statSync(p).isFile(); } catch { return false; } };
+      const isDir = (p) => { try { return typeof p === "string" && existsSync(p) && statSync(p).isDirectory(); } catch { return false; } };
+      for (const old of dropped) {
+        for (const f2 of old.files || []) { if (isFile(f2)) { try { rmSync(f2, { force: true }); removed++; } catch { } } }
+        for (const d2 of old.dirs || []) { if (isDir(d2)) { try { rmSync(d2, { recursive: true, force: true }); removed++; } catch { } } }
+      }
+      // 记录同步瘦身：文件已经不在原位的旧条目直接移出历史（= "图被移动则不用管"）
+      const alive = kept.filter((e) => (e.files || []).some((f2) => isFile(f2)) || (e.dirs || []).some((d2) => isDir(d2)));
+      writeFileSync(histFile, JSON.stringify(alive, null, 1), "utf8");
+      if (dropped.length) log(`自动清理：保留最近 ${keepN} 张图，移出 ${dropped.length} 张旧记录（实际删除 ${removed} 项；已移走/不存在的跳过）`);
+    } catch (e) {
+      log(`⚠ 自动清理失败（不影响本次生成）：${e.message}`);
+    }
+  }
+  if (!opt.compile && !opt.package) prog(100, "完成（仅生成 VMF）");
+  // 12) 报告
+  const spanX = gx1 - gx0, spanY = gy1 - gy0;
+  const per = 1 / (UNITS_PER_METER * opt.scale);
+  console.log("");
+  console.log("================ 生成结果 ================");
+  console.log(`输出文件      : ${outPath}`);
+  console.log(`建筑          : ${stats.buildings}（精确 ${stats.exact} / 凸包 ${stats.hull} / 盒 ${stats.bbox}，跳过 ${stats.skipped}）`);
+  if (stats.skipWhy) {
+    const w = stats.skipWhy;
+    console.log(`  跳过明细    : 裁剪后不足3点 ${w.clip} / 不在可玩区 ${w.outside} / 面积过小 ${w.small} / 笔刷预算 ${w.budget || 0} / 互相重叠 ${stats.overlapSkipped || 0}`);
+  }
+  console.log(`道路          : ${stats.roads} 条 / ${stats.roadSegs} 段，总长 ${Math.round(stats.roadLen)} m / 路角补丁 ${stats.roadCorners || 0} 处`);
+  console.log(`绿地 / 水面   : ${stats.greens} / ${stats.waters}`);
+  if (heights) console.log(`真实地形      : ${stats.terrainBrushes} 块楔形笔刷，落差 ${(stats.terrainRelief || 0).toFixed(1)} m（DEM z${opt.terrainZoom}，网格 ${opt.terrainCellM} m）`);
+  else console.log('真实地形      : 未启用（平地）');
+  console.log(`素材覆盖      : 使用 ${stats.materialUsed || 0} / 白名单 ${stats.materialWhitelist || 0}（覆盖率 ${stats.materialCoverage || 0}%） / 杂项道具 ${stats.miscProps || 0} 个（${stats.miscCategories || 0} 类）`);
+  console.log(`道具贴地      : 按模型包围盒底对齐地形，校正 ${stats.groundFixes || 0} 个户外 props`);
+  console.log(`室内照明/物品 : 一楼灯 ${stats.groundInteriorLights || 0} / 一楼家具 ${stats.groundFurniture || 0} / 各层家具 ${stats.floorFurniture || 0}`);
+  console.log(`VScript/霓虹/声景 : ${opt.vscript ? "开" : "关"} / 招牌 ${stats.neonSigns || 0} 块（灯 ${stats.neonLights || 0}） / env_soundscape ${stats.soundscapes || 0} 个`
+    + `${stats.soundscapeKinds ? "（" + Object.entries(stats.soundscapeKinds).map(([k, v]) => `${k}×${v}`).join("，") + "）" : ""}`);
+  console.log(`天气/水体    : ${stats.precip || "无降水"}${stats.precipTiles ? `（${stats.precipTiles} 块降雨体积）` : ""} / 水体 ${stats.waterBodies || 0} 处${stats.waterMat ? `（${stats.waterMat}）` : ""}`);
+  console.log(`天气 / 时段   : ${wx.weatherLabel}（${wx.weather}） / ${wx.timeLabel}（${wx.time}）`
+    + `${wx.precip ? `，降水=${stats.precip}` : ""}${wx.night ? `，夜间补光 ${stats.nightLights || 0} 盏` : ""}`
+    + `${wx.ground ? "，地面积雪" : ""}`);
+  if (opt.gameplay) {
+    console.log(`玩法层        : 安全屋 ${stats.shelters || 0} / 检查点 ${stats.checkpoints || 0}`
+      + ` / 物资点 ${stats.itemSpawns || 0} + 路上补给 ${stats.routeSupplies || 0} / 丧尸刷新点 ${stats.zombieSpawns || 0}`);
+  }
+  if (opt.noOsm) {
+    console.log(`合成内容      : 建筑 ${stats.synthBuildings || 0} 栋 / 掩体 ${stats.cover || 0} 处 / 路上补给 ${stats.routeSupplies || 0} 个`);
+  }
+  if (routePts) {
+    console.log(`路线路面      : ${stats.roadTiles || 0} 块沥青 / ${stats.arrows || 0} 个导向箭头（贴地）`);
+  console.log(`沿途侧室      : ${stats.sideRooms || 0} 个（物资/感染点随侧室，每 200~300u 一个）`);
+  }
+  if (opt.interior) {
+    console.log(`室内          : 隔墙 ${stats.rooms || 0} 段 / 门 ${stats.doors || 0} 樘 / 楼梯 ${stats.stairs || 0} 段 / 楼板层 ${stats.floors || 0} 层 / 门口台阶 ${stats.doorStairs || 0} 处`);
+    console.log(`空心外壳/道具 : 空心楼 ${stats.hollowShells || 0} 栋 / 贴地抬高 ${stats.propsBumped || 0} 个 / 出界剔除 ${stats.propsOutDropped || 0} 个`);
+  console.log(`巨型楼        : ${stats.giantBuildings || 0} 栋命中 tooBig，其中 ${stats.giantInteriors || 0} 栋做了网格剖分（20 m 一格 + 128 宽走廊）`);
+  console.log(`城市元素      : 标志建筑 ${stats.landmarks || 0}（地铁 ${stats.subwayStations || 0} / 火车站 ${stats.railStations || 0} / 公交 ${stats.busStations || 0}）/ 灌木 ${stats.bushes || 0} 株 / 栏杆 ${stats.railings || 0} 段`);
+  console.log(`外滩元素      : 广场 ${stats.plazas || 0} 个（喷泉 ${stats.fountains || 0} / 长椅 ${stats.plazaProps || 0}）/ 天台 ${stats.rooftops || 0} 个（天台灌木 ${stats.roofBushes || 0}）/ 塔楼 ${stats.towers || 0}`);
+  console.log(`长椅回灌      : ${stats.extraBenches || 0} 张（--extra-benches 显式开启）`);
+  if (stats.metroBenches) console.log(`地铁长椅      : ${stats.metroBenches} 张（${opt.metroBenchModel}）`);
+  console.log(`门与水        : 进楼旋转门 ${stats.entryDoors || 0} 樘 / 水面笔刷 ${stats.waters || 0} 块（仅顶面水纹）`);
+  console.log(`氛围          : env_cubemap ${stats.cubemaps || 0} 个 / 钟楼指针 ${stats.clocks || 0} 个 / 雾色随${wx.timeLabel}预设`);
+  console.log(`天际线/标线    : 3D 天空盒 ${stats.sky3d || 0} 个 / 人行横道 ${stats.crosswalks || 0} 条 / skybox 面 ${stats.skyboxFaces || 0} / sky_camera ${stats.skyCameras || 0}`);
+  const tall = collected.filter((c) => (c.height || 0) > u(60)).length;
+  if (tall > 0) console.log(`高楼          : ${tall} 栋超 60 m`);
+  if (collected.length > 0) {
+    const buckets = { "1~3 层(<12m)": 0, "4~7 层(12~24m)": 0, "8~12 层(24~42m)": 0, "13~19 层(42~62m)": 0, "20 层+(>=62m)": 0 };
+    for (const c of collected) {
+      const m = (c.height || 0) / UNITS_PER_METER;
+      if (m < 12) buckets["1~3 层(<12m)"]++;
+      else if (m < 24) buckets["4~7 层(12~24m)"]++;
+      else if (m < 42) buckets["8~12 层(24~42m)"]++;
+      else if (m < 62) buckets["13~19 层(42~62m)"]++;
+      else buckets["20 层+(>=62m)"]++;
+    }
+    console.log(`层数分布      : ${Object.entries(buckets).map(([k, v]) => `${k} ${v}`).join(" / ")}`);
+  }
+  if (stats.roadWidths) {
+    const rows = Object.entries(stats.roadWidths).sort((a, b) => Number(a[0]) - Number(b[0]));
+    console.log(`路宽分布      : ${rows.map(([w, n]) => `${w}u(${(Number(w) / 39.37).toFixed(1)}m)×${n}`).join(" / ")}`);
+  }
+  if (stats.rescueRooms) {
+    console.log(`救援房间      : ${stats.rescueRooms} 间 / info_survivor_rescue ${stats.rescueSurvivorSpawns || 0} 个 / prop_door_rotating 1 樘`);
+  }
+  if (stats.finale && stats.finaleEntities) {
+    const f = stats.finaleEntities;
+    console.log(`救援关        : trigger_finale ${f.trigger_finale} / path_track ${f.path_track} / trigger_multiple ${f.trigger_multiple} / func_brush ${f.func_brush} / logic_relay ${f.logic_relay} / info_survivor_position ${f.info_survivor_position}`);
+  }
+  }
+  if (stats.routeShape) console.log(`线路形状      : ${stats.routeShape === "loop" ? "环形" : "折线"}${tilt ? `，起点→终点高差 ${opt.routeRise.toFixed(1)} m` : ""}`);
+  console.log(`建筑占地      : ${Math.round(stats.totalArea)} m²，最高 ${(stats.maxZ * per).toFixed(1)} m`);
+  console.log(`地图尺寸      : ${Math.round(spanX * per)} m × ${Math.round(spanY * per)} m（${Math.round(spanX)} × ${Math.round(spanY)} units）`);
+  console.log(`比例          : 1:${(1 / opt.scale).toFixed(2)}（1 米 = ${(UNITS_PER_METER * opt.scale).toFixed(1)} units）`);
+
+  // —— 预算检查（地图过大是崩溃的主因）——
+  const brushes = doc.solids.length;
+  const entities = doc.entities.length;
+  const halfMax = Math.max(Math.abs(gx0), Math.abs(gx1), Math.abs(gy0), Math.abs(gy1));
+  console.log("");
+  console.log("---------------- 预算检查 ----------------");
+  console.log(`笔刷       : ${brushes} / 上限 ${opt.maxBrushes}${brushes > opt.maxBrushes ? "  ⚠ 超了" : "  OK"}`);
+  console.log(`实体       : ${entities}（其中树 ${stats.trees} + 灯 ${stats.lamps} + 光源 ${stats.lamps}）`);
+  console.log(`坐标半幅   : ${Math.round(halfMax)} units / 硬上限 ${opt.hardLimit}（Source 世界 ±16384）`);
+  const problems = [];
+  const estVerts = Math.round((stats.planes || 0) * 2.4);
+  console.log(`预估唯一顶点 : ≈ ${estVerts}（>50000 有撞上限风险）`);
+  if (estVerts > 50000) problems.push(`预估唯一顶点 ≈ ${estVerts} > 50000：把 --radius 降到 150 以内`);
+  if ((stats.planes || 0) > 30000) problems.push(`平面数 ${stats.planes} 接近 L4D2 上限（约 32768）：把 --radius 降到 180 以内，或加 --no-floor-detail / --no-railings`);
+  if (halfMax > opt.hardLimit) problems.push("坐标超出硬上限：用 --max-span 或 --scale 缩小");
+  if (brushes > opt.maxBrushes) problems.push("笔刷过多：减少半径/道路或提高 --min-area");
+  if (entities > 3000) problems.push("实体过多：用 --max-trees / --max-lamps 限制");
+  if (problems.length) {
+    for (const p2 of problems) console.log(`⚠ ${p2}`);
+  } else {
+    console.log("✅ 尺寸与数量都在安全范围内");
+  }
+  console.log("------------------------------------------");
+  console.log("==========================================");
+
+  // 13) 编译验证（会自动把生成材质临时放进游戏材质目录，编译完立刻清理）
+  const gameDir = join(opt.game, "left4dead2");
+  const genMatsSrc = resolve("tool", "generated", "materials", "coord2map");
+  const webMatsSrc = resolve("tool", "generated", "materials", "web");
+  const matsDst = join(gameDir, "materials", "coord2map");
+  let matsTemp = false;
+  if (existsSync(genMatsSrc)) {
+    // 生成材质必须存在游戏 materials 目录里，vbsp 与 Hammer++ 才能找到；
+    // 这里做增量同步（保留，不删除 —— 否则 Hammer++ 里自定义贴图会变缺失）。
+    try {
+      mkdirSync(matsDst, { recursive: true });
+      let copied = 0;
+      const srcDirs = [[genMatsSrc, join(gameDir, "materials", "coord2map")], [webMatsSrc, join(gameDir, "materials", "web")]];
+      for (const [sd, dd] of srcDirs) {
+        if (!existsSync(sd)) continue;
+        mkdirSync(dd, { recursive: true });
+        for (const f of readdirSync(sd)) {
+          const s = join(sd, f), d2 = join(dd, f);
+          if (!existsSync(d2) || statSync(d2).size !== statSync(s).size) cpSync(s, d2);
+        }
+      }
+      for (const f of readdirSync(genMatsSrc)) {
+        const s = join(genMatsSrc, f);
+        const d = join(matsDst, f);
+        if (!existsSync(d) || statSync(d).size !== statSync(s).size) { cpSync(s, d); copied++; }
+      }
+      if (copied) log(`已同步 ${copied} 个材质到游戏 materials 目录`);
+    } catch (e) { log(`⚠ 材质同步失败：${e.message}`); }
+  }
+
+  // 地图本地材质（霓虹 VMT 等）也临时同步进游戏 materials，保证 vbsp / Hammer 能解析到
+  {
+    const localMats = join(assetDir, "materials");
+    if (opt.neon && existsSync(localMats)) {
+      try {
+        for (const ent of readdirSync(localMats)) {
+          const sd = join(localMats, ent);
+          if (!statSync(sd).isDirectory()) continue;
+          const dd = join(gameDir, "materials", ent);
+          mkdirSync(dd, { recursive: true });
+          for (const f2 of readdirSync(sd)) {
+            const s2 = join(sd, f2), d3 = join(dd, f2);
+            if (!existsSync(s2) || !statSync(s2).isFile()) continue;
+            if (!existsSync(d3) || statSync(d3).size !== statSync(s2).size) cpSync(s2, d3);
+          }
+        }
+        log("已同步地图本地材质（霓虹 VMT）到游戏 materials 目录");
+      } catch (e) { log(`⚠ 本地材质同步失败：${e.message}`); }
+    }
+  }
+
+  if (opt.compile) {
+    prog(95, "编译 BSP（vbsp）");
+    const vbsp = join(opt.game, "bin", "vbsp.exe");
+    // vbsp 会往同名 .log 追加：先删旧日志，否则 warning 统计会混进上一次
+    try { rmSync(outPath.replace(/\.vmf$/i, ".log"), { force: true }); } catch {}
+    log(`vbsp 编译验证：${vbsp}`);
+    try {
+      // 清理贴近地面的大面积白色顶板（后续生成自动执行）
+    try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); log("清理：大面积白色顶板"); } catch (e) { log(`⚠ 白色顶板清理跳过：${e.message}`); }
+
+    const out = execFileSync(vbsp, ["-game", gameDir, outPath], { encoding: "utf8", timeout: 300000, cwd: dirname(outPath) });
+      const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
+      console.log("\n---- vbsp 输出（末 10 行）----");
+      console.log(lines.slice(-10).join("\n"));
+      const bad = /leaked/i.test(out) ? "❌ 有泄漏" : /material .* not found/i.test(out) ? "⚠ 有材质缺失" : "✅ 编译通过";
+      console.log(bad);
+      const missModel = [...String(out).matchAll(/model .* not found/gi)].length;
+      if (missModel) console.log(`⚠ 有 ${missModel} 个模型路径找不到`);
+    } catch (e) {
+      console.log("\n⚙ vbsp 编译失败：", e.message);
+      const msg = (e.stdout || "") + (e.stderr || "");
+      if (msg) console.log(msg.split(/\r?\n/).slice(-12).join("\n"));
+    } finally {
+      if (matsTemp) { try { rmSync(matsDst, { recursive: true, force: true }); } catch {} }
+    }
+
+    // —— 编译回环修复（第11批 outside props + 第17批 prop_physics-only 模型）——
+    try {
+      const logPath = outPath.replace(/\.vmf$/i, ".log");
+      const logText = readFileSync(logPath, "utf8");
+      let removedTotal = 0;
+      const badProps = [...logText.matchAll(/Static prop (\S+) outside the map \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)/g)];
+      for (const m of badProps) {
+        const model = m[1], bx = Number(m[2]), by = Number(m[3]), bz = Number(m[4]);
+        for (let i = doc.entities.length - 1; i >= 0; i--) {
+          const e = doc.entities[i];
+          if (!e.includes(`"model" "${model}"`)) continue;
+          const om = e.match(/"origin"\s+"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/);
+          if (!om) continue;
+          if (Math.hypot(Number(om[1]) - bx, Number(om[2]) - by, Number(om[3]) - bz) < 8) { doc.entities.splice(i, 1); removedTotal++; break; }
+        }
+      }
+      // prop_physics-only（vbsp 会删实体）：按模型名整体剔除
+      const badModels = [...new Set([...logText.matchAll(/prop_static using model "([^"]+)"[^\n]*must be used on a dynamic entity/g)].map((m) => m[1]))];
+      for (const model of badModels) {
+        for (let i = doc.entities.length - 1; i >= 0; i--) {
+          if (doc.entities[i].includes(`"model" "${model}"`)) { doc.entities.splice(i, 1); removedTotal++; }
+        }
+      }
+      if (badModels.length) {
+        try {
+          let bl = [];
+          try { bl = JSON.parse(readFileSync("tool/lib/material-blocklist.json", "utf8")); } catch {}
+          const set = new Set(bl.map((x) => (typeof x === "string" ? x : x.model)));
+          for (const m of badModels) set.add(m);
+          writeFileSync("tool/lib/material-blocklist.json", JSON.stringify([...set], null, 1), "utf8");
+        } catch {}
+      }      if (removedTotal) {
+  {
+    let _ft = doc.toString();
+    if (extraEntityText.length) {
+      const _ex = "\n" + extraEntityText.join("\n");
+      const _ci = _ft.indexOf("\ncameras");
+      _ft = _ci >= 0 ? _ft.slice(0, _ci) + _ex + _ft.slice(_ci) : _ft + _ex;
+    }
+    _ft = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(_ft)))));
+    writeFileSync(outPath, _ft, "utf8");
+    try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); } catch {}
+  }
+        try { rmSync(logPath, { force: true }); } catch {}
+        log(`编译回环：移除 ${removedTotal} 个问题道具（出界/动态实体误用）后重新编译…`);
+        const out2 = execFileSync(vbsp, ["-game", gameDir, outPath], { encoding: "utf8", timeout: 300000, cwd: dirname(outPath) });
+        const left = (String(out2).match(/outside the map/g) || []).length;
+        const dynLeft = (String(out2).match(/must be used on a dynamic entity/g) || []).length;
+        log(`编译回环完成：剩余 outside = ${left} / 动态实体误用 = ${dynLeft}`);
+      }
+    } catch (e) { log(`⚠ 编译回环失败（不影响结果）：${e.message}`); }    // 光照：vbsp 只切分几何，阴影/明暗要 vrad 才算。--light 才跑（比较慢）
+    if (opt.light) {
+      prog(97, "计算光照（vrad）");
+      const bspPath = outPath.replace(/\.vmf$/i, ".bsp");
+      if (!existsSync(bspPath)) {
+        console.log("⚠ 还没有 .bsp，跳过光照计算");
+      } else {
+        const vrad = join(opt.game, "bin", "vrad.exe");
+        log(`vrad 计算光照：${vrad}`);
+        try {
+          const out = execFileSync(vrad, ["-fast", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
+          const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
+          console.log("\n---- vrad 输出（末 8 行）----");
+          console.log(lines.slice(-8).join("\n"));
+          console.log("✅ 光照已烘焙（-fast 模式）");
+        } catch (e) {
+          console.log("\n⚙ vrad 光照计算失败：", e.message);
+          const msg = (e.stdout || "") + (e.stderr || "");
+          if (msg) console.log(msg.split(/\r?\n/).slice(-10).join("\n"));
+        }
+      }
+    }
+  }
+
+  // —— 自定义材质自检：coord2map/* 与 web/* 必须真的装进游戏，否则 Hammer 里是红黑格 ——
+  {
+    const used = new Set();
+    for (const s of doc.solids) {
+      for (const m of s.matchAll(/"material"\s+"([^"]+)"/g)) used.add(m[1]);
+    }
+    const custom = [...used].filter((m) => /^(coord2map|web)\//i.test(m));
+    const missing = custom.filter((m) => !existsSync(join(gameDir, "materials", m + ".vmt")));
+    stats.customMaterials = custom.length;
+    stats.missingMaterials = missing.length;
+    if (missing.length) {
+      log(`⚠ 有 ${missing.length} 个自定义材质没装进游戏（Hammer 里会显示红黑格）：${missing.join(", ")}`);
+      log("   → 点 GUI 的「装材质到游戏」，或把 tool/generated/materials/ 下的目录复制到 left4dead2/materials/");
+    }
+  }
+  // 14) 打包成 addon .vpk（地图 + 材质 一体，放进 addons 就能玩）
+  if (opt.package) {
+    const bspPath = outPath.replace(/\.vmf$/i, ".bsp");
+    if (!existsSync(bspPath)) { console.log("\n⚠ 还没有 .bsp，跳过打包（加 --compile 先编译）"); return; }
+    prog(98, "打包 addon（vpk.exe）");
+    const vpkExe = join(opt.game, "bin", "vpk.exe");
+    const navgen = resolve("tools", "crabby", "crabby-navmeshes-main", "target", "release", "navgen.exe");
+    const cityNav = bspPath.replace(/\.bsp$/i, ".nav");
+    try {
+      if (existsSync(navgen)) {
+        log("生成城市 nav（Crabby）");
+        execFileSync(navgen, [bspPath, "-b", "l4d2", "--no-props", "-o", cityNav, "--json"], { stdio: "pipe", timeout: 300000 });
+        if (existsSync(cityNav)) { const ns = statSync(cityNav).size; if (ns < 1024) throw new Error(`城市 nav 异常：${ns} 字节，拒绝打包`); log(`城市 nav：${Math.round(ns / 1024)} KB`); }
+      } else log("⚠ 缺少 navgen，跳过城市 nav");
+    } catch (e) { log(`⚠ 城市 nav 生成失败：${e.message}`); }
+    const stage = resolve("maps", `_stage_${opt.name}`);
+    try {
+      rmSync(stage, { recursive: true, force: true });
+      mkdirSync(join(stage, "maps"), { recursive: true });
+      cpSync(bspPath, join(stage, "maps", `${opt.name}.bsp`));
+      if (existsSync(cityNav)) cpSync(cityNav, join(stage, "maps", `${opt.name}.nav`));
+      // addoninfo.txt（第10批 D12）：L4D2 在 addons 里识别这张图的最小元数据
+      writeFileSync(join(stage, "addoninfo.txt"), [
+        '"AddonInfo"',
+        "{",
+        `\t"addontitle" "coord2map - ${opt.name}"`,
+        '\t"addonversion" "1"',
+        '\t"addonauthor" "coord2map"',
+        `\t"addondescription" "${opt.name}（真实经纬度生成）"`,
+        '\t"addonconfig" "1"',
+        "}",
+      ].join("\r\n") + "\r\n", "utf8");
+      // 第21批：自定义战役 missions 定义（L4D2 附加战役列表只认 VPK 内 missions/<name>.txt）
+      mkdirSync(join(stage, "missions"), { recursive: true });
+      writeFileSync(join(stage, "missions", `${opt.name.replace(/[^A-Za-z0-9]/g, "")}.txt`), [
+        '"mission"',
+        "{",
+        `\t"Name"\t\t"${opt.name.replace(/[^A-Za-z0-9]/g, "")}"`,
+        '\t"Version"\t"1"',
+        '\t"Author"\t"coord2map"',
+        '\t"Website"\t""',
+        `\t"DisplayTitle"\t"${opt.name}"`,
+        '\t"Description"\t"真实经纬度自动生成地图"',
+        `\t"Image"\t\t"maps/${opt.name}"`,
+        "",
+        '\t"modes"',
+        "\t{",
+        '\t\t"coop"',
+        "\t\t{",
+        '\t\t\t"1"',
+        "\t\t\t{",
+        `\t\t\t\t"Map"\t\t"${opt.name}"`,
+        `\t\t\t\t"DisplayName"\t"${opt.name}"`,
+        `\t\t\t\t"Image"\t\t"maps/${opt.name}"`,
+        "\t\t\t}",
+        "\t\t}",
+        "\t}",
+        "}",
+        "",
+      ].join("\r\n"), "utf8");
+      log("打包：已加入 missions/<name>.txt（附加战役列表可识别）");      if (existsSync(genMatsSrc)) {
+        mkdirSync(join(stage, "materials"), { recursive: true });
+        cpSync(genMatsSrc, join(stage, "materials", "coord2map"), { recursive: true, filter: (src) => { const n = String(src).toLowerCase(); if (n.includes("rain_overlay") && !/rain|storm/.test(String(opt.weather || ""))) return false; if (n.includes("snow") && String(opt.weather || "") !== "snow") return false; return true; } });
+      }
+      // [SKY_PACK] 把选中的天空盒 6 面材质一起打进 VPK
+      try {
+        const _skyFiles = collectSkyboxFiles(_sky, gameDir, join(gameDir, "addons", "workshop"));
+        for (const _f of _skyFiles) {
+          const _dst = join(stage, _f.path);
+          mkdirSync(join(_dst, ".."), { recursive: true });
+          writeFileSync(_dst, _f.data);
+        }
+        if (_skyFiles.length) log(`打包：已加入天空盒材质 ${_sky}（${_skyFiles.length} 个文件）`);
+      } catch (e) { log(`⚠ 天空盒材质打包失败：${e.message}`); }
+      // 地图本地资源（凯凯V2 P2-12）：VScript / 声景脚本 / 霓虹 VMT 一起进 addon VPK
+      const localScripts = join(assetDir, "scripts");
+      if (opt.vscript && existsSync(localScripts)) {
+        for (const ent of readdirSync(localScripts)) {
+          cpSync(join(localScripts, ent), join(stage, "scripts", ent), { recursive: true });
+        }
+        log("打包：已加入 scripts/vscripts（VScript 随机事件层）");
+      }
+      const localMaterials = join(assetDir, "materials");
+      if (opt.neon && existsSync(localMaterials)) {
+        mkdirSync(join(stage, "materials"), { recursive: true });
+        for (const ent of readdirSync(localMaterials)) {
+          cpSync(join(localMaterials, ent), join(stage, "materials", ent), { recursive: true });
+        }
+        log("打包：已加入地图本地材质（霓虹 VMT）");
+      }
+      // 第24批：VPK 体积预估（BSP + 材质/脚本；目标 15~25MB）
+      {
+        let bytes = statSync(bspPath).size;
+        const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else bytes += statSync(p).size; } };
+        if (existsSync(stage)) walk(stage);
+        stats.estVpkMB = Math.round((bytes / 1048576) * 10) / 10;
+        log(`预计 VPK 体积：${stats.estVpkMB} MB（目标 15~25MB）`);
+      }
+      // 附加战役缩略图：每个地图自带 vgui/maps/<name>.vmt/vtf
+      try {
+        const _tpl = resolve("tool", "thumb_template.vtf");
+        if (existsSync(_tpl)) {
+          const _td = join(stage, "materials", "vgui", "maps");
+          mkdirSync(_td, { recursive: true });
+          writeFileSync(join(_td, `${opt.name}.vtf`), readFileSync(_tpl));
+          writeFileSync(join(_td, `${opt.name}.vmt`), `"UnlitGeneric"\n{\n    "$basetexture" "vgui/maps/${opt.name}"\n    "$translucent" "1"\n}\n`, "utf8");
+          log("打包：已加入附加战役缩略图");
+        }
+      } catch (e) { log(`⚠ 缩略图打包失败：${e.message}`); }
+      log(`vpk.exe 打包：${stage}`);
+      execFileSync(vpkExe, [stage], { stdio: "pipe", timeout: 180000, cwd: dirname(stage) });
+      const produced = `${stage}.vpk`;
+      if (!existsSync(produced)) throw new Error("vpk.exe 未产出 .vpk");
+      const finalVpk = resolve("maps", `${opt.name}.vpk`);
+      try { rmSync(finalVpk, { force: true }); } catch {}
+      renameSync(produced, finalVpk);
+      const kb = Math.round(statSync(finalVpk).size / 1024);
+      stats.vpkMB = Math.round((kb / 1024) * 10) / 10;
+      log(`VPK 实际体积：${stats.vpkMB} MB${(stats.vpkMB > 25 ? "（超出 15~25MB 目标，考虑 --no-light 或减素材）" : "")}`);
+      console.log(`\n✅ addon 包：${finalVpk}（${kb} KB，含地图与材质）`);
+      prog(100, "完成");
+      if (opt.installAddon) {
+        const addons = join(gameDir, "addons");
+        if (existsSync(addons)) {
+          const target = join(addons, `${opt.name}.vpk`);
+          const tmp = target + ".tmp";
+          let ok = false, lastErr = null;
+          for (let attempt = 0; attempt < 5 && !ok; attempt++) {
+            try {
+              copyFileSync(finalVpk, tmp);
+              try { renameSync(tmp, target); } catch {
+                try { rmSync(target, { force: true }); } catch {}
+                renameSync(tmp, target);
+              }
+              ok = true;
+            } catch (e2) {
+              lastErr = e2;
+              try { rmSync(tmp, { force: true }); } catch {}
+              execFileSync(process.execPath, ["-e", "setTimeout(()=>{},400)"]);
+            }
+          }
+          if (ok) {
+            console.log(`✅ 已自动放进游戏 addons：${target}`);
+            console.log(`   进游戏：附加战役 列表可直接进入，或控制台 map ${opt.name}`);
+          } else {
+            // 目标同名 VPK 被占用时，退而求其次装成唯一文件名，保证新图一定出现在 addons
+            try {
+              const alt = join(addons, `${opt.name}_${Date.now()}.vpk`);
+              copyFileSync(finalVpk, alt);
+              ok = true;
+              console.log(`✅ 同名 VPK 被占用，已自动装成：${alt}`);
+            } catch (e3) {
+              console.log(`⚠ 放不进游戏 addons（${lastErr?.code || lastErr?.message}），包保留在：${finalVpk}`);
+              console.log("   → 关闭游戏后重跑，或手动拖进 addons");
+            }
+          }
+        } else {
+          console.log(`⚠ 没找到 addons 目录：${addons}`);
+        }
+      }
+    } catch (e) {
+      console.log("\n⚙ 打包失败：", e.message);
+    } finally {
+      try { rmSync(stage, { recursive: true, force: true }); } catch {}
+    }
+  }
+}
+
+function hashSeed(bbox) {
+  const s = `${bbox.minLat.toFixed(6)},${bbox.minLon.toFixed(6)},${bbox.maxLat.toFixed(6)},${bbox.maxLon.toFixed(6)}`;
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function findFreeSpot(cx, cy, obstacles) {
+  const inside = (x, y) => obstacles.some(([x0, y0, x1, y1]) => x >= x0 - 16 && x <= x1 + 16 && y >= y0 - 16 && y <= y1 + 16);
+  if (!inside(cx, cy)) return [cx, cy];
+  for (let r = 64; r <= 4096; r += 64) {
+    for (let a = 0; a < 360; a += 30) {
+      const x = cx + r * Math.cos((a * Math.PI) / 180);
+      const y = cy + r * Math.sin((a * Math.PI) / 180);
+      if (!inside(x, y)) return [x, y];
+    }
+  }
+  return null;
+}
+
+main().catch((e) => {
+  console.error("\n❌ 失败：" + e.message);
+  if (opt.verbose) console.error(e.stack);
+  process.exit(1);
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,64 @@
+solid
+	{
+		"id" "114"
+		side
+		{
+			"id" "115"
+			"plane" "(384 6144 2816) (384 6144 2808) (384 6192 2808)"
+			"smoothing_groups" "0"
+			"material" "plaster/plaster_ext_20"
+			"uaxis" "[0 1 0 -32] 0.27"
+			"vaxis" "[0 0 -1 -212] 0.27"
+			"lightmapscale" "8"
+		}
+		side
+		{
+			"id" "116"
+			"plane" "(704 6192 2816) (704 6192 2808) (704 6144 2808)"
+			"smoothing_groups" "0"
+			"material" "concrete/concrete_floor_10"
+			"uaxis" "[0 1 -0 0] 0.25"
+			"vaxis" "[0 -0 -1 0] 0.25"
+			"lightmapscale" "4"
+		}
+		side
+		{
+			"id" "117"
+			"plane" "(704 6144 2816) (704 6144 2808) (384 6144 2808)"
+			"smoothing_groups" "0"
+			"material" "dev/reflectivity_10"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 -448] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "118"
+			"plane" "(384 6192 2816) (384 6192 2808) (704 6192 2808)"
+			"smoothing_groups" "0"
+			"material" "dev/reflectivity_10"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 -448] 0.25"
+			"lightmapscale" "16"
+		}
+		side
+		{
+			"id" "119"
+			"plane" "(384 6192 2808) (384 6144 2808) (704 6144 2808)"
+			"smoothing_groups" "0"
+			"material" "concrete/concrete_floor_10"
+			"uaxis" "[0 1 0 256] 0.25"
+			"vaxis" "[1 0 0 -224] 0.25"
+			"lightmapscale" "4"
+		}
+		side
+		{
+			"id" "120"
+			"plane" "(384 6144 2816) (384 6192 2816) (704 6192 2816)"
+			"smoothing_groups" "0"
+			"material" "tools/toolsnodraw"
+			"uaxis" "[1 -0 0 0] 0.25"
+			"vaxis" "[0 -1 -0 0] 0.25"
+			"lightmapscale" "64"
+		}
+	}

@@ -1,0 +1,65 @@
+"mission"
+{
+	"Name"		"skyscraper_campaign"
+	"Version"	"1"
+	"Author"	"Doubao + DSH"
+	"DisplayTitle"	"天际线：雨幕"
+	"Description"	"天际线的灯还亮着，电梯停在半空。"
+	"modes"
+	{
+		"coop"
+		{
+			"1"
+			{
+				"Map"	"skyscraper_c1"
+				"DisplayName"	"1: 雨幕"
+			}
+			"2"
+			{
+				"Map"	"skyscraper_c2"
+				"DisplayName"	"2: 上行"
+			}
+			"3"
+			{
+				"Map"	"skyscraper_c3"
+				"DisplayName"	"3: 天际线"
+			}
+		}
+		"versus"
+		{
+			"1"
+			{
+				"Map"	"skyscraper_c1"
+				"DisplayName"	"1: 雨幕"
+			}
+			"2"
+			{
+				"Map"	"skyscraper_c2"
+				"DisplayName"	"2: 上行"
+			}
+			"3"
+			{
+				"Map"	"skyscraper_c3"
+				"DisplayName"	"3: 天际线"
+			}
+		}
+		"survival"
+		{
+			"1"
+			{
+				"Map"	"skyscraper_c1"
+				"DisplayName"	"1: 雨幕"
+			}
+			"2"
+			{
+				"Map"	"skyscraper_c2"
+				"DisplayName"	"2: 上行"
+			}
+			"3"
+			{
+				"Map"	"skyscraper_c3"
+				"DisplayName"	"3: 天际线"
+			}
+		}
+	}
+}

@@ -1,0 +1,135 @@
+// tool/lib/dem.mjs —— 真实高程（DEM）取样：AWS Terrarium 地形瓦片，免密钥
+//
+// 瓦片：https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
+// 编码：elevation(米) = R*256 + G + B/256 - 32768
+// 分辨率：z=15 在赤道约 4.8 m/px；纬度 22°（南宁）约 4.4 m/px，足够做地形起伏。
+//
+// 输出一个采样器：sample(lat, lon) → 海拔（米）。带磁盘缓存（PNG 原样存），
+// 同一瓦片只下一次；内存里只保留当前用到的瓦片（按需加载、LRU 上限）。
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { decodePng, pixelAt } from "./png.mjs";
+
+const TILE = 256;
+const CACHE = "tool/.cache/dem";
+const MAX_TILES = 128; // 内存里最多保留多少张瓦片（256×256×4 ≈ 256KB/张 ≈ 32MB 上限）
+
+function lonLatToTile(lat, lon, z) {
+  const n = 2 ** z;
+  const x = Math.floor(((lon + 180) / 360) * n);
+  const latRad = (lat * Math.PI) / 180;
+  const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+  return { x: Math.max(0, Math.min(n - 1, x)), y: Math.max(0, Math.min(n - 1, y)) };
+}
+
+/** 经纬度 → 瓦片内像素坐标（含小数） */
+function lonLatToTilePixel(lat, lon, z, tx, ty) {
+  const n = 2 ** z;
+  const fx = ((lon + 180) / 360) * n - tx;
+  const latRad = (lat * Math.PI) / 180;
+  const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n - ty;
+  return { px: fx * TILE, py: fy * TILE };
+}
+
+export class DemSampler {
+  constructor({ zoom = 15, cacheDir = CACHE, timeoutMs = 10000 } = {}) {
+    this.z = zoom;
+    this.cacheDir = cacheDir;
+    this.timeoutMs = timeoutMs;
+    this.tiles = new Map(); // "z/x/y" → image
+    this.order = [];
+    this.fetched = 0;
+    this.failed = 0;
+  }
+
+  tilePath(x, y) {
+    return join(this.cacheDir, `${this.z}_${x}_${y}.png`);
+  }
+
+  async ensureTile(x, y) {
+    const key = `${this.z}/${x}/${y}`;
+    if (this.tiles.has(key)) return this.tiles.get(key);
+    const file = this.tilePath(x, y);
+    mkdirSync(this.cacheDir, { recursive: true });
+    let buf = null;
+    if (existsSync(file) && readFileSync(file).length > 100) {
+      buf = readFileSync(file);
+    } else {
+      const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${this.z}/${x}/${y}.png`;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+        const r = await fetch(url, { signal: ctrl.signal, headers: { "user-agent": "l4d2-coord2map/1.2" } });
+        clearTimeout(timer);
+        if (r.status !== 200) { this.failed++; return null; }
+        buf = Buffer.from(await r.arrayBuffer());
+        writeFileSync(file, buf);
+        this.fetched++;
+      } catch {
+        this.failed++;
+        return null;
+      }
+    }
+    const img = decodePng(buf);
+    this.tiles.set(key, img);
+    this.order.push(key);
+    while (this.order.length > MAX_TILES) {
+      const old = this.order.shift();
+      this.tiles.delete(old);
+    }
+    return img;
+  }
+
+  /** 采样海拔（米）。失败返回 null */
+  async sample(lat, lon) {
+    const { x, y } = lonLatToTile(lat, lon, this.z);
+    const img = await this.ensureTile(x, y);
+    if (!img) return null;
+    const { px, py } = lonLatToTilePixel(lat, lon, this.z, x, y);
+    const ix = Math.max(0, Math.min(img.width - 1, Math.round(px)));
+    const iy = Math.max(0, Math.min(img.height - 1, Math.round(py)));
+    const [r, g, b] = pixelAt(img, ix, iy);
+    return r * 256 + g + b / 256 - 32768;
+  }
+
+  /** 预算某个经纬度矩形覆盖的瓦片，并发预取（速度关键：串行下载会把整张图拖死） */
+  async prefetchRect(rect, { concurrency = 6, onProgress } = {}) {
+    const a = lonLatToTile(rect.maxLat, rect.minLon, this.z);
+    const b = lonLatToTile(rect.minLat, rect.maxLon, this.z);
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+    const list = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) list.push([x, y]);
+    const total = list.length;
+    let done = 0;
+    const worker = async () => {
+      while (list.length) {
+        const [x, y] = list.shift();
+        await this.ensureTile(x, y);
+        done++;
+        if (onProgress) onProgress(done, total);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, total) }, worker));
+    return { tiles: total, fetched: this.fetched, failed: this.failed };
+  }
+
+  /** 批量采样网格：返回 {nx, ny, heights: Float32Array, min, max} */
+  async sampleGrid(bbox, nx, ny) {
+    const heights = new Float32Array(nx * ny);
+    let min = Infinity, max = -Infinity, ok = 0;
+    for (let j = 0; j < ny; j++) {
+      const lat = bbox.minLat + ((bbox.maxLat - bbox.minLat) * j) / (ny - 1);
+      for (let i = 0; i < nx; i++) {
+        const lon = bbox.minLon + ((bbox.maxLon - bbox.minLon) * i) / (nx - 1);
+        const h = await this.sample(lat, lon);
+        const v = h === null ? 0 : h;
+        if (h !== null) { ok++; if (v < min) min = v; if (v > max) max = v; }
+        heights[j * nx + i] = v;
+      }
+    }
+    if (!ok) return { nx, ny, heights, min: 0, max: 0, ok: false };
+    return { nx, ny, heights, min, max, ok: true };
+  }
+}

@@ -1,0 +1,47 @@
+"mission"
+{
+	"Name"		"islandcampaign"
+	"Version"	"1"
+	"Author"	"Doubao + DSH"
+	"DisplayTitle"	"黑礁：失联的灯塔"
+	"Description"	"黑礁的灯塔还亮着，岛上没有人回应。"
+	"modes"
+	{
+		"coop"
+		{
+			"1"
+			{
+				"Map"	"island_c1"
+				"DisplayName"	"1: 黑礁登陆"
+			}
+			"2"
+			{
+				"Map"	"island_c2"
+				"DisplayName"	"2: 绿潮度假村"
+			}
+			"3"
+			{
+				"Map"	"island_c3"
+				"DisplayName"	"3: 零号基地"
+			}
+		}
+		"survival"
+		{
+			"1"
+			{
+				"Map"	"island_c1"
+				"DisplayName"	"1: 黑礁登陆"
+			}
+			"2"
+			{
+				"Map"	"island_c2"
+				"DisplayName"	"2: 绿潮度假村"
+			}
+			"3"
+			{
+				"Map"	"island_c3"
+				"DisplayName"	"3: 零号基地"
+			}
+		}
+	}
+}

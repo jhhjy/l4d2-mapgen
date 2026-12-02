@@ -1,0 +1,12 @@
+{
+  "app": "L4D2 Map Generator",
+  "version": "1.1.0",
+  "display": "v1.1",
+  "channel": "local-dev",
+  "build": "20261202-R288",
+  "updated_at": "2026-12-02T16:10:00+08:00",
+  "delivery": "local-release-ready",
+  "entry": "地图生成器.exe",
+  "source_of_truth": "tool\\mapgen-gui.ps1",
+  "rule": "桌面入口只指向本目录的启动器；启动器每次现读 tool\\mapgen-gui.ps1，不打包源码副本。禁止把快捷方式指向 D:\\L4D2_Work 或 D:\\L4D2_Archive 下的历史副本。"
+}

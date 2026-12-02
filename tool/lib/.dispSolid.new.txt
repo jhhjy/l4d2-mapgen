@@ -1,0 +1,84 @@
+  /**
+   * 生成一块带位移（displacement / dispinfo）的地形笔刷。
+   *
+   *   x0..x1 / y0..y1 : 顶面矩形（units）
+   *   z0              : 底面（笔刷实心部分从 z0 到 zTop）
+   *   zTop            : 顶面基准平面（dispinfo 的平面高度）
+   *   heights[r][c]   : 9×9 抬升量（units，>=0），r 沿 +Y、c 沿 +X
+   *                     （r/c 与世界的对应关系已用 BSP 回读验证：
+   *                      tool/dispdbg/disp-terrain-test.mjs）
+   *   material        : 顶面材质；sideMat 缺省同顶面
+   *
+   * 写法要点（每条都由 vbsp 实测得出）：
+   *   1. 顶面必须是一个合法的四边形面，且 dispinfo 挂在**它自己**的 side 上；
+   *   2. power 3 → 9×9：normals / distances / offsets / offset_normals / alphas
+   *      各 9 行 ×9 个值；triangle_tags 8 行 ×16 个值；allowed_verts 一行 10 个 -1；
+   *   3. 缺 offset_normals 或 alphas 会导致 vbsp 在
+   *      "Finding displacement neighbors" 处 0xC0000005 崩溃；
+   *   4. 抬升写在 distances（沿各点法线），offsets 保持 0——反过来写不崩，
+   *      但地形会变成平的。
+   */
+  dispSolid(x0, y0, x1, y1, z0, zTop, heights, material = "TOOLS/TOOLSNODRAW", sideMat) {
+    const N = 9; // power 3
+    if (!heights || heights.length !== N || !heights[0] || heights[0].length !== N) return false;
+    if (!(zTop > z0)) return false;
+    const sMat = sideMat || material;
+    const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
+    const faces = [];
+    const P = (x, y, z) => [x, y, z];
+
+    // 底面（法线 -Z，绕序同 prism）
+    faces.push(this.side(P(x0, y0, z0), P(x1, y1, z0), P(x1, y0, z0), "TOOLS/TOOLSNODRAW"));
+    // 四侧壁（法线朝外，绕序完全照抄 prism 的边处理）
+    faces.push(this.side(P(x0, y0, z0), P(x1, y0, z0), P(x0, y0, zTop), sMat)); // y-
+    faces.push(this.side(P(x1, y0, z0), P(x1, y1, z0), P(x1, y0, zTop), sMat)); // x+
+    faces.push(this.side(P(x1, y1, z0), P(x0, y1, z0), P(x1, y1, zTop), sMat)); // y+
+    faces.push(this.side(P(x0, y1, z0), P(x0, y0, z0), P(x0, y1, zTop), sMat)); // x-
+    out.push(faces.filter(Boolean).join("\n"));
+
+    // —— 顶面 + dispinfo ——
+    const V = (p) => `(${r2(p[0])} ${r2(p[1])} ${r2(p[2])})`;
+    const q0 = P(x0, y0, zTop), q1 = P(x1, y0, zTop), q2 = P(x1, y1, zTop), q3 = P(x0, y1, zTop);
+    const top = [
+      "\tside",
+      "\t{",
+      `\t\t"id" "${this.id()}"`,
+      // 平面三点顺序与 side() 一致：(q0, q2, q1)
+      `\t\t"plane" "${V(q0)} ${V(q2)} ${V(q1)}"`,
+      `\t\t"material" "${material}"`,
+      '\t\t"uaxis" "[1 0 0 0] 0.25"',
+      '\t\t"vaxis" "[0 -1 0 0] 0.25"',
+      '\t\t"rotation" "0"',
+      '\t\t"lightmapscale" "16"',
+      '\t\t"smoothing_groups" "0"',
+      "\t\tdispinfo",
+      "\t\t{",
+      '\t\t\t"power" "3"',
+      `\t\t\t"startposition" "[${r2(x0)} ${r2(y0)} ${r2(zTop)}]"`,
+      '\t\t\t"flags" "0"',
+      '\t\t\t"elevation" "0"',
+      '\t\t\t"subdiv" "0"',
+    ];
+    const rows = (key, fn, count) => {
+      top.push(`\t\t\t${key}`, "\t\t\t{");
+      for (let r = 0; r < count; r++) top.push(`\t\t\t\t"row${r}" "${fn(r)}"`);
+      top.push("\t\t\t}");
+    };
+    rows("normals", () => Array.from({ length: N }, () => "0 0 1").join(" "), N);
+    rows("distances", (r) =>
+      Array.from({ length: N }, (_, c) => String(Math.max(0, heights[r][c] || 0))).join(" "), N);
+    rows("offsets", () => Array.from({ length: N }, () => "0 0 0").join(" "), N);
+    rows("offset_normals", () => Array.from({ length: N }, () => "0 0 1").join(" "), N);
+    rows("alphas", () => Array.from({ length: N }, () => "0").join(" "), N);
+    rows("triangle_tags", () => Array.from({ length: 2 * N }, () => "9").join(" "), N - 1);
+    top.push('\t\t\tallowed_verts', "\t\t\t{", '\t\t\t\t"10" "-1 -1 -1 -1 -1 -1 -1 -1 -1 -1"', "\t\t\t}");
+    top.push("\t\t}", "\t}"); // 结束 side
+    out.push(top.join("\n"));
+
+    out.push("\t\teditor", "\t\t{", '\t\t\t"color" "0 180 0"', '\t\t\t"visgroupshown" "1"',
+      '\t\t\t"visgroupautoshown" "1"', '\t\t\t"logicalpos" "[0 0]"', "\t\t}", "\t}");
+    const text = out.join("\n");
+    this.solids.push(text);
+    return true;
+  }
+

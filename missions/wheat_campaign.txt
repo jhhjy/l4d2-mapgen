@@ -1,0 +1,29 @@
+"mission"
+{
+	"Name"		"wheatcampaign"
+	"Version"	"1"
+	"Author"	"Doubao + DSH"
+	"DisplayTitle"	"锈谷：雷雨麦田"
+	"Description"	"锈谷的雨没有停，公路尽头没有车灯。"
+	"modes"
+	{
+		"coop"
+		{
+			"1"
+			{
+				"Map"	"wheat_c1"
+				"DisplayName"	"1: 断粮公路"
+			}
+			"2"
+			{
+				"Map"	"wheat_c2"
+				"DisplayName"	"2: 空仓"
+			}
+			"3"
+			{
+				"Map"	"wheat_c3"
+				"DisplayName"	"3: 雷雨信标"
+			}
+		}
+	}
+}

@@ -1,0 +1,29 @@
+"mission"
+{
+	"Name"		"mazecampaign"
+	"Version"	"1"
+	"Author"	"Doubao + DSH"
+	"DisplayTitle"	"旧仓：地下回声"
+	"Description"	"旧仓的地下传来回声，泵房早已停转。"
+	"modes"
+	{
+		"coop"
+		{
+			"1"
+			{
+				"Map"	"maze_alone"
+				"DisplayName"	"1: 旧仓"
+			}
+			"2"
+			{
+				"Map"	"maze_c2"
+				"DisplayName"	"2: 水线以下"
+			}
+			"3"
+			{
+				"Map"	"maze_c3"
+				"DisplayName"	"3: 禁闭室"
+			}
+		}
+	}
+}

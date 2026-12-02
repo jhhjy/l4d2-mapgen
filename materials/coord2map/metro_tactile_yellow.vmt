@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_tactile_yellow"
+	"$surfaceprop" "concrete"
+	"$phong" "1"
+	"$phongexponent" "12"
+	"$phongboost" "0.08"
+	"$phongfresnelranges" "[0.02 0.06 0.16]"
+}

@@ -1,0 +1,98 @@
+{
+  "name": "chengdu_plan_v1",
+  "districts": [
+    {
+      "id": "old_town",
+      "main_path": "west_safehouse -> market_street -> bridge_crossing -> subway_entrance -> office_row -> east_safehouse",
+      "side_paths": ["alley_bakery", "dead_end_parking", "river_walk"],
+      "dead_ends": 2,
+      "choke_points": ["bridge_north", "subway_gate", "market_door"],
+      "cover_types": ["car", "crate", "fence", "counter"]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "apt_a",
+      "type": "residential",
+      "floors": 4,
+      "footprint": [320, 384],
+      "stair_core": [192, 320],
+      "door": [64, 112],
+      "floors_layout": {
+        "1": ["entry", "living", "kitchen", "bath"],
+        "2": ["living", "bedroom", "bath", "balcony"],
+        "3": ["living", "bedroom", "bath", "balcony"],
+        "4": ["living", "bedroom", "bath", "balcony"]
+      },
+      "roof_access": "stair_core",
+      "roof_links": ["apt_a -> office_b via bridge (span 600, clearance 300)"]
+    },
+    {
+      "id": "office_b",
+      "type": "office",
+      "floors": 5,
+      "footprint": [420, 420],
+      "stair_core": [192, 320],
+      "door": [64, 112],
+      "floors_layout": {
+        "1": ["lobby", "security", "elevator_hall", "cafe"],
+        "2": ["open_office", "meeting", "pantry", "print"],
+        "3": ["open_office", "meeting", "server", "pantry"],
+        "4": ["open_office", "meeting", "pantry"],
+        "5": ["executive", "meeting", "roof_access"]
+      },
+      "roof_access": "stair_core",
+      "roof_links": ["office_b -> mall_c via bridge (span 700, clearance 280)"]
+    },
+    {
+      "id": "mall_c",
+      "type": "supermarket",
+      "floors": 2,
+      "footprint": [480, 400],
+      "stair_core": [192, 320],
+      "door": [64, 112],
+      "floors_layout": {
+        "1": ["entrance", "checkout", "shelves_a", "shelves_b", "cold_storage", "warehouse"],
+        "2": ["stockroom", "office", "staff_room", "loading"]
+      },
+      "roof_access": "stair_core"
+    }
+  ],
+  "river_bridge": {
+    "direction": "east_west",
+    "width": 760,
+    "bridges": 2,
+    "bridge_width": 300,
+    "clearance": 72,
+    "underpass": true,
+    "bank_route": true
+  },
+  "subway": {
+    "entrance": "market_street",
+    "hall": [2800, 1800, 576],
+    "turnstiles": 8,
+    "ticket_machines": 3,
+    "shop": true,
+    "platform": [2400, 760],
+    "track": [2400, 380],
+    "tunnel_segments": 2,
+    "stair_module": [128, 288, 144],
+    "vent_shaft": true,
+    "maintenance": true,
+    "train_cars": 2,
+    "connections": ["ground", "river_bank", "apt_a_basement"]
+  },
+  "maze": {
+    "main_road_width": 944,
+    "side_road_width": 315,
+    "dead_end_length": [600, 1200],
+    "blockers": ["fence", "car", "dumpster", "barricade"],
+    "choke_points": ["bridge_north", "subway_gate", "market_door"]
+  },
+  "safehouse_flow": {
+    "order": ["west_safehouse", "market_street", "river_bridge", "subway_hall", "office_row", "east_safehouse"],
+    "horde_spaces": ["market_street", "bridge_north", "subway_platform"],
+    "supplies": ["west_safehouse", "market_counter", "subway_shop", "office_lobby"]
+  }
+}
+

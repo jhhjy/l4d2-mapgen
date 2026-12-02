@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/rain_far_2"
+	"$translucent" "1"
+	"$vertexalpha" "1"
+}

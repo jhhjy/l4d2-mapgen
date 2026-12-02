@@ -1,0 +1,473 @@
+# =====================================================================
+# tool/nav_generate_map.ps1 —— 单图通用 NAV 生成器（生成器主链回流组件）
+# =====================================================================
+# 来历：把 R269（maze_alone）验证通过的 nav_generate 流程泛化，供
+#       tool/build_type_campaign.ps1 作为 -NavGenerate 阶段调用。
+#
+# 为什么需要它：生成器直出的图没有 .nav，进游戏 BOT 不会走。在此之前
+# 只能在每张图上手工跑一次性脚本，这就是"生成器与地图侧脱节"的根因之一。
+#
+# 固定流程（与 R269 完全一致的成功路径，只是参数化了）：
+#   1. 资源闸门：可用内存 < 2200 MB 直接退出，不硬跑
+#   2. 单实例闸门：已有 left4dead2 进程先杀掉，不并行启动
+#   3. 装 BSP 到游戏目录 + 删除旧 NAV（让引擎按新几何重建）
+#   4. 写临时 cfg：绑定 F7 到 sv_cheats 1;nav_generate;nav_save
+#      —— 绝不能用 F12：那是 Steam 的全局截图热键，发一次就进一张到截图库（R295 踩过）
+#   5. 单窗口 1280x720 -condebug 启动，轮询 console 等 "Map: <map>"
+#   6. console 闸门：出现 FATAL/Engine Error/Material not found 等即拒绝键控
+#   7. 三次 F7（防丢键），等待 nav_generate 完成
+#   8. 校验 NAV 头（magic 0xFEEDFACE / offset12 的 bsp_size）
+#      —— nav_generate 会给 BSP 补 stringtable 字典，BSP 可能变大，
+#         头部 bsp_size 若仍是旧值，按 R269 的结论补写 offset 12（NAV 数据不动）
+#   9. 回写工程 BSP + NAV，双侧 SHA256 核对
+#
+# 用法示例：
+#   pwsh -NoProfile -File tool/nav_generate_map.ps1 -Map metro_c1
+#   pwsh -NoProfile -File tool/nav_generate_map.ps1 -Map r149_out_test_c1 -BspPath D:\L4D2_Work\r149_gui_out\r149_out_test_c1.bsp
+#
+# 注意：本脚本会启动一个游戏实例并做键控。一次只能跑一张图。
+# =====================================================================
+[CmdletBinding()]
+param(
+    # 地图名，必须与 BSP 文件名一致（不含 .bsp）
+    [Parameter(Mandatory = $true)][string]$Map,
+    # 工程侧 BSP 路径；留空则按 maps\campaign\<Map>.bsp → maps\<Map>.bsp 顺序探测
+    [string]$BspPath = '',
+    [string]$ProjectRoot = 'C:\Users\<user>\Documents\agent-workspace\default-workspace',
+    [string]$GameRoot = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2',
+    # 发键后等待 nav_generate + nav_save 完成的秒数；大地图可加大
+    [int]$WaitSeconds = 160,
+    # 至少等这么多秒才允许键控（等玩家出生、世界实体初始化完）
+    [int]$SpawnWaitSeconds = 14,
+    # 已有工程 NAV 时是否覆盖（覆盖前一律先备份）
+    [switch]$Force,
+    # 只做路径推断与前置检查，不启动游戏、不写任何文件（自检/排错用）
+    [switch]$DryRun,
+    # 保留 addons 里的 VPK 不临时移走（默认会移走，见下方 R308 修正说明）
+    [switch]$KeepAddons
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2.0
+
+$Game = Join-Path $GameRoot 'left4dead2'
+$ConsoleLog = Join-Path $Game 'console.log'
+$GameBspDir = Join-Path $Game 'maps'
+$GameNavDir = Join-Path $Game 'maps\campaign'
+
+# 时间戳用于本轮所有产物的唯一命名，避免覆盖历史证据
+$Stamp = (Get-Date -Format 'yyyyMMdd-HHmmss')
+# 本轮起始时刻：截图自查闸门以它为界，只清本轮新增的截图
+$scriptStart = (Get-Date)
+$ReportDir = Join-Path $ProjectRoot 'reports'
+$OutLog = Join-Path $ReportDir ("navgen_{0}_{1}.log" -f $Map, $Stamp)
+$OutJson = Join-Path $ReportDir ("navgen_{0}_{1}.json" -f $Map, $Stamp)
+$CfgPath = Join-Path $Game ("cfg\navgen285_{0}.cfg" -f $Map)
+
+# ---------- 小工具 ----------
+
+# 可用物理内存（MB）。低于 2200 MB 不跑游戏，避免拖垮本机。
+function Get-FreeMB {
+    $os = Get-CimInstance Win32_OperatingSystem
+    return [math]::Round($os.FreePhysicalMemory / 1024, 0)
+}
+
+# 取 console.log 尾部若干行；文件不存在返回空串而不是报错。
+function Get-ConsoleTail([int]$n = 120) {
+    if (-not (Test-Path -LiteralPath $ConsoleLog)) { return '' }
+    return (Get-Content -LiteralPath $ConsoleLog -Tail $n -ErrorAction SilentlyContinue | Out-String)
+}
+
+# console 闸门：键控前必须确认没有致命报错，否则拒绝按键（协议硬要求）。
+function Assert-ConsoleClean([string]$Stage) {
+    $tail = Get-ConsoleTail 160
+    $badPatterns = @(
+        'FATAL ERROR', 'Engine Error', 'Executable crashed', 'Host_Error',
+        'Material not found', 'not precached', 'CModelLoader', 'Unable to load',
+        'Failed to load', 'Map coordinate extents are too large'
+    )
+    $hits = @()
+    foreach ($p in $badPatterns) { if ($tail -match [regex]::Escape($p)) { $hits += $p } }
+    if ($hits.Count -gt 0) {
+        throw ("console 有致命报错，拒绝键控：{0}" -f ($hits -join ','))
+    }
+    "CONSOLE_CLEAN[$Stage]=true" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+}
+
+# NAV 头校验：magic 必须是 0xFEEDFACE，offset 12 是生成时的 BSP 大小。
+# 返回 $null 表示头不合法（不是我们认的 NAV 格式）。
+function Read-NavHeader([string]$path) {
+    $fi = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+    if (-not $fi) { return $null }
+    $fs = [System.IO.File]::OpenRead($path)
+    try {
+        $buf = New-Object byte[] 16
+        $fs.Read($buf, 0, 16) | Out-Null
+    } finally { $fs.Close() }
+    return [pscustomobject]@{
+        Magic        = [BitConverter]::ToUInt32($buf, 0)   # 0xFEEDFACE = 4277009102
+        Version      = [BitConverter]::ToUInt16($buf, 4)
+        SubVersion   = [BitConverter]::ToUInt16($buf, 6)
+        BspSize      = [BitConverter]::ToUInt32($buf, 12)
+        Bytes        = $fi.Length
+    }
+}
+
+# ---------- 键控用的 Win32 封装 ----------
+# 类名带 285 后缀，避免与 r269 等脚本里的同名类型冲突（Add-Type 同类名会报已存在）。
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class NavGen285 {
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool c);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  public static void Tap(byte vk, byte sc) {
+    keybd_event(vk, sc, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(80);
+    keybd_event(vk, sc, 2, UIntPtr.Zero);
+  }
+  public static void Force(IntPtr h) {
+    IntPtr fg = GetForegroundWindow(); uint p1 = 0; uint p2 = 0;
+    uint tf = GetWindowThreadProcessId(fg, out p1);
+    uint tt = GetWindowThreadProcessId(h, out p2);
+    if (tf != 0 && tt != 0) { AttachThreadInput(tt, tf, true); }
+    ShowWindow(h, 9); BringWindowToTop(h); SetForegroundWindow(h);
+    if (tf != 0 && tt != 0) { AttachThreadInput(tt, tf, false); }
+  }
+  // R314 新增：先轻敲一次 ALT 解除系统前台锁，再 Force，最后回读 GetForegroundWindow 验证。
+  // R313 的失败教训：只调 Force 不看返回值，抢不到前台也照发 F7，结果日志里连 echo 都没有。
+  public static bool FocusAndVerify(IntPtr h, int tries) {
+    for (int i = 0; i < tries; i++) {
+      Tap(0x12, 0x38);
+      System.Threading.Thread.Sleep(120);
+      Force(h);
+      System.Threading.Thread.Sleep(200);
+      if (GetForegroundWindow() == h) { return true; }
+    }
+    return (GetForegroundWindow() == h);
+  }
+}
+"@
+
+# ---------- 探测工程侧 BSP ----------
+
+# 显式给了 BspPath 就用它；否则先找 maps\campaign\，再找 maps\ 根。
+if ($BspPath -ne '') {
+    $ProjBsp = $BspPath
+} else {
+    $candA = Join-Path $ProjectRoot ("maps\campaign\{0}.bsp" -f $Map)
+    $candB = Join-Path $ProjectRoot ("maps\{0}.bsp" -f $Map)
+    if (Test-Path -LiteralPath $candA) { $ProjBsp = $candA }
+    elseif (Test-Path -LiteralPath $candB) { $ProjBsp = $candB }
+    else { throw ("工程侧找不到 BSP：{0}（已试 maps\campaign\ 与 maps\）" -f $Map) }
+}
+if (-not (Test-Path -LiteralPath $ProjBsp)) { throw ("工程 BSP 不存在：{0}" -f $ProjBsp) }
+
+# NAV 与 BSP 同目录，这是引擎的查找规则。
+$ProjNav = [System.IO.Path]::ChangeExtension($ProjBsp, '.nav')
+$ProjBspDir = Split-Path -Parent $ProjBsp
+$ProjBspName = [System.IO.Path]::GetFileName($ProjBsp)
+
+# 引擎侧事实（R285 实测，不再靠猜）：
+#   left4dead2\maps\ 根目录承载全部 15 图的 BSP 与 NAV，官方战役（c1m1_hotel.nav 等）同样在根目录；
+#   maps\campaign\ 子目录下不存在任何可用的 BSP/NAV。
+# 所以"装进游戏"一律走 maps\ 根；工程侧只负责保存，保持它原本的目录结构不动。
+# 之前按工程目录反推游戏路径（campaign 图→campaign 子目录）是错的，已废弃。
+$GameBsp = Join-Path $GameBspDir ("{0}.bsp" -f $Map)
+$GameNav = Join-Path $GameBspDir ("{0}.nav" -f $Map)
+# DryRun 自检：只回显推断结果。放在建目录、杀进程、写日志之前，保证零副作用。
+if ($DryRun) {
+    Write-Host ''
+    Write-Host '==== NAV 生成器 DryRun（不启动游戏、不写文件）====' -ForegroundColor Cyan
+    Write-Host ("地图        : {0}" -f $Map)
+    Write-Host ("工程 BSP    : {0}  ({1:N0} B)" -f $ProjBsp, (Get-Item -LiteralPath $ProjBsp).Length)
+    Write-Host ("工程 NAV    : {0}  已存在={1}" -f $ProjNav, (Test-Path -LiteralPath $ProjNav))
+    Write-Host ("游戏 BSP    : {0}  已存在={1}" -f $GameBsp, (Test-Path -LiteralPath $GameBsp))
+    Write-Host ("游戏 NAV    : {0}  已存在={1}" -f $GameNav, (Test-Path -LiteralPath $GameNav))
+    Write-Host ("工程保存    : {0}（工程侧原样不动）" -f $ProjBspDir)
+    Write-Host ("游戏装入    : left4dead2\maps\ 根（引擎实际查找位置，R285 实测）")
+    Write-Host ("可用内存    : {0:N0} MB（闸门 2200）" -f (Get-FreeMB))
+    Write-Host ("等待秒数    : 发键后 {0} 秒 / 出生等待 {1} 秒" -f $WaitSeconds, $SpawnWaitSeconds)
+    Write-Host ''
+    exit 0
+}
+
+New-Item -ItemType Directory -Path (Split-Path -Parent $GameBsp) -Force | Out-Null
+New-Item -ItemType Directory -Path (Split-Path -Parent $GameNav) -Force | Out-Null
+
+# ---------- 前置闸门 ----------
+
+"START=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Encoding utf8
+"MAP=$Map" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+"PROJ_BSP=$ProjBsp" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+"FREE_MB_START=$(Get-FreeMB)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+# 单实例闸门：先清残留，避免两个游戏实例抢 console.log
+Get-Process left4dead2, vbsp, vvis, vrad -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 3
+
+if ((Get-FreeMB) -lt 2200) { throw '可用内存低于 2200 MB，取消 nav_generate（不硬跑）' }
+
+# 已有工程 NAV：不覆盖就退出，防止把已验证的 NAV 冲掉
+if ((Test-Path -LiteralPath $ProjNav) -and (-not $Force)) {
+    throw ("工程侧已有 NAV：{0}。确需重建请加 -Force（会先备份）" -f $ProjNav)
+}
+
+# 覆盖前备份到工程 reports 下，保留可回溯副本
+if ((Test-Path -LiteralPath $ProjNav) -and $Force) {
+    $navBak = "$ProjNav.bak-$Stamp"
+    Copy-Item -LiteralPath $ProjNav -Destination $navBak -Force
+    "NAV_BACKUP=$navBak" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+}
+
+# 装 BSP、删旧 NAV、删旧 console.log（保证本轮 console 是干净的）
+Copy-Item -LiteralPath $ProjBsp -Destination $GameBsp -Force
+Remove-Item -LiteralPath $GameNav -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $ConsoleLog -Force -ErrorAction SilentlyContinue
+$bspBefore = (Get-Item -LiteralPath $GameBsp).Length
+"BSP_INSTALLED_BYTES=$bspBefore" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+"BSP_SHA_BEFORE=$((Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+$navOk = $false
+$navBytes = 0
+$navSha = ''
+# 提前声明，保证 finally 里即使 try 早退也有变量可判（StrictMode 下未声明变量会报错）
+$nullIn = ''
+$headerPatch = 'none'
+
+# 【R308 修正】记录被临时移走的 addons VPK，finally 里必须还原
+$heldVpks = @()
+
+# 【R308 修正】自愈：万一上一轮被强杀，addons 里会残留 *.vpk.navhold，先还原再继续，
+# 否则游戏会认不出那些包（用户侧表现为整类地图消失）。
+$AddonDirEarly = Join-Path $Game 'addons'
+if (Test-Path -LiteralPath $AddonDirEarly) {
+    $staleHolds = @(Get-ChildItem -LiteralPath $AddonDirEarly -File -Filter '*.vpk.navhold' -ErrorAction SilentlyContinue)
+    foreach ($s in $staleHolds) {
+        $origName = $s.FullName -replace '\.navhold$', ''
+        Move-Item -LiteralPath $s.FullName -Destination $origName -Force -ErrorAction SilentlyContinue
+    }
+    if ($staleHolds.Count -gt 0) { Write-Host ("  自愈：还原了 {0} 个残留的 .navhold" -f $staleHolds.Count) }
+}
+
+try {
+    # 临时 cfg：只用 F7 一个键位，跑完即删，不污染用户 cfg
+    # 【修正 295】原用 F12，但 F12 是 Steam 全局截图热键：游戏收到键执行 nav_generate，
+    # Steam 同时截一张图，三关共 27 个文件污染截图库。F7 无全局占用，且先 unbind 清干净。
+    $cfgText = @(
+        '// navgen285 临时 cfg —— 由 tool/nav_generate_map.ps1 生成，跑完即删',
+        'unbind F7',
+        'bind F7 "echo NAVGEN285_KEY;sv_cheats 1;nav_generate;nav_save;echo NAVGEN285_DONE"'
+    ) -join "`r`n"
+    Set-Content -LiteralPath $CfgPath -Value $cfgText -Encoding UTF8
+
+    # 【R308 修正】addons 里的战役 VPK 会覆盖 maps\ 下的 loose BSP：
+    # 引擎的 search path 会优先命中包内 maps\<Map>.bsp，于是 nav_generate 对着
+    # VPK 里的旧 BSP 生成 NAV，也不会把 stringtable_dictionary.dct 写进刚编好的新 BSP。
+    # 结果：打包后进游戏必报 "Map <name> missing stringtable dictionary, don't ship this way!!!"。
+    # R307 的 metro 三关就是这么失败的（日志 BSP_AFTER_BYTES 的 DELTA=0、NAV 头 bsp_size 仍是旧 BSP 长度）。
+    # 解决：启动前把 addons 下所有 *.vpk 临时改名（追加 .navhold），跑完在 finally 里还原。
+    if (-not $KeepAddons) {
+        $AddonDir = Join-Path $Game 'addons'
+        if (Test-Path -LiteralPath $AddonDir) {
+            foreach ($v in (Get-ChildItem -LiteralPath $AddonDir -File -Filter '*.vpk' -ErrorAction SilentlyContinue)) {
+                $heldPath = $v.FullName + '.navhold'
+                Move-Item -LiteralPath $v.FullName -Destination $heldPath -Force
+                $heldVpks += $heldPath
+            }
+            ("ADDONS_HELD={0}" -f $heldVpks.Count) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+            if ($heldVpks.Count -gt 0) { Write-Host ("  已临时移走 {0} 个 addons VPK（保证加载 maps 下的 loose BSP）" -f $heldVpks.Count) }
+        }
+    }
+
+    # 单窗口 1280x720，不切菜单；-condebug 让 console 落盘可读
+    # std-in 必须切断继承：R285 实测发现，若父 shell 的输入缓冲被子进程继承，
+    # 引擎会把那段文本当 console 命令执行，日志里出现 "Unknown command \"tool/nav_generate_map.ps1\""。
+    # 用一个空文件占位即可，不影响游戏读取自身配置。
+    $nullIn = Join-Path $env:TEMP ("navgen285_{0}.stdin" -f $Stamp)
+    Set-Content -LiteralPath $nullIn -Value '' -Encoding ascii
+    Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
+        '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
+        '-condebug', '-nopause', '-nocef', '+exec', ("navgen285_{0}.cfg" -f $Map), '+map', $Map, 'coop'
+    ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn | Out-Null
+
+    # 等地图加载：轮询 console 里的 "Map: <map>"
+    $loaded = $false
+    for ($i = 0; $i -lt 250; $i++) {
+        Start-Sleep -Milliseconds 400
+        if (Test-Path -LiteralPath $ConsoleLog) {
+            if ((Get-ConsoleTail 60) -match ("Map: " + [regex]::Escape($Map))) { $loaded = $true; break }
+        }
+    }
+    if (-not $loaded) { throw ("地图没加载（console 里等不到 Map: {0}）" -f $Map) }
+    "LOADED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+    # 固定等待一段时间再键控：给出生、实体初始化留余量（不依赖某张图特有的标记）
+    Start-Sleep -Seconds $SpawnWaitSeconds
+    Assert-ConsoleClean 'before_key'
+
+    $proc = Get-Process left4dead2 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $proc) { throw '游戏进程没起来' }
+    # 强制 1280x720 并拉前台，否则键控落到别的窗口
+    # R314：抓窗柄前先刷新进程对象，MainWindowHandle 偶发为 0
+    $proc.Refresh()
+    $hwnd = $proc.MainWindowHandle
+    "WINDOW_HANDLE=$hwnd" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    if ($hwnd -eq [IntPtr]::Zero) { throw '窗口句柄为 0，键控无法定位目标窗口' }
+    [NavGen285]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, 1280, 720, 0x0040) | Out-Null
+    # R314：抢前台必须回读验证，抢不到就明确失败，不再盲发 F7
+    $fgOk = [NavGen285]::FocusAndVerify($hwnd, 8)
+    "FOREGROUND_OK=$fgOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    if (-not $fgOk) { throw '抢不到游戏前台（GetForegroundWindow 不等于游戏窗口），键控已中止' }
+    Start-Sleep -Milliseconds 800
+
+    # 连发三次 F7：一次可能丢键，重复发不会重复生成（nav_generate 幂等覆盖）
+    [NavGen285]::Tap(0x76, 0x41)
+    Start-Sleep -Seconds 2
+    [NavGen285]::Tap(0x76, 0x41)
+    Start-Sleep -Seconds 2
+    [NavGen285]::Tap(0x76, 0x41)
+    "KEY_TRIGGERED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    # R314：键到底进没进游戏，用 cfg 里的 echo 回读，作为独立证据（不再只看 NAV 有没有出现）
+    $echoSeen = $false
+    for ($k = 0; $k -lt 20; $k++) {
+        Start-Sleep -Milliseconds 500
+        if ((Get-ConsoleTail 80) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+    }
+    "KEY_ECHO_SEEN=$echoSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    Start-Sleep -Seconds $WaitSeconds
+
+    $navOk = Test-Path -LiteralPath $GameNav
+    "NAV_EXISTS=$navOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    if ($navOk) {
+        $navBytes = (Get-Item -LiteralPath $GameNav).Length
+        "NAV_BYTES=$navBytes" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    # 【修正 295】截图自查闸门：即使键位再撞上截图热键，也不许把图留在库里。
+    # 以本轮起始时刻为界，只清本轮新增；清不掉也要在日志里留下明确计数。
+    $shotDir = Join-Path $Game 'screenshots'
+    $newShots = @()
+    if (Test-Path -LiteralPath $shotDir) {
+        $newShots = @(Get-ChildItem -LiteralPath $shotDir -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -ge $scriptStart })
+    }
+    "SHOT_GUARD_NEW=$($newShots.Count)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    if ($newShots.Count -gt 0) {
+        $sentinel = Join-Path $ProjectRoot 'tool\steam_shot_sentinel.ps1'
+        if (Test-Path -LiteralPath $sentinel) {
+            & pwsh -NoProfile -File $sentinel -Mode Purge -Since $scriptStart | Out-Null
+        }
+        "SHOT_GUARD=PURGED_$($newShots.Count)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Write-Host ("  ⚠ 本轮多出 {0} 张截图，已按哨兵隔离（键位可能撞了截图热键）" -f $newShots.Count) -ForegroundColor Yellow
+    }    "--- CONSOLE TAIL ---`r`n$(Get-ConsoleTail 180)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+}
+finally {
+    # 无论如何都关掉游戏进程、删临时 cfg 与 stdin 占位文件
+    Get-Process left4dead2 -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 3
+    # 【R308 修正】把临时移走的 addons VPK 还原回原名
+    foreach ($h in $heldVpks) {
+        if (Test-Path -LiteralPath $h) {
+            $orig = $h -replace '\.navhold$', ''
+            Move-Item -LiteralPath $h -Destination $orig -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($heldVpks.Count -gt 0) {
+        ("ADDONS_RESTORED={0}" -f @($heldVpks | Where-Object { -not (Test-Path -LiteralPath $_) }).Count) |
+            Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    Remove-Item -LiteralPath $CfgPath -Force -ErrorAction SilentlyContinue
+    if ($nullIn -ne '' -and (Test-Path -LiteralPath $nullIn)) {
+        Remove-Item -LiteralPath $nullIn -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# ---------- 收尾：NAV 头补齐 + 回写工程 ----------
+
+$bspAfter = (Get-Item -LiteralPath $GameBsp).Length
+"BSP_AFTER_BYTES=$bspAfter DELTA=$($bspAfter - $bspBefore)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+"BSP_SHA_AFTER=$((Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+if ($navOk) {
+    # nav_generate 可能给 BSP 补 stringtable 字典使 BSP 变大；
+    # head 里的 bsp_size 若仍是旧值，按 R269 结论只补写 offset 12（NAV 数据不动）。
+    $hdr = Read-NavHeader $GameNav
+    if ($null -eq $hdr) { throw 'NAV 头读取失败' }
+    "NAV_HEADER magic=$($hdr.Magic) ver=$($hdr.Version)/$($hdr.SubVersion) bsp_size=$($hdr.BspSize)" |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+    if ($hdr.Magic -ne 4277009102) {
+        # 0xFEEDFACE 才对；不对说明这不是引擎生成的 NAV，不往下走
+        throw ("NAV 头 magic 异常：{0}（应为 4277009102 / 0xFEEDFACE）" -f $hdr.Magic)
+    }
+
+    if ([uint32]$hdr.BspSize -ne [uint32]$bspAfter) {
+        $bytes = [System.IO.File]::ReadAllBytes($GameNav)
+        $newBytes = [BitConverter]::GetBytes([uint32]$bspAfter)
+        [Array]::Copy($newBytes, 0, $bytes, 12, 4)
+        [System.IO.File]::WriteAllBytes($GameNav, $bytes)
+        $headerPatch = ("{0}->{1}" -f $hdr.BspSize, $bspAfter)
+        "NAV_HEADER_PATCHED=$headerPatch" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+
+    # BSP 可能被 nav_generate 改过，必须回写工程，否则工程/游戏哈希不一致
+    Copy-Item -LiteralPath $GameBsp -Destination $ProjBsp -Force
+    Copy-Item -LiteralPath $GameNav -Destination $ProjNav -Force
+
+    $navBytes = (Get-Item -LiteralPath $ProjNav).Length
+    $navSha = (Get-FileHash -LiteralPath $ProjNav -Algorithm SHA256).Hash
+    $gameNavSha = (Get-FileHash -LiteralPath $GameNav -Algorithm SHA256).Hash
+    $projBspSha = (Get-FileHash -LiteralPath $ProjBsp -Algorithm SHA256).Hash
+    $gameBspSha = (Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash
+    "NAV_SHA=$navSha" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    "NAV_HASH_EQUAL=$($navSha -eq $gameNavSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    "BSP_HASH_EQUAL=$($projBspSha -eq $gameBspSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+} else {
+    # 没产出 NAV 也要把 BSP 哈希写清楚，便于判断 nav_generate 是否根本没跑
+    $projBspSha = (Get-FileHash -LiteralPath $ProjBsp -Algorithm SHA256).Hash
+    $gameBspSha = (Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash
+}
+
+# ---------- 汇总 JSON ----------
+
+$result = [pscustomobject]@{
+    map                = $Map
+    success            = $navOk
+    proj_bsp           = $ProjBsp
+    proj_nav           = $ProjNav
+    game_bsp           = $GameBsp
+    game_nav           = $GameNav
+    bsp_bytes_before   = $bspBefore
+    bsp_bytes_after    = $bspAfter
+    bsp_delta          = ($bspAfter - $bspBefore)
+    nav_bytes          = $navBytes
+    nav_sha256         = $navSha
+    nav_header_patched = $headerPatch
+    wait_seconds       = $WaitSeconds
+    free_mb_start      = (Get-FreeMB)   # 结束时再取一次，实际是 end 值，字段名保留便于比对
+    log                = $OutLog
+    finished_at        = (Get-Date).ToString('o')
+}
+($result | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $OutJson -Encoding utf8
+
+# 控制台回显，方便 build_type_campaign.ps1 直接读
+Write-Host ""
+Write-Host ("==== NAV 生成 {0} ====" -f $Map) -ForegroundColor Cyan
+if ($navOk) {
+    Write-Host ("NAV OK  {0:N0} B  sha={1}" -f $navBytes, $navSha) -ForegroundColor Green
+    Write-Host ("工程/游戏 NAV 同哈希：{0}" -f ((Get-FileHash -LiteralPath $ProjNav -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $GameNav -Algorithm SHA256).Hash))
+    Write-Host ("工程/游戏 BSP 同哈希：{0}" -f ($projBspSha -eq $gameBspSha))
+} else {
+    Write-Host 'NAV 未生成（看日志确认 nav_generate 是否真的跑了）' -ForegroundColor Yellow
+}
+Write-Host ("日志：{0}" -f $OutLog) -ForegroundColor DarkGray
+Write-Host ("报告：{0}" -f $OutJson) -ForegroundColor DarkGray
+
+if (-not $navOk) { exit 2 }
+exit 0

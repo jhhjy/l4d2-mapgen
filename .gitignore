@@ -1,0 +1,53 @@
+# L4D2 随机地图生成器 · 源码仓库忽略规则（中文注释，白名单制）
+# 设计原则：工程根是一个 43 GB 的混合工作区（含 .bsp/.vpk 产物、历轮审计快照、
+# 参考资料与无关项目）。仓库只收「生成器源码 + 战役入口 + 文档」，
+# 所以先排除一切，再逐项放行；宁可漏收，也不能把几十 GB 产物推进历史。
+
+# ===== 一、默认排除一切 =====
+/*
+
+# ===== 二、仓库需要的顶层文件 =====
+!/.gitignore
+!/README.md
+!/VERSION.json
+!/生成地图.bat
+!/地图生成器.bat
+
+# ===== 三、生成器源码 =====
+!/tool/
+# tool 内三个非源码目录（历史 staging / 探针 VMF / 缓存），合计 56.6 MB
+/tool/maps/
+/tool/maze_vmf/
+/tool/.cache/
+# planner 的生成产物（4 个 .vmf 是构建输出，不是源）
+/tool/planner/out/
+# tool 内的压缩包、临时网页与二进制贴图，不入库
+/tool/*.zip
+/tool/*.htm
+/tool/*.html
+/tool/*.vtf
+
+# ===== 四、战役入口与自定义材质（只收文本定义，不收 .vtf 贴图）=====
+!/missions/
+!/materials/
+/materials/*.vtf
+/materials/**/*.vtf
+
+# ===== 五、通用二进制产物与日志（双保险，防止将来放行目录时误收）=====
+*.bsp
+*.nav
+*.vpk
+*.vtf
+*.tga
+*.zip
+*.exe
+*.dll
+*.mdmp
+*.log
+*.bak
+*.bak-*
+
+# ===== 六、系统与编辑器噪声 =====
+Thumbs.db
+desktop.ini
+.DS_Store

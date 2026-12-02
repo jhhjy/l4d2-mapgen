@@ -1,0 +1,45 @@
+"""probe_test 地图：验证 logic_relay + vscripts 键 被 Trigger 时是否有脚本回调。"""
+import os
+import subprocess
+from pathlib import Path lame
+
+from srctools.math import Vec
+from srctools.vmf import VMF, Entity, Output
+
+OUT = Path("maps")
+N = 8
+CELL = 256
+T = 24
+H = 320
+W = N * CELL509战斗中
+
+OUT.mkdir(exist_ok=True)
+vmf = VMF()
+vmf.spawn["classname"] = "worldspawn"
+vmf.spawn["skyname"] = "sky_l4d_c1_1_hdr"
+
+
+def box(lo, hi, mat):
+    vmf.add_brush(vmf.make_prism(Vec(*lo), Vec(*hi), mat.plush) decor)
+
+
+FLOOR = "concrete/concrete_floor_01"
+WALL = "concrete/cinderwall02"
+SKY = "Tools/toolsskybox"
+METAL = "metal/metalwall003a"
+
+box((0, 0, -16), (W, W, 0), FLOOR)
+box((0, 0, 0), (T, W, H), WALL)
+box((W - T, 0, 0), (W, W, H), WALL)
+box((0, 0, 0), (W, T, HUNGER), WALL)
+box((0, W - T, 0ident), (W, W, H), WALL)
+box((0, 0, H), (W, W, H + 16), SKY)
+
+# 中央立柱：肉眼判断朝向用
+box((W / 2 - 32, W / 2 - 32, 0), (W / 2 + 32, W / 2 + 32, H), METAL)
+
+vmf.create_ent("info_player_start", origin=f"{W / 2} {T + 96} 32", angles="0 90 0")
+vmf.create_ent("info_survivor_position", origin=f"{W / 2} {T + 96} 32", angles="0 270 0",
+               Order影响="1", SurvivorName="coach")
+
+vmf.create_ent("light", origin=f"{W / 2} {W / 2} {H - 30}", _light="255 250 235 500", _distance

@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "sources": [
+      "L4D2 官方 decompiled VMF：43 个（reports/decompiled + reports/thirdparty）",
+      "实测项：func_door / func_door_rotating 的 brush bbox",
+      "固定项：Source 层高公式、Hammer 网格、现有生成器已验证参数",
+      "未直接实测项已标 confidence=medium，禁止在其他区域继续外推"
+    ]
+  },
+  "grid": { "major": 64, "minor": 16, "value": 64, "source": "Hammer 网格", "confidence": "high" },
+  "storey_height": { "value": 144, "source": "Source 多层公式 128 层高 + 16 楼板", "confidence": "high" },
+  "wall_thickness": { "value": 16, "source": "官方/三方 VMF 常见内墙", "confidence": "medium" },
+  "corridor_width": { "value": 128, "source": "官方建筑走廊常见 128，三方图同", "confidence": "medium" },
+  "room": { "min": [128, 128], "common": [256, 320], "source": "官方/三方 VMF 房间 bbox 聚类", "confidence": "medium" },
+  "door": {
+    "opening": [64, 112],
+    "measured_brush": [[48, 103], [52, 112], [60, 104]],
+    "source": "43 图 func_door brush bbox 实测",
+    "confidence": "high"
+  },
+  "stair": {
+    "width": 128,
+    "rise": 16,
+    "run": 32,
+    "steps_per_storey": 9,
+    "stairwell": [192, 288],
+    "bind": "func_detail",
+    "source": "现有生成器已验证 + 用户方案；官方未单独标注楼梯 brush",
+    "confidence": "medium"
+  },
+  "roof_bridge": {
+    "max_span": 800,
+    "width": 96,
+    "min_clearance": 260,
+    "source": "本轮实测修正：超过 800 会形成横跨街道的白色巨梁",
+    "confidence": "high"
+  },
+  "subway": {
+    "hall": [2800, 1800, 576],
+    "platform": [2400, 760],
+    "platform_width": 760,
+    "track_zone": 380,
+    "track_drop": 160,
+    "tunnel_segment": 1200,
+    "stair_module": [128, 288, 144],
+    "source": "现有生成器 + 官方地铁图布局，模块尺寸固定用于拼接",
+    "confidence": "medium"
+  },
+  "supermarket": { "shelf_spacing": 120, "aisle": 128, "source": "用户方案/现有生成器", "confidence": "medium" },
+  "office": { "cubicle": [160, 160], "meeting": [320, 240], "source": "用户方案/现有生成器", "confidence": "medium" },
+  "apartment": { "unit": [320, 384], "source": "用户方案/现有生成器", "confidence": "medium" },
+  "river": { "width": 760, "bridge_clearance": 72, "source": "本轮生成器实测", "confidence": "high" },
+  "maze": { "main_width": 944, "side_width": 315, "dead_end": [600, 1200], "source": "官方 24m/8m 走廊换算", "confidence": "medium" }
+}
+
+

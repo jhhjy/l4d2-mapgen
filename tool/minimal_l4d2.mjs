@@ -1,0 +1,17 @@
+import { VmfDoc } from "./lib/vmf.mjs";
+import { writeFileSync } from "node:fs";
+const doc = new VmfDoc({ skyname: "sky_l4d_c1_1_hdr", mapName: "minimal_l4d2" });
+const wall = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
+doc.box(-1024, -1024, -64, 1024, 1024, 0, { top: "concrete/blacktop_ext_01", side: "concrete/blacktop_ext_01", bottom: "TOOLS/TOOLSNODRAW" });
+doc.box(-1024, -1024, 0, -992, 1024, 512, wall);
+doc.box(992, -1024, 0, 1024, 1024, 512, wall);
+doc.box(-1024, -1024, 0, 1024, -992, 512, wall);
+doc.box(-1024, 992, 0, 1024, 1024, 512, wall);
+doc.box(-1024, -1024, 512, 1024, 1024, 544, wall);
+doc.entity("info_player_start", { origin: "0 0 32", angles: "0 90 0" });
+doc.entity("info_survivor_position", { origin: "64 0 32", angles: "0 90 0" });
+doc.entity("info_director", { targetname: "director", origin: "0 0 256" });
+doc.entity("light_environment", { origin: "0 0 400", angles: "0 0 0", pitch: "-40", _light: "255 245 225 300", _ambient: "90 100 120 120", _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1" });
+doc.entity("env_fog_controller", { origin: "0 0 0", fogcolor: "80 85 95", fogcolor2: "80 85 95", fogdir: "1 0 0", fogstart: "100", fogend: "3000", fogenable: "1" });
+writeFileSync("maps/minimal_l4d2.vmf", doc.toString(), "utf8");
+console.log("minimal vmf ok");

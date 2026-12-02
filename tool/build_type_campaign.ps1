@@ -1,0 +1,537 @@
+# =====================================================================
+# build_type_campaign.ps1 —— 五类地图的三关战役构建器
+# =====================================================================
+# 目的：生成器主输出不再是一张孤立 BSP，而是 c1 -> c2 -> c3 三关战役。
+#
+# 约定：
+#   - 输入地图名 base_name，产出 base_name_c1 / _c2 / _c3；不覆盖现有 15 图资产。
+#   - 非迷宫类型调用 tool/coord2map.mjs，三关各跑一次，用 --next-map 写换关。
+#   - 迷宫调用 tool/make_maze_alone.py，三关用不同主题/种子，生成后把
+#     出口的 changelevel credits 改成下一关；c3 保持 credits。
+#   - 默认只出 VMF；加 -Compile 才编译 BSP，加 -Package 才打包 VPK。
+#   - 每关 radius 默认 110m（约 231m 见方），这是 build_campaign.ps1 实测的
+#     安全水位：平面/笔刷/顶点都在 Source 限制内。
+#
+# 用法示例：
+#   pwsh -File tool/build_type_campaign.ps1 -Type highrise -Name nanning_hr -NoCompile
+#   pwsh -File tool/build_type_campaign.ps1 -Type metro -Name nanning_metro -Compile
+#   pwsh -File tool/build_type_campaign.ps1 -Type maze -Name nanning_maze -NoCompile
+# =====================================================================
+
+param(
+    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro')]
+    [string]$Type = 'highrise',
+
+    [string]$Name = 'campaign',
+
+    # 起始关中心；c2 往北偏移约一个关的边长，c3 再往北。
+    [string]$Center = '22.8170,108.3665',
+
+    [int]$Radius = 0,
+
+    [string]$OutDir = 'maps',
+
+    [switch]$Compile,
+    [switch]$Package,
+    [switch]$Install,
+    [switch]$NoCompile,
+    [switch]$Force,
+
+    # 生成 NAV（R285 新增，默认关）：每关要单实例启动游戏约 2–4 分钟，三关 6–12 分钟。
+    # 必须同时加 -Compile；实际工作由 tool\nav_generate_map.ps1 完成。
+    [switch]$NavGenerate,
+
+    [string]$Weather = 'auto',
+    [string]$TimeOfDay = 'auto'
+)
+
+$ErrorActionPreference = 'Stop'
+
+# 工程根由脚本位置反推，避免打包/复制后路径写死。
+$Work = Split-Path -Parent $PSScriptRoot
+$Tool = Join-Path $Work 'tool'
+$Out = if ([IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $Work $OutDir }
+$Out = [IO.Path]::GetFullPath($Out)
+$Game = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
+$Vbsp = Join-Path $Game 'bin\vbsp.exe'
+$Vrad = Join-Path $Game 'bin\vrad.exe'
+$Node = 'node'
+
+# ---------------------------------------------------------------- 外部程序调用
+# PowerShell 5.1 的坑：$ErrorActionPreference='Stop' 时，外部程序只要往 stderr 写
+# 一个字，PowerShell 就抛 NativeCommandError 并中止整批构建。node / python / vbsp /
+# vpk 都会写诊断（例如 coord2map 的 "EXTRA_LEN 0"），所以每次调用外部程序都临时把
+# 偏好降为 Continue，只把两路输出转发到日志，退出码交给调用方判断。
+# 返回对象：Code = 退出码；Lines = 合并后的输出行（仅 -Capture 时收集）。
+function Invoke-Native {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [string[]]$Argv = @(),
+        [switch]$Quiet,
+        [switch]$Capture
+    )
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $lines = @()
+    try {
+        if ($Capture) {
+            $lines = @(& $Exe @Argv 2>&1 | ForEach-Object { [string]$_ })
+            if (-not $Quiet) { $lines | ForEach-Object { Write-Host $_ } }
+        }
+        elseif ($Quiet) {
+            & $Exe @Argv 2>&1 | Out-Null
+        }
+        else {
+            & $Exe @Argv 2>&1 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prev
+    }
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Lines = $lines }
+}
+
+# 早失败：-NavGenerate 依赖已编译的 BSP。必须先于"建输出目录、算半径"等任何动作，
+# 这样参数组合不对时磁盘上不会留下任何痕迹。
+if ($NavGenerate -and -not ($Compile -or $Package)) {
+    throw '-NavGenerate 必须与 -Compile 同时使用（没有 BSP 无从生成 NAV）'
+}
+
+if (-not (Test-Path -LiteralPath $Out)) { New-Item -ItemType Directory -Path $Out -Force | Out-Null }
+
+# 防止名字末尾已经带了 _c1 之类，重复拼接成 _c1_c1。
+$Base = ($Name -replace '(_c[123])$', '').Trim()
+if (-not $Base) { throw '地图名为空' }
+if ($Base -notmatch '^[A-Za-z0-9_\-]+$') { throw "地图名只能用英文/数字/下划线：$Base" }
+
+# 每类的安全半径来自实测预算：高楼/海岛 110m 还在 5 万顶点内；
+# 麦田 80m 的 c3 仍到 5.4 万，降到 75m；地铁 80m 三关都安全。
+# Radius=0 表示按类型自动取安全值，GUI 不再把单图的 600m 带进战役。
+$SafeRadius = switch ($Type) {
+    'island'   { 110 }
+    'highrise' { 110 }
+    'wheat'    { 75 }
+    'metro'    { 80 }
+    'maze'     { 110 }  # 迷宫不吃 radius，这里只用于中心点偏移
+}
+if ($Radius -le 0) { $Radius = $SafeRadius }
+elseif ($Radius -gt $SafeRadius) {
+    Write-Host ("⚠ 战役半径 {0}m 超出 {1} 类的安全水位，自动降到 {2}m（避免笔刷/顶点超限）" -f $Radius, $Type, $SafeRadius) -ForegroundColor Yellow
+    $Radius = $SafeRadius
+}
+
+# 三关中心：按纬度方向各推约一个地图边长；经度不变，便于叙事上“往北走”。
+$parts = $Center -split ','
+if ($parts.Count -ne 2) { throw "中心坐标格式应为 lat,lon：$Center" }
+$lat0 = [double]$parts[0].Trim()
+$lon0 = [double]$parts[1].Trim()
+$dlat = (2.0 * [double]$Radius) / 111000.0
+$Centers = @(
+    ('{0:F6},{1:F6}' -f ($lat0 - $dlat), $lon0),
+    ('{0:F6},{1:F6}' -f $lat0, $lon0),
+    ('{0:F6},{1:F6}' -f ($lat0 + $dlat), $lon0)
+)
+
+$Levels = @(
+    [pscustomobject]@{ Id = 1; Tag = 'c1 入口'; Name = "${Base}_c1"; Next = "${Base}_c2"; Center = $Centers[0] },
+    [pscustomobject]@{ Id = 2; Tag = 'c2 推进'; Name = "${Base}_c2"; Next = "${Base}_c3"; Center = $Centers[1] },
+    [pscustomobject]@{ Id = 3; Tag = 'c3 终局'; Name = "${Base}_c3"; Next = '';        Center = $Centers[2] }
+)
+
+# 非迷宫类型的公共参数：低细节 + 笔刷上限，保证 231m 关能编译。
+$Common = @(
+    '--max-brushes', '4200',
+    '--no-floor-detail',
+    '--no-auto-clean'
+)
+
+# 各类型参数；与现有生成器五类口径保持一致。
+$TypeArgs = switch ($Type) {
+    'island' {
+        @('--no-osm', '--island', '--terrain-source', 'random', '--terrain-style', 'island',
+          '--terrain-cell', '8', '--terrain-amp', '26', '--terrain-feature', '160',
+          '--route-width', '45', '--route-plaza', '55', '--city-band', '0',
+          '--synth-buildings', '0', '--no-interior', '--no-vehicles', '--no-props',
+          '--no-full-material-pool', '--no-railings', '--no-plazas',
+          '--preset', 'day', '--weather', 'clear', '--skyname', 'sky_l4d_c1_1_hdr',
+          '--fog-start', '900', '--fog-end', '7000', '--fog-color', '180 190 200',
+          '--fog-max-density', '0.95', '--light-boost', '1.2')
+    }
+    'wheat' {
+        @('--farm', '--terrain-source', 'random', '--terrain-style', 'plain',
+          '--preset', 'dusk', '--weather', 'clear')
+    }
+    'highrise' {
+        @('--no-osm', '--flat-ground', '--default-levels', '12', '--max-height', '120',
+          '--zone-cap-scale', '3', '--force-levels', '--tree-density', '0.2',
+          '--interior-ratio', '0.2', '--preset', 'predawn', '--weather', 'clear',
+          '--skyname', 'sky_l4d_predawn02_hdr', '--fog-start', '450',
+          '--fog-end', '3800', '--fog-color', '124 118 114', '--fog-max-density', '0.95')
+    }
+    'metro' {
+        @('--metro', '--no-terrain', '--default-levels', '1', '--preset', 'predawn')
+    }
+    'maze' { @() } # 迷宫单独走 Python，不走 coord2map
+}
+
+function Write-Prog([int]$Pct, [string]$Text) {
+    Write-Host ("##PROG|{0}|{1}" -f $Pct, $Text)
+}
+
+function Get-FreshFile([string]$Path, [datetime]$Since) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    return (Get-Item -LiteralPath $Path).LastWriteTime -gt $Since
+}
+
+Write-Prog 1 "准备三关战役：$Base（$Type）"
+Write-Host "输出目录：$Out" -ForegroundColor Cyan
+Write-Host ("关卡：{0}, {1}, {2}" -f $Levels[0].Name, $Levels[1].Name, $Levels[2].Name) -ForegroundColor Cyan
+
+$Results = @()
+
+# ---------------------------------------------------------------------
+# 迷宫分支：make_maze_alone.py 通过环境变量控制输出名、种子、主题。
+# 关卡主题：c1 城市迷宫 -> c2 洞窟 -> c3 机械核心，避免三关视觉重复。
+# ---------------------------------------------------------------------
+if ($Type -eq 'maze') {
+    $py = Join-Path $Tool 'make_maze_alone.py'
+    if (-not (Test-Path -LiteralPath $py)) { throw "找不到迷宫生成器：$py" }
+    $themes = @('city', 'cave', 'mechanism')
+
+    for ($i = 0; $i -lt $Levels.Count; $i++) {
+        $L = $Levels[$i]
+        $pct = [int](($i / 3.0) * 90 + 5)
+        Write-Prog $pct ("第 {0}/3 关：{1}（迷宫/{2}）" -f ($i + 1), $L.Name, $themes[$i])
+        $vmf = Join-Path $Out ($L.Name + '.vmf')
+        if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
+        if ((Test-Path -LiteralPath $vmf) -and $Force) {
+            Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
+        }
+
+        $start = Get-Date
+        $oldOut = $env:MAZE_OUT
+        $oldSeed = $env:MAZE_SEED
+        $oldTheme = $env:MAZE_THEME
+        $oldCompile = $env:MAZE_COMPILE
+        try {
+            # 迷宫生成器固定写到 maps 根目录，所以先输出到 maps，再按需搬到 Out。
+            $env:MAZE_OUT = $L.Name
+            $env:MAZE_SEED = [string](20261129 + $i * 17)
+            $env:MAZE_THEME = $themes[$i]
+            $env:MAZE_COMPILE = '0'
+            Push-Location $Work
+            try {
+                $pyRes = Invoke-Native -Exe 'python' -Argv @($py)
+                if ($pyRes.Code -ne 0) { throw "迷宫生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
+            } finally { Pop-Location }
+        } finally {
+            $env:MAZE_OUT = $oldOut
+            $env:MAZE_SEED = $oldSeed
+            $env:MAZE_THEME = $oldTheme
+            $env:MAZE_COMPILE = $oldCompile
+        }
+
+        $srcVmf = Join-Path $Work ("maps\{0}.vmf" -f $L.Name)
+        $srcRoute = Join-Path $Work ("maps\{0}.route.json" -f $L.Name)
+        if (-not (Test-Path -LiteralPath $srcVmf)) { throw "迷宫 VMF 未生成：$srcVmf" }
+        if ([IO.Path]::GetFullPath($Out) -ne [IO.Path]::GetFullPath((Join-Path $Work 'maps'))) {
+            Move-Item -LiteralPath $srcVmf -Destination $vmf -Force
+            if (Test-Path -LiteralPath $srcRoute) { Move-Item -LiteralPath $srcRoute -Destination (Join-Path $Out ($L.Name + '.route.json')) -Force }
+        }
+
+        # 非末关把出口的 credits 改成下一关；这是迷宫生成器当前唯一的换关点。
+        if ($L.Next -ne '') {
+            $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
+            if ($raw -notmatch 'changelevel credits') { throw "迷宫 VMF 未找到 changelevel credits：$($L.Name)" }
+            $raw = $raw -replace 'changelevel credits', ('changelevel ' + $L.Next)
+            Set-Content -LiteralPath $vmf -Value $raw -Encoding utf8 -NoNewline
+        }
+
+        $bspSize = 0
+        if ($Compile -or $Package) {
+            $bsp = Join-Path $Out ($L.Name + '.bsp')
+            Write-Prog ([int](($i / 3.0) * 90 + 35)) ("编译 {0}（vbsp）" -f $L.Name)
+            $vbspRes = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $vmf) -Capture -Quiet
+            $vbspLog = $vbspRes.Lines
+            $vbspCode = $vbspRes.Code
+            if ((Test-Path -LiteralPath $bsp) -and (Get-FreshFile $bsp $start)) {
+                $bspSize = (Get-Item -LiteralPath $bsp).Length
+                Write-Host ("  vbsp OK  BSP = {0:N0} B" -f $bspSize) -ForegroundColor Green
+                if (Test-Path -LiteralPath $Vrad) {
+                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast）" -f $L.Name)
+                    Invoke-Native -Exe $Vrad -Argv @('-fast', '-game', $Game, $bsp) -Quiet | Out-Null
+                    if (Test-Path -LiteralPath $bsp) { $bspSize = (Get-Item -LiteralPath $bsp).Length }
+                }
+            } else {
+                $err = ($vbspLog | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1)
+                throw ("vbsp 失败（exit={0}）：{1}" -f $vbspCode, ($(if($err){$err.Line.Trim()}else{'无错误行'})))
+            }
+        }
+
+        $Results += [pscustomobject]@{
+            Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+            Vmf = (Get-Item -LiteralPath $vmf).Length; Bsp = $bspSize
+            Vpk = 0; Status = if ($bspSize -gt 0) { 'OK' } elseif ($Compile -or $Package) { 'BSP_FAIL' } else { 'VMF_ONLY' }
+        }
+    }
+} else {
+    # -----------------------------------------------------------------
+    # 非迷宫分支：coord2map 三关，--next-map 写换关。
+    # -----------------------------------------------------------------
+    for ($i = 0; $i -lt $Levels.Count; $i++) {
+        $L = $Levels[$i]
+        $pct = [int](($i / 3.0) * 90 + 5)
+        Write-Prog $pct ("第 {0}/3 关：{1}（{2}）" -f ($i + 1), $L.Name, $L.Tag)
+        $vmf = Join-Path $Out ($L.Name + '.vmf')
+        if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
+        if ((Test-Path -LiteralPath $vmf) -and $Force) {
+            Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
+        }
+
+        $argv = @(
+            'coord2map.mjs',
+            '--center', $L.Center,
+            '--radius', "$Radius",
+            '--name', $L.Name,
+            '--out-dir', $Out,
+            '--weather', $Weather,
+            '--time-of-day', $TimeOfDay
+        )
+        $argv += $Common
+        $argv += $TypeArgs
+        if ($L.Next -ne '') { $argv += @('--next-map', $L.Next) }
+        if ($Compile -or $Package) { $argv += '--compile'; $argv += '--light' }
+        # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
+        # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。
+        if ($Install) { $argv += '--install-addon' }
+
+        $start = Get-Date
+        Push-Location $Tool
+        try {
+            $nodeRes = Invoke-Native -Exe $Node -Argv $argv
+            $code = $nodeRes.Code
+        } finally { Pop-Location }
+        if ($code -ne 0) { throw "coord2map 失败（exit=$code）：$($L.Name)" }
+
+        if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        $vmfSize = (Get-Item -LiteralPath $vmf).Length
+        $bspSize = 0
+        if ($Compile -or $Package) {
+            $bsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            $bspSize = (Get-Item -LiteralPath $bsp).Length
+        }
+        $vpkSize = 0
+        if ($Package) {
+            $vpk = Join-Path $Out ($L.Name + '.vpk')
+            if (Test-Path -LiteralPath $vpk) { $vpkSize = (Get-Item -LiteralPath $vpk).Length }
+        }
+
+        $Results += [pscustomobject]@{
+            Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+            Vmf = $vmfSize; Bsp = $bspSize; Vpk = $vpkSize
+            Status = if ($bspSize -gt 0) { 'OK' } elseif ($Compile -or $Package) { 'BSP_FAIL' } else { 'VMF_ONLY' }
+        }
+    }
+}
+
+# ---------------------------------------------------------------------
+# NAV 生成阶段（-NavGenerate，R285 新增）
+# ---------------------------------------------------------------------
+# 为什么需要：生成器直出的 BSP 没有 .nav，进游戏 BOT 不会走。
+# 组件 tool\nav_generate_map.ps1 已把地图侧 R269 验证过的流程泛化，自带
+# 内存闸门、单实例闸门、键控前 console 闸门、NAV 头校验，本处只做串行调度。
+#
+# 默认关闭：每关独占启动一个游戏窗口约 2–4 分钟，三关 6–12 分钟，
+# 不适合每次生成都跑；要出"能直接玩"的成品时再加这个开关。
+# ---------------------------------------------------------------------
+$navGenerated = $false
+$navResults = @()
+if ($NavGenerate) {
+    if (-not ($Compile -or $Package)) { throw '-NavGenerate 必须与 -Compile 同时使用（没有 BSP 无从生成 NAV）' }
+    $navScript = Join-Path $Tool 'nav_generate_map.ps1'
+    if (-not (Test-Path -LiteralPath $navScript)) { throw "找不到 NAV 组件：$navScript" }
+
+    # 必须用独立 pwsh 进程调用：组件结尾是 exit 0/2，若在同一 runspace 里直接 &，
+    # exit 会连带终止本构建脚本。起子进程后 exit 只作用于子进程。
+    $psExe = (Get-Process -Id $PID).Path
+
+    foreach ($L in $Levels) {
+        $navBsp = Join-Path $Out ($L.Name + '.bsp')
+        if (-not (Test-Path -LiteralPath $navBsp)) { throw ("NAV 生成缺少 BSP：{0}" -f $navBsp) }
+        Write-Host ("  NAV {0}（单实例启动，约 2–4 分钟）" -f $L.Name) -ForegroundColor Yellow
+        $navArgs = @(
+            '-NoProfile', '-File', $navScript,
+            '-Map', $L.Name, '-BspPath', $navBsp,
+            '-ProjectRoot', $Work, '-GameRoot', $Game
+        )
+        $navProc = Start-Process -FilePath $psExe -ArgumentList $navArgs -Wait -PassThru -NoNewWindow
+        $navCode = $navProc.ExitCode
+        $navPath = Join-Path $Out ($L.Name + '.nav')
+        $navBytes = if (Test-Path -LiteralPath $navPath) { (Get-Item -LiteralPath $navPath).Length } else { 0 }
+        $navResults += [pscustomobject]@{ Name = $L.Name; Nav = $navBytes; Exit = $navCode }
+        # 单关失败不中断其余两关：缺一关 NAV 时另两关仍可先跑起来
+        if ($navCode -ne 0 -or $navBytes -eq 0) {
+            Write-Host ("  NAV 失败 {0}（exit={1}），继续下一关" -f $L.Name, $navCode) -ForegroundColor Red
+        } else {
+            Write-Host ("  NAV OK  {0}  {1:N0} B" -f $L.Name, $navBytes) -ForegroundColor Green
+        }
+    }
+
+    # 三关都有 NAV 才算整体成功；部分成功会在 nav_results 里留逐关明细
+    $navGenerated = (@($navResults | Where-Object { $_.Nav -gt 0 }).Count -eq $Levels.Count)
+    # 把每关 NAV 体积补进汇总表，报告/GUI 可直接读取
+    foreach ($r in $Results) {
+        $nr = $navResults | Where-Object { $_.Name -eq $r.Name } | Select-Object -First 1
+        if ($nr) { $r | Add-Member -NotePropertyName Nav -NotePropertyValue $nr.Nav -Force }
+    }
+}
+
+# ---------------------------------------------------------------------
+# 三关合并包：一个 addon 内放 c1/c2/c3 三个 BSP + 材质 + mission。
+# 注意：nav 文件不在这里伪造；没有 nav 的图进游戏前要先 nav_generate。
+# ---------------------------------------------------------------------
+$CampaignVpk = ''
+$CampaignVpkSize = 0
+if ($Package) {
+    $vpkExe = Join-Path $Game 'bin\vpk.exe'
+    if (-not (Test-Path -LiteralPath $vpkExe)) { throw "找不到 vpk.exe：$vpkExe" }
+
+    $typeTitle = switch ($Type) {
+        'island'   { '海岛：三关战役' }
+        'wheat'    { '麦田：三关战役' }
+        'highrise' { '高楼：三关战役' }
+        'metro'    { '地铁：三关战役' }
+        'maze'     { '迷宫：三关战役' }
+    }
+    $levelTitles = switch ($Type) {
+        'island'   { @('海岸登陆', '丛林推进', '高地撤离') }
+        'wheat'    { @('麦田边缘', '农舍推进', '信号塔终局') }
+        'highrise' { @('街区入口', '楼群推进', '天台终局') }
+        'metro'    { @('站台入口', '隧道推进', '控制室终局') }
+        'maze'     { @('城市迷宫', '洞窟迷宫', '机械核心') }
+    }
+
+    # 打包 staging 放 D 盘，避免三关 BSP + 材质的临时副本堆在 C 盘。
+    $stageRoot = if (Test-Path -LiteralPath 'D:\') {
+        Join-Path 'D:\L4D2_Work' ('_pack_{0}_{1}' -f $Base, (Get-Date -Format 'yyyyMMddHHmmss'))
+    } else {
+        Join-Path $Out ('_pack_{0}_{1}' -f $Base, (Get-Date -Format 'yyyyMMddHHmmss'))
+    }
+    New-Item -ItemType Directory -Path (Join-Path $stageRoot 'maps') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $stageRoot 'missions') -Force | Out-Null
+
+    foreach ($L in $Levels) {
+        $bsp = Join-Path $Out ($L.Name + '.bsp')
+        if (-not (Test-Path -LiteralPath $bsp)) { throw "打包缺少 BSP：$bsp" }
+        Copy-Item -LiteralPath $bsp -Destination (Join-Path $stageRoot ('maps\{0}.bsp' -f $L.Name)) -Force
+        $nav = Join-Path $Out ($L.Name + '.nav')
+        if (Test-Path -LiteralPath $nav) {
+            Copy-Item -LiteralPath $nav -Destination (Join-Path $stageRoot ('maps\{0}.nav' -f $L.Name)) -Force
+        }
+
+        # 每关编译时同步出来的本地材质/脚本，合并进同一个 staging。
+        $assets = Join-Path $Out ($L.Name + '.assets')
+        if (Test-Path -LiteralPath $assets) {
+            Copy-Item -Path (Join-Path $assets '*') -Destination $stageRoot -Recurse -Force
+        }
+    }
+
+    # 生成器公共材质从现有 pack 里补一份，避免新 BSP 缺 VMT/VTF。
+    $commonPack = Join-Path $Work 'maps\_pack_island'
+    if (Test-Path -LiteralPath (Join-Path $commonPack 'materials')) {
+        Copy-Item -LiteralPath (Join-Path $commonPack 'materials') -Destination $stageRoot -Recurse -Force
+    }
+
+    $levelBlocks = @()
+    for ($i = 0; $i -lt $Levels.Count; $i++) {
+        $levelBlocks += @"
+            "$($i + 1)"
+            {
+                "Map" "$($Levels[$i].Name)"
+                "DisplayName" "$($i + 1): $($levelTitles[$i])"
+            }
+"@
+    }
+    $missionText = @"
+"mission"
+{
+    "Name" "$Base"
+    "Version" "1"
+    "Author" "Doubao + DSH"
+    "DisplayTitle" "$typeTitle"
+    "Description" "$typeTitle（自动生成）"
+    "modes"
+    {
+        "coop"
+        {
+$($levelBlocks -join "`r`n")
+        }
+    }
+}
+"@
+    Set-Content -LiteralPath (Join-Path $stageRoot ('missions\{0}.txt' -f $Base)) -Value $missionText -Encoding utf8
+
+    $addonText = @"
+"AddonInfo"
+{
+    "addonTitle" "$typeTitle"
+    "addonversion" "1.0"
+    "addonauthor" "Doubao + DSH"
+}
+"@
+    Set-Content -LiteralPath (Join-Path $stageRoot 'addoninfo.txt') -Value $addonText -Encoding utf8
+
+    Write-Prog 96 ("打包三关战役 VPK：{0}" -f $Base)
+    Push-Location $stageRoot
+    try {
+        $vpkRes = Invoke-Native -Exe $vpkExe -Argv @('.')
+        if ($vpkRes.Code -ne 0) { throw "vpk.exe 失败（exit=$($vpkRes.Code)）" }
+    } finally { Pop-Location }
+
+    $built = Join-Path $stageRoot '..vpk'
+    if (-not (Test-Path -LiteralPath $built)) { throw "vpk.exe 未生成 ..vpk：$stageRoot" }
+    $CampaignVpk = Join-Path $Out ($Base + '_campaign.vpk')
+    Copy-Item -LiteralPath $built -Destination $CampaignVpk -Force
+    $CampaignVpkSize = (Get-Item -LiteralPath $CampaignVpk).Length
+
+    if ($Install) {
+        $addons = Join-Path $Game 'left4dead2\addons'
+        if (-not (Test-Path -LiteralPath $addons)) { New-Item -ItemType Directory -Path $addons -Force | Out-Null }
+        Copy-Item -LiteralPath $CampaignVpk -Destination (Join-Path $addons ($Base + '_campaign.vpk')) -Force
+    }
+    Write-Host ("[VPK] {0}  {1:N0} B" -f $CampaignVpk, $CampaignVpkSize) -ForegroundColor Green
+}
+
+# 汇总写报告，GUI 只负责把日志滚出来；报告给后续验收脚本用。
+$reportDir = Join-Path $Work 'reports'
+if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -Path $reportDir -Force | Out-Null }
+$report = [ordered]@{
+    type = $Type
+    base = $Base
+    out_dir = $Out
+    radius = $Radius
+    compile = [bool]$Compile
+    package = [bool]$Package
+    install = [bool]$Install
+    levels = $Results
+    campaign_vpk = $CampaignVpk
+    campaign_vpk_size = $CampaignVpkSize
+    # nav 由 -NavGenerate 阶段生成；未开启时为 false，进游戏前必须先补 NAV。
+    nav_generated = $navGenerated
+    nav_results = $navResults
+    generated_at = (Get-Date).ToString('o')
+}
+$reportPath = Join-Path $reportDir ("r148_campaign_{0}.json" -f $Base)
+($report | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $reportPath -Encoding utf8
+
+Write-Host ""
+Write-Host '==== 三关汇总 ====' -ForegroundColor Cyan
+$Results | Format-Table -AutoSize Name, Tag, Vmf, Bsp, Vpk, Status
+if ($CampaignVpk) {
+    # 提示随实际状态变化：跑过 -NavGenerate 就说含 nav，没跑就明确说缺
+    $navNote = if ($navGenerated) { '含 nav' } else { '未含 nav，进游戏前先加 -NavGenerate 或手动 nav_generate' }
+    Write-Host ("战役包：{0}  {1:N0} B（{2}）" -f $CampaignVpk, $CampaignVpkSize, $navNote) -ForegroundColor Yellow
+}
+Write-Host ("报告：{0}" -f $reportPath) -ForegroundColor DarkGray
+Write-Prog 100 "三关战役完成（3/3）"

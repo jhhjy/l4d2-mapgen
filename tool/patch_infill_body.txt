@@ -1,0 +1,33 @@
+
+          // infill_interior_v1：可进入的楼层/房间/家具，避免空心壳
+          {
+            const _fh = 144, _wall = 16, _hole = 150;
+            const _theme = _floors >= 7 ? "office" : (rng() < 0.5 ? "residential" : "retail");
+            const _pool = _theme === "office"
+              ? ["models/props_interiors/desk_metal.mdl", "models/props_interiors/file_cabinet1_group.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/tv.mdl"]
+              : _theme === "retail"
+              ? ["models/props_interiors/cashregister01.mdl", "models/props_mall/mall_display_06.mdl", "models/props/cs_office/vending_machine.mdl", "models/props_junk/wood_crate001a.mdl"]
+              : ["models/props_interiors/bed.mdl", "models/props_interiors/table_bedside.mdl", "models/props_downtown/dresser.mdl", "models/props_interiors/chair01.mdl"];
+            const _wmat = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+            for (let _f = 1; _f < _floors; _f++) {
+              const _z = _g + _f * _fh;
+              doc.box(_x0, _y0, _z, _x0 + _hole, _y1, _z + _wall, _wmat);
+              doc.box(_x0 + _hole, _y0, _z, _x1, _y0 + _hole, _z + _wall, _wmat);
+              doc.box(_x0 + _hole, _y1 - _hole, _z, _x1, _y1, _z + _wall, _wmat);
+              const _mx = (_x0 + _x1) / 2, _my = (_y0 + _y1) / 2;
+              for (const [_a, _b, _c, _d] of [
+                [_mx - 8, _y0, _mx + 8, _my - 90],
+                [_mx - 8, _my + 90, _mx + 8, _y1],
+                [_x0, _my - 8, _mx - 90, _my + 8],
+                [_mx + 90, _my - 8, _x1, _my + 8],
+              ]) doc.box(_a, _b, _z + _wall, _c, _d, _z + _fh, _wmat);
+              for (let _k = 0; _k < 2; _k++) {
+                const _mx2 = _x0 + 80 + rng() * (_x1 - _x0 - 160);
+                const _my2 = _y0 + 80 + rng() * (_y1 - _y0 - 160);
+                const _mdl = _pool[Math.floor(rng() * _pool.length)];
+                doc.entity("prop_physics", { model: _mdl, origin: `${r2(_mx2)} ${r2(_my2)} ${r2(_z + _wall + 2)}`, angles: `0 ${Math.round(rng() * 360)} 0` });
+              }
+              doc.entity("light", { origin: `${r2((_x0 + _x1) / 2)} ${r2((_y0 + _y1) / 2)} ${r2(_z + _fh - 40)}`, _light: "230 220 190 120", _distance: "520", _lightHDR: "-1 -1 -1 1" });
+            }
+            collected.push({ poly: [[_x0, _y0], [_x1, _y0], [_x1, _y1], [_x0, _y1]], height: _g + _h });
+          }
