@@ -9036,14 +9036,26 @@ function removeHallStrayWalls(text, boxes) {
       if (!existsSync(bspPath)) {
         console.log("⚠ 还没有 .bsp，跳过光照计算");
       } else {
+        // 【R325 生成器修复】先跑 vvis：没有 PVS 时 vrad 只能按"所有面互相可见"估算，
+        // 房间之间会串光，引擎加载后 PVS 也退化（性能与串光双输）。
+        // vvis -fast 对室内小图不足 1 秒，对城市大图约 30-60 秒。
+        const vvis = join(opt.game, "bin", "vvis.exe");
+        try {
+          prog(96, "计算可见性（vvis -fast）");
+          execFileSync(vvis, ["-fast", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1200000, cwd: dirname(outPath) });
+          log("vvis -fast 完成（PVS 已写入 BSP）");
+        } catch (e) {
+          // 失败不阻断：BSP 仍可玩，只是 PVS 退化，光照照旧由 vrad 补
+          log(`⚠ vvis 失败（继续烘焙光照）：${e.message}`);
+        }
         const vrad = join(opt.game, "bin", "vrad.exe");
         log(`vrad 计算光照：${vrad}`);
         try {
-          const out = execFileSync(vrad, ["-fast", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
+          const out = execFileSync(vrad, ["-fast", "-both", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
           const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
           console.log("\n---- vrad 输出（末 8 行）----");
           console.log(lines.slice(-8).join("\n"));
-          console.log("✅ 光照已烘焙（-fast 模式）");
+          console.log("✅ 光照已烘焙（-fast -both：LDR + HDR 双档）");
         } catch (e) {
           console.log("\n⚙ vrad 光照计算失败：", e.message);
           const msg = (e.stdout || "") + (e.stderr || "");

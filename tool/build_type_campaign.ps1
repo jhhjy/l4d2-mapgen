@@ -55,6 +55,8 @@ $Out = [IO.Path]::GetFullPath($Out)
 $Game = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
 $Vbsp = Join-Path $Game 'bin\vbsp.exe'
 $Vrad = Join-Path $Game 'bin\vrad.exe'
+# 【R325 生成器修复】vvis 也必须是独立可执行文件（原来整条构建链都没跑 vvis）
+$Vvis = Join-Path $Game 'bin\vvis.exe'
 $Node = 'node'
 
 # ---------------------------------------------------------------- 外部程序调用
@@ -257,9 +259,15 @@ if ($Type -eq 'maze') {
             if ((Test-Path -LiteralPath $bsp) -and (Get-FreshFile $bsp $start)) {
                 $bspSize = (Get-Item -LiteralPath $bsp).Length
                 Write-Host ("  vbsp OK  BSP = {0:N0} B" -f $bspSize) -ForegroundColor Green
+                # 【R325 生成器修复】先 vvis 再 vrad：原来这里既不跑 vvis、vrad 也没带 -both，
+                # 产出的 BSP 只有 LDR 一档 lightmap、没有 PVS，进游戏等于没有完整光照。
+                if (Test-Path -LiteralPath $Vvis) {
+                    Write-Prog ([int](($i / 3.0) * 90 + 42)) ("计算可见性 {0}（vvis -fast）" -f $L.Name)
+                    Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bsp) -Quiet | Out-Null
+                }
                 if (Test-Path -LiteralPath $Vrad) {
-                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast）" -f $L.Name)
-                    Invoke-Native -Exe $Vrad -Argv @('-fast', '-game', $Game, $bsp) -Quiet | Out-Null
+                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast -both）" -f $L.Name)
+                    Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $bsp) -Quiet | Out-Null
                     if (Test-Path -LiteralPath $bsp) { $bspSize = (Get-Item -LiteralPath $bsp).Length }
                 }
             } else {
