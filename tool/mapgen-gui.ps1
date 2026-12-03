@@ -229,17 +229,17 @@ $cardArea.Controls.Add((Lbl '地图名' 14 90 60))
 $txtName = Txt $(if ($st.name) { $st.name } else { 'nanning_city' }) 78 88 206
 $cardArea.Controls.Add($txtName)
 
-# 地图类型：只保留五类生成风格，不列 15 张成品图
+# 地图类型：R356 起七类生成风格（原五类 + 邮轮 / 天空岛），不列成品图
 $cardArea.Controls.Add((Lbl '地图类型' 352 26 68))
 $cmbMapType = New-Object System.Windows.Forms.ComboBox
 $cmbMapType.DropDownStyle = 'DropDownList'
-[void]$cmbMapType.Items.AddRange(@('海岛', '麦田', '迷宫', '高楼', '地铁'))
+[void]$cmbMapType.Items.AddRange(@('海岛', '麦田', '迷宫', '高楼', '地铁', '邮轮', '天空岛'))
 $cmbMapType.SelectedItem = if ($st.maptype -and $st.maptype -ne '城市') { [string]$st.maptype } else { '高楼' }
 if (-not $cmbMapType.SelectedItem) { $cmbMapType.SelectedIndex = 3 }
 $cmbMapType.Location = New-Object System.Drawing.Point(420, 24)
 $cmbMapType.Size = New-Object System.Drawing.Size(190, 24)
 $cardArea.Controls.Add($cmbMapType)
-$cardArea.Controls.Add((Lbl '海岛 / 麦田 / 迷宫 / 高楼 / 地下站厅' 352 58 280))
+$cardArea.Controls.Add((Lbl '海岛 / 麦田 / 迷宫 / 高楼 / 地铁 / 邮轮 / 天空岛' 352 58 380))
 
 $hint = Lbl '提示：半径决定范围，最大边长自动限制 520 m' 14 118 300
 $hint.ForeColor = $C_DIM
@@ -848,11 +848,14 @@ $btnGen.Add_Click({
     [void][System.Windows.Forms.MessageBox]::Show('地图名只能用英文/数字/下划线，例如 nanning_city', '输入有误')
     return
   }
+  # R356：七类齐全。邮轮 / 天空岛走独立生成器分支（build_type_campaign.ps1 内已接好）
   $campaignType = switch ([string]$script:mapType) {
     '海岛' { 'island' }
     '麦田' { 'wheat' }
     '迷宫' { 'maze' }
     '地铁' { 'metro' }
+    '邮轮' { 'cruise' }
+    '天空岛' { 'skyisle' }
     default { 'highrise' }
   }
   $campaignOut = Get-OutDir
@@ -1069,7 +1072,7 @@ $cardArea.Visible = $false
 $cardProg.Visible = $false
 $cardLog.Visible = $false
 
-# 五类页面配置
+# 七类页面配置（R356：原五类 + 邮轮 / 天空岛）
 $script:MapTypeConfigs = @(
   [pscustomobject]@{
     Id = '海岛'; Tag = '海岸与山脊'; HeroSub = '海岛地形 · 沉船湾 · 山脊 · 灯塔'
@@ -1101,6 +1104,19 @@ $script:MapTypeConfigs = @(
     Params = '--metro · 无地形 · 站厅/隧道'
     Color = [System.Drawing.Color]::FromArgb(75, 90, 99)
   }
+  # R356 新增两类：邮轮与天空岛。二者都不吃「中心坐标 / 半径」，走独立生成器。
+  [pscustomobject]@{
+    Id = '邮轮'; Tag = '远洋客轮'; HeroSub = '船尾甲板 · 中段舱厅 · 船首舰桥'
+    Desc = '封闭船壳 + 四层甲板整层铺满只留楼梯洞；三关沿船长串成一条动线，合计约 390 m。'
+    Params = '--cruise · 三关 · 船壳封闭'
+    Color = [System.Drawing.Color]::FromArgb(38, 82, 110)
+  }
+  [pscustomobject]@{
+    Id = '天空岛'; Tag = '空中花园'; HeroSub = '外环台地 · 阶梯花园 · 空中神殿'
+    Desc = '倒锥浮岛 + 三层巴比伦台地 + 水渠柱廊 + 开放神殿；岛下云海、远景浮岛。'
+    Params = '--skyisle · 三关 · 云海'
+    Color = [System.Drawing.Color]::FromArgb(86, 128, 92)
+  }
 )
 
 # ---------- 左栏：深绿类型栏
@@ -1128,10 +1144,11 @@ $navSub.Location = New-Object System.Drawing.Point(19, 46)
 $navSub.Size = New-Object System.Drawing.Size(228, 18)
 $navPanel.Controls.Add($navSub)
 
-function New-TypeKey($cfg, [int]$index, [int]$y) {
+# R356：类型卡高度改为参数（七类塞进同一块左栏，72 高会溢出）
+function New-TypeKey($cfg, [int]$index, [int]$y, [int]$h = 72) {
   $p = New-Object System.Windows.Forms.Panel
   $p.Location = New-Object System.Drawing.Point(16, $y)
-  $p.Size = New-Object System.Drawing.Size(236, 72)
+  $p.Size = New-Object System.Drawing.Size(236, $h)
   $p.BackColor = [System.Drawing.Color]::FromArgb(25, 39, 33)
   $p.Cursor = [System.Windows.Forms.Cursors]::Hand
   $p.Tag = $cfg.Id
@@ -1139,7 +1156,7 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   $bar = New-Object System.Windows.Forms.Panel
   $bar.Name = 'bar'
   $bar.Location = New-Object System.Drawing.Point(0, 0)
-  $bar.Size = New-Object System.Drawing.Size(4, 72)
+  $bar.Size = New-Object System.Drawing.Size(4, $h)
   $bar.BackColor = [System.Drawing.Color]::FromArgb(58, 76, 67)
   $bar.Tag = $cfg.Id
   $p.Controls.Add($bar)
@@ -1150,8 +1167,8 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   $num.Font = New-Object System.Drawing.Font('Consolas', 8, [System.Drawing.FontStyle]::Bold)
   $num.ForeColor = [System.Drawing.Color]::FromArgb(132, 150, 139)
   $num.BackColor = [System.Drawing.Color]::Transparent
-  $num.Location = New-Object System.Drawing.Point(14, 9)
-  $num.Size = New-Object System.Drawing.Size(38, 18)
+  $num.Location = New-Object System.Drawing.Point(14, 3)
+  $num.Size = New-Object System.Drawing.Size(38, 14)
   $num.Tag = $cfg.Id
   $p.Controls.Add($num)
 
@@ -1161,8 +1178,8 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   $name.Font = New-Object System.Drawing.Font('Microsoft YaHei', 13, [System.Drawing.FontStyle]::Bold)
   $name.ForeColor = [System.Drawing.Color]::FromArgb(233, 227, 213)
   $name.BackColor = [System.Drawing.Color]::Transparent
-  $name.Location = New-Object System.Drawing.Point(14, 27)
-  $name.Size = New-Object System.Drawing.Size(150, 24)
+  $name.Location = New-Object System.Drawing.Point(14, 17)
+  $name.Size = New-Object System.Drawing.Size(150, 22)
   $name.Tag = $cfg.Id
   $p.Controls.Add($name)
 
@@ -1172,8 +1189,8 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   $sub.Font = New-Object System.Drawing.Font('Microsoft YaHei', 8)
   $sub.ForeColor = [System.Drawing.Color]::FromArgb(139, 154, 145)
   $sub.BackColor = [System.Drawing.Color]::Transparent
-  $sub.Location = New-Object System.Drawing.Point(14, 51)
-  $sub.Size = New-Object System.Drawing.Size(180, 17)
+  $sub.Location = New-Object System.Drawing.Point(14, ($h - 20))
+  $sub.Size = New-Object System.Drawing.Size(180, 16)
   $sub.Tag = $cfg.Id
   $p.Controls.Add($sub)
 
@@ -1184,7 +1201,7 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   $arrow.ForeColor = [System.Drawing.Color]::FromArgb(244, 238, 224)
   $arrow.BackColor = [System.Drawing.Color]::Transparent
   $arrow.TextAlign = 'MiddleRight'
-  $arrow.Location = New-Object System.Drawing.Point(208, 24)
+  $arrow.Location = New-Object System.Drawing.Point(208, [int](($h - 28) / 2))
   $arrow.Size = New-Object System.Drawing.Size(18, 28)
   $arrow.Tag = $cfg.Id
   $arrow.Visible = $false
@@ -1212,19 +1229,20 @@ function New-TypeKey($cfg, [int]$index, [int]$y) {
   return $p
 }
 
+# R356：七张类型卡，卡高 60 / 间距 66，从 y=70 起；底部当前选择卡与流程说明整体下移
 $script:typeButtons = @{}
-$navY = 82
+$navY = 70
 foreach ($cfg in $script:MapTypeConfigs) {
-  $key = New-TypeKey $cfg ([array]::IndexOf($script:MapTypeConfigs, $cfg)) $navY
+  $key = New-TypeKey $cfg ([array]::IndexOf($script:MapTypeConfigs, $cfg)) $navY 60
   $script:typeButtons[$cfg.Id] = $key
   $navPanel.Controls.Add($key)
-  $navY += 80
+  $navY += 66
 }
 
 # 左栏底部：当前选择和生成流程
 $navCurrentCard = New-Object System.Windows.Forms.Panel
-$navCurrentCard.Location = New-Object System.Drawing.Point(16, 510)
-$navCurrentCard.Size = New-Object System.Drawing.Size(236, 96)
+$navCurrentCard.Location = New-Object System.Drawing.Point(16, 538)
+$navCurrentCard.Size = New-Object System.Drawing.Size(236, 90)
 $navCurrentCard.BackColor = [System.Drawing.Color]::FromArgb(24, 38, 32)
 $navPanel.Controls.Add($navCurrentCard)
 
@@ -1260,7 +1278,7 @@ $flowTitle.Text = '生成流程'
 $flowTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei', 9, [System.Drawing.FontStyle]::Bold)
 $flowTitle.ForeColor = [System.Drawing.Color]::FromArgb(176, 138, 62)
 $flowTitle.BackColor = [System.Drawing.Color]::Transparent
-$flowTitle.Location = New-Object System.Drawing.Point(17, 626)
+$flowTitle.Location = New-Object System.Drawing.Point(17, 640)
 $flowTitle.Size = New-Object System.Drawing.Size(220, 20)
 $navPanel.Controls.Add($flowTitle)
 
@@ -1269,7 +1287,7 @@ $flowBody.Text = "01  选地图类型`r`n02  填区域与天气`r`n03  点生成
 $flowBody.Font = New-Object System.Drawing.Font('Microsoft YaHei', 9)
 $flowBody.ForeColor = [System.Drawing.Color]::FromArgb(156, 172, 162)
 $flowBody.BackColor = [System.Drawing.Color]::Transparent
-$flowBody.Location = New-Object System.Drawing.Point(18, 652)
+$flowBody.Location = New-Object System.Drawing.Point(18, 664)
 $flowBody.Size = New-Object System.Drawing.Size(220, 70)
 $navPanel.Controls.Add($flowBody)
 
@@ -1305,7 +1323,7 @@ $heroSub.Size = New-Object System.Drawing.Size(760, 18)
 $hero.Controls.Add($heroSub)
 
 $heroIndex = New-Object System.Windows.Forms.Label
-$heroIndex.Text = 'MAP TYPE 04 / 05'
+$heroIndex.Text = 'MAP TYPE 04 / 07'
 $heroIndex.Font = New-Object System.Drawing.Font('Consolas', 8)
 $heroIndex.ForeColor = [System.Drawing.Color]::FromArgb(130, 139, 133)
 $heroIndex.BackColor = [System.Drawing.Color]::Transparent
@@ -1479,7 +1497,7 @@ $btnOutDir.Size = New-Object System.Drawing.Size(66, 26)
 $settingsCard.Controls.Add($btnOutDir)
 
 $settingsHint = New-Object System.Windows.Forms.Label
-$settingsHint.Text = '半径 20–600 m · 高楼自动平地 · 地铁自动无地形'
+$settingsHint.Text = '半径 20–600 m · 高楼自动平地 · 地铁自动无地形 · 邮轮/天空岛不吃半径'
 $settingsHint.Font = New-Object System.Drawing.Font('Microsoft YaHei', 8)
 $settingsHint.ForeColor = $C_MUTED
 $settingsHint.Location = New-Object System.Drawing.Point(18, 288)
@@ -1618,7 +1636,8 @@ function Select-MapTypePage([string]$type) {
   $heroAccent.BackColor = $cfg.Color
   $heroTitle.Text = "$($cfg.Id) · $($cfg.Tag)"
   $heroSub.Text = $cfg.HeroSub
-  $heroIndex.Text = ('MAP TYPE {0:D2} / 05' -f $idx)
+  # 总数随配置表长度走，不再写死 05（R356 起七类）
+  $heroIndex.Text = ('MAP TYPE {0:D2} / {1:D2}' -f $idx, $script:MapTypeConfigs.Count)
   $typeDesc.Text = $cfg.Desc
   $typeParams.Text = '参数：' + $cfg.Params
   $previewTitle.Text = "地图预览 · $($cfg.Id)"

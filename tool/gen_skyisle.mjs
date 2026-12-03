@@ -25,6 +25,10 @@ import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { VmfDoc } from "./lib/vmf.mjs";
 import { ensureCloudMaterials } from "./lib/clouds.mjs";
+// R357：与其它五类共用同一份 VScript 随机事件层（门锁 / 灯光 / 刷尸 / 天气状态机）
+import { urbanRandomNut } from "./lib/vscript.mjs";
+// R358：程序化日间天空盒（官方 8 套天空盒全是夜/黄昏/黎明，没有白天可用）
+import { ensureSkyMaterials, DAY_SKY_NAME } from "./lib/skybox.mjs";
 
 const GAME = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
 const args = process.argv.slice(2);
@@ -64,7 +68,7 @@ const MAT = {
 // 云贴图是生成物，先在游戏 materials 目录落一份（loose 文件优先级高于 addon VPK）
 ensureCloudMaterials(join(GAME, "left4dead2", "materials", "coord2map"));
 
-const doc = new VmfDoc({ skyname: "sky_l4d_c1_1_hdr", mapName: NAME });
+const doc = new VmfDoc({ skyname: DAY_SKY_NAME, mapName: NAME });
 const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
 const WALL = (m) => ({ top: m, side: m, bottom: m });
 
@@ -366,11 +370,37 @@ doc.entity("light", {
   _light: "210 236 255 420", _distance: "560", _lightHDR: "-1 -1 -1 1",
 });
 
+// ---------------------------------------------------------------------
+// VScript 随机事件层（R357 补）：logic_script 挂在顶层神殿上方，不产生几何。
+// 三关共用同一份 nut，打包脚本会校验逐字节一致。
+// ---------------------------------------------------------------------
+doc.entity("logic_script", {
+  origin: `${snap(0)} ${snap(0)} ${snap(TIER[2].z + 96)}`,
+  vscripts: "urban_random",
+});
+
 // =====================================================================
 // 9) 写出 + 可选编译
 // =====================================================================
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, doc.toString(), "utf8");
+// R357：脚本落到 <地图名>.assets，构建器会把整个 assets 目录复制进 VPK staging
+{
+  const nutPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "urban_random.nut");
+  mkdirSync(dirname(nutPath), { recursive: true });
+  writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
+  console.log(`[skyisle] VScript：${nutPath}`);
+}
+// R358：日间天空盒。两处都要落：① assets 里进 VPK 让 addon 自带天空；
+// ② 游戏 materials 目录落一份 loose（loose 优先级高于 VPK，方便立即验证）。
+// 注意：DAY_SKY_NAME 特意取 16 字符，与原来的 sky_l4d_c1_1_hdr 等长，
+// 这样 BSP 实体块长度不变、BSP 体积不变，已生成的 NAV 头 offset12 仍然成立。
+{
+  const skyAssets = join(OUTDIR, NAME + ".assets", "materials", "skybox");
+  const written = ensureSkyMaterials(skyAssets, DAY_SKY_NAME);
+  ensureSkyMaterials(join(GAME, "left4dead2", "materials", "skybox"), DAY_SKY_NAME);
+  console.log(`[skyisle] 天空盒：${DAY_SKY_NAME}（${written.length} 个文件）`);
+}
 console.log(`[skyisle] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);
 
 if (has("--compile")) {

@@ -24,6 +24,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { VmfDoc } from "./lib/vmf.mjs";
+// R357：与其它五类共用同一份 VScript 随机事件层（门锁 / 灯光 / 刷尸 / 天气状态机）
+import { urbanRandomNut } from "./lib/vscript.mjs";
+// R358：自制海面白昼天空盒（游戏自带的 10 套天空盒全是夜/黄昏/黎明，没有白天）
+import { ensureSkyMaterials, SEA_SKY_NAME } from "./lib/skybox.mjs";
 
 const GAME = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
 const args = process.argv.slice(2);
@@ -66,7 +70,9 @@ const MAT = {
   water: "coord2map/ocean_flat",
 };
 
-const doc = new VmfDoc({ skyname: "sky_l4d_c1_2_hdr", mapName: NAME });
+// R358：换成自制海面白昼天空盒。SEA_SKY_NAME 特意取 16 字符，
+// 与原来的 sky_l4d_c1_2_hdr 等长 → BSP 实体块长度不变 → 已生成的 NAV 头 offset12 仍成立。
+const doc = new VmfDoc({ skyname: SEA_SKY_NAME, mapName: NAME });
 const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
 const WALL = (m = MAT.wall) => ({ top: m, side: m, bottom: m });
 
@@ -432,11 +438,38 @@ doc.entity("light", {
   _light: "210 230 255 320", _distance: "520", _lightHDR: "-1 -1 -1 1",
 });
 
+// ---------------------------------------------------------------------
+// VScript 随机事件层（R357 补，补齐与其它五类同规格的脚本层）
+// logic_script 只是个「脚本挂载点」，本身不产生几何，放货舱中线即可。
+// 三关必须用同一份 nut（打包脚本会做三关逐字节一致性校验）。
+// ---------------------------------------------------------------------
+doc.entity("logic_script", {
+  origin: `${snap(0)} ${snap(0)} ${snap(Z_D2 + 96)}`,
+  vscripts: "urban_random",
+});
+
 // =====================================================================
 // 写出 + 可选编译
 // =====================================================================
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, doc.toString(), "utf8");
+// R357：脚本落到 <地图名>.assets，构建器会把整个 assets 目录复制进 VPK staging
+{
+  const nutPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "urban_random.nut");
+  mkdirSync(dirname(nutPath), { recursive: true });
+  writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
+  console.log(`[cruise] VScript：${nutPath}`);
+}
+// R358：自制海面白昼天空盒。两份落盘：
+//   1) <NAME>.assets/materials/skybox —— 构建器会整个 assets 目录复制进 VPK staging，进包；
+//   2) 游戏 loose materials/skybox —— 立即能进图看效果（loose 优先于 VPK）。
+// 邮轮用 'ocean' 色标：地平线暖白、低空云堤、天顶深海蓝。
+{
+  const skyAssets = join(OUTDIR, NAME + ".assets", "materials", "skybox");
+  const written = ensureSkyMaterials(skyAssets, SEA_SKY_NAME, "ocean");
+  ensureSkyMaterials(join(GAME, "left4dead2", "materials", "skybox"), SEA_SKY_NAME, "ocean");
+  console.log(`[cruise] 天空盒：${SEA_SKY_NAME}（${written.length} 个文件）`);
+}
 console.log(`[cruise] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);
 
 if (has("--compile")) {
