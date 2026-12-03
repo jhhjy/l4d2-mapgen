@@ -410,10 +410,14 @@ if ($NavGenerate) {
         $navBsp = Join-Path $Out ($L.Name + '.bsp')
         if (-not (Test-Path -LiteralPath $navBsp)) { throw ("NAV 生成缺少 BSP：{0}" -f $navBsp) }
         Write-Host ("  NAV {0}（单实例启动，约 2–4 分钟）" -f $L.Name) -ForegroundColor Yellow
+        # 【R327 修复】Start-Process 把 -ArgumentList 用空格拼成一条命令行，含空格的路径
+        # 必须自己加双引号，否则会被拆成多个位置参数。$Game 里的 "Left 4 Dead 2" 正是如此：
+        # 不加引号时被拆成 Left / 4 / Dead / 2，导致组件的 -SpawnWaitSeconds 收到 "Dead"、
+        # 三关 NAV 全部 exit=1（旧代码只在循环里留一行红字，整体仍 exit 0，等于静默失败）。
         $navArgs = @(
-            '-NoProfile', '-File', $navScript,
-            '-Map', $L.Name, '-BspPath', $navBsp,
-            '-ProjectRoot', $Work, '-GameRoot', $Game
+            '-NoProfile', '-File', ('"{0}"' -f $navScript),
+            '-Map', $L.Name, '-BspPath', ('"{0}"' -f $navBsp),
+            '-ProjectRoot', ('"{0}"' -f $Work), '-GameRoot', ('"{0}"' -f $Game)
         )
         $navProc = Start-Process -FilePath $psExe -ArgumentList $navArgs -Wait -PassThru -NoNewWindow
         $navCode = $navProc.ExitCode
@@ -587,6 +591,9 @@ $report = [ordered]@{
     campaign_vpk = $CampaignVpk
     campaign_vpk_size = $CampaignVpkSize
     # nav 由 -NavGenerate 阶段生成；未开启时为 false，进游戏前必须先补 NAV。
+    # 【R327】单独记 nav_requested，才能区分「没要求 NAV」与「要求了但三关全失败」——
+    # 只看 nav_generated 时这两种情况长得一模一样。
+    nav_requested = [bool]$NavGenerate
     nav_generated = $navGenerated
     nav_results = $navResults
     generated_at = (Get-Date).ToString('o')
@@ -605,3 +612,12 @@ if ($CampaignVpk) {
 }
 Write-Host ("报告：{0}" -f $reportPath) -ForegroundColor DarkGray
 Write-Prog 100 "三关战役完成（3/3）"
+
+# 【R327】要求了 NAV 却没拿到，不能当成功收场：旧代码把三关 NAV 失败只写成循环里一行红字，
+# 整体仍 exit 0，调用方（GUI / 批处理 / 定时轮）完全看不到失败。这里补一个明确的非零退出。
+if ($NavGenerate -and -not $navGenerated) {
+    $okCount = @($navResults | Where-Object { $_.Nav -gt 0 }).Count
+    Write-Host ("NAV 要求了但未完成：{0}/{1} 关成功——产物缺 nav，进游戏 BOT 不会走。" -f $okCount, $Levels.Count) -ForegroundColor Red
+    Write-Host '（先看 reports\navgen_*.log 里的 exit 码；不要把这个包当可玩成品。）' -ForegroundColor Red
+    exit 1
+}
