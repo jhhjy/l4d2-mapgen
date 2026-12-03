@@ -73,9 +73,27 @@ function Get-FreeMB {
 }
 
 # 取 console.log 尾部若干行；文件不存在返回空串而不是报错。
+# 【R328 修正】原实现用 Get-Content -Tail。该命令对「正被引擎持续写入」的
+# console.log 会在内部按行反复读取/重试，R327 的 c3 就停在这里——日志停在
+# ADDONS_HELD 之后既不往下走也不抛错，轮询计数因此不前进，超时形同虚设。
+# 改为自己用 FileStream 以 FileShare.ReadWrite 打开、整读后切尾部 n 行，
+# 全程在本地内存完成；任何 IO 异常都吞掉返回空串，保证调用方轮询一定能
+# 按时推进到超时分支，而不是被单次读取挂死。
 function Get-ConsoleTail([int]$n = 120) {
     if (-not (Test-Path -LiteralPath $ConsoleLog)) { return '' }
-    return (Get-Content -LiteralPath $ConsoleLog -Tail $n -ErrorAction SilentlyContinue | Out-String)
+    $all = ''
+    try {
+        $fs = [System.IO.File]::Open($ConsoleLog, [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)
+            $all = $sr.ReadToEnd()
+        } finally { $fs.Dispose() }
+    } catch { return '' }
+    if ([string]::IsNullOrEmpty($all)) { return '' }
+    $lines = $all -split "`r?`n"
+    if ($lines.Count -le $n) { return ($lines -join "`r`n") }
+    return (($lines[($lines.Count - $n)..($lines.Count - 1)]) -join "`r`n")
 }
 
 # console 闸门：键控前必须确认没有致命报错，否则拒绝按键（协议硬要求）。
@@ -292,21 +310,49 @@ try {
     # 用一个空文件占位即可，不影响游戏读取自身配置。
     $nullIn = Join-Path $env:TEMP ("navgen285_{0}.stdin" -f $Stamp)
     Set-Content -LiteralPath $nullIn -Value '' -Encoding ascii
-    Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
+    # 【R328 观测】R327 的 c3 卡死时日志只到 ADDONS_HELD，之后一片空白，事后无法
+    # 判断是卡在 Start-Process 还是卡在轮询地图加载。这里把「stdin 占位文件就绪」
+    # 「实际命令行」「Start-Process 已返回的 PID 与耗时」逐条落盘，下一次失败
+    # 就能一眼分清阶段，不必再靠推断。
+    "STDIN_READY=$nullIn" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    ("LAUNCH_CMD=left4dead2.exe -game left4dead2 -windowed -w 1280 -h 720 -noborder -novid -condebug -nopause -nocef +exec navgen285_{0}.cfg +map {0} coop" -f $Map) |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    $launchAt = Get-Date
+    $gameProc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
         '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
         '-condebug', '-nopause', '-nocef', '+exec', ("navgen285_{0}.cfg" -f $Map), '+map', $Map, 'coop'
-    ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn | Out-Null
+    ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
+    "LAUNCH_RETURNED=pid=$($gameProc.Id) elapsed_ms=$([int]((Get-Date) - $launchAt).TotalMilliseconds)" |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
     # 等地图加载：轮询 console 里的 "Map: <map>"
+    # 【R328 加固】原循环 250×400ms 只是「最多睡 100 秒」的计数上限，一旦单次
+    # Get-ConsoleTail 被挂住，计数根本不前进，超时形同虚设。现在用 Stopwatch 记
+    # 真实墙钟，并按 10 秒节奏把进度落盘，任何一次迭代超预算都能看到停在第几轮。
     $loaded = $false
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $loadBudgetSec = 150
     for ($i = 0; $i -lt 250; $i++) {
         Start-Sleep -Milliseconds 400
+        if ($sw.Elapsed.TotalSeconds -gt $loadBudgetSec) {
+            "WAIT_LOAD_TIMEOUT i=$i elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1))" |
+                Out-File -LiteralPath $OutLog -Append -Encoding utf8
+            break
+        }
         if (Test-Path -LiteralPath $ConsoleLog) {
             if ((Get-ConsoleTail 60) -match ("Map: " + [regex]::Escape($Map))) { $loaded = $true; break }
         }
+        if ($i % 25 -eq 0) {
+            $csz = 0
+            if (Test-Path -LiteralPath $ConsoleLog) { $csz = (Get-Item -LiteralPath $ConsoleLog).Length }
+            "WAIT_LOAD i=$i elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1)) console_bytes=$csz" |
+                Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        }
     }
-    if (-not $loaded) { throw ("地图没加载（console 里等不到 Map: {0}）" -f $Map) }
-    "LOADED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    $sw.Stop()
+    if (-not $loaded) { throw ("地图没加载（console 里等不到 Map: {0}，已等 {1:N1} 秒）" -f $Map, $sw.Elapsed.TotalSeconds) }
+    "LOADED_AT=$(Get-Date -Format o) elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1))" |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
     # 固定等待一段时间再键控：给出生、实体初始化留余量（不依赖某张图特有的标记）
     Start-Sleep -Seconds $SpawnWaitSeconds
@@ -365,7 +411,16 @@ try {
         }
         "SHOT_GUARD=PURGED_$($newShots.Count)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         Write-Host ("  ⚠ 本轮多出 {0} 张截图，已按哨兵隔离（键位可能撞了截图热键）" -f $newShots.Count) -ForegroundColor Yellow
-    }    "--- CONSOLE TAIL ---`r`n$(Get-ConsoleTail 180)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    "--- CONSOLE TAIL ---`r`n$(Get-ConsoleTail 180)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+}
+catch {
+    # 【R328 补】原来只有 try/finally、没有 catch：异常直接冒泡，日志里只剩半截，
+    # 事后分不清是「等地图超时」「抢不到前台」还是「NAV 头异常」。现在先把异常
+    # 原文落盘再原样抛出，保持「失败必须非 0 退出」的语义，绝不吞错。
+    "ERROR_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    ("ERROR_MSG={0}" -f $_.Exception.Message) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    throw
 }
 finally {
     # 无论如何都关掉游戏进程、删临时 cfg 与 stdin 占位文件

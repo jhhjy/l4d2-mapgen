@@ -397,6 +397,9 @@ if ($Type -eq 'maze') {
 # ---------------------------------------------------------------------
 $navGenerated = $false
 $navResults = @()
+# 【R328】未开 -NavGenerate 时这两个计数也要有定义，供结尾文案与报告直接引用
+$navFreshCount = 0
+$navReusedCount = 0
 if ($NavGenerate) {
     if (-not ($Compile -or $Package)) { throw '-NavGenerate 必须与 -Compile 同时使用（没有 BSP 无从生成 NAV）' }
     $navScript = Join-Path $Tool 'nav_generate_map.ps1'
@@ -419,6 +422,11 @@ if ($NavGenerate) {
             '-Map', $L.Name, '-BspPath', ('"{0}"' -f $navBsp),
             '-ProjectRoot', ('"{0}"' -f $Work), '-GameRoot', ('"{0}"' -f $Game)
         )
+        # 【R328 修复】组件对「工程侧已有 NAV」有保护性拒绝（要求显式 -Force 才重建）。
+        # 原来这里不透传本脚本的 -Force，导致第二次跑同一批图时三关 NAV 全部
+        # exit=1、报「工程侧已有 NAV」，而产物其实还是上一轮的——组合命令等于失效。
+        # 现在 -Force 一路透传：加 -Force 就重建，不加就明确拒绝（不静默沿用）。
+        if ($Force) { $navArgs += '-Force' }
         $navProc = Start-Process -FilePath $psExe -ArgumentList $navArgs -Wait -PassThru -NoNewWindow
         $navCode = $navProc.ExitCode
         $navPath = Join-Path $Out ($L.Name + '.nav')
@@ -433,7 +441,15 @@ if ($NavGenerate) {
     }
 
     # 三关都有 NAV 才算整体成功；部分成功会在 nav_results 里留逐关明细
-    $navGenerated = (@($navResults | Where-Object { $_.Nav -gt 0 }).Count -eq $Levels.Count)
+    # 【R328 修正】原判据只看「NAV 文件字节 > 0」，把「本次重建失败、只是上一轮的
+    # 旧 NAV 还躺在目录里」也当成成功——R328 实测三关 Exit 全 1，报告却写
+    # nav_generated=true、提示还写「本次生成」。现在要求 Exit=0 且文件非空才算
+    # 本次重建成功；文件在但 Exit≠0 的单列为「沿用已有 NAV」。
+    $navFresh = @($navResults | Where-Object { $_.Exit -eq 0 -and $_.Nav -gt 0 })
+    $navReused = @($navResults | Where-Object { $_.Exit -ne 0 -and $_.Nav -gt 0 })
+    $navGenerated = ($navFresh.Count -eq $Levels.Count)
+    $navFreshCount = $navFresh.Count
+    $navReusedCount = $navReused.Count
     # 把每关 NAV 体积补进汇总表，报告/GUI 可直接读取
     foreach ($r in $Results) {
         $nr = $navResults | Where-Object { $_.Name -eq $r.Name } | Select-Object -First 1
@@ -595,6 +611,10 @@ $report = [ordered]@{
     # 只看 nav_generated 时这两种情况长得一模一样。
     nav_requested = [bool]$NavGenerate
     nav_generated = $navGenerated
+    # 【R328】把「本次重建成功几关」与「沿用已有 NAV 几关」分开记，
+    # 否则 audit 脚本无法区分真重建与旧件残留。
+    nav_fresh_count = $navFreshCount
+    nav_reused_count = $navReusedCount
     nav_results = $navResults
     generated_at = (Get-Date).ToString('o')
 }
@@ -607,7 +627,8 @@ $Results | Format-Table -AutoSize Name, Tag, Vmf, Bsp, Vpk, Status
 if ($CampaignVpk) {
     # 提示随实际状态变化：跑过 -NavGenerate 就说含 nav，没跑就明确说缺
     # 【R326 M1-05b】按「实际打进的 NAV 数」给提示，避免复用模式下误报未含 nav。
-    $navNote = if ($navGenerated) { '含 nav（本次 nav_generate 生成）' } elseif ($navPacked -eq $Levels.Count) { '含 nav（复用已有 NAV）' } elseif ($navPacked -gt 0) { ('含 nav {0}/{1}，其余缺' -f $navPacked, $Levels.Count) } else { '未含 nav，进游戏前先加 -NavGenerate 或手动 nav_generate' }
+    # 【R328】再细分：本次真重建 / 三关全沿用旧 NAV / 部分进包。
+    $navNote = if ($navGenerated) { '含 nav（本次 nav_generate 重建）' } elseif ($navPacked -eq $Levels.Count -and $navReusedCount -eq $Levels.Count) { '含 nav（三关均沿用已有 NAV，本次未重建）' } elseif ($navPacked -eq $Levels.Count) { '含 nav（全部进包，其中部分为已有 NAV）' } elseif ($navPacked -gt 0) { ('含 nav {0}/{1}，其余缺' -f $navPacked, $Levels.Count) } else { '未含 nav，进游戏前先加 -NavGenerate 或手动 nav_generate' }
     Write-Host ("战役包：{0}  {1:N0} B（{2}）" -f $CampaignVpk, $CampaignVpkSize, $navNote) -ForegroundColor Yellow
 }
 Write-Host ("报告：{0}" -f $reportPath) -ForegroundColor DarkGray
@@ -617,7 +638,13 @@ Write-Prog 100 "三关战役完成（3/3）"
 # 整体仍 exit 0，调用方（GUI / 批处理 / 定时轮）完全看不到失败。这里补一个明确的非零退出。
 if ($NavGenerate -and -not $navGenerated) {
     $okCount = @($navResults | Where-Object { $_.Nav -gt 0 }).Count
-    Write-Host ("NAV 要求了但未完成：{0}/{1} 关成功——产物缺 nav，进游戏 BOT 不会走。" -f $okCount, $Levels.Count) -ForegroundColor Red
-    Write-Host '（先看 reports\navgen_*.log 里的 exit 码；不要把这个包当可玩成品。）' -ForegroundColor Red
-    exit 1
+    if ($navReusedCount -eq $Levels.Count) {
+        # 【R328】三关 NAV 都在，只是本次没重建（多半是没加 -Force）：产物可玩，
+        # 但必须说清「没重建」，不能让调用方以为刚生成了新 NAV。
+        Write-Host ("NAV 未重建：{0}/{1} 关沿用已有 NAV——产物可玩；确需重建请再加 -Force。" -f $navReusedCount, $Levels.Count) -ForegroundColor Yellow
+    } else {
+        Write-Host ("NAV 要求了但未完成：{0}/{1} 关有 nav、其中仅 {2} 关本次重建成功——产物缺 nav，进游戏 BOT 不会走。" -f $okCount, $Levels.Count, $navFreshCount) -ForegroundColor Red
+        Write-Host '（先看 reports\navgen_*.log 里的 exit 码；不要把这个包当可玩成品。）' -ForegroundColor Red
+        exit 1
+    }
 }
