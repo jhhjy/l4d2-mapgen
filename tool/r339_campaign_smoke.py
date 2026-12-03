@@ -40,12 +40,20 @@ DEFAULT_OUTDIR = Path(r"D:\L4D2_Work\shots")
 
 # 阻断级错误模式：出现任意一条即判定未通过（与 R283b 口径一致）
 # `missing stringtable dictionary` 已由 R335 对照实验定性为已知噪声，不在阻断表内。
+#
+# 【R352 补漏】加 VScript 运行时错误。理由：R347 报「15/15 全过、日志零错」时，
+# 每张图其实都在抛 "AN ERROR HAS OCCURED [wrong number of parameters]"，
+# 但阻断表只覆盖 vbsp/vrad 与引擎级错误，Squirrel 运行时错误全被放行——
+# 这个口径缺口让一个「整个随机事件层从未执行」的缺陷躲了 300+ 轮（R349/R351 才挖出来）。
 BAD = (
     "STEAMAUTH", "No Steam logon", "Disconnect:", "Error reading material",
     "Material not found", "not precached", "CModelLoader", "MapEntity",
     "Engine Error", "Leak", "classname missing", "Unable to load", "Failed to load",
     "FATAL", "nav file is outdated",
     "Navigation file is missing", "Error loading nav", "CNavMesh::Load",
+    "AN ERROR HAS OCCURED",                     # VScript/Squirrel 运行时错误（含参数个数错）
+    "the index '",                              # VScript 里访问不存在的全局/方法
+    "attempt to use an invalid handle",         # VScript 句柄失效
 )
 # 已知噪声：记录命中次数但不判定失败
 NOISE = ("missing stringtable dictionary", "invalid counterterrorist spawnpoint")
