@@ -9,6 +9,8 @@
 #   - 迷宫调用 tool/make_maze_alone.py，三关用不同主题/种子，生成后把
 #     出口的 changelevel credits 改成下一关；c3 保持 credits。
 #   - 默认只出 VMF；加 -Compile 才编译 BSP，加 -Package 才打包 VPK。
+#   - 加 -ReuseArtifacts（必须配 -Package/-Install）则跳过生成与编译，直接打包输出目录里
+#     现成的 BSP/NAV（R326 M1-05b：解决 -Package 重跑生成器、把刚做好的 NAV 作废的老问题）。
 #   - 每关 radius 默认 110m（约 231m 见方），这是 build_campaign.ps1 实测的
 #     安全水位：平面/笔刷/顶点都在 Source 限制内。
 #
@@ -32,6 +34,9 @@ param(
     [string]$OutDir = 'maps',
 
     [switch]$Compile,
+    # 【R326 M1-05b】复用已编译产物：跳过「生成 VMF + vbsp/vvis/vrad」，直接用输出目录里
+    # 现成的 BSP/NAV 打包/安装。与 -Compile 互斥；必须与 -Package 或 -Install 同用。
+    [switch]$ReuseArtifacts,
     [switch]$Package,
     [switch]$Install,
     [switch]$NoCompile,
@@ -95,6 +100,14 @@ function Invoke-Native {
 
 # 早失败：-NavGenerate 依赖已编译的 BSP。必须先于"建输出目录、算半径"等任何动作，
 # 这样参数组合不对时磁盘上不会留下任何痕迹。
+# 【R326 M1-05b】复用模式的参数约束，同样放在任何磁盘动作之前。
+if ($ReuseArtifacts -and $Compile) {
+    throw '-ReuseArtifacts 与 -Compile 互斥：复用模式不重新编译，请去掉 -Compile'
+}
+if ($ReuseArtifacts -and -not ($Package -or $Install)) {
+    throw '-ReuseArtifacts 必须与 -Package 或 -Install 同时使用（复用模式只跳过生成与编译）'
+}
+
 if ($NavGenerate -and -not ($Compile -or $Package)) {
     throw '-NavGenerate 必须与 -Compile 同时使用（没有 BSP 无从生成 NAV）'
 }
@@ -203,6 +216,21 @@ if ($Type -eq 'maze') {
     for ($i = 0; $i -lt $Levels.Count; $i++) {
         $L = $Levels[$i]
         $pct = [int](($i / 3.0) * 90 + 5)
+        # 【R326 M1-05b】复用模式：跳过 Python 生成与编译，只校验已有 BSP。
+        # NAV 与 BSP 的同源校验放在打包段，这里不重复。
+        if ($ReuseArtifacts) {
+            $rBsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Test-Path -LiteralPath $rBsp)) { throw ("复用模式缺少 BSP：{0}（先不加 -ReuseArtifacts 跑一次 -Compile）" -f $rBsp) }
+            $rBspBytes = (Get-Item -LiteralPath $rBsp).Length
+            $rVmf = Join-Path $Out ($L.Name + '.vmf')
+            $rVmfSize = if (Test-Path -LiteralPath $rVmf) { (Get-Item -LiteralPath $rVmf).Length } else { 0 }
+            $Results += [pscustomobject]@{
+                Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+                Vmf = $rVmfSize; Bsp = $rBspBytes; Vpk = 0; Status = 'REUSED'
+            }
+            Write-Host ("  复用 BSP = {0:N0} B" -f $rBspBytes) -ForegroundColor Green
+            continue
+        }
         Write-Prog $pct ("第 {0}/3 关：{1}（迷宫/{2}）" -f ($i + 1), $L.Name, $themes[$i])
         $vmf = Join-Path $Out ($L.Name + '.vmf')
         if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
@@ -289,6 +317,20 @@ if ($Type -eq 'maze') {
     for ($i = 0; $i -lt $Levels.Count; $i++) {
         $L = $Levels[$i]
         $pct = [int](($i / 3.0) * 90 + 5)
+        # 【R326 M1-05b】复用模式：跳过 coord2map 生成与编译，只校验已有 BSP。
+        if ($ReuseArtifacts) {
+            $rBsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Test-Path -LiteralPath $rBsp)) { throw ("复用模式缺少 BSP：{0}（先不加 -ReuseArtifacts 跑一次 -Compile）" -f $rBsp) }
+            $rBspBytes = (Get-Item -LiteralPath $rBsp).Length
+            $rVmf = Join-Path $Out ($L.Name + '.vmf')
+            $rVmfSize = if (Test-Path -LiteralPath $rVmf) { (Get-Item -LiteralPath $rVmf).Length } else { 0 }
+            $Results += [pscustomobject]@{
+                Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+                Vmf = $rVmfSize; Bsp = $rBspBytes; Vpk = 0; Status = 'REUSED'
+            }
+            Write-Host ("  复用 BSP = {0:N0} B" -f $rBspBytes) -ForegroundColor Green
+            continue
+        }
         Write-Prog $pct ("第 {0}/3 关：{1}（{2}）" -f ($i + 1), $L.Name, $L.Tag)
         $vmf = Join-Path $Out ($L.Name + '.vmf')
         if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
@@ -400,6 +442,9 @@ if ($NavGenerate) {
 # 注意：nav 文件不在这里伪造；没有 nav 的图进游戏前要先 nav_generate。
 # ---------------------------------------------------------------------
 $CampaignVpk = ''
+# 【R326 M1-05b】统计真正打进包里的 NAV 数量：结尾提示要按事实说话，
+# 不能只看 -NavGenerate 有没有跑过（复用模式下 NAV 可能是早先已生成的）。
+$navPacked = 0
 $CampaignVpkSize = 0
 if ($Package) {
     $vpkExe = Join-Path $Game 'bin\vpk.exe'
@@ -435,7 +480,21 @@ if ($Package) {
         Copy-Item -LiteralPath $bsp -Destination (Join-Path $stageRoot ('maps\{0}.bsp' -f $L.Name)) -Force
         $nav = Join-Path $Out ($L.Name + '.nav')
         if (Test-Path -LiteralPath $nav) {
+            # 【R326 M1-05b】NAV 头 offset12 必须等于当前 BSP 长度，否则说明 NAV 与 BSP 不同源
+            # （R304 踩过：三关共装同一份旧 NAV，包看着正常、游戏内寻路全错）。
+            # 复用路径判为硬错误拒绝打包；常规路径只告警，避免改动既有可用流程的行为。
+            $navHead = New-Object byte[] 16
+            $fs = [IO.File]::OpenRead($nav)
+            try { $null = $fs.Read($navHead, 0, 16) } finally { $fs.Close() }
+            $navBspSize = if ($navHead.Length -ge 16) { [BitConverter]::ToInt32($navHead, 12) } else { -1 }
+            $bspBytes = (Get-Item -LiteralPath $bsp).Length
+            if ($navBspSize -ne $bspBytes) {
+                $msg = ("NAV 与 BSP 不同源：{0}（NAV 头记 {1} B / 实际 BSP {2} B）" -f $L.Name, $navBspSize, $bspBytes)
+                if ($ReuseArtifacts) { throw ($msg + '，拒绝打包') }
+                Write-Host ('  ⚠ ' + $msg) -ForegroundColor Yellow
+            }
             Copy-Item -LiteralPath $nav -Destination (Join-Path $stageRoot ('maps\{0}.nav' -f $L.Name)) -Force
+            $navPacked += 1
         }
 
         # 每关编译时同步出来的本地材质/脚本，合并进同一个 staging。
@@ -520,6 +579,8 @@ $report = [ordered]@{
     out_dir = $Out
     radius = $Radius
     compile = [bool]$Compile
+    # 【R326 M1-05b】本次是否走的「复用已编译产物」路径，便于审计脚本区分新编与旧件打包。
+    reuse_artifacts = [bool]$ReuseArtifacts
     package = [bool]$Package
     install = [bool]$Install
     levels = $Results
@@ -538,7 +599,8 @@ Write-Host '==== 三关汇总 ====' -ForegroundColor Cyan
 $Results | Format-Table -AutoSize Name, Tag, Vmf, Bsp, Vpk, Status
 if ($CampaignVpk) {
     # 提示随实际状态变化：跑过 -NavGenerate 就说含 nav，没跑就明确说缺
-    $navNote = if ($navGenerated) { '含 nav' } else { '未含 nav，进游戏前先加 -NavGenerate 或手动 nav_generate' }
+    # 【R326 M1-05b】按「实际打进的 NAV 数」给提示，避免复用模式下误报未含 nav。
+    $navNote = if ($navGenerated) { '含 nav（本次 nav_generate 生成）' } elseif ($navPacked -eq $Levels.Count) { '含 nav（复用已有 NAV）' } elseif ($navPacked -gt 0) { ('含 nav {0}/{1}，其余缺' -f $navPacked, $Levels.Count) } else { '未含 nav，进游戏前先加 -NavGenerate 或手动 nav_generate' }
     Write-Host ("战役包：{0}  {1:N0} B（{2}）" -f $CampaignVpk, $CampaignVpkSize, $navNote) -ForegroundColor Yellow
 }
 Write-Host ("报告：{0}" -f $reportPath) -ForegroundColor DarkGray
