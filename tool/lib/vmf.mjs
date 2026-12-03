@@ -385,7 +385,12 @@ export class VmfDoc {
       Array.from({ length: N }, (_, c) => String(
         (alphas && alphas[r] && alphas[r][c] !== undefined) ? alphas[r][c] : 0
       )).join(" "), N);
-    rows("triangle_tags", () => Array.from({ length: 2 * N }, () => "9").join(" "), N - 1);
+    // 【R330 修 B5】triangle_tags 每行的值数必须是「格子数 ×2」= 2*(N-1)，
+    // 不是「顶点数 ×2」= 2*N。power=3 时 N=9、格子 8×8，每行 16 个值、共 8 行。
+    // 旧写法每行 18 个，vbsp 容错能编译，但 srctools 严格校验会拒绝解析
+    // （ValueError: ... must have a length of 16, not 18），导致所有依赖 srctools
+    // 的后处理（如 clean_white_canopy.py 白色顶板清理）静默失效。
+    rows("triangle_tags", () => Array.from({ length: 2 * (N - 1) }, () => "9").join(" "), N - 1);
     top.push('\t\t\tallowed_verts', "\t\t\t{", '\t\t\t\t"10" "-1 -1 -1 -1 -1 -1 -1 -1 -1 -1"', "\t\t\t}");
     top.push("\t\t}", "\t}"); // 结束 side
     out.push(top.join("\n"));
