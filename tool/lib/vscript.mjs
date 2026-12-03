@@ -38,7 +38,10 @@ doors_total <- 0;
 doors_locked <- 0;
 lights_flickering <- 0;
 
-function OnPostSpawn()
+// 注意：入口必须写成可变参数 (...)。
+// 引擎通过内部 Call() 调 OnPostSpawn 时会带参数，签名为零参数会直接抛
+// "AN ERROR HAS OCCURED [wrong number of parameters]"，整个随机事件层静默失效（R349 实测）。
+function OnPostSpawn(...)
 {
 	RandomizeDoors();
 	RandomizeLights();
