@@ -535,6 +535,25 @@ if ($Package) {
         }
     }
 
+    # 【R351】三个关卡的 assets 共用同一个 staging 根目录，scripts/vscripts 这类同名文件会
+    # 被「最后一关」的副本覆盖——只改一关的脚本等于没改（R351 实测踩过）。
+    # 打包前强制校验三份脚本逐字节一致，不一致直接拒绝打包。
+    $nutPaths = @()
+    foreach ($L in $Levels) {
+        $p = Join-Path $Out ($L.Name + '.assets\scripts\vscripts\urban_random.nut')
+        if (Test-Path -LiteralPath $p) { $nutPaths += $p }
+    }
+    if ($nutPaths.Count -gt 1) {
+        $hash0 = (Get-FileHash -LiteralPath $nutPaths[0] -Algorithm SHA256).Hash
+        for ($i = 1; $i -lt $nutPaths.Count; $i++) {
+            $h = (Get-FileHash -LiteralPath $nutPaths[$i] -Algorithm SHA256).Hash
+            if ($h -ne $hash0) {
+                throw ("三关 VScript 不一致，拒绝打包：{0} 与 {1} 内容不同（同名文件进同一个 staging 会互相覆盖）" -f $nutPaths[0], $nutPaths[$i])
+            }
+        }
+        Write-Host ("  VScript 一致性：三关 {0} 份逐字节相同" -f $nutPaths.Count) -ForegroundColor DarkGray
+    }
+
     # 生成器公共材质从现有 pack 里补一份，避免新 BSP 缺 VMT/VTF。
     $commonPack = Join-Path $Work 'maps\_pack_island'
     if (Test-Path -LiteralPath (Join-Path $commonPack 'materials')) {

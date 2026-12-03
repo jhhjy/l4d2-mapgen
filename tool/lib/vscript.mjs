@@ -1,13 +1,19 @@
 // tool/lib/vscript.mjs —— 由地图生成器写入的 VScript 随机事件层（凯凯V2 P0-1）
 //
 // 生成 scripts/vscripts/urban_random.nut，配合 logic_script 实体（vscripts=urban_random）使用。
-// 全部逻辑只在运行时生效，不影响 vbsp/vvis/vrad 编译；任何一项找不到目标实体都直接跳过，
-// 不会因为地图里没有对应 classname 而报错。
+// 全部逻辑只在运行时生效，不影响 vbsp/vvis/vrad 编译；任何一项找不到目标实体都直接跳过。
 //
-// 约定（来自凯凯V2 笔记）：
-//   · 跨函数持久变量必须用 <- 赋值（例如 SEED <- 0），普通 = 只在本函数内生效；
-//   · randomint(min,max) 含端点（引擎内置）；本脚本用 RandomInt/RandomFloat（L4D2 VScript 原生）；
-//   · OnPostSpawn 每次实体生成（每回合开局/读档）自动执行。
+// ── R351 真机探测得到的铁律（全部实测，不是推测）──
+// 1) 交给引擎回调的函数必须写成可变参数 (...)。引擎通过内部 Call() 调 OnPostSpawn / think 回调时
+//    会带参数（LOCALS 里能看到 [vargv] ARRAY），零参数签名直接抛
+//    "AN ERROR HAS OCCURED [wrong number of parameters]"。
+// 2) L4D2 的全局表里【没有 EntFireByHandle】，也没有 DoEntFireByHandle；只有 EntFire 和 DoEntFire。
+//    想对「手上的实体句柄」发输入，唯一可行路径是：先 SetName 起个唯一名字，再按名字 EntFire。
+// 3) EntFire 是 5 个参数：target / action / value / delay / activator。多写第 6 个 caller 会抛错。
+// 4) light / light_spot / prop_static 是静态内容，编译进 lightmap / BSP 后运行时【枚举不到】。
+//    highrise c3 的 VMF 有 127 个 light，运行时 Entities 里是 0 个；全图运行时实体只有 119 个。
+//    所以「灯光闪烁」在当前 15 张图上必然报 0——不是脚本坏了，是没有可操作对象（M1-06-E 待补 light_dynamic）。
+// 5) OnPostSpawn 触发时世界实体还没装配完，实体扫描必须挪到首帧 think（M1-06-B）。
 
 /**
  * 生成 urban_random.nut 的源码。
@@ -38,94 +44,54 @@ doors_total <- 0;
 doors_locked <- 0;
 lights_flickering <- 0;
 
-// 注意：入口必须写成可变参数 (...)。
-// 引擎通过内部 Call() 调 OnPostSpawn 时会带参数，签名为零参数会直接抛
-// "AN ERROR HAS OCCURED [wrong number of parameters]"，整个随机事件层静默失效（R349 实测）。
+// 首帧标记：实体扫描等到世界装配完成后才做（OnPostSpawn 里扫描会拿到 0 个实体）
+first_tick <- true;
+
+// ---- 统一输入通道 ----
+// L4D2 没有 EntFireByHandle（R351 实测：全局表里查不到该名字）。
+// 想对句柄发输入，先给它一个唯一 targetname，再按名字 EntFire（5 参数）。
+function FireInput(ent, action, value, delay, prefix, idx)
+{
+	local nm = ent.GetName();
+	if (nm == "")
+	{
+		nm = prefix + idx.tostring();
+		// 注意：实体方法 SetName 在实际调用链里会报 "the index 'SetName' does not exist"
+		// （R351 实测：探测脚本里能调，进了函数就找不到），所以直接写网络属性 m_iName 改名。
+		NetProps.SetPropString(ent, "m_iName", nm);
+	}
+	EntFire(nm, action, value, delay, null);
+}
+
+// 引擎回调：必须可变参数（见文件头第 1 条）
 function OnPostSpawn(...)
 {
-	RandomizeDoors();
-	RandomizeLights();
-	RandomizeHorde();
-	WeatherInit();
-	printl("[urban_random] doors=" + doors_total + " locked=" + doors_locked + " flicker_lights=" + lights_flickering + " horde_boost=" + (RandomInt(0, 99) < HORDE_BOOST_PCT ? "on" : "off"));
-}
-
-// ---- a) 门锁：全图 prop_door_rotating 随机 20% 上锁，其中一半过一段时间自动解锁
-function RandomizeDoors()
-{
-	local door = null;
-	while ((door = Entities.FindByClassname(door, "prop_door_rotating")) != null)
-	{
-		doors_total++;
-		if (RandomInt(0, 99) >= DOOR_LOCK_PCT) continue;
-		EntFireByHandle(door, "Lock", "", 0, null, null);
-		doors_locked++;
-		// 一半锁门在 20~120 秒后自己解锁，避免把路线彻底锁死
-		if (RandomInt(0, 1) == 1) EntFireByHandle(door, "Unlock", "", RandomFloat(20, 120), null, null);
-	}
-}
-
-// ---- b) 灯光闪烁：随机 40% 楼内 light 实体定时开关（2~4 次短促熄灭）
-function RandomizeLights()
-{
-	local lightEnt = null;
-	while ((lightEnt = Entities.FindByClassname(lightEnt, "light")) != null)
-	{
-		if (RandomInt(0, 99) >= LIGHT_FLICKER_PCT) continue;
-		lights_flickering++;
-		local baseTime = RandomFloat(1.0, 8.0);
-		local times = RandomInt(2, 4);
-		for (local i = 0; i < times; i++)
-		{
-			local offAt = baseTime + i * RandomFloat(0.7, 2.6);
-			local onAt = offAt + RandomFloat(0.15, 0.8);
-			EntFireByHandle(lightEnt, "TurnOff", "", offAt, null, null);
-			EntFireByHandle(lightEnt, "TurnOn", "", onAt, null, null);
-		}
-	}
-}
-
-// ---- c) 救援关强度：随机 30% 时开局后追加几波更密的刷尸提示（只发 Director 输入，失败无副作用）
-function RandomizeHorde()
-{
-	if (RandomInt(0, 99) >= HORDE_BOOST_PCT) return;
-	local delays = [25.0, 55.0, 85.0];
-	for (local i = 0; i < delays.len(); i++)
-	{
-		EntFire("director", "PanicEvent", "", delays[i], null, null);
-	}
-	printl("[urban_random] horde boost armed");
-}
-
-// ---- d) 天气状态机：无雨→小雨→中雨→大雨（长）→中雨→小雨→无雨 + 闪电
-WEATHER_DUR <- [20.0, 15.0, 20.0, 60.0, 15.0, 10.0, 30.0];
-WEATHER_DEN <- [0, 30, 55, 90, 55, 30, 0];
-weather_idx <- 0;
-weather_next <- 0.0;
-lightning_next <- 0.0;
-
-function WeatherApply(density)
-{
-	local e = null;
-	while ((e = Entities.FindByClassname(e, "func_precipitation")) != null)
-	{
-		EntFireByHandle(e, "AddOutput", "renderamt " + density, 0, null, null);
-	}
-}
-
-function WeatherInit()
-{
+	// 只重置天气状态并挂 think，不在这里扫描实体
 	weather_idx = 0;
 	weather_next = Time() + WEATHER_DUR[0];
 	lightning_next = Time() + RandomFloat(4, 9);
-	WeatherApply(55);
-	printl("[weather] state machine started");
 	AddThinkToEnt(self, "WeatherThink");
+	printl("[urban_random] spawned, think armed");
+	printl("[weather] state machine armed");
 }
 
-function WeatherThink()
+// think 回调同样必须可变参数（AddThinkToEnt 走同一套 Call()）
+function WeatherThink(...)
 {
 	local now = Time();
+
+	// 首帧：世界实体已就绪，这时候扫描才扫得到东西
+	if (first_tick)
+	{
+		first_tick = false;
+		RandomizeDoors();
+		printl("[urban_random] doors=" + doors_total + " locked=" + doors_locked);
+		RandomizeLights();
+		printl("[urban_random] flicker_lights=" + lights_flickering);
+		RandomizeHorde();
+	}
+
+	// ---- 天气状态机：无雨→小雨→中雨→大雨（长）→中雨→小雨→无雨 + 闪电
 	if (now >= weather_next)
 	{
 		weather_idx = (weather_idx + 1) % WEATHER_DUR.len();
@@ -137,16 +103,95 @@ function WeatherThink()
 	if (weather_idx == 3 && now >= lightning_next)
 	{
 		lightning_next = now + RandomFloat(4, 12);
-		EntFire("storm_flash", "TurnOn", "", 0, null, null);
-		EntFire("storm_flash", "TurnOff", "", 0.10, null, null);
-		EntFire("storm_thunder", "PlaySound", "", 0.15, null, null);
+		EntFire("storm_flash", "TurnOn", "", 0, null);
+		EntFire("storm_flash", "TurnOff", "", 0.10, null);
+		EntFire("storm_thunder", "PlaySound", "", 0.15, null);
 	}
 	return 0.25;
 }
-`;
+
+// ---- a) 门锁：三类门实体各随机 20% 上锁，其中一半过一段时间自动解锁
+// 三类都要扫：prop_door_rotating（可交互门）、func_door（平移门）、func_door_rotating（旋转门）。
+// R351 实测：island/highrise 各只有 1 个 func_door_rotating，wheat c2 有 19 个 prop_door_rotating + 4 个 func_door 系。
+DOOR_CLASSES <- ["prop_door_rotating", "func_door", "func_door_rotating"];
+
+function RandomizeDoors()
+{
+	for (local ci = 0; ci < DOOR_CLASSES.len(); ci++)
+	{
+		local door = null;
+		while ((door = Entities.FindByClassname(door, DOOR_CLASSES[ci])) != null)
+		{
+			doors_total++;
+			if (RandomInt(0, 99) >= DOOR_LOCK_PCT) continue;
+			FireInput(door, "Lock", "", 0, "urban_door_", doors_total);
+			doors_locked++;
+			// 一半锁门在 20~120 秒后自己解锁，避免把路线彻底锁死
+			if (RandomInt(0, 1) == 1) FireInput(door, "Unlock", "", RandomFloat(20, 120), "urban_door_", doors_total);
+		}
+	}
 }
 
+// ---- b) 灯光闪烁：随机 40% 的灯实体定时开关（2~4 次短促熄灭）
+// 注意：light / light_spot 运行时枚举不到（见文件头第 4 条），当前图上必然 0；
+// 等生成器开始产 light_dynamic 之后这段才会真正生效（M1-06-E）。
+LIGHT_CLASSES <- ["light", "light_spot", "light_dynamic"];
 
+function RandomizeLights()
+{
+	for (local ci = 0; ci < LIGHT_CLASSES.len(); ci++)
+	{
+		local lightEnt = null;
+		while ((lightEnt = Entities.FindByClassname(lightEnt, LIGHT_CLASSES[ci])) != null)
+		{
+			if (RandomInt(0, 99) >= LIGHT_FLICKER_PCT) continue;
+			lights_flickering++;
+			local baseTime = RandomFloat(1.0, 8.0);
+			local times = RandomInt(2, 4);
+			for (local i = 0; i < times; i++)
+			{
+				local offAt = baseTime + i * RandomFloat(0.7, 2.6);
+				local onAt = offAt + RandomFloat(0.15, 0.8);
+				FireInput(lightEnt, "TurnOff", "", offAt, "urban_light_", lights_flickering);
+				FireInput(lightEnt, "TurnOn", "", onAt, "urban_light_", lights_flickering);
+			}
+		}
+	}
+}
 
+// ---- c) 救援关强度：随机 30% 时开局后追加几波更密的刷尸提示（只发 Director 输入，失败无副作用）
+// EntFire 是 5 个参数；写第 6 个会抛错（R351 的 c3 报错根因，被 OnPostSpawn 旧缺陷挡了 300+ 轮）
+function RandomizeHorde()
+{
+	if (RandomInt(0, 99) >= HORDE_BOOST_PCT)
+	{
+		printl("[urban_random] horde_boost=off");
+		return;
+	}
+	local delays = [25.0, 55.0, 85.0];
+	for (local i = 0; i < delays.len(); i++)
+	{
+		EntFire("director", "PanicEvent", "", delays[i], null);
+	}
+	printl("[urban_random] horde_boost=on");
+}
 
+// ---- d) 天气：每阶段时长与降水量（0..100 对应 renderamt）
+WEATHER_DUR <- [20.0, 15.0, 20.0, 60.0, 15.0, 10.0, 30.0];
+WEATHER_DEN <- [0, 30, 55, 90, 55, 30, 0];
+weather_idx <- 0;
+weather_next <- 0.0;
+lightning_next <- 0.0;
 
+function WeatherApply(density)
+{
+	local i = 0;
+	local e = null;
+	while ((e = Entities.FindByClassname(e, "func_precipitation")) != null)
+	{
+		FireInput(e, "AddOutput", "renderamt " + density, 0, "urban_precip_", i);
+		i++;
+	}
+}
+`;
+}
