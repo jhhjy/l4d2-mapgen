@@ -93,5 +93,185 @@ export function findMaterials(files, keywords = ["concrete", "dev/", "brick", "t
   return mats.filter(hit);
 }
 
+// =====================================================================
+// 以下为 R345 追加：目录项级 API（读数据 / CRC32 自校验 / 按扩展名列举）
+// 说明：旧的 listVpk / extractFile / findMaterials 原样保留在上方，
+//       因为 auto-material-scan / build_campaign / coord2map 等十余个工具
+//       仍在用它们，不能改名或删除。
+// =====================================================================
 
+// =====================================================================
+// tool/lib/vpk.mjs —— VPK 只读解析公共库（无第三方依赖）
+// ---------------------------------------------------------------------
+// 为什么要有这个库：
+//   本机实测 vpk.exe x <包> <文件> 退出码 0 但一个文件都不落地（换 cwd、
+//   换相对/绝对路径、换正反斜杠都无效）。与其依赖不可靠的外部行为，不如
+//   按格式自己解析；同时 installed_audit 与 mission_audit 两个工具都要读
+//   包内条目，抽成库避免重复实现。
+//
+// VPK 格式要点（本库只读，不写）：
+//   * 文件头：signature = 0x55AA1234（小端），随后是 version；
+//     v1 头 12 字节（sig/ver/treeSize），v2 头 28 字节（多 4 个 section 尺寸）。
+//   * 目录树：三层嵌套 —— 扩展名层 -> 路径层 -> 文件名层，空串表示该层结束；
+//     每条文件记录 18 字节：crc32(4) preloadBytes(2) archiveIndex(2)
+//     offset(4) length(4) 终止符(2=0xFFFF)，其后跟 preloadBytes 字节的
+//     「预载数据」（小文件直接内嵌在目录树里）。
+//   * 数据段：紧跟目录树之后；条目 offset 相对数据段起点。
+//     archiveIndex == 0x7FFF 表示数据在本文件内，否则在分卷
+//     <基名>_NNN.vpk 里。
+// =====================================================================
 
+import fs from "node:fs";
+import path from "node:path";
+
+// ---------- CRC32 查表（VPK 每条记录自带该条目原始数据的 crc32） ----------
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+/** 计算缓冲区增量 CRC32 的初始状态 */
+export function crc32Init() { return 0xffffffff; }
+
+/** 把一块数据并入 CRC32 状态 */
+export function crc32Update(state, buf) {
+  let c = state;
+  for (let i = 0; i < buf.length; i += 1) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return c >>> 0;
+}
+
+/** 收敛 CRC32 状态为最终值 */
+export function crc32Final(state) { return (state ^ 0xffffffff) >>> 0; }
+
+/**
+ * 打开一个 VPK，解析目录树（不读数据段，速度快）。
+ * @param {string} vpkPath VPK 绝对路径
+ */
+export function openVpk(vpkPath) {
+  const fd = fs.openSync(vpkPath, "r");
+  try {
+    const hdr = Buffer.alloc(28);
+    fs.readSync(fd, hdr, 0, 28, 0);
+    const sig = hdr.readUInt32LE(0);
+    if (sig !== 0x55aa1234) throw new Error("signature=0x" + sig.toString(16) + "，不是 VPK：" + vpkPath);
+    const version = hdr.readUInt32LE(4);
+    let headerSize;
+    if (version === 1) headerSize = 12;
+    else if (version === 2) headerSize = 28;
+    else throw new Error("未知 VPK 版本 " + version + "：" + vpkPath);
+
+    const treeSize = hdr.readUInt32LE(8);
+    if (treeSize <= 0 || treeSize > 64 * 1024 * 1024) throw new Error("treeSize 异常：" + treeSize);
+
+    const tree = Buffer.alloc(treeSize);
+    if (fs.readSync(fd, tree, 0, treeSize, headerSize) !== treeSize) throw new Error("目录树读取不完整");
+
+    // 三层嵌套扫描
+    const st = { p: 0 };
+    const readStr = () => {
+      const s = st.p;
+      while (st.p < tree.length && tree[st.p] !== 0) st.p += 1;
+      const v = tree.toString("utf8", s, st.p);
+      st.p += 1;
+      return v;
+    };
+
+    const entries = [];
+    for (let ext = readStr(); ext !== ""; ext = readStr()) {
+      for (let dir = readStr(); dir !== ""; dir = readStr()) {
+        for (let base = readStr(); base !== ""; base = readStr()) {
+          if (st.p + 18 > tree.length) throw new Error("目录树在记录中途截断");
+          const crc = tree.readUInt32LE(st.p); st.p += 4;
+          const preloadBytes = tree.readUInt16LE(st.p); st.p += 2;
+          const archiveIndex = tree.readUInt16LE(st.p); st.p += 2;
+          const off = tree.readUInt32LE(st.p); st.p += 4;
+          const len = tree.readUInt32LE(st.p); st.p += 4;
+          const term = tree.readUInt16LE(st.p); st.p += 2;
+          if (term !== 0xffff) throw new Error("条目 " + base + "." + ext + " 终止符异常：0x" + term.toString(16));
+          const preloadStart = st.p;
+          st.p += preloadBytes;
+          const name = (dir ? dir + "/" : "") + base + (ext ? "." + ext : "");
+          entries.push({ name, crc, preloadBytes, preloadStart, archiveIndex, off, len });
+        }
+      }
+    }
+
+    return { path: vpkPath, version, headerSize, treeSize, entries, names: entries.map((e) => e.name), tree };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * 分块读取一条条目的完整内容（preload + 数据段），并做 CRC32 自校验。
+ * @param {object} vpk openVpk 的返回值
+ * @param {object} entry 目录树里的条目
+ * @param {(chunk:Buffer)=>void} [onChunk] 每块数据的回调（用于边读边算哈希）
+ */
+export function readEntry(vpk, entry, onChunk) {
+  const mainFd = fs.openSync(vpk.path, "r");
+  let dataFd = mainFd;
+  let closeAfter = false;
+  const chunks = [];
+  try {
+    const dataBase = vpk.headerSize + vpk.treeSize;
+    // vpk.exe 打的 addon：offset 相对数据区；Valve 官方 pak：offset 是文件内绝对偏移
+    const relLayout = vpk.entries.some((x) => x.archiveIndex === 0x7fff && x.len > 0 && x.off < dataBase);
+    let dataStart = entry.archiveIndex === 0x7fff && relLayout ? dataBase + entry.off : entry.off;
+    if (entry.archiveIndex !== 0x7fff) {
+      const vol = vpk.path.replace(/\.vpk$/i, "") + "_" + String(entry.archiveIndex).padStart(3, "0") + ".vpk";
+      if (!fs.existsSync(vol)) throw new Error(entry.name + " 指向缺失分卷 " + path.basename(vol));
+      dataFd = fs.openSync(vol, "r");
+      dataStart = entry.off;
+      closeAfter = true;
+    }
+
+    let crc = crc32Init();
+    let bytes = 0;
+    const emit = (buf) => {
+      crc = crc32Update(crc, buf);
+      bytes += buf.length;
+      if (onChunk) onChunk(buf); else chunks.push(buf);
+    };
+
+    // 预载数据内嵌在目录树里
+    if (entry.preloadBytes) {
+      emit(vpk.tree.subarray(entry.preloadStart, entry.preloadStart + entry.preloadBytes));
+    }
+
+    // 数据段分块读取（每块 4 MB，避免大 BSP 一次进内存）
+    if (entry.len) {
+      const buf = Buffer.allocUnsafe(4 * 1024 * 1024);
+      let remaining = entry.len;
+      let pos = dataStart;
+      while (remaining > 0) {
+        const n = fs.readSync(dataFd, buf, 0, Math.min(buf.length, remaining), pos);
+        if (n <= 0) throw new Error(entry.name + " 数据不完整：期望 " + entry.len + " 实读 " + (entry.len - remaining));
+        emit(buf.subarray(0, n));
+        remaining -= n;
+        pos += n;
+      }
+    }
+
+    return { bytes, crcOk: crc32Final(crc) === (entry.crc >>> 0), buffer: onChunk ? null : Buffer.concat(chunks) };
+  } finally {
+    if (closeAfter) fs.closeSync(dataFd);
+    fs.closeSync(mainFd);
+  }
+}
+
+/** 便捷方法：把一条条目直接读成 UTF-8 字符串（用于 mission / addoninfo 这类小文本） */
+export function readEntryText(vpk, entry) {
+  return readEntry(vpk, entry).buffer.toString("utf8");
+}
+
+/** 便捷方法：列出某扩展名（不含点，如 bsp）的全部条目 */
+export function entriesByExt(vpk, ext) {
+  const suffix = "." + String(ext).toLowerCase().replace(/^\./, "");
+  return vpk.entries.filter((e) => e.name.toLowerCase().endsWith(suffix));
+}
