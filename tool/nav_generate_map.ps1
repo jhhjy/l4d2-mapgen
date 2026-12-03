@@ -44,7 +44,18 @@ param(
     # 只做路径推断与前置检查，不启动游戏、不写任何文件（自检/排错用）
     [switch]$DryRun,
     # 保留 addons 里的 VPK 不临时移走（默认会移走，见下方 R308 修正说明）
-    [switch]$KeepAddons
+    [switch]$KeepAddons,
+    # 【R338】内部用：第几遍。1=正常跑；2=由第一遍发现「BSP 被引擎改写」后自动重跑的对齐遍。
+    # 为什么要第二遍：nav_generate 首次运行会把 BSP 重写（实测 metro c1 从 10,449,344 → 11,941,016），
+    # 采回的 NAV 是针对改写前几何算的；旧流程靠「补 NAV 头 bsp_size」把错配掩盖成一致，
+    # 结果引擎加载到几何不匹配的 NAV，进图卡死在载入阶段（实测 401 MB / 窗口无响应）。
+    # 用改写后的 BSP 再跑一遍，DELTA=0，NAV 头天然对齐，实测可正常进图。
+    [int]$NavPass = 1,
+    # 【R338】保留游戏 maps\ 下的 loose BSP/NAV（默认会清理）。
+    # 为什么默认清：navgen 必须把 BSP 复制进游戏 maps\ 才能跑，
+    # 但用完不清会留一堆 loose 文件——R338 前累计残留 60 个 / 338.49 MB，
+    # 且 loose BSP 会遮蔽 VPK 内容，让「装包 smoke」测到的其实不是包里的图。
+    [switch]$KeepLoose
 )
 
 $ErrorActionPreference = 'Stop'
@@ -483,6 +494,24 @@ if ($navOk) {
     "NAV_SHA=$navSha" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     "NAV_HASH_EQUAL=$($navSha -eq $gameNavSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     "BSP_HASH_EQUAL=$($projBspSha -eq $gameBspSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+    # 【R338】收尾清理：navgen 必须把 BSP/NAV 复制进游戏 maps\ 才能跑，用完必须收干净。
+    # 为什么放在「哈希比对之后」：上面要拿游戏侧文件算 SHA 与工程侧对照，
+    # 提前删会让 Get-FileHash 直接报找不到文件（R338 踩过，island c2 exit=1）。
+    # 不清的后果：① 长期占盘（此前累计 60 个 / 338.49 MB）；
+    # ② loose BSP 会遮蔽 VPK 里的同名文件，导致「装包 smoke」实际测的是 loose 图、验收结论失真。
+    # 只删本图名下的 4 类文件，不动其它任何东西。
+    if (-not $KeepLoose) {
+        $looseRemoved = 0
+        foreach ($ext in @('.bsp', '.nav', '.nav01', '_nav.txt')) {
+            $loosePath = Join-Path $GameBspDir ($Map + $ext)
+            if (Test-Path -LiteralPath $loosePath) {
+                Remove-Item -LiteralPath $loosePath -Force -ErrorAction SilentlyContinue
+                if (-not (Test-Path -LiteralPath $loosePath)) { $looseRemoved++ }
+            }
+        }
+        "LOOSE_CLEANED=$looseRemoved" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
 } else {
     # 没产出 NAV 也要把 BSP 哈希写清楚，便于判断 nav_generate 是否根本没跑
     $projBspSha = (Get-FileHash -LiteralPath $ProjBsp -Algorithm SHA256).Hash
@@ -504,6 +533,7 @@ $result = [pscustomobject]@{
     nav_bytes          = $navBytes
     nav_sha256         = $navSha
     nav_header_patched = $headerPatch
+    nav_pass           = $NavPass
     wait_seconds       = $WaitSeconds
     free_mb_start      = (Get-FreeMB)   # 结束时再取一次，实际是 end 值，字段名保留便于比对
     log                = $OutLog
@@ -516,13 +546,44 @@ Write-Host ""
 Write-Host ("==== NAV 生成 {0} ====" -f $Map) -ForegroundColor Cyan
 if ($navOk) {
     Write-Host ("NAV OK  {0:N0} B  sha={1}" -f $navBytes, $navSha) -ForegroundColor Green
-    Write-Host ("工程/游戏 NAV 同哈希：{0}" -f ((Get-FileHash -LiteralPath $ProjNav -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $GameNav -Algorithm SHA256).Hash))
+    # 【R338 修】这里必须复用前面算好的哈希变量，不能重新 Get-FileHash 游戏侧文件——
+    # 上面的收尾清理已经把 loose BSP/NAV 删掉，再读会抛「找不到文件」（wheat 三关因此 exit=1）。
+    $navSame = ($navSha -eq $gameNavSha)
+    Write-Host ("工程/游戏 NAV 同哈希：{0}" -f $navSame)
     Write-Host ("工程/游戏 BSP 同哈希：{0}" -f ($projBspSha -eq $gameBspSha))
+    if (-not $navSame) {
+        # 不同哈希但文件已被清理 → 需要人看一眼，不要静默通过
+        Write-Host ("  ⚠ 游戏侧 NAV 哈希与工程侧不一致（gameNavSha={0}）" -f $gameNavSha) -ForegroundColor Yellow
+    }
 } else {
     Write-Host 'NAV 未生成（看日志确认 nav_generate 是否真的跑了）' -ForegroundColor Yellow
 }
 Write-Host ("日志：{0}" -f $OutLog) -ForegroundColor DarkGray
 Write-Host ("报告：{0}" -f $OutJson) -ForegroundColor DarkGray
+
+# ---------- R338：NAV 与 BSP 对齐自愈 ----------
+# 只有第一遍、且 NAV 成功、且引擎确实改写了 BSP 时才触发；只重跑一次，不会递归。
+# 判断依据用「字节数变化」，因为实测改写幅度是 1.4 MB 级，绝不会是噪声级抖动。
+if ($navOk -and $NavPass -eq 1 -and ($bspAfter -ne $bspBefore)) {
+    $deltaBytes = $bspAfter - $bspBefore
+    Write-Host ("  ⚠ BSP 被 nav_generate 改写 {0:N0} B，首遍 NAV 与最终几何错配，自动重跑第二遍对齐" -f $deltaBytes) -ForegroundColor Yellow
+    ("NAV_PASS2_TRIGGERED=bsp_changed_{0}" -f $deltaBytes) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    $pass2Args = @(
+        '-NoProfile', '-File', $PSCommandPath,
+        '-Map', $Map,
+        '-BspPath', $ProjBsp,
+        '-ProjectRoot', $ProjectRoot,
+        '-GameRoot', $GameRoot,
+        '-WaitSeconds', $WaitSeconds,
+        '-SpawnWaitSeconds', $SpawnWaitSeconds,
+        '-NavPass', '2',
+        '-Force'   # 第二遍必然要覆盖第一遍刚写的 NAV
+    )
+    if ($KeepAddons) { $pass2Args += '-KeepAddons' }
+    if ($KeepLoose) { $pass2Args += '-KeepLoose' }
+    & pwsh @pass2Args
+    exit $LASTEXITCODE
+}
 
 if (-not $navOk) { exit 2 }
 exit 0

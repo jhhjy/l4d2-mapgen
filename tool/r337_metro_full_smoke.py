@@ -23,7 +23,12 @@ import r144_launch_capture as cap  # noqa: E402
 ROOT = Path(r"C:\Users\<user>\Documents\agent-workspace\default-workspace")
 REPORTS = ROOT / "reports"
 MAPS = ["all15_metro_r337full_c1", "all15_metro_r337full_c2", "all15_metro_r337full_c3"]
-OUT_JSON = REPORTS / "r337_metro_gen_smoke.json"
+
+# --only <图名>：只跑单关，用于快速验证脚本改动（不污染三关总报告）
+_ARGV = sys.argv[1:]
+ONLY = _ARGV[_ARGV.index("--only") + 1] if "--only" in _ARGV else None
+
+OUT_JSON = REPORTS / ("r337_metro_gen_smoke.json" if not ONLY else f"r337_metro_smoke_{ONLY}.json")
 PRE_LOG = REPORTS / "r337_pre_console.log"
 
 # 阻断级错误模式：出现任意一条即判定未通过（与 R283b 口径一致）
@@ -108,11 +113,26 @@ def run_one(map_name: str) -> dict:
         result["loaded"] = bool(result["map_line"]) and not result["bad"]
         cap.focus(hwnd)
         out_png = REPORTS / f"r337_{map_name}_smoke.png"
-        size = cap.screenshot(hwnd, out_png)
-        result["screenshot"] = {"path": str(out_png), "w": size[0], "h": size[1], "bytes": out_png.stat().st_size}
+        # R337 教训：窗口可能无响应，PrintWindow 会无限等。这里先等它恢复响应，
+        # 再带超时抓图；仍然失败就把 hung 记进报告，不再让脚本卡死。
+        result["hung_before_shot"] = cap.is_hung(hwnd)
+        size = None
+        for attempt in (1, 2, 3):
+            try:
+                size = cap.screenshot(hwnd, out_png, timeout_s=20.0)
+                break
+            except RuntimeError as exc:
+                print(f"{map_name} SHOT_FAIL attempt={attempt} reason={exc}")
+                result["shot_error"] = str(exc)
+                # 每轮先等窗口恢复响应，再试下一次
+                if not cap.wait_responsive(hwnd, 25.0):
+                    print(f"{map_name} STILL_HUNG attempt={attempt}")
+                    break
+        if size is not None:
+            result["screenshot"] = {"path": str(out_png), "w": size[0], "h": size[1], "bytes": out_png.stat().st_size}
         if cap.LOG.exists():
             shutil.copyfile(cap.LOG, REPORTS / f"r337_{map_name}_console.log")
-        print(f"{map_name} map_line={result['map_line']} bad={result['bad']} console={result['console_bytes']}B")
+        print(f"{map_name} map_line={result['map_line']} bad={result['bad']} console={result['console_bytes']}B shot={bool(size)}")
         return result
     finally:
         # 无论成功与否都关闭本轮启动的游戏实例，避免残留
@@ -138,7 +158,7 @@ def main() -> int:
         return 2
 
     results = []
-    for m in MAPS:
+    for m in ([ONLY] if ONLY else MAPS):
         # 每关必须完全退干净，防止双实例
         for _ in range(20):
             if not cap.find_window():
