@@ -26,6 +26,7 @@
 //   node tool/audit_15maps.mjs --game "D:\SteamLibrary\steamapps\common\Left 4 Dead 2"
 //   node tool/audit_15maps.mjs --no-vpk          # 跳过 VPK 扫描（更快）
 //   node tool/audit_15maps.mjs --out reports      # 指定输出目录
+//   node tool/audit_15maps.mjs --src D:\L4D2_Work\R330_gen   # 追加产物源目录（可多次）
 // ============================================================
 
 import fs from 'node:fs';
@@ -106,12 +107,16 @@ function parseArgs(argv) {
     game: 'D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2',
     out: 'reports',
     scanVpk: true,
+    // 额外的产物源目录（可多次 --src）。用途：审计 -OutDir 指到工程之外的构建产物，
+    // 例如 D:\L4D2_Work\R330_gen 这类历轮输出目录，无需先拷回工程或装进 addons。
+    srcDirs: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--project') opt.project = path.resolve(argv[++i]);
     else if (a === '--game') opt.game = path.resolve(argv[++i]);
     else if (a === '--out') opt.out = argv[++i];
+    else if (a === '--src') opt.srcDirs.push(path.resolve(argv[++i]));
     else if (a === '--no-vpk') opt.scanVpk = false;
   }
   return opt;
@@ -481,16 +486,21 @@ async function scanAddons(addonsDir, mapNames, aliasOf = {}, prodNames = []) {
  * 工程源按「campaign 优先、maps 根兜底」的规则找，并把真实路径记下来。
  */
 async function auditOne(name, opt, vpkIndex) {
-  const projectMaps = path.join(opt.project, 'maps');
-  const campaign = path.join(projectMaps, 'campaign');
+  // 源目录集合：工程根打头（campaign 优先、maps 根兜底），--src 追加的目录排在后面。
+  // 每个源目录都按同一套「campaign → maps 根」规则找文件，先命中的为准。
+  const mapDirs = [opt.project, ...(opt.srcDirs || [])].map((r) => ({
+    maps: path.join(r, 'maps'),
+    campaign: path.join(r, 'maps', 'campaign'),
+  }));
   const gameMaps = path.join(opt.game, 'left4dead2', 'maps');
 
   // 在候选目录里依次找同名文件，返回 {path, bytes} 或 {path:null}
   const locate = (ext) => {
-    const cands = [path.join(campaign, `${name}.${ext}`), path.join(projectMaps, `${name}.${ext}`)];
-    for (const c of cands) {
-      const st = statOf(c);
-      if (st && st.size > 0) return { path: c, bytes: st.size, mtime: st.mtime.toISOString() };
+    for (const d of mapDirs) {
+      for (const c of [path.join(d.campaign, `${name}.${ext}`), path.join(d.maps, `${name}.${ext}`)]) {
+        const st = statOf(c);
+        if (st && st.size > 0) return { path: c, bytes: st.size, mtime: st.mtime.toISOString() };
+      }
     }
     return { path: null, bytes: 0, mtime: null };
   };
@@ -538,10 +548,11 @@ async function auditOne(name, opt, vpkIndex) {
     row.navHeaderGame && row.gameBsp.path ? row.navHeaderGame.bspSize === row.gameBsp.bytes : null;
 
   // ---------- 编译日志 ----------
-  const logCandidates = [
-    path.join(campaign, `${name}.log`),
-    path.join(projectMaps, `${name}.log`),
-  ];
+  // 日志也按源目录顺序找（campaign → maps 根），第一个存在的即为该图的日志
+  const logCandidates = [];
+  for (const d of mapDirs) {
+    logCandidates.push(path.join(d.campaign, `${name}.log`), path.join(d.maps, `${name}.log`));
+  }
   row.log = null;
   row.logPath = null;
   row.logMtime = null;
@@ -606,6 +617,9 @@ async function main() {
 
   console.log('==== 15 图产物一致性审计（只读） ====');
   console.log('工程根：' + opt.project);
+  if (opt.srcDirs && opt.srcDirs.length) {
+    console.log('追加源：' + opt.srcDirs.join('；'));
+  }
   console.log('游戏根：' + opt.game);
   console.log('VPK 扫描：' + (opt.scanVpk ? '开' : '关'));
 
