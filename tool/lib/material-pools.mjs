@@ -64,7 +64,11 @@ export const MATERIAL_POOLS = {
     "models/props_urban/fire_hydrant001.mdl",
     "models/props_urban/planter001_128.mdl",
     "models/props_urban/planter001_192.mdl",
-    "models/props_urban/mall_pot_large01.mdl",
+    // 【R339 M1-05f】原写 props_urban/ 路径不存在，vbsp 报
+    //   Error loading studio model "models/props_urban/mall_pot_large01.mdl"!
+    // 真实模型在 props_foliage 下（与 coord2map.mjs 的用法一致）；该路径已在
+    // PHYSICS_ONLY_MODELS 里，会自动改判 prop_physics，不再触发 prop_static 报错。
+    "models/props_foliage/mall_pot_large01.mdl",
     "models/props_urban/streetlight001.mdl",
     "models/props_urban/telephone_pole001.mdl",
     "models/props_urban/mega_phone001.mdl",
@@ -114,7 +118,10 @@ export const MATERIAL_POOLS = {
     "models/props_equipment/firepipe01.mdl",
     "models/props_equipment/gas_pump.mdl",
     "models/props_equipment/diesel_pump.mdl",
-    "models/props_unique/generator_switch_01.mdl",
+    // 【R339 M1-05f】移出 generator_switch_01.mdl：它是动态专用模型（studiohdr 无静态位），
+    // 被池选中后由 propEntity() 建成 prop_static，vbsp 报
+    //   Error! To use model ... with prop_static, it must be compiled with $staticprop!
+    // 并删掉实体。需要这个发电机开关时，应像 make_maze_alone.py 那样显式建 prop_dynamic。
   ],
   // 8) 杂物
   junk: [
@@ -202,7 +209,7 @@ export const MATERIAL_POOLS = {
     "models/props_unique/atm01.mdl",
     "models/props_unique/firepit_campground.mdl",
     "models/props_unique/bus_canopy_frame.mdl",
-    "models/props_unique/generator_switch_01.mdl",
+    // 【R339 M1-05f】同上：generator_switch_01.mdl 是动态专用，静态使用会被 vbsp 删除，故移出池。
     "models/props_unique/coffeepot01.mdl",
   ],
   // 18) 门件
