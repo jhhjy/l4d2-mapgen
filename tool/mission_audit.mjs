@@ -47,34 +47,35 @@ function stamp() {
 }
 
 // ---------- mission 文本解析 ----------
-// mission 是 Valve KeyValues；这里只需要 Name 与 coop 下按序的 Map 列表。
-// 用逐行扫描而不是整段正则：避免嵌套 {} 导致误判。
+// mission 是 Valve KeyValues，一个 mission 里可以挂多个模式段：
+//   "modes" { "coop" { "1" { "Map" ... } ... } "versus" { ... } "survival" { ... } }
+// 【R346】旧版把所有 "Map" 一律扁平收集：一旦给 mission 补了 versus / survival 段，
+// 章节号序列就变成 1,2,3,1,2,3,1,2,3，会被误判「章节号不连续」。
+// 现在按模式分组：maps 只保留 coop（战役主线，也是菜单第一入口），
+// 另外用 modeStats 记录各模式各有多少章，报告里直接可见。
 function parseMission(text) {
   const nameMatch = /"Name"\s+"([^"]*)"/i.exec(text);
   const name = nameMatch ? nameMatch[1] : "";
-  const maps = [];
-  // 抓所有 "Map" "xxx" 的出现顺序，并记录它前面最近一次的章节数字键
-  const lineList = text.split(/\r?\n/);
+  const modes = { coop: [], versus: [], survival: [], scavenge: [], other: [] };
+  let currentMode = "other";
   let pendingChapter = null;
-  let inCoop = 0;
-  let depth = 0;
-  for (const raw of lineList) {
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("//")) continue;
+    const modeKey = /^"(coop|versus|survival|scavenge)"$/i.exec(line);
+    if (modeKey) { currentMode = modeKey[1].toLowerCase(); pendingChapter = null; continue; }
     // 章节键：形如  "1"  （纯数字的键）
     const chKey = /^"(\d+)"$/.exec(line);
     if (chKey) pendingChapter = Number(chKey[1]);
     const mapLine = /^"Map"\s+"([^"]*)"/i.exec(line);
     if (mapLine) {
-      maps.push({ chapter: pendingChapter, map: mapLine[1] });
+      modes[currentMode].push({ chapter: pendingChapter, map: mapLine[1] });
       pendingChapter = null;
     }
-    // 顺带记录是否进过 coop 段（有就说明是战役定义）
-    if (/^"coop"/i.test(line)) inCoop += 1;
-    depth += (line.match(/{/g) || []).length;
-    depth -= (line.match(/}/g) || []).length;
   }
-  return { name, maps, hasCoop: inCoop > 0 };
+  const modeStats = {};
+  for (const k of Object.keys(modes)) modeStats[k] = modes[k].length;
+  return { name, modes, modeStats, maps: modes.coop, hasCoop: modes.coop.length > 0 };
 }
 
 // ---------- 建立「地图名 -> 来源」索引 ----------

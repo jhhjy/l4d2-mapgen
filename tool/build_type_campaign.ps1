@@ -494,6 +494,17 @@ if ($Package) {
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'maps') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'missions') -Force | Out-Null
 
+    # 【R346】c3 的结局触发是 `changelevel credits`（VMF 里 finale_endcmd 写的）。
+    # 旧包一直把游戏侧的 maps\credits.bsp 一起塞进 VPK（1,398,632 B，正好解释旧包
+    # 比新包大 1.4 MB）。重打时漏掉这一步，只装 VPK 的玩家机器上通关就会卡结局，
+    # 所以这里显式补一份；游戏侧没有该文件时只警告，不阻断打包。
+    $gameCredits = Join-Path $Game 'left4dead2\maps\credits.bsp'
+    if (Test-Path -LiteralPath $gameCredits) {
+        Copy-Item -LiteralPath $gameCredits -Destination (Join-Path $stageRoot 'maps\credits.bsp') -Force
+    } else {
+        Write-Host '  ⚠ 游戏侧没有 maps\credits.bsp，c3 结局可能找不到 credits 地图' -ForegroundColor Yellow
+    }
+
     foreach ($L in $Levels) {
         $bsp = Join-Path $Out ($L.Name + '.bsp')
         if (-not (Test-Path -LiteralPath $bsp)) { throw "打包缺少 BSP：$bsp" }
@@ -544,6 +555,11 @@ if ($Package) {
     # （控制台报 MissionManager: Only alphanumeric characters allowed in mission name），
     # 战役进图会卡在载入阶段。旧包 all15metror337full 就是去掉下划线后的产物。
     $missionName = ($Base -replace '[^A-Za-z0-9]', '')
+    # 【R346】只写 coop 会让这 5 个战役在「生存 / 对抗」模式里被置灰不可选
+    # （R345 实机证据：生存者模式下列表 5 项全灰）。把同一套三关同时挂到
+    # versus / survival 下，让菜单在对应模式里也能选中。
+    # 不加 scavenge：清道夫需要专门的 scavenge 版地图（油桶点/缩短流程），
+    # 我们现在没有，硬挂会让引擎进图时报找不到 scavenge 起点。
     $missionText = @"
 "mission"
 {
@@ -555,6 +571,14 @@ if ($Package) {
     "modes"
     {
         "coop"
+        {
+$($levelBlocks -join "`r`n")
+        }
+        "versus"
+        {
+$($levelBlocks -join "`r`n")
+        }
+        "survival"
         {
 $($levelBlocks -join "`r`n")
         }
