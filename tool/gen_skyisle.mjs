@@ -46,6 +46,7 @@ const DEPTH = 1900;              // 岛体向下收窄的总深度
 
 const MAT = {
   grass: "nature/ground_grass02",
+  grassTop: "nature/ground_grass02",   // 【R355 视觉】台地面改草地：水泥地读不出「空中花园」
   dirt: "nature/dirt_ext_02",
   rock: "coord2map/rock_cliff",
   cave: "nature/blendrockcavewall",
@@ -149,11 +150,20 @@ const TIER = [
   { r: 800, z: 288 },
 ];
 for (const t of TIER) {
-  doc.prism(octagon(0, 0, t.r, 3, 0.2), 0, t.z, { top: MAT.stoneTop, side: MAT.stone, bottom: MAT.nodraw });
+  doc.prism(octagon(0, 0, t.r, 3, 0.2), 0, t.z, { top: MAT.grassTop, side: MAT.stone, bottom: MAT.nodraw });
   // 台地边缘的白色石栏（一圈 32 高的矮墙，用 12 段棱柱拼不出环，改成每边一段方盒）
   doc.beginDetail();
+  // 【R355 实测】第一层南墙正堵在南侧楼梯口（顶步 y=-1808 与墙 -1800..-1768 重叠），
+  // 北墙又整圈封死，玩家上不了台也看不到墙外的云海。第一层南北墙各开一个 320 宽门洞：
+  // 南洞对楼梯，北洞当「观景口」，站到外圈草坡边缘就能俯看云海。
+  const GAP = t === TIER[0] ? [-224, 96] : null;
   for (const s of [-1, 1]) {
-    box(-t.r + 64, s * t.r - 32, t.z, t.r - 64, s * t.r, t.z + 32, WALL(MAT.white));
+    if (GAP) {
+      box(-t.r + 64, s * t.r - 32, t.z, GAP[0], s * t.r, t.z + 32, WALL(MAT.white));
+      box(GAP[1], s * t.r - 32, t.z, t.r - 64, s * t.r, t.z + 32, WALL(MAT.white));
+    } else {
+      box(-t.r + 64, s * t.r - 32, t.z, t.r - 64, s * t.r, t.z + 32, WALL(MAT.white));
+    }
     box(s * t.r - 32, -t.r + 64, t.z, s * t.r, t.r - 64, t.z + 32, WALL(MAT.white));
   }
   doc.endDetail();
@@ -163,6 +173,14 @@ for (const t of TIER) {
 stairs(-64, -TIER[0].r - 200, 0, 96, 256, 1);
 stairs(-64, -TIER[1].r - 200, 96, 192, 256, 1);
 stairs(-64, -TIER[2].r - 200, 192, 288, 256, 1);
+
+// 【R355 视觉】台面铺草以后，用浅色石板压出「朝圣步道」：从南侧台阶口一路铺到上一层台阶脚。
+// 4 单位厚、略微高出草地，避免和台面共面 Z-fighting。
+doc.beginDetail();
+for (const [z, y0, y1] of [[TIER[0].z, -1808, -1500], [TIER[1].z, -1308, -1000], [TIER[2].z, -808, -260]]) {
+  box(-128, y0, z, 128, y1, z + 4, { top: MAT.stoneTop, side: MAT.stone, bottom: MAT.nodraw });
+}
+doc.endDetail();
 
 function stairs(x, yStart, z0, z1, width, dir) {
   const steps = Math.round((z1 - z0) / 16);
@@ -274,25 +292,27 @@ function cloudPlane(z, half, mat, speed) {
     origin: `0 0 ${z}`, maxspeed: String(speed), spawnflags: "1",
   }, quad, z, z + 4, { top: mat, side: MAT.nodraw, bottom: mat });
 }
-cloudPlane(-1600, 3200, MAT.cloud2, -0.22);  // 云海第一层：（脚下 1.6km 处）
-cloudPlane(-2100, 4000, MAT.cloud, 0.30);    // 云海第二层
-//（高空云板不做了：本图天空盒自带云带，再加板会糊住天空）
-cloudPlane(-2600, 4600, MAT.cloud2, 0.18);  // 云海第三层（最远）
+// 【R355 视觉】云海抬高：原第一层在 -1600，从台地边缘看下去只剩一条灰带。
+// 现在第一层压到 -480（仍在岛体之下、绝不参与密封），从边缘向下 13° 就是云顶；
+// 另两层保持纵深。半宽都收在天空盒 (±5200) 以内，避免笔刷顶穿天空盒壁。
+cloudPlane(-480, 4800, MAT.cloud2, -0.22);   // 云海第一层：贴着岛体边缘的云顶
+cloudPlane(-1400, 5000, MAT.cloud, 0.30);    // 云海第二层
+cloudPlane(-2300, 5000, MAT.cloud2, 0.18);   // 云海第三层（最远）
 
 // =====================================================================
 // 7) 光线与氛围
 // =====================================================================
 doc.entity("light_environment", {
   origin: `0 0 ${SKY_TOP - 96}`,
-  angles: "0 0 0", pitch: "-48",
-  _light: "255 246 224 900", _ambient: "150 168 190 320",
+  angles: "0 0 0", pitch: "-38",
+  _light: "255 244 222 1050", _ambient: "164 184 208 360",
   _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1",
 });
 doc.entity("env_fog_controller", {
   origin: `0 0 2000`,
-  fogcolor: "196 214 232", fogcolor2: "196 214 232", fogdir: "1 0 0",
-  fogstart: "2600", fogend: "20000", fogmaxdensity: "0.85",
-  farz: "20000", nearz: "16", fogenable: "1", fogenable2: "0",
+  fogcolor: "162 196 230", fogcolor2: "162 196 230", fogdir: "1 0 0",
+  fogstart: "3400", fogend: "22000", fogmaxdensity: "0.82",
+  farz: "22000", nearz: "16", fogenable: "1", fogenable2: "0",
 });
 
 // 每层台地四个方向的补光（暖白，压出石台的层次）
