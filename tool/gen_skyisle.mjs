@@ -352,7 +352,7 @@ for (const dx of [-64, 0, 64]) {
 }
 doc.entity("info_director", { origin: `0 0 ${TIER[2].z + 320}`, angles: "0 0 0" });
 
-doc.entity("weapon_rifle_spawn", { origin: `${snap(SPAWN[0] + 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
+// 【R364 M1-09b】这把枪原先只放在出生点 +128，全图仅此一把；改由下方 GUN_POINTS 按层分配。
 doc.entity("weapon_ammo_spawn", { origin: `${snap(SPAWN[0] - 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
 doc.entity("weapon_item_spawn", {
   origin: `${snap(SPAWN[0])} ${snap(SPAWN[1] + 96)} ${snap(SPAWN[2])}`,
@@ -391,6 +391,20 @@ PICKUP_POINTS.forEach(([px, py, pz], i) => {
   if (i === 4 || i === 9) {
     doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
   }
+});
+
+// 【R364 M1-09b】枪械点：R364 进图实测 weapon_item_spawn 只出消耗品，一把枪都不出；
+// 原五类靠 weapon_*_spawn 单独放枪。这里沿同一批空旷拾取点错开 96u，两层写法各放几把。
+const GUN_POINTS = [
+  [0, "weapon_rifle_spawn"], [0, "weapon_rifle"],
+  [3, "weapon_smg_spawn"], [3, "weapon_smg"],
+  [4, "weapon_pumpshotgun_spawn"], [7, "weapon_pumpshotgun"],
+  [8, "weapon_rifle_spawn"], [10, "weapon_smg_spawn"],
+];
+GUN_POINTS.forEach(([idx, cls], k) => {
+  const [px, py, pz] = PICKUP_POINTS[idx];
+  const dx = (k % 2 === 0) ? 96 : 192;
+  doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
 });
 
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");

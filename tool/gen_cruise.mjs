@@ -430,7 +430,8 @@ for (const dy of [-64, 0, 64]) {
 }
 doc.entity("info_director", { origin: `0 0 ${Z_D3 + 96}`, angles: "0 0 0" });
 
-doc.entity("weapon_rifle_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] - 128)} ${snap(spawn[2])}`, angles: "0 0 0" });
+// 【R364 M1-09b】原先这把步枪放在出生点 +128/−128，实测正好压在餐厅椅子堆里
+// （noclip 贴脸拍图确认：枪点位置只有椅子，看不到枪）。改由下方 GUN_POINTS 统一放枪。
 doc.entity("weapon_ammo_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] + 128)} ${snap(spawn[2])}`, angles: "0 0 0" });
 doc.entity("weapon_item_spawn", {
   origin: `${snap(L1 - 400)} 0 ${snap(Z_D3 + 32)}`,
@@ -470,6 +471,23 @@ PICKUP_POINTS.forEach(([px, py, pz], i) => {
   if (i === 4 || i === 11) {
     doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
   }
+});
+
+// 【R364 M1-09b】枪械点：R364 实测 weapon_item_spawn 只出消耗品（燃烧瓶/医疗包/药片/弹药），
+// 一把枪都不出；原五类靠 weapon_*_spawn 单独放枪（island 8 把）。这里沿同一批已验证空旷的
+// 拾取点错开 96u，分两层各放「生成点类」与「实体类」两种写法，样板见 R364 记录。
+const GUN_POINTS = [
+  // idx = PICKUP_POINTS 下标；cls = 实体类名
+  [0, "weapon_rifle_spawn"], [0, "weapon_rifle"],
+  [3, "weapon_smg_spawn"], [3, "weapon_smg"],
+  [5, "weapon_pumpshotgun_spawn"], [8, "weapon_pumpshotgun"],
+  [10, "weapon_rifle_spawn"], [15, "weapon_smg_spawn"],
+];
+GUN_POINTS.forEach(([idx, cls], k) => {
+  const [px, py, pz] = PICKUP_POINTS[idx];
+  // 同一点两把枪：按序左右错开，避免模型互相压住
+  const dx = (k % 2 === 0) ? 96 : 192;
+  doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
 });
 
 // 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
