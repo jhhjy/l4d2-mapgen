@@ -46,6 +46,9 @@ pwsh -File tool\build_all_15maps.ps1 -Tag mybuild
 
 # 2) 一致性审计：工程源 ↔ 游戏目录 ↔ VPK 包内，三方比对
 node tool\audit_15maps.mjs
+
+# 产物建在工程之外时（-OutDir 指到别处），用 --src 追加源目录，可写多次
+node tool\audit_15maps.mjs --src D:\L4D2_Work\myisland
 ```
 
 产物与报告：
