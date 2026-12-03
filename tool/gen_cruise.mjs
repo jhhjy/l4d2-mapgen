@@ -91,7 +91,13 @@ box(-3600, -3600, SEA_Z - 16, 3600, 3600, SEA_Z, { top: MAT.water, side: MAT.wat
 // =====================================================================
 // 1) 船壳：龙骨底 / 两舷 / 首尾端壁
 // =====================================================================
-box(L0, -W, ZBOT, L1, W, Z_HOLD, { top: MAT.nodraw, side: MAT.hullDark, bottom: MAT.hullDark });
+// 龙骨底块：顶面就是货舱/餐厅地面（z = Z_HOLD = 0）。
+// 【R362 修正】这里原本是 MAT.nodraw —— 导致整块 5,120×1,536 的货舱地面根本不被绘制，
+//   玩家站在 z=0 却「看穿」地板，视线直接落到 z=−96 的海面板上。海面是 UnlitGeneric
+//   自绘贴图（不受光照、7.3 km 一循环），于是整片远景变成一张没有细节的浅色纸，
+//   桌椅、货箱看着像浮在白底上（R361 在 cruise c2 实拍发现）。
+//   MAT.holdFloor 这个常量当初就定义了却一直没人用，说明本意就是要铺混凝土地面。
+box(L0, -W, ZBOT, L1, W, Z_HOLD, { top: MAT.holdFloor, side: MAT.hullDark, bottom: MAT.hullDark });
 box(L0, -W, ZBOT, L1, -W + 24, Z_D3, WALL(MAT.hull));
 box(L0, W - 24, ZBOT, L1, W, Z_D3, WALL(MAT.hull));
 box(L0, -W, ZBOT, L0 + 24, W, Z_D3, WALL(MAT.hull));
@@ -126,13 +132,16 @@ const HOLES = {
   d2: LEVEL === 1 ? [320, 800, -320, 320] : LEVEL === 2 ? [60, 560, -320, 320] : [368, 800, -320, 320],
   d3: LEVEL === 1 ? [680, 1160, -600, -240] : LEVEL === 2 ? [1180, 1660, -600, -240] : [1080, 1560, -600, -240],
 };
-slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D1, [HOLES.d1], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.nodraw });
-slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D2, [HOLES.d2], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.nodraw });
+// 【R362 修正】三层甲板的底面原本是 MAT.nodraw —— 从下层舱室抬头能直接看穿整条船、
+//   看到天空，等于舱室没有天花板（c2 餐厅实拍里头顶是一片蓝）。底面是「下层房间的天花」，
+//   必须给可见材质；`ceil`（金属白顶）与舰桥顶底面已在用的材质一致。
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D1, [HOLES.d1], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.ceil });
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D2, [HOLES.d2], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.ceil });
 // 露天甲板：顶面木铺板；船尾另开一个下行口（出生点在甲板上，先下到二层，再向前推进）
 const D3_HOLES = [HOLES.d3];
 const STERN_HATCH = [-2320, -1860, -320, 320];
 if (LEVEL === 1) D3_HOLES.push(STERN_HATCH);
-slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D3, D3_HOLES, { top: MAT.deck, side: MAT.hullDark, bottom: MAT.nodraw });
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D3, D3_HOLES, { top: MAT.deck, side: MAT.hullDark, bottom: MAT.ceil });
 // 船尾舱口围沿：爬下楼梯前先看到一圈 32 高的护边
 if (LEVEL === 1) {
   doc.beginDetail();
@@ -347,8 +356,11 @@ if (LEVEL === 2) {
   for (let x = -2250; x < -1050; x += 256) {
     for (const y of [-400, 0, 400]) {
       prop("models/props_interiors/table_cafeteria.mdl", x, y, Z_HOLD, 0);
-      prop("models/props_interiors/chair_cafeteria.mdl", x - 64, y + 48, Z_HOLD, 0);
-      prop("models/props_interiors/chair_cafeteria.mdl", x + 64, y - 48, Z_HOLD, 180);
+      // 【R362 修正】椅子必须动态：chair_cafeteria.mdl 没有静态版本，用 prop_static 引用时
+      //   vbsp 会报 "must be used on a dynamic entity. Deleted." 并直接删掉——
+      //   结果餐厅只有桌子没有椅子（c2 编译日志里 5 条 Deleted）。
+      propPhys("models/props_interiors/chair_cafeteria.mdl", x - 64, y + 48, Z_HOLD, 0);
+      propPhys("models/props_interiors/chair_cafeteria.mdl", x + 64, y - 48, Z_HOLD, 180);
     }
   }
   // 头等舱房间
