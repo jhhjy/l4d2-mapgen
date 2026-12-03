@@ -1,0 +1,368 @@
+// tool/gen_skyisle.mjs —— 天空岛生成器（M2-01，2026-12-03 立卡）
+//
+// 用户原话要点：在天上的花园、景色足够好、能看见云朵、参考古巴比伦神话。
+//
+// 设计落点（为什么这么建）：
+//   1) 岛体：一座悬空的「倒锥岩体」，顶面是可行走的花园台地，往下逐层收窄成岩柱。
+//      用多层八角棱柱堆叠（每层半径递减），不做布尔切割，笔刷全部合法。
+//   2) 巴比伦语汇：三层阶梯台地（ziggurat）+ 台地边缘的水渠 + 柱廊 + 顶层神殿。
+//      空中花园的「悬」用台地边缘成排的灌木/蕨/棕榈表现，水渠用 ocean_flat 水面。
+//   3) 云：岛体下方铺 1,300 / 800 两层加法云板（工具 lib/clouds.mjs 的 clouds_drift），
+//      高空再铺一层薄云；玩家站在台地边缘向下看就是云海。
+//   4) 远景：四周放 5 座小浮岛（同样的倒锥做法，尺寸 1/3），撑住「天空群岛」的空间感。
+//
+// 三关分工：
+//   c1 外环台地（南侧登岛 → 第一层台地 → 北侧换关）
+//   c2 阶梯花园（第一层 → 第二层柱廊与水渠 → 北侧换关）
+//   c3 顶层神殿（第二层 → 第三层 → 神殿终局）
+//
+// 用法：
+//   node tool/gen_skyisle.mjs --level 1 --name all15_skyisle_r354full_c1 \
+//        --out D:\L4D2_Work\ALL15_gen\skyisle --next all15_skyisle_r354full_c2 --compile
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { VmfDoc } from "./lib/vmf.mjs";
+import { ensureCloudMaterials } from "./lib/clouds.mjs";
+
+const GAME = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
+const args = process.argv.slice(2);
+const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const has = (k) => args.includes(k);
+
+const LEVEL = Math.max(1, Math.min(3, Number(arg("--level", "1")) | 0));
+const NAME = arg("--name", `all15_skyisle_r354full_c${LEVEL}`);
+const NEXT = arg("--next", "");
+const OUTDIR = resolve(arg("--out", join("D:\\L4D2_Work\\ALL15_gen", "skyisle")));
+const OUT = join(OUTDIR, NAME + ".vmf");
+
+const G = 16;
+const snap = (v) => Math.round(v / G) * G;
+const Z_TOP = 0;                 // 花园台地地面
+const SKY_HALF = 5200, SKY_TOP = 3400, SKY_BOT = -3200;
+const R0 = 2400;                 // 岛体顶面半径（八角形外接圆）
+const DEPTH = 1900;              // 岛体向下收窄的总深度
+
+const MAT = {
+  grass: "nature/ground_grass02",
+  dirt: "nature/dirt_ext_02",
+  rock: "coord2map/rock_cliff",
+  cave: "nature/blendrockcavewall",
+  stone: "concrete/concretewall007a",
+  stoneTop: "concrete/concrete_floor_01",
+  white: "plaster/plaster_ext_03",
+  water: "coord2map/ocean_flat",
+  sky: "TOOLS/TOOLSSKYBOX",
+  nodraw: "TOOLS/TOOLSNODRAW",
+  trigger: "TOOLS/TOOLSTRIGGER",
+  cloud: "coord2map/clouds_drift",
+  cloud2: "coord2map/clouds_drift2",
+};
+
+// 云贴图是生成物，先在游戏 materials 目录落一份（loose 文件优先级高于 addon VPK）
+ensureCloudMaterials(join(GAME, "left4dead2", "materials", "coord2map"));
+
+const doc = new VmfDoc({ skyname: "sky_l4d_c1_1_hdr", mapName: NAME });
+const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
+const WALL = (m) => ({ top: m, side: m, bottom: m });
+
+// =====================================================================
+// 0) 天空盒房间：四壁 + 天花 + 底（底用云材质，往下看就是云海）
+// =====================================================================
+box(-SKY_HALF - 16, -SKY_HALF - 16, SKY_TOP, SKY_HALF + 16, SKY_HALF + 16, SKY_TOP + 16, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - 16, -SKY_HALF - 16, SKY_BOT - 16, SKY_HALF + 16, -SKY_HALF, SKY_TOP + 16, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - 16, SKY_HALF, SKY_BOT - 16, SKY_HALF + 16, SKY_HALF + 16, SKY_TOP + 16, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - 16, -SKY_HALF, SKY_BOT - 16, -SKY_HALF, SKY_HALF, SKY_TOP + 16, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(SKY_HALF, -SKY_HALF, SKY_BOT - 16, SKY_HALF + 16, SKY_HALF, SKY_TOP + 16, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - 16, -SKY_HALF - 16, SKY_BOT - 16, SKY_HALF + 16, SKY_HALF + 16, SKY_BOT, { top: MAT.nodraw, side: MAT.nodraw, bottom: MAT.nodraw });
+
+// =====================================================================
+// 1) 岛体：多层八角棱柱向下收窄（每层一个棱柱，合法笔刷）
+// =====================================================================
+// 带一点起伏的八角形：每层顶点半径按固定种子摆动，避免「千层饼」太规整
+function octagon(cx, cy, r, _seed, phase = 0) {
+  // 【R354 实测】顶点半径带 ±6% 摆动会让 12 边形变成非凸多边形，
+  // prism 生成的侧平面互相不闭合，vbsp 报 "bounds out of range / duplicate plane"
+  // 并直接判 leak。台地这种大尺寸棱柱必须用严格正多边形（摆动幅度改为 0）。
+  const poly = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + phase;
+    poly.push([snap(cx + Math.cos(a) * r), snap(cy + Math.sin(a) * r)]);
+  }
+  return poly;
+}
+
+function islandBody(cx, cy, rTop, depth, bands = 22) {
+  // 【R354 实测】用 prism 堆倒锥时 vbsp 报 "duplicate plane" 并整图 leak，
+  // 换成**逐层递减的方盒**：方形层叠反而更像巴比伦的阶梯土台，而且笔刷绝对合法。
+  // 层高先取整再乘层号，避免相邻层算出同一个 Z（层厚 0 会被 vbsp 判成坏笔刷）。
+  const step = Math.max(16, snap(depth / bands));
+  for (let i = 0; i < bands; i++) {
+    const z1 = -i * step;
+    const z0 = -(i + 1) * step;
+    const t = (i + 0.5) / bands;
+    const r = Math.max(rTop * Math.pow(1 - t, 0.72), 96);
+    // 每层半边长隔层收放 6%，边缘因此是锯齿状的岩层，不是光滑的方锥
+    const rr = i % 2 === 0 ? r : r * 0.94;
+    const top = i === 0 ? MAT.grass : MAT.rock;
+    box(cx - rr, cy - rr, z0, cx + rr, cy + rr, z1, { top, side: MAT.rock, bottom: MAT.rock });
+  }
+  // 岛底收一根细岩柱，避免底部像被刀切平
+  const tipZ = -bands * step;
+  box(cx - 96, cy - 96, tipZ - 320, cx + 96, cy + 96, tipZ, { top: MAT.rock, side: MAT.rock, bottom: MAT.rock });
+}
+
+islandBody(0, 0, R0, DEPTH);
+
+// =====================================================================
+// 2) 远景浮岛（5 座，尺寸 1/3，撑出天空群岛的空间感）
+// =====================================================================
+const FAR = [
+  [-3600, -2600, 760, 900, 0],
+  [3600, -2200, 620, 760, 1],
+  [-3300, 2800, 700, 820, 2],
+  [3400, 3000, 540, 700, 3],
+  [0, 4200, 820, 980, 4],
+];
+for (const [x, y, r, d, seed] of FAR) islandBody(x, y, r, d, 14);
+// 每座远景岛顶面放两棵树/三丛灌木，远看有「花园」的读感
+for (const [x, y, r] of FAR) {
+  doc.entity("prop_static", {
+    origin: `${x} ${y} ${Z_TOP + 8}`, angles: `0 ${(x + y) % 360} 0`,
+    model: "models/props_foliage/mall_tree_large01.mdl", solid: "6",
+  });
+  for (const dx of [-r / 3, r / 3]) {
+    doc.entity("prop_static", {
+      origin: `${x + dx} ${y + 64} ${Z_TOP + 8}`, angles: `0 ${(dx * 7) % 360} 0`,
+      model: "models/props_foliage/mall_bush01.mdl", solid: "6",
+    });
+  }
+}
+
+// =====================================================================
+// 3) 阶梯台地（巴比伦 ziggurat）：三层同心台
+// =====================================================================
+const TIER = [
+  { r: 1800, z: 96 },
+  { r: 1300, z: 192 },
+  { r: 800, z: 288 },
+];
+for (const t of TIER) {
+  doc.prism(octagon(0, 0, t.r, 3, 0.2), 0, t.z, { top: MAT.stoneTop, side: MAT.stone, bottom: MAT.nodraw });
+  // 台地边缘的白色石栏（一圈 32 高的矮墙，用 12 段棱柱拼不出环，改成每边一段方盒）
+  doc.beginDetail();
+  for (const s of [-1, 1]) {
+    box(-t.r + 64, s * t.r - 32, t.z, t.r - 64, s * t.r, t.z + 32, WALL(MAT.white));
+    box(s * t.r - 32, -t.r + 64, t.z, s * t.r, t.r - 64, t.z + 32, WALL(MAT.white));
+  }
+  doc.endDetail();
+}
+
+// 每层台地的登顶阶梯（南侧，逐层向内退）
+stairs(-64, -TIER[0].r - 200, 0, 96, 256, 1);
+stairs(-64, -TIER[1].r - 200, 96, 192, 256, 1);
+stairs(-64, -TIER[2].r - 200, 192, 288, 256, 1);
+
+function stairs(x, yStart, z0, z1, width, dir) {
+  const steps = Math.round((z1 - z0) / 16);
+  doc.beginDetail();
+  for (let i = 0; i < steps; i++) {
+    const y = yStart + dir * i * 32;
+    const ya = dir > 0 ? y : y - 32;
+    const yb = dir > 0 ? y + 32 : y;
+    box(x - width / 2, ya, z0, x + width / 2, yb, z0 + (i + 1) * 16, WALL(MAT.stone));
+  }
+  doc.endDetail();
+}
+
+// =====================================================================
+// 4) 水渠 + 柱廊 + 神殿（巴比伦的「空中花园」语汇）
+// =====================================================================
+// 水渠：第二层台地四边各一条 96 宽的水槽，水面比台面低 8，槽壁 16 高
+for (const t of [TIER[1], TIER[2]]) {
+  const rr = t.r - 160;
+  doc.beginDetail();
+  for (const s of [-1, 1]) {
+    box(-rr, s * rr - 48, t.z - 8, rr, s * rr + 48, t.z + 4, { top: MAT.water, side: MAT.stone, bottom: MAT.stone });
+    box(s * rr - 48, -rr, t.z - 8, s * rr + 48, rr, t.z + 4, { top: MAT.water, side: MAT.stone, bottom: MAT.stone });
+  }
+  doc.endDetail();
+}
+
+// 柱廊：第二层台地一圈 12 根方柱（高 160），顶上压一圈横梁
+doc.beginDetail();
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  const cx = snap(Math.cos(a) * (TIER[1].r - 260));
+  const cy = snap(Math.sin(a) * (TIER[1].r - 260));
+  box(cx - 24, cy - 24, TIER[1].z, cx + 24, cy + 24, TIER[1].z + 160, WALL(MAT.white));
+}
+for (const s of [-1, 1]) {
+  box(-TIER[1].r + 220, s * (TIER[1].r - 260) - 32, TIER[1].z + 160, TIER[1].r - 220, s * (TIER[1].r - 260) + 32, TIER[1].z + 192, WALL(MAT.white));
+  box(s * (TIER[1].r - 260) - 32, -TIER[1].r + 220, TIER[1].z + 160, s * (TIER[1].r - 260) + 32, TIER[1].r - 220, TIER[1].z + 192, WALL(MAT.white));
+}
+doc.endDetail();
+
+// 顶层神殿：不做封闭盒子，改成「四角柱 + 门楣 + 平顶」的开放神殿。
+// 为什么不做封闭房间：终局要让人站在殿心被围住的感觉，但四面必须是通的，
+// 否则玩家进不去、NAV 也过不了门（R354 设计时先写错过一次封闭版，已改掉）。
+doc.beginDetail();
+for (const sx of [-1, 1]) {
+  for (const sy of [-1, 1]) {
+    box(sx * 260 - 32, sy * 260 - 32, TIER[2].z, sx * 260 + 32, sy * 260 + 32, 600, WALL(MAT.white));
+  }
+}
+// 四条门楣（把四根柱子在 560~600 之间连成一圈）
+box(-292, -292, 560, 292, -260, 600, WALL(MAT.white));
+box(-292, 260, 560, 292, 292, 600, WALL(MAT.white));
+box(-292, -260, 560, -260, 260, 600, WALL(MAT.white));
+box(260, -260, 560, 292, 260, 600, WALL(MAT.white));
+// 平顶（一块 640×640 的板，压住四根柱子）
+box(-320, -320, 600, 320, 320, 632, { top: MAT.stoneTop, side: MAT.white, bottom: MAT.white });
+// 殿心祭坛
+box(-96, -96, TIER[2].z, 96, 96, TIER[2].z + 64, WALL(MAT.stone));
+doc.endDetail();
+
+// =====================================================================
+// 5) 空中花园的植被（台地边缘一圈灌木/蕨/棕榈，全部用已验证存在的模型）
+// =====================================================================
+const prop = (model, x, y, z, yaw = 0) => doc.entity("prop_static", {
+  // +4：模型 origin 若正好落在地面/台面平面上，vbsp 会把它判成在 void 里并报 leak
+  origin: `${snap(x)} ${snap(y)} ${snap(z) + 4}`, angles: `0 ${yaw} 0`, model, solid: "6",
+});
+const BUSH = [
+  "models/props_foliage/mall_bush01.mdl",
+  "models/props_foliage/mall_bush02.mdl",
+  "models/props_foliage/mall_fern01.mdl",
+  "models/props_foliage/mall_grass_bush01.mdl",
+  "models/props_foliage/urban_bush01.mdl",
+];
+let seed = 7;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+
+// 每层台地沿边缘撒植被（12 边形一圈，每圈 18 株）
+for (const t of TIER) {
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + 0.17;
+    const rr = t.r - 120 - rnd() * 80;
+    prop(BUSH[Math.floor(rnd() * BUSH.length)], Math.cos(a) * rr, Math.sin(a) * rr, t.z, rnd() * 360);
+  }
+}
+// 棕榈与大树点缀（每层 4 棵，错开角度）
+for (const t of TIER) {
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.6;
+    const rr = t.r - 220;
+    prop(i % 2 === 0 ? "models/props_foliage/mall_palm01_medium.mdl" : "models/props_foliage/mall_tree_medium01.mdl",
+      Math.cos(a) * rr, Math.sin(a) * rr, t.z, rnd() * 360);
+  }
+}
+// 外环台地（第一层）外围再撒一圈草坪灌木，把「岛缘」软化
+for (let i = 0; i < 26; i++) {
+  const a = (i / 26) * Math.PI * 2;
+  const rr = R0 - 200 - rnd() * 160;
+  prop(BUSH[Math.floor(rnd() * BUSH.length)], Math.cos(a) * rr, Math.sin(a) * rr, 0, rnd() * 360);
+}
+
+// =====================================================================
+// 6) 云层（加法云板，站在台地边缘向下看就是云海）
+// =====================================================================
+function cloudPlane(z, half, mat, speed) {
+  const quad = [[-half, -half], [half, -half], [half, half], [-half, half]];
+  doc.prismEntity("func_rotating", {
+    origin: `0 0 ${z}`, maxspeed: String(speed), spawnflags: "1",
+  }, quad, z, z + 4, { top: mat, side: MAT.nodraw, bottom: mat });
+}
+cloudPlane(-1600, 3200, MAT.cloud2, -0.22);  // 云海第一层：（脚下 1.6km 处）
+cloudPlane(-2100, 4000, MAT.cloud, 0.30);    // 云海第二层
+//（高空云板不做了：本图天空盒自带云带，再加板会糊住天空）
+cloudPlane(-2600, 4600, MAT.cloud2, 0.18);  // 云海第三层（最远）
+
+// =====================================================================
+// 7) 光线与氛围
+// =====================================================================
+doc.entity("light_environment", {
+  origin: `0 0 ${SKY_TOP - 96}`,
+  angles: "0 0 0", pitch: "-48",
+  _light: "255 246 224 900", _ambient: "150 168 190 320",
+  _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1",
+});
+doc.entity("env_fog_controller", {
+  origin: `0 0 2000`,
+  fogcolor: "196 214 232", fogcolor2: "196 214 232", fogdir: "1 0 0",
+  fogstart: "2600", fogend: "20000", fogmaxdensity: "0.85",
+  farz: "20000", nearz: "16", fogenable: "1", fogenable2: "0",
+});
+
+// 每层台地四个方向的补光（暖白，压出石台的层次）
+const lamp = (x, y, z, dist = 480) => doc.entity("light", {
+  origin: `${snap(x)} ${snap(y)} ${snap(z)}`,
+  _light: "255 232 196 320", _distance: String(dist), _lightHDR: "-1 -1 -1 1",
+});
+for (const t of TIER) {
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    lamp(Math.cos(a) * (t.r - 200), Math.sin(a) * (t.r - 200), t.z + 128);
+  }
+}
+lamp(0, 0, 560, 640);   // 神殿内
+
+// =====================================================================
+// 8) 出生点 / 物资 / 换关（按关卡取不同的入口高度与终点）
+// =====================================================================
+const SPAWN = LEVEL === 1 ? [-900, -2140, 32]
+  : LEVEL === 2 ? [-900, -1640, TIER[0].z + 32]
+    : [-620, -1060, TIER[1].z + 32];
+const TRIG = LEVEL === 1 ? { box: [-320, 1500, TIER[0].z, 320, 1740, TIER[0].z + 192], yaw: 62 }
+  : LEVEL === 2 ? { box: [-320, 1080, TIER[1].z, 320, 1260, TIER[1].z + 192], yaw: 64 }
+    : { box: [-160, -160, TIER[2].z, 160, 160, TIER[2].z + 192], yaw: 70 };
+
+doc.entity("info_player_start", {
+  origin: `${snap(SPAWN[0])} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,
+});
+for (const dx of [-64, 0, 64]) {
+  doc.entity("info_survivor_position", {
+    origin: `${snap(SPAWN[0] + dx)} ${snap(SPAWN[1] + 64)} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,
+  });
+}
+doc.entity("info_director", { origin: `0 0 ${TIER[2].z + 320}`, angles: "0 0 0" });
+
+doc.entity("weapon_rifle_spawn", { origin: `${snap(SPAWN[0] + 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
+doc.entity("weapon_ammo_spawn", { origin: `${snap(SPAWN[0] - 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
+doc.entity("weapon_item_spawn", {
+  origin: `${snap(SPAWN[0])} ${snap(SPAWN[1] + 96)} ${snap(SPAWN[2])}`,
+  angles: "0 0 0",
+  item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+  item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+  item13: "1", item14: "1", item15: "1",
+});
+
+const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
+doc.brushEntity("trigger_changelevel", { map: trigMap },
+  [TRIG.box[0], TRIG.box[1], TRIG.box[2], TRIG.box[3], TRIG.box[4], TRIG.box[5]], MAT.trigger);
+doc.entity("light", {
+  origin: `${snap((TRIG.box[0] + TRIG.box[3]) / 2)} ${snap((TRIG.box[1] + TRIG.box[4]) / 2)} ${snap(TRIG.box[5] + 96)}`,
+  _light: "210 236 255 420", _distance: "560", _lightHDR: "-1 -1 -1 1",
+});
+
+// =====================================================================
+// 9) 写出 + 可选编译
+// =====================================================================
+mkdirSync(dirname(OUT), { recursive: true });
+writeFileSync(OUT, doc.toString(), "utf8");
+console.log(`[skyisle] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);
+
+if (has("--compile")) {
+  const gameDir = join(GAME, "left4dead2");
+  const bsp = OUT.replace(/\.vmf$/i, ".bsp");
+  const run = (exe, argv, label) => {
+    console.log(`[skyisle] ${label} ...`);
+    const out = execFileSync(exe, argv, { encoding: "utf8", timeout: 600000, cwd: dirname(OUT) });
+    console.log(String(out).split(/\r?\n/).filter((l) => l.trim()).slice(-6).join("\n"));
+  };
+  run(join(GAME, "bin", "vbsp.exe"), ["-game", gameDir, OUT], "vbsp");
+  run(join(GAME, "bin", "vvis.exe"), ["-fast", "-game", gameDir, bsp], "vvis");
+  run(join(GAME, "bin", "vrad.exe"), ["-fast", "-both", "-game", GAME, bsp], "vrad");
+  console.log("[skyisle] 编译完成：" + bsp);
+}

@@ -1,0 +1,455 @@
+// tool/gen_cruise.mjs —— 邮轮图生成器（M2-01，2026-12-03 立卡）
+//
+// 设计目标（用户原话）：像泰坦尼克号一样大，内部有复杂空间，能支撑多关卡游玩。
+//
+// 结构思路（为什么这样切）：
+//   1) 一张图只做船的一段（c1 船尾 / c2 中段 / c3 船首），三关连起来才是整条船。
+//      单关长度 5,120 units（约 130 m）、总宽 1,536（38.4 m），三段合计约 390 m——
+//      比泰坦尼克号（269 m × 28 m）更大，但不触碰 Source 的 ±16384 坐标边界。
+//   2) 船体是**封闭壳体**：龙骨底 + 两舷 + 首尾端壁 + 各层甲板，把内部封成连通舱室。
+//   3) 每层甲板都「整层铺满、只在楼梯位置留一个矩形洞口」，楼梯从洞口穿上来。
+//      洞口是甲板板拼出来的缝，不是布尔切割，笔刷合法、也不会漏密封。
+//   4) 甲板之上再罩一个巨大的天空盒房间（天花 3,000 / 四壁 ±4,000 / 海底 −1,600），
+//      海面是一块实体水材质板。露天甲板能看到海与天空，船内依旧是封闭空间。
+//
+// 坐标：X 沿船长（负=船尾，正=船首），Y 横向（±768），Z 向上（甲板面 0 / 208 / 416 / 640）。
+//
+// 用法：
+//   node tool/gen_cruise.mjs --level 1 --name all15_cruise_r354full_c1 \
+//        --out D:\L4D2_Work\ALL15_gen\cruise --next all15_cruise_r354full_c2
+//   node tool/gen_cruise.mjs --level 1 ... --compile
+// 说明：--compile 只跑 vbsp/vvis/vrad；NAV 走 tool\nav_generate_map.ps1（要单实例启动游戏）。
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { VmfDoc } from "./lib/vmf.mjs";
+
+const GAME = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
+const args = process.argv.slice(2);
+const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const has = (k) => args.includes(k);
+
+const LEVEL = Math.max(1, Math.min(3, Number(arg("--level", "1")) | 0));
+const NAME = arg("--name", `all15_cruise_r354full_c${LEVEL}`);
+const NEXT = arg("--next", "");
+const OUTDIR = resolve(arg("--out", join("D:\\L4D2_Work\\ALL15_gen", "cruise")));
+const OUT = join(OUTDIR, NAME + ".vmf");
+
+// ---------------- 尺寸常量（全部 16 的倍数） ----------------
+const G = 16;
+const snap = (v) => Math.round(v / G) * G;
+const L0 = -2560, L1 = 2560;          // 船长范围（5,120 units = 130 m）
+const W = 768;                        // 半宽（总宽 1,536 = 38.4 m）
+const ZBOT = -192;                    // 龙骨底
+const Z_HOLD = 0;                     // 货舱地板面
+const Z_D1 = 208;                     // 二层甲板面
+const Z_D2 = 416;                     // 三层甲板面
+const Z_D3 = 640;                     // 露天甲板面（boat deck）
+const Z_ROOF = 880;                   // 舰桥顶
+const T = 16;                         // 常规板厚
+const SKY_TOP = 3000, SKY_HALF = 4000, SEA_Z = -96;
+
+// 材质（全部在现有 15 图里实际用过，确定存在）
+const MAT = {
+  hull: "metal/metalwall003a",
+  hullDark: "metal/metal_corrugated03a",
+  deck: "wood/wood_dock_pylon_01",
+  floor: "concrete/blacktop_ext_02",
+  holdFloor: "concrete/concrete_floor_01",
+  wall: "plaster/plaster_ext_03",
+  wallAlt: "metal/metal_corrugated04a",
+  ceil: "metal/ceiling_white01",
+  sky: "TOOLS/TOOLSSKYBOX",
+  nodraw: "TOOLS/TOOLSNODRAW",
+  trigger: "TOOLS/TOOLSTRIGGER",
+  water: "coord2map/ocean_flat",
+};
+
+const doc = new VmfDoc({ skyname: "sky_l4d_c1_2_hdr", mapName: NAME });
+const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
+const WALL = (m = MAT.wall) => ({ top: m, side: m, bottom: m });
+
+// =====================================================================
+// 0) 天空盒房间 + 海面
+// =====================================================================
+box(-SKY_HALF, -SKY_HALF, SKY_TOP, SKY_HALF, SKY_HALF, SKY_TOP + T, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - T, -SKY_HALF - T, -1600, SKY_HALF + T, -SKY_HALF, SKY_TOP, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - T, SKY_HALF, -1600, SKY_HALF + T, SKY_HALF + T, SKY_TOP, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF - T, -SKY_HALF, -1600, -SKY_HALF, SKY_HALF, SKY_TOP, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(SKY_HALF, -SKY_HALF, -1600, SKY_HALF + T, SKY_HALF, SKY_TOP, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
+box(-SKY_HALF, -SKY_HALF, -1600 - T, SKY_HALF, SKY_HALF, -1600, { top: MAT.nodraw, side: MAT.nodraw, bottom: MAT.nodraw });
+// 海面：实体板（玩家踩不到，纯观感）。顶面 −96 刚好淹过龙骨底 −192。
+box(-3600, -3600, SEA_Z - 16, 3600, 3600, SEA_Z, { top: MAT.water, side: MAT.water, bottom: MAT.nodraw });
+
+// =====================================================================
+// 1) 船壳：龙骨底 / 两舷 / 首尾端壁
+// =====================================================================
+box(L0, -W, ZBOT, L1, W, Z_HOLD, { top: MAT.nodraw, side: MAT.hullDark, bottom: MAT.hullDark });
+box(L0, -W, ZBOT, L1, -W + 24, Z_D3, WALL(MAT.hull));
+box(L0, W - 24, ZBOT, L1, W, Z_D3, WALL(MAT.hull));
+box(L0, -W, ZBOT, L0 + 24, W, Z_D3, WALL(MAT.hull));
+box(L1 - 24, -W, ZBOT, L1, W, Z_D3, WALL(MAT.hull));
+
+// =====================================================================
+// 2) 甲板板：整层铺满，只在楼梯口留洞
+// =====================================================================
+// slabHoles：铺一块「挖若干矩形洞」的甲板。沿 X 切成条带，每条带最多落一个洞，
+// 洞所在条带只补洞上/下的两条，其余条带整条铺满。全程不做布尔切割。
+function slabHoles(x0, x1, y0, y1, zTop, holes, mats) {
+  const z = zTop - T;
+  const cuts = [x0, x1];
+  for (const [hx0, hx1] of holes) { if (hx0 > x0 && hx0 < x1) cuts.push(hx0); if (hx1 > x0 && hx1 < x1) cuts.push(hx1); }
+  const uniq = [...new Set(cuts)].sort((a, b) => a - b);
+  for (let i = 0; i < uniq.length - 1; i++) {
+    const a = uniq[i], b = uniq[i + 1];
+    const h = holes.find(([hx0, hx1]) => hx0 <= a && hx1 >= b);
+    if (!h) { box(a, y0, z, b, y1, zTop, mats); continue; }
+    const [, , hy0, hy1] = h;
+    if (hy0 > y0) box(a, y0, z, b, hy0, zTop, mats);
+    if (hy1 < y1) box(a, hy1, z, b, y1, zTop, mats);
+  }
+}
+
+// 三层甲板 + 露天甲板：每层一个楼梯洞（洞的位置由关卡程序决定）
+// c1：货舱→二层(x≈−600)、二层→三层(x≈320)、三层→露天(x≈700 靠左舷)
+// c2：餐厅→二层(x≈−900)、二层→三层(x≈100)、三层→露天(x≈1200)
+// c3：二层? →三层(x≈400)、三层→露天(x≈1100)  （c3 从露天甲板起，向上到舰桥）
+const HOLES = {
+  d1: LEVEL === 1 ? [-640, -160, -320, 320] : LEVEL === 2 ? [-960, -440, -320, 320] : [-960, -440, -320, 320],
+  d2: LEVEL === 1 ? [320, 800, -320, 320] : LEVEL === 2 ? [60, 560, -320, 320] : [368, 800, -320, 320],
+  d3: LEVEL === 1 ? [680, 1160, -600, -240] : LEVEL === 2 ? [1180, 1660, -600, -240] : [1080, 1560, -600, -240],
+};
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D1, [HOLES.d1], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.nodraw });
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D2, [HOLES.d2], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.nodraw });
+// 露天甲板：顶面木铺板；船尾另开一个下行口（出生点在甲板上，先下到二层，再向前推进）
+const D3_HOLES = [HOLES.d3];
+const STERN_HATCH = [-2320, -1860, -320, 320];
+if (LEVEL === 1) D3_HOLES.push(STERN_HATCH);
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D3, D3_HOLES, { top: MAT.deck, side: MAT.hullDark, bottom: MAT.nodraw });
+// 船尾舱口围沿：爬下楼梯前先看到一圈 32 高的护边
+if (LEVEL === 1) {
+  doc.beginDetail();
+  const [hx0, hx1, hy0, hy1] = STERN_HATCH;
+  box(hx0 - 16, hy0 - 16, Z_D3, hx1 + 16, hy0, Z_D3 + 32, WALL(MAT.hullDark));
+  box(hx0 - 16, hy1, Z_D3, hx1 + 16, hy1 + 16, Z_D3 + 32, WALL(MAT.hullDark));
+  box(hx0 - 16, hy0, Z_D3, hx0, hy1, Z_D3 + 32, WALL(MAT.hullDark));
+  box(hx1, hy0, Z_D3, hx1 + 16, hy1, Z_D3 + 32, WALL(MAT.hullDark));
+  doc.endDetail();
+}
+
+// 舷墙（装饰，不承担密封）
+doc.beginDetail();
+// 舷墙只做 48 高，再立一排栏杆柱，中间留缝——这样玩家站在甲板能直接看到海
+box(L0 + 24, -W + 24, Z_D3, L1 - 24, -W + 88, Z_D3 + 48, WALL(MAT.hullDark));
+box(L0 + 24, W - 88, Z_D3, L1 - 24, W - 24, Z_D3 + 48, WALL(MAT.hullDark));
+box(L0 + 24, -W + 88, Z_D3, L0 + 88, W - 88, Z_D3 + 48, WALL(MAT.hullDark));
+box(L1 - 88, -W + 88, Z_D3, L1 - 24, W - 88, Z_D3 + 48, WALL(MAT.hullDark));
+for (let x = L0 + 96; x < L1 - 96; x += 128) {
+  box(x - 8, -W + 56, Z_D3 + 48, x + 8, -W + 72, Z_D3 + 136, WALL(MAT.hullDark));
+  box(x - 8, W - 72, Z_D3 + 48, x + 8, W - 56, Z_D3 + 136, WALL(MAT.hullDark));
+}
+// 顶部扶手一条
+box(L0 + 96, -W + 60, Z_D3 + 128, L1 - 96, -W + 68, Z_D3 + 140, WALL(MAT.deck));
+box(L0 + 96, W - 68, Z_D3 + 128, L1 - 96, W - 60, Z_D3 + 140, WALL(MAT.deck));
+doc.endDetail();
+
+
+
+// =====================================================================
+// 3) 楼梯（从洞口穿上来；踏高 16、踏深 32，NAV 生成器能吃下）
+// =====================================================================
+function stairs(xStart, y, z0, z1, width, dir = 1) {
+  const steps = Math.round((z1 - z0) / 16);
+  const tread = 32;
+  doc.beginDetail();
+  for (let i = 0; i < steps; i++) {
+    const x = xStart + dir * i * tread;
+    const xa = dir > 0 ? x : x - tread;
+    const xb = dir > 0 ? x + tread : x;
+    box(xa, y - width / 2, z0, xb, y + width / 2, z0 + (i + 1) * 16, WALL(MAT.hullDark));
+  }
+  doc.endDetail();
+}
+
+// c1 三段楼梯（位置与上面三个洞一一对应）
+if (LEVEL === 1) {
+  stairs(-2312, 0, Z_D2, Z_D3, 288, 1);             // 船尾下行口（二层 ↔ 露天甲板）
+  stairs(-608, 0, Z_HOLD, Z_D1, 288, 1);            // 货舱 → 二层（洞 −640..−160）
+  stairs(336, 0, Z_D1, Z_D2, 288, 1);               // 二层 → 三层（洞 320..800）
+  stairs(700, -420, Z_D2, Z_D3, 288, 1);            // 三层 → 露天甲板（洞 680..1100）
+}
+if (LEVEL === 2) {
+  stairs(-928, 0, Z_HOLD, Z_D1, 320, 1);            // 餐厅 → 二层（洞 −960..−440）
+  stairs(92, 0, Z_D1, Z_D2, 288, 1);                // 二层 → 三层（洞 60..560）
+  stairs(1200, -420, Z_D2, Z_D3, 288, 1);           // 三层 → 露天甲板（洞 1180..1600）
+}
+if (LEVEL === 3) {
+  stairs(-928, 0, Z_HOLD, Z_D1, 288, 1);            // 货舱 → 二层
+  stairs(384, 0, Z_D1, Z_D2, 288, 1);               // 二层 → 三层
+  stairs(1100, -420, Z_D2, Z_D3, 288, 1);           // 三层 → 露天甲板
+}
+
+// =====================================================================
+// 4) 舱壁：横舱壁 wallX / 纵舱壁 wallY（门洞都是「先分段、再补门楣」）
+// =====================================================================
+function wallX(x, y0, y1, z0, z1, doors = [], m = MAT.wall) {
+  let segs = [[y0, y1]];
+  for (const [yA, yB] of doors) {
+    const out = [];
+    for (const [a, b] of segs) {
+      if (yB <= a || yA >= b) { out.push([a, b]); continue; }
+      if (yA > a) out.push([a, yA]);
+      if (yB < b) out.push([yB, b]);
+    }
+    segs = out;
+    box(x, yA, z0 + 128, x + T, yB, z1, WALL(m)); // 门楣
+  }
+  for (const [a, b] of segs) box(x, a, z0, x + T, b, z1, WALL(m));
+}
+function wallY(y, x0, x1, z0, z1, doors = [], m = MAT.wall) {
+  let segs = [[x0, x1]];
+  for (const [xA, xB] of doors) {
+    const out = [];
+    for (const [a, b] of segs) {
+      if (xB <= a || xA >= b) { out.push([a, b]); continue; }
+      if (xA > a) out.push([a, xA]);
+      if (xB < b) out.push([xB, b]);
+    }
+    segs = out;
+    box(xA, y, z0, xB, y + T, z0 + 128, WALL(m));
+  }
+  for (const [a, b] of segs) box(a, y, z0, b, y + T, z1, WALL(m));
+}
+
+// ---- c1：船尾（货舱 + 客舱 + 散步甲板） ----
+if (LEVEL === 1) {
+  // 货舱横隔舱（留两处通行口）
+  wallX(-1600, -W + 24, W - 24, Z_HOLD, Z_D1, [[-480, -320], [320, 480]], MAT.hullDark);
+  // 客舱区纵舱壁（中央走廊 128 宽，door 开间按纵深给）
+  wallY(-64, -160, 2400, Z_D1, Z_D2, [[-120, 0], [320, 440], [900, 1020]], MAT.wall);
+  wallY(64, -160, 2400, Z_D1, Z_D2, [[160, 280], [600, 720], [1400, 1520]], MAT.wall);
+  // 客舱横舱壁：两侧各若干间
+  for (const x of [-160, 240, 640, 1040, 1440, 1840]) {
+    wallX(x, -W + 24, -64, Z_D1, Z_D2, [[-592, -464]], MAT.wall);
+    wallX(x, 80, W - 24, Z_D1, Z_D2, [[464, 592]], MAT.wall);
+  }
+}
+
+// ---- c2：中段（餐厅 + 头等舱走廊 + 大楼梯厅） ----
+if (LEVEL === 2) {
+  // 餐厅后壁（留中央大门洞）
+  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-240, 240]], MAT.hullDark);
+  // 餐厅两侧纵向隔断（把大厅收成 2/3 宽，剩下一段走道）
+  wallY(-560, -2400, -900, Z_HOLD, Z_D1, [[-2200, -2080], [-1500, -1380]], MAT.wallAlt);
+  wallY(560, -2400, -900, Z_HOLD, Z_D1, [[-2000, -1880]], MAT.wallAlt);
+  // 头等舱走廊纵舱壁
+  wallY(-96, -1200, 700, Z_D1, Z_D2, [[-800, -680], [-200, -80], [300, 420]], MAT.wall);
+  wallY(96, -1200, 700, Z_D1, Z_D2, [[-500, -380], [0, 120]], MAT.wall);
+  // 大楼梯厅围壁（三层）
+  wallX(-200, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96]], MAT.wallAlt);
+  wallX(700, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96], [400, 520]], MAT.wallAlt);
+}
+
+// ---- c3：船首（货舱通道 + 舰桥） ----
+if (LEVEL === 3) {
+  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-320, 320]], MAT.hullDark);
+  // 二层到三层的通道隔墙
+  wallY(-64, -160, 2400, Z_D1, Z_D2, [[200, 320], [800, 920]], MAT.wall);
+  wallY(64, -160, 2400, Z_D1, Z_D2, [[400, 520], [1200, 1320]], MAT.wall);
+}
+
+// =====================================================================
+// 5) 舰桥（只有 c3：露天甲板上再抬一层 640..880）
+// =====================================================================
+if (LEVEL === 3) {
+  // 舰桥四壁（前壁留两扇窗洞，实际用门洞形式做乘员通道）
+  wallX(0, -W + 24, W - 24, Z_D3, Z_ROOF, [[-96, 96]], MAT.hullDark);
+  wallX(640, -W + 24, W - 24, Z_D3, Z_ROOF, [[-96, 96]], MAT.hullDark);
+  wallY(-320, 0, 640, Z_D3, Z_ROOF, [[200, 400]], MAT.hullDark);
+  wallY(320, 0, 640, Z_D3, Z_ROOF, [[200, 400]], MAT.hullDark);
+  box(-16, -W + 24, Z_ROOF, 656, W - 24, Z_ROOF + T, { top: MAT.hull, side: MAT.hull, bottom: MAT.ceil });
+}
+
+// =====================================================================
+// 6) 烟囱（4 座八角柱，露天甲板之上的视觉锚点）
+// =====================================================================
+doc.beginDetail();
+for (const x of (LEVEL === 3 ? [-1800, -1040] : [-1600, -800, 0, 800])) {
+  const poly = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    poly.push([Math.round((x + Math.cos(a) * 96) / 8) * 8, Math.round((Math.sin(a) * 96) / 8) * 8]);
+  }
+  doc.prism(poly, Z_D3, Z_ROOF + 320, { top: MAT.hullDark, side: MAT.hullDark, bottom: MAT.hullDark });
+}
+doc.endDetail();
+
+// =====================================================================
+// 7) 道具（模型全部在现有 15 图里验证过存在）
+// =====================================================================
+const prop = (model, x, y, z, yaw = 0) => doc.entity("prop_static", {
+  origin: `${snap(x)} ${snap(y)} ${snap(z)}`, angles: `0 ${yaw} 0`, model, solid: "6",
+});
+// 动模型（木箱/纸箱/油桶）只能用 prop_physics：vbsp 会对 prop_static 报
+// "must be used on a dynamic entity" 并把实体删掉（R354 首编实测）。
+const propPhys = (model, x, y, z, yaw = 0) => doc.entity("prop_physics", {
+  origin: `${snap(x)} ${snap(y)} ${snap(z)}`, angles: `0 ${yaw} 0`, model, spawnflags: "0",
+});
+
+if (LEVEL !== 3) {
+  const holdX = LEVEL === 1 ? [-2350, -900] : [-2350, -950];
+  let n = 0;
+  for (let x = holdX[0]; x < holdX[1]; x += 320) {
+    for (const y of [-592, -448, 448, 592]) {
+      const k = (n++) % 5;
+      if (k === 0) prop("models/props_equipment/cargo_container01.mdl", x, y, Z_HOLD, 0);
+      else if (k === 1) propPhys("models/props_junk/wood_crate002a.mdl", x, y, Z_HOLD, (n * 37) % 360);
+      else if (k === 2) propPhys("models/props_junk/wood_crate001a.mdl", x, y, Z_HOLD, (n * 71) % 360);
+      else if (k === 3) propPhys("models/props_urban/oil_drum001.mdl", x, y, Z_HOLD, 0);
+      else propPhys("models/props_junk/cardboard_box04.mdl", x, y, Z_HOLD, (n * 53) % 360);
+    }
+  }
+}
+
+// 货舱顶部的管路（沿船长方向两条），纯装饰、收进 func_detail
+if (LEVEL !== 3) {
+  doc.beginDetail();
+  for (const y of [-256, 256]) {
+    box(-2400, y - 24, Z_D1 - 72, -700, y + 24, Z_D1 - 48, WALL(MAT.hullDark));
+  }
+  doc.endDetail();
+}
+
+if (LEVEL === 1) {
+  // 客舱里的床与床头柜（沿船长方向一排）
+  for (const x of [-80, 320, 720, 1120, 1520, 1920]) {
+    prop("models/props_interiors/bed.mdl", x, -300, Z_D1, 0);
+    prop("models/props_interiors/table_bedside.mdl", x + 64, -360, Z_D1, 0);
+    prop("models/props_interiors/bed.mdl", x, 300, Z_D1, 180);
+    prop("models/props_interiors/chair01.mdl", x, 160, Z_D1, (x * 7) % 360);
+  }
+  // 散步甲板长椅（三层）
+  for (let x = 700; x < 2400; x += 480) {
+    prop("models/props_urban/bench001.mdl", x, -260, Z_D2, 0);
+    prop("models/props_urban/bench001.mdl", x, 260, Z_D2, 180);
+  }
+}
+
+if (LEVEL === 2) {
+  // 餐厅桌椅
+  for (let x = -2250; x < -1050; x += 256) {
+    for (const y of [-400, 0, 400]) {
+      prop("models/props_interiors/table_cafeteria.mdl", x, y, Z_HOLD, 0);
+      prop("models/props_interiors/chair_cafeteria.mdl", x - 64, y + 48, Z_HOLD, 0);
+      prop("models/props_interiors/chair_cafeteria.mdl", x + 64, y - 48, Z_HOLD, 180);
+    }
+  }
+  // 头等舱房间
+  for (const x of [-700, -300, 100, 500]) {
+    prop("models/props_interiors/bed.mdl", x, -260, Z_D1, 0);
+    prop("models/props_interiors/sofa01.mdl", x, 260, Z_D1, 180);
+  }
+}
+
+if (LEVEL === 3) {
+  prop("models/props_interiors/desk_metal.mdl", 120, -100, Z_D3, 0);
+  prop("models/props_interiors/desk_metal.mdl", 320, -100, Z_D3, 0);
+  prop("models/props_interiors/file_cabinet1_group.mdl", 480, 200, Z_D3, 0);
+  prop("models/props_equipment/light_floodlight.mdl", 560, -420, Z_D3, 0);
+  // 救生艇：挂在舷边，让「邮轮」这件事一眼可读
+  for (const x of [-1500, -900, 1200, 1700, 2200]) {
+    prop("models/props_urban/boat002.mdl", x, -560, Z_D3 + 64, 90);
+    prop("models/props_urban/boat002.mdl", x, 560, Z_D3 + 64, 270);
+  }
+}
+
+// 通用：舷侧消防管与梯子
+for (let x = L0 + 400; x < L1 - 400; x += 800) {
+  prop("models/props_equipment/firepipe01.mdl", x, -W + 80, Z_D1, 0);
+  prop("models/props_equipment/metalladder002.mdl", x + 320, -W + 120, Z_HOLD, 0);
+}
+
+// =====================================================================
+// 8) 灯光与氛围
+// =====================================================================
+doc.entity("light_environment", {
+  origin: `0 0 ${SKY_TOP - 96}`,
+  angles: "0 0 0", pitch: "-38",
+  _light: "255 246 226 620", _ambient: "120 132 148 240",
+  _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1",
+});
+doc.entity("env_fog_controller", {
+  origin: `0 0 1200`,
+  fogcolor: "186 205 220", fogcolor2: "186 205 220", fogdir: "1 0 0",
+  fogstart: "1200", fogend: "16000", fogmaxdensity: "0.9",
+  farz: "16000", nearz: "16", fogenable: "1", fogenable2: "0",
+});
+
+function lampline(xs, y = 0, z = Z_HOLD + 64) {
+  for (const x of xs) {
+    doc.entity("light", {
+      origin: `${snap(x)} ${snap(y)} ${snap(z)}`,
+      _light: "255 226 190 260", _distance: "420",
+      _lightHDR: "-1 -1 -1 1", style: "0",
+    });
+  }
+}
+lampline([-2300, -1800, -1300, -900, -500], 0, Z_HOLD + 64);
+lampline([-200, 200, 600, 1000, 1400, 1800, 2200], 0, Z_D1 + 64);
+lampline([400, 900, 1400, 1900, 2400], -200, Z_D2 + 64);
+if (LEVEL === 3) lampline([100, 300, 500], 0, Z_D3 + 64);
+
+// =====================================================================
+// 9) 出生点、物资、换关触发
+// =====================================================================
+const spawn = LEVEL === 1 ? [-2432, 0, Z_D3 + 32]
+  : LEVEL === 2 ? [-1800, 0, Z_HOLD + 32]
+    : [200, 0, Z_D3 + 32];
+doc.entity("info_player_start", { origin: `${snap(spawn[0])} ${snap(spawn[1])} ${snap(spawn[2])}`, angles: "0 0 0" });
+for (const dy of [-64, 0, 64]) {
+  doc.entity("info_survivor_position", { origin: `${snap(spawn[0] + 64)} ${snap(spawn[1] + dy)} ${snap(spawn[2])}`, angles: "0 90 0" });
+}
+doc.entity("info_director", { origin: `0 0 ${Z_D3 + 96}`, angles: "0 0 0" });
+
+doc.entity("weapon_rifle_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] - 128)} ${snap(spawn[2])}`, angles: "0 0 0" });
+doc.entity("weapon_ammo_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] + 128)} ${snap(spawn[2])}`, angles: "0 0 0" });
+doc.entity("weapon_item_spawn", {
+  origin: `${snap(L1 - 400)} 0 ${snap(Z_D3 + 32)}`,
+  angles: "0 180 0",
+  item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+  item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+  item13: "1", item14: "1", item15: "1",
+});
+
+// 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
+const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
+doc.brushEntity("trigger_changelevel", { map: trigMap }, [L1 - 400, -320, Z_D3, L1 - 200, 320, Z_D3 + 192], MAT.trigger);
+
+// 出口指示灯
+doc.entity("light", {
+  origin: `${snap(L1 - 320)} 0 ${snap(Z_D3 + 160)}`,
+  _light: "210 230 255 320", _distance: "520", _lightHDR: "-1 -1 -1 1",
+});
+
+// =====================================================================
+// 写出 + 可选编译
+// =====================================================================
+mkdirSync(dirname(OUT), { recursive: true });
+writeFileSync(OUT, doc.toString(), "utf8");
+console.log(`[cruise] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);
+
+if (has("--compile")) {
+  const gameDir = join(GAME, "left4dead2");
+  const bsp = OUT.replace(/\.vmf$/i, ".bsp");
+  const run = (exe, argv, label) => {
+    console.log(`[cruise] ${label} ...`);
+    const out = execFileSync(exe, argv, { encoding: "utf8", timeout: 600000, cwd: dirname(OUT) });
+    const tail = String(out).split(/\r?\n/).filter((l) => l.trim()).slice(-6).join("\n");
+    console.log(tail);
+  };
+  run(join(GAME, "bin", "vbsp.exe"), ["-game", gameDir, OUT], "vbsp");
+  run(join(GAME, "bin", "vvis.exe"), ["-fast", "-game", gameDir, bsp], "vvis");
+  run(join(GAME, "bin", "vrad.exe"), ["-fast", "-both", "-game", GAME, bsp], "vrad");
+  console.log("[cruise] 编译完成：" + bsp);
+}

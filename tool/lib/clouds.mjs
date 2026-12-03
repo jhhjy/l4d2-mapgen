@@ -36,7 +36,6 @@ export function ensureCloudMaterials(dir) {
       "{",
       '  "$basetexture" "coord2map/' + name + '"',
       '  "$additive" 1',
-      '  "$ignorez" 1',
       '  "$nofog" 1',
       '  "$basetexturetransform" "center 0.5 0.5 scale 0.16 0.16 rotate 8 translate 0 0"',
       "}",
