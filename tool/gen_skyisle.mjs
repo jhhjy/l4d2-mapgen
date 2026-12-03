@@ -362,6 +362,37 @@ doc.entity("weapon_item_spawn", {
   item13: "1", item14: "1", item15: "1",
 });
 
+// 【R363 M1-09】道具/武器刷新同规格。
+// 为什么加：实测原五类每关 weapon_* 实体 37–117 个，本类此前只有 3 个
+// （1 把步枪 + 1 箱弹药 + 1 个通用点），进图后几乎没有补给，和五类不是一个规格。
+// 只加实体、不动几何；点位全部落在三层台地面或石板步道上，z 抬 8 避开共面与 void 判定。
+const PICKUP_POINTS = [
+  // 第一层台地外环（半径 1300–1800 的露台面）
+  [1500, -420, TIER[0].z], [-1500, 420, TIER[0].z], [420, 1500, TIER[0].z], [-420, -1500, TIER[0].z],
+  // 第二层台地环带（半径 800–1300）
+  [1150, -320, TIER[1].z], [-1150, 320, TIER[1].z], [320, 1150, TIER[1].z], [-320, -1150, TIER[1].z],
+  // 顶层台地（神殿外围；半径收到 420，避开 r≈600–680 的灌木环）
+  [420, 0, TIER[2].z], [-420, 0, TIER[2].z], [0, 420, TIER[2].z], [0, -420, TIER[2].z],
+];
+PICKUP_POINTS.forEach(([px, py, pz], i) => {
+  // 通用道具点：15 个 item 开关沿用 coord2map 的正式配方（7/12 关掉的是特殊武器位）
+  doc.entity("weapon_item_spawn", {
+    origin: `${snap(px)} ${snap(py)} ${snap(pz + 8)}`,
+    angles: "0 0 0",
+    item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+    item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+    item13: "1", item14: "1", item15: "1",
+  });
+  // 每三处配一箱弹药，避免只有枪没有弹
+  if (i % 3 === 1) {
+    doc.entity("weapon_ammo_spawn", { origin: `${snap(px + 48)} ${snap(py + 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  }
+  // 中段与顶层各放一个医疗包（对应原五类的补给节奏）
+  if (i === 4 || i === 9) {
+    doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  }
+});
+
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
 doc.brushEntity("trigger_changelevel", { map: trigMap },
   [TRIG.box[0], TRIG.box[1], TRIG.box[2], TRIG.box[3], TRIG.box[4], TRIG.box[5]], MAT.trigger);

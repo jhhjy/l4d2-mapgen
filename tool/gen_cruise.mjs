@@ -440,6 +440,38 @@ doc.entity("weapon_item_spawn", {
   item13: "1", item14: "1", item15: "1",
 });
 
+// 【R363 M1-09】道具/武器刷新同规格。
+// 为什么加：实测本类每关只有 3 个 weapon_*（1 步枪 + 1 弹药 + 1 通用点），
+// 而原五类每关 37–117 个，进图后几乎没有补给。只加实体、不动几何。
+// 点位一律贴在中线两侧 y=±520/±600 的通行带上：楼梯洞都在 |y|<144，不会掉进去；
+// 货舱用 ±600 避开餐厅桌椅（桌椅占 y=−400..400）。
+const PICKUP_POINTS = [
+  // 货舱层（z=0）
+  [-1000, 200, Z_HOLD], [-1000, -200, Z_HOLD], [0, 200, Z_HOLD], [0, -200, Z_HOLD],
+  // 二层甲板（z=208）
+  [-2200, 520, Z_D1], [-1200, -520, Z_D1], [-200, 520, Z_D1], [800, -520, Z_D1], [1800, 520, Z_D1],
+  // 三层甲板（z=416）
+  [-2000, -520, Z_D2], [-1000, 520, Z_D2], [0, -520, Z_D2], [1000, 520, Z_D2], [2000, -520, Z_D2],
+  // 露天甲板（z=640）
+  [-1800, 480, Z_D3], [-900, -480, Z_D3], [0, 480, Z_D3], [900, -480, Z_D3], [1800, 480, Z_D3],
+];
+PICKUP_POINTS.forEach(([px, py, pz], i) => {
+  // 通用道具点：15 个 item 开关沿用 coord2map 正式配方
+  doc.entity("weapon_item_spawn", {
+    origin: `${snap(px)} ${snap(py)} ${snap(pz + 8)}`,
+    angles: "0 0 0",
+    item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+    item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+    item13: "1", item14: "1", item15: "1",
+  });
+  if (i % 3 === 1) {
+    doc.entity("weapon_ammo_spawn", { origin: `${snap(px + 48)} ${snap(py + 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  }
+  if (i === 4 || i === 11) {
+    doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  }
+});
+
 // 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
 doc.brushEntity("trigger_changelevel", { map: trigMap }, [L1 - 400, -320, Z_D3, L1 - 200, 320, Z_D3 + 192], MAT.trigger);
