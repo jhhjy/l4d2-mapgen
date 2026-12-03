@@ -540,10 +540,14 @@ if ($Package) {
             }
 "@
     }
+    # 【R340】mission 的 Name 只允许字母数字：带下划线会被引擎拒绝注册
+    # （控制台报 MissionManager: Only alphanumeric characters allowed in mission name），
+    # 战役进图会卡在载入阶段。旧包 all15metror337full 就是去掉下划线后的产物。
+    $missionName = ($Base -replace '[^A-Za-z0-9]', '')
     $missionText = @"
 "mission"
 {
-    "Name" "$Base"
+    "Name" "$missionName"
     "Version" "1"
     "Author" "Doubao + DSH"
     "DisplayTitle" "$typeTitle"
