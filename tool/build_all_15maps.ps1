@@ -29,6 +29,7 @@
 param(
     [string]$OutRoot = 'D:\L4D2_Work\ALL15_gen',
     [string]$Tag = '',
+    # 【R355】默认仍只跑原五类（15 图基线）；cruise / skyisle 用 -Types cruise,skyisle 显式点名。
     [string[]]$Types = @('island', 'wheat', 'maze', 'highrise', 'metro'),
     [switch]$NoCompile,
     [switch]$ReuseArtifacts,
@@ -50,13 +51,16 @@ if (-not (Test-Path -LiteralPath $tool)) {
 # 命名后缀：默认用启动时刻，保证每批产物可区分
 if (-not $Tag) { $Tag = (Get-Date -Format 'yyyyMMdd-HHmm') }
 
-# 安全半径：与主脚本的约束保持一致（island/highrise 110、wheat 75、metro 80、maze 用默认）
+# 安全半径：与主脚本的约束保持一致（island/highrise 110、wheat 75、metro 80、cruise/skyisle 80）
 function Get-RadiusForType([string]$t) {
     switch ($t) {
         'island'   { return 110 }
         'highrise' { return 110 }
         'wheat'    { return 75 }
         'metro'    { return 80 }
+        # 【R355】邮轮/天空岛自带固定坐标系，radius 只参与中心点偏移，取 80 与 metro 同档。
+        'cruise'   { return 80 }
+        'skyisle'  { return 80 }
         default    { return 0 }   # maze 等用主脚本默认
     }
 }

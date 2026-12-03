@@ -21,7 +21,9 @@
 # =====================================================================
 
 param(
-    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro')]
+    # 【R355】新增 cruise（邮轮）/ skyisle（天空岛）两类：走各自的独立生成器
+    # tool\gen_cruise.mjs / tool\gen_skyisle.mjs，不经过 coord2map。
+    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro', 'cruise', 'skyisle')]
     [string]$Type = 'highrise',
 
     [string]$Name = 'campaign',
@@ -128,6 +130,10 @@ $SafeRadius = switch ($Type) {
     'wheat'    { 75 }
     'metro'    { 80 }
     'maze'     { 110 }  # 迷宫不吃 radius，这里只用于中心点偏移
+    # 邮轮/天空岛自带固定坐标系（船体 5,120 units、浮岛 4,800 units），
+    # radius 只参与中心点偏移计算，取 80 保持与其它类型同量级即可。
+    'cruise'   { 80 }
+    'skyisle'  { 80 }
 }
 if ($Radius -le 0) { $Radius = $SafeRadius }
 elseif ($Radius -gt $SafeRadius) {
@@ -310,6 +316,69 @@ if ($Type -eq 'maze') {
             Vpk = 0; Status = if ($bspSize -gt 0) { 'OK' } elseif ($Compile -or $Package) { 'BSP_FAIL' } else { 'VMF_ONLY' }
         }
     }
+} elseif ($Type -eq 'cruise' -or $Type -eq 'skyisle') {
+    # -----------------------------------------------------------------
+    # 【R355】邮轮 / 天空岛分支：不走 coord2map（那套是城市/海岛地形专用，
+    # 塞不进船体和浮岛），改用各自的独立生成器。两个生成器的 CLI 完全一致：
+    #   node gen_xxx.mjs --level 1|2|3 --name <地图名> --out <目录> [--next <下一关>] [--compile]
+    # --compile 内部依次跑 vbsp → vvis -fast → vrad -fast -both，本脚本不再重复调用编译器。
+    # -----------------------------------------------------------------
+    $genName = if ($Type -eq 'cruise') { 'gen_cruise.mjs' } else { 'gen_skyisle.mjs' }
+    $genPath = Join-Path $Tool $genName
+    if (-not (Test-Path -LiteralPath $genPath)) { throw "找不到生成器：$genPath" }
+
+    for ($i = 0; $i -lt $Levels.Count; $i++) {
+        $L = $Levels[$i]
+        $pct = [int](($i / 3.0) * 90 + 5)
+
+        # 复用模式：只校验已有 BSP，不重新生成/编译（与其它类型的复用口径一致）。
+        if ($ReuseArtifacts) {
+            $rBsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Test-Path -LiteralPath $rBsp)) { throw ("复用模式缺少 BSP：{0}（先不加 -ReuseArtifacts 跑一次 -Compile）" -f $rBsp) }
+            $rBspBytes = (Get-Item -LiteralPath $rBsp).Length
+            $rVmf = Join-Path $Out ($L.Name + '.vmf')
+            $rVmfSize = if (Test-Path -LiteralPath $rVmf) { (Get-Item -LiteralPath $rVmf).Length } else { 0 }
+            $Results += [pscustomobject]@{
+                Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+                Vmf = $rVmfSize; Bsp = $rBspBytes; Vpk = 0; Status = 'REUSED'
+            }
+            Write-Host ("  复用 BSP = {0:N0} B" -f $rBspBytes) -ForegroundColor Green
+            continue
+        }
+
+        Write-Prog $pct ("第 {0}/3 关：{1}（{2}）" -f ($i + 1), $L.Name, $L.Tag)
+        $vmf = Join-Path $Out ($L.Name + '.vmf')
+        if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
+        if ((Test-Path -LiteralPath $vmf) -and $Force) {
+            Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
+        }
+
+        $argv = @($genName, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out)
+        if ($L.Next -ne '') { $argv += @('--next', $L.Next) }
+        if ($Compile -or $Package) { $argv += '--compile' }
+
+        $start = Get-Date
+        Push-Location $Tool
+        try {
+            $genRes = Invoke-Native -Exe $Node -Argv $argv
+            $code = $genRes.Code
+        } finally { Pop-Location }
+        if ($code -ne 0) { throw ("{0} 失败（exit={1}）：{2}" -f $genName, $code, $L.Name) }
+
+        if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        $vmfSize = (Get-Item -LiteralPath $vmf).Length
+        $bspSize = 0
+        if ($Compile -or $Package) {
+            $bsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            $bspSize = (Get-Item -LiteralPath $bsp).Length
+        }
+        $Results += [pscustomobject]@{
+            Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+            Vmf = $vmfSize; Bsp = $bspSize; Vpk = 0
+            Status = if ($bspSize -gt 0) { 'OK' } elseif ($Compile -or $Package) { 'BSP_FAIL' } else { 'VMF_ONLY' }
+        }
+    }
 } else {
     # -----------------------------------------------------------------
     # 非迷宫分支：coord2map 三关，--next-map 写换关。
@@ -476,6 +545,8 @@ if ($Package) {
         'highrise' { '高楼：三关战役' }
         'metro'    { '地铁：三关战役' }
         'maze'     { '迷宫：三关战役' }
+        'cruise'   { '邮轮：三关战役' }
+        'skyisle'  { '天空岛：三关战役' }
     }
     $levelTitles = switch ($Type) {
         'island'   { @('海岸登陆', '丛林推进', '高地撤离') }
@@ -483,6 +554,8 @@ if ($Package) {
         'highrise' { @('街区入口', '楼群推进', '天台终局') }
         'metro'    { @('站台入口', '隧道推进', '控制室终局') }
         'maze'     { @('城市迷宫', '洞窟迷宫', '机械核心') }
+        'cruise'   { @('船尾登船', '中段舱厅', '船首舰桥') }
+        'skyisle'  { @('外环台地', '阶梯花园', '空中神殿') }
     }
 
     # 打包 staging 放 D 盘，避免三关 BSP + 材质的临时副本堆在 C 盘。
