@@ -66,7 +66,8 @@ LOAD_RE = re.compile(r"R376_SCRIPT_LOAD map=(\S+)")
 
 
 def build_nut(map_name: str, target, allow_changelevel: bool = False,
-              follow_host: bool = False, gather_all: bool = False) -> str:
+              follow_host: bool = False, gather_all: bool = False,
+              gather_now: bool = False) -> str:
     """生成逻辑脚本实体专用探针（作为 logic_script 的 vscripts 执行，self 即该实体）。
 
     allow_changelevel=True 时保留换关触发器，用来验证「BOT 走到终点能否真的换关」；
@@ -77,16 +78,23 @@ def build_nut(map_name: str, target, allow_changelevel: bool = False,
     if allow_changelevel:
         cl_block = 'Msg("R376_CHANGELEVEL_KEPT\\n");'
     else:
-        cl_block = '''// 关闭本图所有换关触发器，避免 BOT 一碰就换图、日志被截断
+        cl_block = '''// 关闭本图所有换关体积，避免 BOT 一碰就换图、日志被截断
+// R379：L4D2 的换关实体是 info_changelevel（笔刷），老名 trigger_changelevel 也一并关，兼容两类图
 local chg = null;
 local chg_n = 0;
+local chg2 = null;
 while ((chg = Entities.FindByClassname(chg, "trigger_changelevel")) != null)
 {
     try { EntFireByHandle(chg, "Disable", "", 0, null, null); chg_n++; } catch (e) { }
 }
+while ((chg2 = Entities.FindByClassname(chg2, "info_changelevel")) != null)
+{
+    try { EntFireByHandle(chg2, "Disable", "", 0, null, null); chg_n++; } catch (e) { }
+}
 Msg("R376_CHANGELEVEL_DISABLED n=" + chg_n + "\\n");'''
     fh = "true" if follow_host else "false"
     ga = "true" if gather_all else "false"
+    gn = "true" if gather_now else "false"
     return f"""// R376 实机 BOT 走图探针（只读：不改几何；allow_changelevel={allow_changelevel}）
 // 目标图：{map_name}；目标点：{tx},{ty},{tz}
 Msg("R376_SCRIPT_LOAD map={map_name}\\n");
@@ -106,6 +114,8 @@ max_z <- -99999.0;
 deck_hit <- [false, false, false];
 players_logged <- false;
 players_logged2 <- false;
+gathered <- false;
+crossed <- false;
 
 // 打一次 player 名册：team=1 是旁观、team=2 是幸存者、bot 表示是否 AI
 function DumpPlayers(tag)
@@ -211,6 +221,48 @@ self.GetScriptScope().Think <- function()
         }}
     }}
 
+    // R379：定点验证换关 —— 不等 BOT 走完全程，进图 10 s 把全队摆到体积外，再逐帧推进。
+    // 关键：直接 SetOrigin 到体积内部不会产生 Touch（R379 实测），必须让包围盒从「不重叠」跨到
+    // 「重叠」，引擎才会给 info_changelevel 发 StartTouch。体积 x 半宽按 100u 估（本图 −100..+100）。
+    if ({gn} && !gathered && tick >= 10.0)
+    {{
+        gathered = true;
+        local g = null;
+        local gi2 = 0;
+        while ((g = Entities.FindByClassname(g, "player")) != null)
+        {{
+            g.SetOrigin(Vector(target.x - 320 + gi2 * 24, target.y + (gi2 % 2) * 32, target.z + 8));
+            g.SetVelocity(Vector(0, 0, 0));
+            gi2++;
+        }}
+        Msg("R376_GATHER_NOW t=" + tick + " n=" + gi2 + " staged=1\\n");
+    }}
+    if ({gn} && gathered && !crossed && tick >= 10.0)
+    {{
+        local gg = null;
+        local moved = 0;
+        while ((gg = Entities.FindByClassname(gg, "player")) != null)
+        {{
+            local o = gg.GetOrigin();
+            if (o.x < target.x - 40)
+            {{
+                // 用速度推进而不是 SetOrigin：SetOrigin 不跑物理，不产生 Touch；
+                // 速度驱动才会让引擎在移动中做触发体相交检测（R379 两次实测对比）。
+                gg.SetVelocity(Vector(260, 0, 0));
+                moved++;
+            }}
+            else
+            {{
+                gg.SetVelocity(Vector(0, 0, 0));
+            }}
+        }}
+        if (moved == 0)
+        {{
+            crossed = true;
+            Msg("R376_CROSS_DONE t=" + tick + "\\n");
+        }}
+    }}
+
     // 每 10 秒重下一次命令，防止 BOT 走两步又回去跟玩家
     if (bot != null && !reached && tick >= next_cmd)
     {{
@@ -301,6 +353,7 @@ def main() -> int:
     ap.add_argument("--allow-changelevel", action="store_true", help="保留换关触发器，测「走到终点能否换关」")
     ap.add_argument("--follow-host", action="store_true", help="把真人玩家一起挪到 BOT 身边，满足全队进触发体")
     ap.add_argument("--gather-all", action="store_true", help="BOT 到达后把全队 4 人一起摆进触发体，测换关")
+    ap.add_argument("--gather-now", action="store_true", help="进图 10 s 直接把全队摆进触发体（定点验证 landmark，不等走图）")
     ap.add_argument("--post-reach-wait", type=int, default=30, help="到达后再等换关的秒数上限")
     args = ap.parse_args()
 
@@ -355,7 +408,8 @@ def main() -> int:
     # 4) 写探针脚本与 cfg
     nut = L4D / "scripts" / "vscripts" / "r376_botwalk.nut"
     nut.parent.mkdir(parents=True, exist_ok=True)
-    nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host, args.gather_all), encoding="utf-8")
+    nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host,
+                             args.gather_all, args.gather_now), encoding="utf-8")
     cfg = L4D / "cfg" / "r376_botwalk.cfg"
     cfg.write_text(
         "// R376 实机 BOT 走图：关小怪、关特殊感染者，避免干扰行进\n"
@@ -397,6 +451,9 @@ def main() -> int:
             time.sleep(1.0)
             text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
             if "R376_REACHED" in text or "R376_TIMEOUT" in text:
+                break
+            # R379：定点验证模式不等走图，换图成功（出现第二张 Map）就提前结束等待
+            if args.gather_now and text.count("Map: ") >= 2:
                 break
         # 测换关：到达后再等一段时间，看 console 是否出现第二张地图
         if args.allow_changelevel:

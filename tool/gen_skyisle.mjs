@@ -370,6 +370,15 @@ const TRIG = LEVEL === 1 ? { box: [-320, 1500, TIER[0].z, 320, 1740, TIER[0].z +
 doc.entity("info_player_start", {
   origin: `${snap(SPAWN[0])} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,
 });
+// 【R379 M3-04】换关地标（本地一份）：trigger_changelevel 的 landmark 必须在当前图里有同名
+// info_landmark，否则引擎报 "info_changelevel ... doesn't have a landmark" 并拒绝换关（R378）。
+// 命名沿用老五类惯例：<战役前缀>_c<关卡>_start；目标图同名实体定落点（wheat 同款）。
+const LM_BASE = NAME.replace(/_c\d+$/, "");
+const LM_SELF = `${LM_BASE}_c${LEVEL}_start`;
+doc.entity("info_landmark", {
+  targetname: LM_SELF,
+  origin: `${snap(SPAWN[0])} ${snap(SPAWN[1])} ${snap(SPAWN[2] + 64)}`,
+});
 for (const dx of [-64, 0, 64]) {
   doc.entity("info_survivor_position", {
     origin: `${snap(SPAWN[0] + dx)} ${snap(SPAWN[1] + 64)} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,
@@ -435,7 +444,16 @@ GUN_POINTS.forEach(([idx, cls], k) => {
 });
 
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
-doc.brushEntity("trigger_changelevel", { map: trigMap },
+// 【R379 M3-04】出口地标：名字 = 目标图出生地标；当前图也放一份在触发体中心，
+// 供引擎换算「玩家相对本地地标的偏移」（wheat_c2 的 wheat_c3_start 同款做法）。
+const LM_NEXT = LEVEL === 3 ? "credits_start" : `${LM_BASE}_c${LEVEL + 1}_start`;
+doc.entity("info_landmark", {
+  targetname: LM_NEXT,
+  origin: `${snap((TRIG.box[0] + TRIG.box[3]) / 2)} ${snap((TRIG.box[1] + TRIG.box[4]) / 2)} ${snap((TRIG.box[2] + TRIG.box[5]) / 2)}`,
+});
+// 【R379 关键纠错】L4D2 的换关体积实体是笔刷实体 info_changelevel，不是 trigger_changelevel；
+// 后者在 L4D2 里不会被当换关体积处理（stock c1m1_hotel 全图 0 个 trigger_changelevel）。
+doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT },
   [TRIG.box[0], TRIG.box[1], TRIG.box[2], TRIG.box[3], TRIG.box[4], TRIG.box[5]], MAT.trigger);
 doc.entity("light", {
   origin: `${snap((TRIG.box[0] + TRIG.box[3]) / 2)} ${snap((TRIG.box[1] + TRIG.box[4]) / 2)} ${snap(TRIG.box[5] + 96)}`,

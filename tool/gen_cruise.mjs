@@ -438,6 +438,15 @@ const spawn = LEVEL === 1 ? [-2432, 0, Z_D3 + 32]
   : LEVEL === 2 ? [-1800, 0, Z_HOLD + 32]
     : [200, 0, Z_D3 + 32];
 doc.entity("info_player_start", { origin: `${snap(spawn[0])} ${snap(spawn[1])} ${snap(spawn[2])}`, angles: "0 0 0" });
+// 【R379 M3-04】换关地标（本地一份）：trigger_changelevel 的 landmark 键必须在当前图里有同名
+// info_landmark，否则引擎拒绝换关并报 "info_changelevel ... doesn't have a landmark"（R378 实机原话）。
+// 命名沿用老五类惯例：<战役前缀>_c<关卡>_start；目标图里的同名实体负责定落点（wheat 同款）。
+const LM_BASE = NAME.replace(/_c\d+$/, "");
+const LM_SELF = `${LM_BASE}_c${LEVEL}_start`;
+doc.entity("info_landmark", {
+  targetname: LM_SELF,
+  origin: `${snap(spawn[0])} ${snap(spawn[1])} ${snap(spawn[2] + 64)}`,
+});
 for (const dy of [-64, 0, 64]) {
   doc.entity("info_survivor_position", { origin: `${snap(spawn[0] + 64)} ${snap(spawn[1] + dy)} ${snap(spawn[2])}`, angles: "0 90 0" });
 }
@@ -508,7 +517,19 @@ GUN_POINTS.forEach(([idx, cls], k) => {
 
 // 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
-doc.brushEntity("trigger_changelevel", { map: trigMap }, [L1 - 400, -320, Z_D3, L1 - 200, 320, Z_D3 + 192], MAT.trigger);
+// 【R379 M3-04】出口地标：名字 = 目标图的出生地标；当前图也要放一份在触发体中心，
+// 让引擎能用「玩家相对本地地标的偏移」换算到目标图（老五类 wheat_c2 的 wheat_c3_start 同款）。
+const LM_NEXT = LEVEL === 3 ? "credits_start" : `${LM_BASE}_c${LEVEL + 1}_start`;
+const TRIG_BOX = [L1 - 400, -320, Z_D3, L1 - 200, 320, Z_D3 + 192];
+doc.entity("info_landmark", {
+  targetname: LM_NEXT,
+  origin: `${snap((TRIG_BOX[0] + TRIG_BOX[3]) / 2)} ${snap((TRIG_BOX[1] + TRIG_BOX[4]) / 2)} ${snap((TRIG_BOX[2] + TRIG_BOX[5]) / 2)}`,
+});
+// 【R379 关键纠错】L4D2 的换关体积实体叫 info_changelevel（笔刷实体），不是 Source 的
+// trigger_changelevel。R378 的报错 "info_changelevel ... doesn't have a landmark" 指的就是它；
+// 改名前引擎只把它当普通触发体，补了 landmark 也不会换图（R379 样板实测仍不触发）。
+// 对照：stock c1m1_hotel.bsp 全图 0 个 trigger_changelevel、1 个 info_changelevel（model *34）。
+doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT }, TRIG_BOX, MAT.trigger);
 
 // 出口指示灯
 doc.entity("light", {
