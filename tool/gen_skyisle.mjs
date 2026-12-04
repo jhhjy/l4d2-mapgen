@@ -132,14 +132,19 @@ const FAR = [
 ];
 for (const [x, y, r, d, seed] of FAR) islandBody(x, y, r, d, 14);
 // 每座远景岛顶面放两棵树/三丛灌木，远看有「花园」的读感
+// 【R370 修 LEAK】远景岛这批 prop_static 原来写 Z_TOP + 8，vbsp 会把它们判进 void：
+//   日志逐关打 `**** leaked ****` + `Entity prop_static (-3346.67 -2536.00 8.00) leaked!`。
+//   对照实验（D:\L4D2_Work\R370_exp\）：删掉这 15 个实体 → leaked=0；原坐标抬高 +16/+32/+64 → 全部清零；
+//   向心收 50% → 也清零。说明不是世界壳破洞（.prt 头是 PRT1、portalflow 正常），是这批落点贴着岛顶平面被判在实体外。
+//   抬高 32u（Z_TOP + 40）最省事：远景岛距主台地 3.6k 单位、玩家上不去，肉眼无差。别改回 +8。
 for (const [x, y, r] of FAR) {
   doc.entity("prop_static", {
-    origin: `${x} ${y} ${Z_TOP + 8}`, angles: `0 ${(x + y) % 360} 0`,
+    origin: `${x} ${y} ${Z_TOP + 40}`, angles: `0 ${(x + y) % 360} 0`,
     model: "models/props_foliage/mall_tree_large01.mdl", solid: "6",
   });
   for (const dx of [-r / 3, r / 3]) {
     doc.entity("prop_static", {
-      origin: `${x + dx} ${y + 64} ${Z_TOP + 8}`, angles: `0 ${(dx * 7) % 360} 0`,
+      origin: `${x + dx} ${y + 64} ${Z_TOP + 40}`, angles: `0 ${(dx * 7) % 360} 0`,
       model: "models/props_foliage/mall_bush01.mdl", solid: "6",
     });
   }
