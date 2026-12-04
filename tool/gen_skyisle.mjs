@@ -460,7 +460,10 @@ doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT },
 // prop_door_rotating_checkpoint 在实体 spawn 时就存在（且 NAV 标 CHECKPOINT）才可能换关；
 // 没有实体门框的开放平台，用官方替代法「先放一扇 checkpoint 门，OnMapSpawn 立刻 Kill」。
 // 门放在触发体中心、离地即触发体底面，活不过一帧，玩家看不到；R380 样板已实测 c2→c3 真换图。
-const CP_DOOR = `${LM_BASE}_c${LEVEL}_cpdoor`;
+// 【R381 实机教训】与 cruise 同因：门名必须是 stock 保留名 checkpoint_entrance / checkpoint_exit，
+// 自定义名会让引擎在装载阶段找不到 checkpoint、卡在 Host_NewGame 之后（90 s 仍不进图）。
+// 本图的门在出口触发体内，按语义取 checkpoint_exit。
+const CP_DOOR = "checkpoint_exit";
 doc.entity("prop_door_rotating_checkpoint", {
   targetname: CP_DOOR,
   model: "models/props_doors/checkpoint_door_-02.mdl",

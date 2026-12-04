@@ -539,7 +539,11 @@ doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT }, TRIG_BO
 // 官方给的替代做法是「地图里先放一扇 checkpoint 门，再用 logic_auto 的 OnMapSpawn 把它 Kill 掉」，
 // 这样安全区变成「全员一碰就换图」。本图船首是开放甲板、没有实体门框，正好用这一招。
 // 门放在触发体中心偏后 96u（仍在体积内），只活到 OnMapSpawn，玩家看不到它。
-const CP_DOOR = `${LM_BASE}_c${LEVEL}_cpdoor`;
+// 【R381 实机教训】门必须用 stock 保留名 checkpoint_entrance / checkpoint_exit 之一。
+// 用自定义名（R380 的 <base>_cN_cpdoor）会让引擎在关卡装载阶段找不到 checkpoint，
+// 卡死在 Host_NewGame 之后（窗口无响应；实测等到 90 s 仍不进图），而把同一份 BSP 里
+// 的门改名为 checkpoint_exit 后秒进图。本图的门在「出口」触发体内，按语义取 checkpoint_exit。
+const CP_DOOR = "checkpoint_exit";
 doc.entity("prop_door_rotating_checkpoint", {
   targetname: CP_DOOR,
   model: "models/props_doors/checkpoint_door_-02.mdl",
