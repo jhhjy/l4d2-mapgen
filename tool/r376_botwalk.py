@@ -355,6 +355,8 @@ def main() -> int:
     ap.add_argument("--gather-all", action="store_true", help="BOT 到达后把全队 4 人一起摆进触发体，测换关")
     ap.add_argument("--gather-now", action="store_true", help="进图 10 s 直接把全队摆进触发体（定点验证 landmark，不等走图）")
     ap.add_argument("--post-reach-wait", type=int, default=30, help="到达后再等换关的秒数上限")
+    # R380：打开引擎的 checkpoint 诊断（z_checkpoint_debug 1 会打印识别到的 checkpoint / 门 / 关联 area）
+    ap.add_argument("--checkpoint-debug", action="store_true", help="启用 z_checkpoint_debug 1，打印引擎识别到的安全检查点与门")
     args = ap.parse_args()
 
     target = [float(x) for x in args.target.split(",")]
@@ -417,7 +419,9 @@ def main() -> int:
         "z_mob_spawn_min_size 0\n"
         "z_mob_spawn_max_size 0\n"
         "director_no_specials 1\n"
-        "r_drawviewmodel 0\n",
+        "r_drawviewmodel 0\n"
+        # R380：只在调试时打开；引擎会打印 checkpoint / checkpoint door / 关联 area
+        + ("z_checkpoint_debug 1\n" if args.checkpoint_debug else ""),
         encoding="utf-8",
     )
     CONSOLE.unlink(missing_ok=True)
@@ -461,7 +465,9 @@ def main() -> int:
             while time.time() < deadline2:
                 time.sleep(1.0)
                 text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
-                if text.count("Map: ") >= 2 or "Changelevel" in text:
+                # R380：只认「第二张 Map 已加载」为换图完成；"Host_Changelevel" 只代表引擎已发起，
+                # 还要等新图真正 load 完，不能提前杀进程（R380 首跑就因此只抓到发起、没抓到落地）。
+                if text.count("Map: ") >= 2:
                     break
         # 收尾再读一次完整日志
         text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
@@ -515,7 +521,10 @@ def main() -> int:
             "final_pos": pos[-1] if pos else None,
             "map_lines": [ln.strip() for ln in text.splitlines() if ln.strip().startswith("Map: ")][:4],
             "players": [ln for ln in lines if ln.startswith("R376_PLAYER")],
-            "changelevel_seen": (text.count("Map: ") >= 2) or ("Changelevel" in text),
+            "changelevel_seen": text.count("Map: ") >= 2,
+            # R380：新增「换关已发起」判据——console 出现 Host_Changelevel 说明引擎接受了触发，
+            # 是否真的落地到下一关还要看 changelevel_seen（第二张 Map）。
+            "changelevel_cmd_seen": "Host_Changelevel" in text,
             "console_bad": [p for p in BAD_PATTERNS if p in text],
             "residual_process": residual,
             "started": started.strftime("%Y-%m-%d %H:%M:%S"),

@@ -531,6 +531,29 @@ doc.entity("info_landmark", {
 // 对照：stock c1m1_hotel.bsp 全图 0 个 trigger_changelevel、1 个 info_changelevel（model *34）。
 doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT }, TRIG_BOX, MAT.trigger);
 
+// 【R380 M3-04 关键修复】Valve 官方 wiki 对 info_changelevel 的说明（2025-06-11 版）：
+//   “prop_door_rotating_checkpoint leading to the saferoom with this trigger that is also
+//    properly marked with CHECKPOINT nav attributes must be present when this entity spawns
+//    for transition to be possible.”
+// 即：info_changelevel 不是「踩进体积就换图」，必须有 checkpoint 门参与判定；没有门时
+// 官方给的替代做法是「地图里先放一扇 checkpoint 门，再用 logic_auto 的 OnMapSpawn 把它 Kill 掉」，
+// 这样安全区变成「全员一碰就换图」。本图船首是开放甲板、没有实体门框，正好用这一招。
+// 门放在触发体中心偏后 96u（仍在体积内），只活到 OnMapSpawn，玩家看不到它。
+const CP_DOOR = `${LM_BASE}_c${LEVEL}_cpdoor`;
+doc.entity("prop_door_rotating_checkpoint", {
+  targetname: CP_DOOR,
+  model: "models/props_doors/checkpoint_door_-02.mdl",
+  origin: `${snap((TRIG_BOX[0] + TRIG_BOX[3]) / 2)} ${snap((TRIG_BOX[1] + TRIG_BOX[4]) / 2 - 96)} ${snap(Z_D3)}`,
+  angles: "0 90 0",
+  spawnpos: "2",
+  speed: "200",
+  distance: "90",
+  spawnflags: "8192",
+});
+doc.entity("logic_auto", { origin: "0 0 0" }, [
+  ["OnMapSpawn", CP_DOOR, "Kill", "", "0", "-1"],
+]);
+
 // 出口指示灯
 doc.entity("light", {
   origin: `${snap(L1 - 320)} 0 ${snap(Z_D3 + 160)}`,

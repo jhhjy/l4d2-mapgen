@@ -455,6 +455,25 @@ doc.entity("info_landmark", {
 // 后者在 L4D2 里不会被当换关体积处理（stock c1m1_hotel 全图 0 个 trigger_changelevel）。
 doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT },
   [TRIG.box[0], TRIG.box[1], TRIG.box[2], TRIG.box[3], TRIG.box[4], TRIG.box[5]], MAT.trigger);
+
+// 【R380 M3-04 关键修复】与 cruise 同因同解：Valve 官方 wiki 明确 info_changelevel 需要
+// prop_door_rotating_checkpoint 在实体 spawn 时就存在（且 NAV 标 CHECKPOINT）才可能换关；
+// 没有实体门框的开放平台，用官方替代法「先放一扇 checkpoint 门，OnMapSpawn 立刻 Kill」。
+// 门放在触发体中心、离地即触发体底面，活不过一帧，玩家看不到；R380 样板已实测 c2→c3 真换图。
+const CP_DOOR = `${LM_BASE}_c${LEVEL}_cpdoor`;
+doc.entity("prop_door_rotating_checkpoint", {
+  targetname: CP_DOOR,
+  model: "models/props_doors/checkpoint_door_-02.mdl",
+  origin: `${snap((TRIG.box[0] + TRIG.box[3]) / 2)} ${snap((TRIG.box[1] + TRIG.box[4]) / 2)} ${snap(TRIG.box[2])}`,
+  angles: "0 90 0",
+  spawnpos: "2",
+  speed: "200",
+  distance: "90",
+  spawnflags: "8192",
+});
+doc.entity("logic_auto", { origin: "0 0 0" }, [
+  ["OnMapSpawn", CP_DOOR, "Kill", "", "0", "-1"],
+]);
 doc.entity("light", {
   origin: `${snap((TRIG.box[0] + TRIG.box[3]) / 2)} ${snap((TRIG.box[1] + TRIG.box[4]) / 2)} ${snap(TRIG.box[5] + 96)}`,
   _light: "210 236 255 420", _distance: "560", _lightHDR: "-1 -1 -1 1",
