@@ -65,21 +65,32 @@ REACH_RE = re.compile(r"R376_REACHED t=([0-9.]+) x=(-?[0-9.]+) y=(-?[0-9.]+) z=(
 LOAD_RE = re.compile(r"R376_SCRIPT_LOAD map=(\S+)")
 
 
-def build_nut(map_name: str, target) -> str:
-    """生成逻辑脚本实体专用探针（作为 logic_script 的 vscripts 执行，self 即该实体）。"""
-    tx, ty, tz = target
-    return f"""// R376 实机 BOT 走图探针（只读：不改几何、不换图；换关触发器全部关闭）
-// 目标图：{map_name}；目标点：{tx},{ty},{tz}
-Msg("R376_SCRIPT_LOAD map={map_name}\\n");
+def build_nut(map_name: str, target, allow_changelevel: bool = False,
+              follow_host: bool = False) -> str:
+    """生成逻辑脚本实体专用探针（作为 logic_script 的 vscripts 执行，self 即该实体）。
 
-// 关闭本图所有换关触发器，避免 BOT 一碰就换图、日志被截断
+    allow_changelevel=True 时保留换关触发器，用来验证「BOT 走到终点能否真的换关」；
+    follow_host=True 时把真人玩家一起挪到 BOT 身边，满足合作模式「全队进触发体」的条件。
+    """
+    tx, ty, tz = target
+    # 换关触发器处理：默认关闭（防换图截断日志）；测换关时保留
+    if allow_changelevel:
+        cl_block = 'Msg("R376_CHANGELEVEL_KEPT\\n");'
+    else:
+        cl_block = '''// 关闭本图所有换关触发器，避免 BOT 一碰就换图、日志被截断
 local chg = null;
 local chg_n = 0;
 while ((chg = Entities.FindByClassname(chg, "trigger_changelevel")) != null)
-{{
-    try {{ EntFireByHandle(chg, "Disable", "", 0, null, null); chg_n++; }} catch (e) {{ }}
-}}
-Msg("R376_CHANGELEVEL_DISABLED n=" + chg_n + "\\n");
+{
+    try { EntFireByHandle(chg, "Disable", "", 0, null, null); chg_n++; } catch (e) { }
+}
+Msg("R376_CHANGELEVEL_DISABLED n=" + chg_n + "\\n");'''
+    fh = "true" if follow_host else "false"
+    return f"""// R376 实机 BOT 走图探针（只读：不改几何；allow_changelevel={allow_changelevel}）
+// 目标图：{map_name}；目标点：{tx},{ty},{tz}
+Msg("R376_SCRIPT_LOAD map={map_name}\\n");
+
+{cl_block}
 
 self.ValidateScriptScope();
 tick <- 0.0;
@@ -132,6 +143,23 @@ self.GetScriptScope().Think <- function()
         local o = bot.GetOrigin();
         Msg("R376_BOT_SEEN t=" + tick + " x=" + o.x + " y=" + o.y + " z=" + o.z
             + " aid=" + NavIdAt(o) + "\\n");
+    }}
+
+    // 测换关时把真人一起带到 BOT 身边：合作模式换关通常要求全队进入触发体
+    if (bot != null && {fh})
+    {{
+        local p = null;
+        while ((p = Entities.FindByClassname(p, "player")) != null)
+        {{
+            local isb = true;
+            try {{ isb = IsPlayerABot(p); }} catch (e) {{ isb = true; }}
+            if (!isb)
+            {{
+                local ob = bot.GetOrigin();
+                p.SetOrigin(Vector(ob.x + 24, ob.y + 24, ob.z + 4));
+                p.SetVelocity(Vector(0, 0, 0));
+            }}
+        }}
     }}
 
     // 每 10 秒重下一次命令，防止 BOT 走两步又回去跟玩家
@@ -221,6 +249,9 @@ def main() -> int:
     ap.add_argument("--target", required=True, help="目标点 x,y,z（换关触发体中心）")
     ap.add_argument("--tag", default="r376")
     ap.add_argument("--reach-wait", type=int, default=140, help="等 BOT 走到目标的秒数上限")
+    ap.add_argument("--allow-changelevel", action="store_true", help="保留换关触发器，测「走到终点能否换关」")
+    ap.add_argument("--follow-host", action="store_true", help="把真人玩家一起挪到 BOT 身边，满足全队进触发体")
+    ap.add_argument("--post-reach-wait", type=int, default=30, help="到达后再等换关的秒数上限")
     args = ap.parse_args()
 
     target = [float(x) for x in args.target.split(",")]
@@ -274,7 +305,7 @@ def main() -> int:
     # 4) 写探针脚本与 cfg
     nut = L4D / "scripts" / "vscripts" / "r376_botwalk.nut"
     nut.parent.mkdir(parents=True, exist_ok=True)
-    nut.write_text(build_nut(args.name, target), encoding="utf-8")
+    nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host), encoding="utf-8")
     cfg = L4D / "cfg" / "r376_botwalk.cfg"
     cfg.write_text(
         "// R376 实机 BOT 走图：关小怪、关特殊感染者，避免干扰行进\n"
@@ -317,6 +348,14 @@ def main() -> int:
             text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
             if "R376_REACHED" in text or "R376_TIMEOUT" in text:
                 break
+        # 测换关：到达后再等一段时间，看 console 是否出现第二张地图
+        if args.allow_changelevel:
+            deadline2 = time.time() + args.post_reach_wait
+            while time.time() < deadline2:
+                time.sleep(1.0)
+                text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
+                if text.count("Map: ") >= 2 or "Changelevel" in text:
+                    break
         # 收尾再读一次完整日志
         text = CONSOLE.read_text(encoding="utf-8", errors="ignore") if CONSOLE.exists() else ""
 
@@ -367,6 +406,8 @@ def main() -> int:
             "max_z": max((p["z"] for p in pos), default=None),
             "min_distance": min((p["d"] for p in pos), default=None),
             "final_pos": pos[-1] if pos else None,
+            "map_lines": [ln.strip() for ln in text.splitlines() if ln.strip().startswith("Map: ")][:4],
+            "changelevel_seen": (text.count("Map: ") >= 2) or ("Changelevel" in text),
             "console_bad": [p for p in BAD_PATTERNS if p in text],
             "residual_process": residual,
             "started": started.strftime("%Y-%m-%d %H:%M:%S"),
