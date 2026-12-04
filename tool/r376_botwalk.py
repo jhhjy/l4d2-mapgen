@@ -66,7 +66,7 @@ LOAD_RE = re.compile(r"R376_SCRIPT_LOAD map=(\S+)")
 
 
 def build_nut(map_name: str, target, allow_changelevel: bool = False,
-              follow_host: bool = False) -> str:
+              follow_host: bool = False, gather_all: bool = False) -> str:
     """生成逻辑脚本实体专用探针（作为 logic_script 的 vscripts 执行，self 即该实体）。
 
     allow_changelevel=True 时保留换关触发器，用来验证「BOT 走到终点能否真的换关」；
@@ -86,6 +86,7 @@ while ((chg = Entities.FindByClassname(chg, "trigger_changelevel")) != null)
 }
 Msg("R376_CHANGELEVEL_DISABLED n=" + chg_n + "\\n");'''
     fh = "true" if follow_host else "false"
+    ga = "true" if gather_all else "false"
     return f"""// R376 实机 BOT 走图探针（只读：不改几何；allow_changelevel={allow_changelevel}）
 // 目标图：{map_name}；目标点：{tx},{ty},{tz}
 Msg("R376_SCRIPT_LOAD map={map_name}\\n");
@@ -103,6 +104,27 @@ bot <- null;
 bot_first_at <- -1.0;
 max_z <- -99999.0;
 deck_hit <- [false, false, false];
+players_logged <- false;
+players_logged2 <- false;
+
+// 打一次 player 名册：team=1 是旁观、team=2 是幸存者、bot 表示是否 AI
+function DumpPlayers(tag)
+{{
+    local q = null;
+    local pi = 0;
+    while ((q = Entities.FindByClassname(q, "player")) != null)
+    {{
+        local isb = true;
+        try {{ isb = IsPlayerABot(q); }} catch (e) {{ isb = true; }}
+        local team = -1;
+        try {{ team = q.GetTeam(); }} catch (e) {{ team = -1; }}
+        local oo = q.GetOrigin();
+        Msg("R376_PLAYER tag=" + tag + " i=" + pi + " bot=" + isb + " team=" + team
+            + " x=" + oo.x + " y=" + oo.y + " z=" + oo.z + "\\n");
+        pi++;
+    }}
+    Msg("R376_PLAYER_COUNT tag=" + tag + " n=" + pi + "\\n");
+}}
 
 // 找一只 BOT：用 IsPlayerABot 判定，避免把真人当 BOT（R265/R270 的老坑）
 function PickBot()
@@ -135,6 +157,19 @@ self.GetScriptScope().Think <- function()
 {{
     tick = tick + 0.25;
 
+    // 进图 2 s / 15 s 各打一次 player 名册：确认本地玩家是否已生成为幸存者、
+    // 有没有 spectator（team=1），这是 R377「不换关」的第一嫌疑。
+    if (!players_logged && tick >= 2.0)
+    {{
+        players_logged = true;
+        DumpPlayers("t2");
+    }}
+    if (!players_logged2 && tick >= 15.0)
+    {{
+        players_logged2 = true;
+        DumpPlayers("t15");
+    }}
+
     if (bot == null)
         bot = PickBot();
     if (bot != null && bot_first_at < 0)
@@ -159,6 +194,20 @@ self.GetScriptScope().Think <- function()
                 p.SetOrigin(Vector(ob.x + 24, ob.y + 24, ob.z + 4));
                 p.SetVelocity(Vector(0, 0, 0));
             }}
+        }}
+    }}
+
+    // 测换关的第二步：BOT 到达后把全队 4 人一起摆进触发体，
+    // 合作模式的 trigger_changelevel 通常要等「所有人都到」才换图。
+    if (reached && {ga})
+    {{
+        local q = null;
+        local gi = 0;
+        while ((q = Entities.FindByClassname(q, "player")) != null)
+        {{
+            q.SetOrigin(Vector(target.x + (gi - 1) * 32, target.y + (gi % 2) * 32, target.z + 8));
+            q.SetVelocity(Vector(0, 0, 0));
+            gi++;
         }}
     }}
 
@@ -251,6 +300,7 @@ def main() -> int:
     ap.add_argument("--reach-wait", type=int, default=140, help="等 BOT 走到目标的秒数上限")
     ap.add_argument("--allow-changelevel", action="store_true", help="保留换关触发器，测「走到终点能否换关」")
     ap.add_argument("--follow-host", action="store_true", help="把真人玩家一起挪到 BOT 身边，满足全队进触发体")
+    ap.add_argument("--gather-all", action="store_true", help="BOT 到达后把全队 4 人一起摆进触发体，测换关")
     ap.add_argument("--post-reach-wait", type=int, default=30, help="到达后再等换关的秒数上限")
     args = ap.parse_args()
 
@@ -305,7 +355,7 @@ def main() -> int:
     # 4) 写探针脚本与 cfg
     nut = L4D / "scripts" / "vscripts" / "r376_botwalk.nut"
     nut.parent.mkdir(parents=True, exist_ok=True)
-    nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host), encoding="utf-8")
+    nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host, args.gather_all), encoding="utf-8")
     cfg = L4D / "cfg" / "r376_botwalk.cfg"
     cfg.write_text(
         "// R376 实机 BOT 走图：关小怪、关特殊感染者，避免干扰行进\n"
@@ -407,6 +457,7 @@ def main() -> int:
             "min_distance": min((p["d"] for p in pos), default=None),
             "final_pos": pos[-1] if pos else None,
             "map_lines": [ln.strip() for ln in text.splitlines() if ln.strip().startswith("Map: ")][:4],
+            "players": [ln for ln in lines if ln.startswith("R376_PLAYER")],
             "changelevel_seen": (text.count("Map: ") >= 2) or ("Changelevel" in text),
             "console_bad": [p for p in BAD_PATTERNS if p in text],
             "residual_process": residual,
