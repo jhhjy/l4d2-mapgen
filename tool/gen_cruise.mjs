@@ -187,22 +187,35 @@ function stairs(xStart, y, z0, z1, width, dir = 1) {
   doc.endDetail();
 }
 
+// 【R375 修正】楼梯必须「顶步与甲板洞远边齐平」，否则向上爬不通。
+// 根因：stairs() 从 xStart 往 +x 走 steps×32，而历轮 xStart 是手填的，
+//   顶步落在洞内、离洞口远边还剩 12–72u 的同高度断口。NAV 往下走靠掉落(drop)连接
+//   不受影响，往上走必须「踏面连续」，于是 c2（出生在货舱、要往上爬）整条上层甲板
+//   一面 NAV 都没有（R375 实测 NAV 面中心只到 z≈200，即第一段楼梯顶步）。
+// 修法：由洞口远边反推起点 xStart = 洞远边 − steps×tread，顶步顶面正好压到甲板面边缘。
+function stairsToHole(hole, y, z0, z1, width) {
+  const steps = Math.round((z1 - z0) / 16);
+  const tread = 32;
+  const xStart = hole[1] - steps * tread;           // hole[1] = 洞口 +x 侧远边
+  stairs(xStart, y, z0, z1, width, 1);
+}
+
 // c1 三段楼梯（位置与上面三个洞一一对应）
 if (LEVEL === 1) {
-  stairs(-2312, 0, Z_D2, Z_D3, 288, 1);             // 船尾下行口（二层 ↔ 露天甲板）
-  stairs(-608, 0, Z_HOLD, Z_D1, 288, 1);            // 货舱 → 二层（洞 −640..−160）
-  stairs(336, 0, Z_D1, Z_D2, 288, 1);               // 二层 → 三层（洞 320..800）
-  stairs(700, -420, Z_D2, Z_D3, 288, 1);            // 三层 → 露天甲板（洞 680..1100）
+  stairsToHole(STERN_HATCH, 0, Z_D2, Z_D3, 288);    // 船尾下行口（二层 ↔ 露天甲板）
+  stairsToHole(HOLES.d1, 0, Z_HOLD, Z_D1, 288);     // 货舱 → 二层（洞 −640..−160）
+  stairsToHole(HOLES.d2, 0, Z_D1, Z_D2, 288);       // 二层 → 三层（洞 320..800）
+  stairsToHole(HOLES.d3, -420, Z_D2, Z_D3, 288);    // 三层 → 露天甲板（洞 680..1160）
 }
 if (LEVEL === 2) {
-  stairs(-928, 0, Z_HOLD, Z_D1, 320, 1);            // 餐厅 → 二层（洞 −960..−440）
-  stairs(92, 0, Z_D1, Z_D2, 288, 1);                // 二层 → 三层（洞 60..560）
-  stairs(1200, -420, Z_D2, Z_D3, 288, 1);           // 三层 → 露天甲板（洞 1180..1600）
+  stairsToHole(HOLES.d1, 0, Z_HOLD, Z_D1, 320);     // 餐厅 → 二层（洞 −960..−440）
+  stairsToHole(HOLES.d2, 0, Z_D1, Z_D2, 288);       // 二层 → 三层（洞 60..560）
+  stairsToHole(HOLES.d3, -420, Z_D2, Z_D3, 288);    // 三层 → 露天甲板（洞 1180..1660）
 }
 if (LEVEL === 3) {
-  stairs(-928, 0, Z_HOLD, Z_D1, 288, 1);            // 货舱 → 二层
-  stairs(384, 0, Z_D1, Z_D2, 288, 1);               // 二层 → 三层
-  stairs(1100, -420, Z_D2, Z_D3, 288, 1);           // 三层 → 露天甲板
+  stairsToHole(HOLES.d1, 0, Z_HOLD, Z_D1, 288);     // 货舱 → 二层
+  stairsToHole(HOLES.d2, 0, Z_D1, Z_D2, 288);       // 二层 → 三层
+  stairsToHole(HOLES.d3, -420, Z_D2, Z_D3, 288);    // 三层 → 露天甲板
 }
 
 // =====================================================================
