@@ -403,7 +403,9 @@ const GUN_POINTS = [
 ];
 GUN_POINTS.forEach(([idx, cls], k) => {
   const [px, py, pz] = PICKUP_POINTS[idx];
-  const dx = (k % 2 === 0) ? 96 : 192;
+  // 【R368 选点修正】与 cruise 同因：原 96/192 的错开量会把枪推进台地围墙/柱身等刷体里，
+  // R367 实测同类枪点贴脸俯视完全看不见。收到 32/48：贴着已验证可见的道具点放，仍落在同一片空地。
+  const dx = (k % 2 === 0) ? 32 : 48;
   doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
 });
 

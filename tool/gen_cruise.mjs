@@ -486,7 +486,10 @@ const GUN_POINTS = [
 GUN_POINTS.forEach(([idx, cls], k) => {
   const [px, py, pz] = PICKUP_POINTS[idx];
   // 同一点两把枪：按序左右错开，避免模型互相压住
-  const dx = (k % 2 === 0) ? 96 : 192;
+  // 【R368 选点修正】原错开量 96/192 是「按几何猜」，R367 实测 96u 外正好落进货舱木箱刷体，
+  // 模型被完全遮住、贴脸俯视也看不见。改为 32/48：同批道具点（R364 实拍能看见燃烧瓶）
+  // 是已验证净空的，离它 32u 内仍在同一片空地，不会撞进木箱。
+  const dx = (k % 2 === 0) ? 32 : 48;
   doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
 });
 
