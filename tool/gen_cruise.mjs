@@ -402,6 +402,59 @@ for (let x = L0 + 400; x < L1 - 400; x += 800) {
 }
 
 // =====================================================================
+// 7b) R472：内容加密 + 模型库扩充（只加实体，不动几何）
+// ---------------------------------------------------------------------
+// 用户反馈「丰富一下内容，优化一下模型」。评分器（R471）实测邮轮三关
+// 道具只有 64 / 85 / 26 个、模型 11 / 12 / 7 种，是 15 图里最稀的一类，
+// 露天甲板和货舱大片空地只有零散几只箱子。
+//
+// 选点与选型的三条硬约束（避免「加密度换来一堆穿模和报错」）：
+//   ① 模型只用本工程 15 图里真实编译过的路径（air_conditioner001 / tire001 /
+//      mall_bigleaves_plant01 在 coord2map 里是 prop_static；wood_pallet001a /
+//      plasticcrate01a 是动态模型，必须走 prop_physics，否则 vbsp 会
+//      "must be used on a dynamic entity. Deleted." 直接删掉）；
+//   ② 落点都在已验证的大平面：货舱地板 z=0 的中线两侧（避开 ±448/±592 两排原有货箱）、
+//      露天甲板 z=640 的舷侧（内壁在 ±744，压到 ±660 以内）、舰桥地面；
+//   ③ 烟囱（半径 96 的八棱柱）与舰桥围壁附近留 200u 余量，程序里显式跳过。
+const nearStack = (x, list) => list.some((sx) => Math.abs(x - sx) < 200);
+const STACK_X = LEVEL === 3 ? [-1800, -1040] : [-1600, -800, 0, 800];
+
+// 货舱：托盘 + 塑料箱 + 舷侧轮胎（c1/c2 才有货舱段）
+if (LEVEL !== 3) {
+  for (let x = -2300; x <= -1000; x += 360) {
+    const i = Math.round((x + 2300) / 360);
+    // 中线两侧：原来的两排货箱在 ±448 / ±592，这里走 ±256，中间留出通行带
+    propPhys("models/props_junk/wood_pallet001a.mdl", x, -256, Z_HOLD, (i * 47) % 360);
+    propPhys("models/props_junk/plasticcrate01a.mdl", x + 120, 256, Z_HOLD, (i * 63) % 360);
+    // 轮胎贴舷侧：内壁 ±744，中心压到 ±688，直径约 96，不会插进船壳
+    prop("models/props_urban/tire001.mdl", x + 240, -688, Z_HOLD, 0);
+    prop("models/props_urban/tire001.mdl", x + 240, 688, Z_HOLD, 0);
+  }
+}
+
+// 露天甲板：空调机组 + 观景绿植（三关都加；舰桥占地段与烟囱附近自动跳过）
+for (let x = L0 + 400; x <= L1 - 400; x += 480) {
+  if (nearStack(x, STACK_X)) continue;
+  if (LEVEL === 3 && x > -260 && x < 900) continue;   // 舰桥 x∈[0,640]，前后各留余量
+  prop("models/props_urban/air_conditioner001.mdl", x, -660, Z_D3, 0);
+  prop("models/props_urban/air_conditioner001.mdl", x, 660, Z_D3, 180);
+  // 绿植走 520 一线，与舷侧机组错开，避免两排挤在一起
+  prop("models/props_foliage/mall_bigleaves_plant01.mdl", x + 160, -520, Z_D3, (x * 3) % 360);
+  prop("models/props_foliage/mall_bigleaves_plant02.mdl", x + 160, 520, Z_D3, (x * 5) % 360);
+}
+
+// 舰桥（c3）：驾驶台工位补齐——桌面、座椅、文件柜、角落绿植
+if (LEVEL === 3) {
+  for (const x of [80, 240, 400]) {
+    prop("models/props_interiors/desk_metal.mdl", x, 200, Z_D3, 180);
+    prop("models/props_interiors/chair01.mdl", x, 268, Z_D3, (x * 7) % 360);
+  }
+  prop("models/props_interiors/file_cabinet1_group.mdl", 600, 264, Z_D3, 180);
+  prop("models/props_foliage/mall_bigleaves_plant01.mdl", 48, -280, Z_D3, 0);
+  prop("models/props_foliage/mall_bigleaves_plant02.mdl", 608, -280, Z_D3, 90);
+}
+
+// =====================================================================
 // 8) 灯光与氛围
 // =====================================================================
 doc.entity("light_environment", {

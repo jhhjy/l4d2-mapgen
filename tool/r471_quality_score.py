@@ -141,7 +141,7 @@ def main():
         'highrise': ['all15_highrise_r423h_c1', 'all15_highrise_r423h_c2', 'all15_highrise_r423h_c3'],
         'metro':    ['all15_metro_r426m_c1', 'all15_metro_r426m_c2', 'all15_metro_r426m_c3'],
         'maze':     ['all15_maze_r392full_c1', 'all15_maze_r392full_c2', 'all15_maze_r392full_c3'],
-        'cruise':   ['all15_cruise_r354full_c1', 'all15_cruise_r354full_c2', 'all15_cruise_r354full_c3'],
+        'cruise':   ['all15_cruise_r472v_c1', 'all15_cruise_r472v_c2', 'all15_cruise_r472v_c3'],
         'skyisle':  ['all15_skyisle_r354full_c1', 'all15_skyisle_r354full_c2', 'all15_skyisle_r354full_c3'],
     }
 
