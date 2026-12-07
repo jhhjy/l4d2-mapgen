@@ -51,7 +51,7 @@ def main():
             "modelscale": str(args.scale),
             "solid": "0",
             "skin": "0",
-            "fadedist": "2000",
+            "fademaxdist": "2000",
         }))
 
     bak = path.with_suffix(path.suffix + ".bak-bspprop-" + datetime.now().strftime("%Y%m%d-%H%M%S"))

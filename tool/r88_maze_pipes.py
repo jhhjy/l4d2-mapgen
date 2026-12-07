@@ -150,7 +150,7 @@ def main() -> None:
                 solid="0",
                 disableshadows="1",
                 fadescale="1",
-                fadedist="2500",
+                fademaxdist="2500",
                 targetname=f"r88_pipe_{name}_{i:02d}",
             )
             added.append({"origin": [round(ox, 2), round(oy, 2), round(z + 110, 2)],

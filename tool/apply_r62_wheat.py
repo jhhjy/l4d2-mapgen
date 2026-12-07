@@ -165,7 +165,7 @@ def make_entities(vmf: V.VMF, seed: int) -> list[Entity]:
         ent["uniformscale"] = f"{scale:.2f}"
         ent["solid"] = "0"
         ent["disableshadows"] = "1"
-        ent["fadedist"] = "8000"
+        ent["fademaxdist"] = "8000"
         ent["skin"] = "0"
         ent["targetname"] = f"og_r62_wheat_{idx:03d}"
         ents.append(ent)

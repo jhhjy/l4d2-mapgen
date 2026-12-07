@@ -54,7 +54,7 @@ def main() -> int:
             "modelscale": f"{scale:.2f}",
             "solid": "0",
             "skin": "0",
-            "fadedist": "2800",
+            "fademaxdist": "2800",
         }))
     bsp.save(str(DEST))
     nav = SRC.with_suffix(".nav")

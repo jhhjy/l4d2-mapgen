@@ -52,7 +52,7 @@ def add_fog(vmf, r, g, b, start, end):
     fog = Entity(vmf, {
         'classname': 'env_fog_controller',
         'fogenable': '1',
-        'fogenable2': '0',
+        # 【R438】fogenable2 / nearz 不是引擎解析的键，删除；起始距离用 fogstart。
         'fogcolor': rgb,
         'fogcolor2': rgb,
         'fogdir': '1 0 0',
@@ -60,7 +60,6 @@ def add_fog(vmf, r, g, b, start, end):
         'fogend': str(end),
         'fogmaxdensity': '1',
         'farz': '16000',
-        'nearz': '16',
         'origin': '0 0 512',
     })
     vmf.entities.append(fog)

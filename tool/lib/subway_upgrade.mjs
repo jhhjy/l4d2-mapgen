@@ -37,7 +37,8 @@ export function addSubwayUpgrade(doc, { subway, H, r2, stats }) {
     const bx = x - 900 + i * 600, by = y - 760;
     doc.entity("prop_dynamic", { model: "models/props_trainstation/trainstation_bench001.mdl", origin: `${r2(bx)} ${r2(by)} ${r2(zf + 2)}`, angles: "0 0 0" });
   }
-  doc.entity("prop_dynamic", { model: "models/props_signs/rent_sign.mdl", origin: `${r2(x - 700)} ${r2(y + 700)} ${r2(zf + 2)}`, angles: "0 90 0" });
+  // 【R384】rent_sign 的真实目录是 props_street；props_signs 下不存在，会报模型加载错误
+  doc.entity("prop_dynamic", { model: "models/props_street/rent_sign.mdl", origin: `${r2(x - 700)} ${r2(y + 700)} ${r2(zf + 2)}`, angles: "0 90 0" });
 
   // 通风竖井 + 检修梯：从站厅地面直通地表
   const top = H(x + 1100, y + 700);

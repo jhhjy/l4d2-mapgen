@@ -108,7 +108,7 @@ def strip_vmf_blocks(text: str, prefix: str) -> str:
 def vmf_block(e: dict) -> str:
     lines = ["entity", "{"]
     for key in ("id", "classname", "targetname", "model", "origin", "angles",
-                "modelscale", "solid", "skin", "rendercolor", "fadedist"):
+                "modelscale", "solid", "skin", "rendercolor", "fademaxdist"):
         if key in e and e[key] != "":
             lines.append(f'\t"{key}" "{e[key]}"')
     lines.append("}")
@@ -155,7 +155,7 @@ def edit_bsp(name: str) -> list[dict]:
             "modelscale": f"{scale:.2f}",
             "solid": "0",
             "skin": "0",
-            "fadedist": "3200",
+            "fademaxdist": "3200",
         }
         if tint:
             data["rendercolor"] = tint

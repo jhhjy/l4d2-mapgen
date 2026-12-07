@@ -279,7 +279,7 @@ const opt = {
   // —— 贴图与打包 ——
   // 【修正 116】--light-boost：整体放大 light_environment 的亮度分量（默认 1，不动老图）。
   // 农场图没有霓虹/成排窗，全靠太阳，600 的日照在 L4D2 里会压成阴天，实测需要 2~3 倍。
-  lightBoost: num(args["light-boost"], 1),
+  lightBoost: num(args["light-boost"], 1), ambientBoost: num(args["ambient-boost"], 1), toneMax: num(args["tone-max"], 0), toneMin: num(args["tone-min"], 0), // 【R423 M2-14】曝光与光比覆写：--ambient-boost 只抬环境光；--tone-max/min 直接指定 SetAutoExposureMax/Min（0/1=按类型默认，不改变其它图）
   genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
   webTextures: flag(args["web-textures"], false),   // 默认关：联网照片贴图需先装进游戏，否则 Hammer 里是红黑格   // 优先使用联网抓取的真实照片贴图（web/*）
   package: !!args.package,                    // 打包成 addon .vpk（地图+材质一体）
@@ -1995,16 +1995,35 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
               // 第50批：直接克隆官方 c1m1_hotel 解包的 func_elevator（轿厢 brush + 官方材质）
               // 第67批：按 raven67854 T24 标准链重建 L4D2 电梯
               const _en = `elevator_${_eid}`;
-              doc.brushEntity("func_elevator", {
+              // R451：func_elevator 必须显式写 origin，且 z 取厢体底面 _ez0。
+              // 原因：func_elevator.cpp 的 Spawn() 用 GetAbsOrigin().z 作为
+              // m_movementStartZ，MoveTo 时再从该值推算终点高度；不写 origin 时
+              // 引擎按实体包围盒推导，会把 origin 落在厢体中心，导致 top/bottom
+              // 被重复偏移、顶层对不上 nav（R449 已实证 origin 语义：写入后
+              // 引擎把 origin 从刷体平面扣除，世界位置不变）。
+              // R452：func_elevator 需要「平台 + 256×256 碰撞垫」两块 solid。
+              // R451 生成图实测只有平台时，nav 生成会报 7 条
+              // `Floor 1 ('top') of elevator ... has no matching navigation areas`
+              // ——顶层解析回到底面标高。R446 在手工 staging 里补的正是这块垫，
+              // 补上后 R450 现役包 smoke 告警 0 行；这里按同一尺寸（±128、厚 2.5、
+              // 顶面比平台底低 0.5u）固化成生成器产物。
+              doc.brushEntityMulti("func_elevator", {
                 targetname: _en,
+                origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0)}`,
                 top: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop)}`,
                 bottom: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0)}`,
                 speed: "33", acceleration: "33",
-              }, [_ecx - 64, _ecy - 64, _ez0, _ecx + 64, _ecy + 64, _ez0 + 16], "metal/metalwall003a");
-              doc.entity("info_elevator_floor", { targetname: `${_en}_bottom`, origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0 - 16)}`, angles: "0 0 0" });
-              doc.entity("info_elevator_floor", { targetname: `${_en}_top`, origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop + 16)}`, angles: "0 0 0" });
-              doc.entity("nav_mark_walkable", { origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ez0 + 2)}` });
-              doc.entity("nav_mark_walkable", { origin: `${r2(_ecx)} ${r2(_ecy)} ${r2(_ezTop + 2)}` });
+              }, [
+                [_ecx - 64, _ecy - 64, _ez0, _ecx + 64, _ecy + 64, _ez0 + 16],
+                [_ecx - 128, _ecy - 128, _ez0 - 3, _ecx + 128, _ecy + 128, _ez0 - 0.5],
+              ], "metal/metalwall003a");
+              // R445：删掉两个 ±16u 的 info_elevator_floor。func_elevator 自带 bottom/top
+              // 两层（keyvalue），再放信息层会把楼层数翻成 4，nav_area.cpp:678 的楼层匹配
+              // 必然对不上，产生成对告警。楼层直接复用内置名 bottom / top。
+              // R437：nav_mark_walkable 不是实体类，而是引擎控制台命令
+              // （nav_mesh.cpp:2572 注册为 ConCommand），写成点实体不会生成任何
+              // 可行走种子。这里删除两处无效实体；电梯楼层连接由 nav 生成器按
+              // func_elevator 的 info_elevator_floor 自动完成，不再需要手动种子。
               // 护栏（parent 电梯）
               for (const [_rx0, _ry0, _rx1, _ry1] of [[_ecx-64,_ecy-64,_ecx-56,_ecy+64],[_ecx+56,_ecy-64,_ecx+64,_ecy+64],[_ecx-64,_ecy-64,_ecx+64,_ecy-56],[_ecx-64,_ecy+56,_ecx+64,_ecy+64]]) {
                 doc.brushEntity("func_brush", { parentname: _en }, [_rx0, _ry0, _ez0 + 16, _rx1, _ry1, _ez0 + 64], "metal/metalwall003a");
@@ -2017,8 +2036,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
               // 第69批：顶层再放一组固定按钮，保证到顶后能叫回底层
               doc.brushEntity("func_button", { targetname: `${_en}_btn_top_call`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ezTop + 48, _ecx + 12, _ecy - 64, _ezTop + 80], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_bottom`, "Trigger", "", "0", "-1"]]);
               doc.brushEntity("func_button", { targetname: `${_en}_btn_top_call2`, wait: "1", speed: "5", lip: "0", spawnflags: "1024" }, [_ecx - 12, _ecy - 76, _ezTop + 8, _ecx + 12, _ecy - 64, _ezTop + 40], "models/props_buildables/buildable_button_red", [["OnPressed", `${_en}_control_top`, "Trigger", "", "0", "-1"]]);
-              doc.entity("logic_relay", { targetname: `${_en}_control_top` }, [["OnTrigger", _en, "MoveToFloor", `${_en}_top`, "0", "-1"]]);
-              doc.entity("logic_relay", { targetname: `${_en}_control_bottom` }, [["OnTrigger", _en, "MoveToFloor", `${_en}_bottom`, "0", "-1"]]);
+              doc.entity("logic_relay", { targetname: `${_en}_control_top` }, [["OnTrigger", _en, "MoveToFloor", "top", "0", "-1"]]);
+              doc.entity("logic_relay", { targetname: `${_en}_control_bottom` }, [["OnTrigger", _en, "MoveToFloor", "bottom", "0", "-1"]]);
               stats.elevators = (stats.elevators || 0) + 1;
             }
             // 第41批：双入口起步梯——洞口两端各一跑，从任意一侧进楼梯间第一级都只有 16u
@@ -4060,6 +4079,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       // 5) 首尾竖井：地下直通地面 + 楼梯 + 雨棚（其余位置不开洞，保证地下是单向可走的）
       for (const shIdx of [0, routePts.length - 1]) {
         const [ix, iy] = routePts[shIdx];
+        // 【R398】记录竖井中心点，供安全屋判断「这间屋子是否正好卡在竖井正下方」——
+        // 竖井内壁半宽 260、地下安全屋半宽 200，两者同轴时天花会留一圈 60u 环缝（抬头见黑区）。
+        (stats.metroShaftPts = stats.metroShaftPts || []).push([ix, iy]);
         const SH = 260;
         doc.box(ix - SH - 48, iy - SH - 48, zC + 32, ix - SH, iy + SH + 48, 0, mF);
         doc.box(ix + SH, iy - SH - 48, zC + 32, ix + SH + 48, iy + SH + 48, 0, mF);
@@ -4871,18 +4893,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
   }
   // —— 光照 / 雾 / 天气（由 lib/weather.mjs 统一换算）——
   // 【修正 116】亮度分量（第 4 个数）按 --light-boost 放大；颜色不变，只把太阳/天光调亮。
-  const _boostLight = (s) => {
+  const _boostLight = (s, k) => {
     const p = String(s).trim().split(/\s+/).map(Number);
-    if (p.length >= 4 && Number.isFinite(p[3])) p[3] = Math.round(p[3] * (opt.lightBoost || 1));
+    if (p.length >= 4 && Number.isFinite(p[3])) p[3] = Math.round(p[3] * (opt.lightBoost || 1) * (k || 1));
     return p.join(" ");
   };
+  // 【R423 M2-14】第二旋钮 --ambient-boost：只抬升环境光(第4分量)，配合 --light-boost 压低直射太阳，
+  // 用来单独削高光峰值而不用把整张街面一起变暗（实测高光裁剪主要来自受光白墙与路面）。
   // 【修正 118】农场曝光/日照按官方图量级重设。
   // 起因：wheat5 实拍整张图白成一片——白天基准 skyBright=600，配上新加的自动曝光 1~6，
   // HDR 直接被压到过曝。官方 c2m1 的 light_environment 只有 2，c5m1 是 1000 但曝光 1~5。
   // 农场走"低亮度 + 自动曝光"这条官方路线：太阳 5、环境 4，天空盒才能显出蓝天而不是灰白。
   // 修正 118h：麦田近景发黑——麦丛自身投影把田内照成暗块，纯太阳光（1.2）+环境光 2 抬不起来。
   // 提高环境光到 8（仍低于官方白天地图 10~25 的量级），太阳压到 2，靠自动曝光收敛。
-  let _leLight = _boostLight(wx.light), _leAmb = _boostLight(wx.ambient);
+  let _leLight = _boostLight(wx.light), _leAmb = _boostLight(wx.ambient, opt.ambientBoost);
   if (opt.farm) {
     // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
     // 太阳提到 2.1、环境光压到 4，保留蓝天补光但让直射光真正压出明暗和长影。
@@ -4923,8 +4947,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
   // 【2026-11-24】不再只给农场：所有生成图都加自动曝光，只是上限按场景区分——
   //   农场 2.5（保住麦穗和谷仓白边）、海岛 2.8（海面高光更容易收住）、城市/地铁 2.2（夜景不飘）。
   {
-    const _toneMax = opt.farm ? 2.4 : (opt.island ? 2.7 : 2.2);
-    const _toneMin = opt.island ? 0.9 : 1.0;
+    const _toneMax = opt.toneMax > 0 ? opt.toneMax : (opt.farm ? 2.4 : (opt.island ? 2.7 : 2.2));   // 【R423 M2-14】--tone-max 优先，未传时保持原分型默认
+    const _toneMin = opt.toneMin > 0 ? opt.toneMin : (opt.island ? 0.9 : 1.0);   // 【R423 M2-14】明亮街景实际卡在下限一侧，这才是过曝的真旋钮（实拍探针 f0→f3 亮度 190.5→141.4）
     doc.entity("env_tonemap_controller", {
       targetname: "tonemap_global", spawnflags: "1",
       origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 256)}`,
@@ -4940,12 +4964,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     doc.entity("env_sun", {
       origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 512)}`,
       angles: opt.farm ? "0 180 0" : (opt.island ? "0 135 0" : "0 200 0"), pitch: wx.pitch,
-      suncolor: `${wx.sunColor[0]} ${wx.sunColor[1]} ${wx.sunColor[2]}`,
+      // 【R438】env_sun 的太阳颜色键是 rendercolor；suncolor 引擎不解析，等于从没生效。
+      rendercolor: `${wx.sunColor[0]} ${wx.sunColor[1]} ${wx.sunColor[2]}`,
       size: String(wx.sunSize), overlaysize: opt.farm ? "64" : (opt.island ? "48" : "0"),
     });
   }
   // 【2026-11-24 光照】统一阴影方向/颜色：海岛与农场都需要长而柔和的定向影，
-  // 不然树冠、岩壁和麦丛会各自投出硬黑三角。maxdistance 3000 兼顾远景与性能。
+  // 不然树冠、岩壁和麦丛会各自投出硬黑三角。
+  // 【R438】shadow_control 真正解析的键只有 distance；maxdistance 从未生效，删除。
   doc.entity("shadow_control", {
     origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 32)}`,
     angles: opt.farm ? "78 180 0" : (opt.island ? "72 135 0" : "80 0 0"),
@@ -4953,7 +4979,6 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     // 抬到蓝灰 96 108 128，影子仍有方向，但暗部保留岩石和草的颜色。
     color: "112 118 132",
     distance: "120",
-    maxdistance: "3000",
   });
   doc.entity("env_fog_controller", {
     origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 128)}`,
@@ -4961,8 +4986,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     fogdir: "1 0 0",
     fogstart: String(wx.fogStart), fogend: String(wx.fogEnd),
     // 2026-11-22：远裁从 fogend+2000 收紧到 fogend+1000；仍大于雾终，不会在雾未收口时硬切
-    fogmaxdensity: String(wx.fogDensity ?? 1), farz: String(wx.fogEnd + 1000), nearz: "16",
-    fogenable: "1", fogenable2: "0",
+    // 【R438】nearz 与 fogenable2 引擎不解析；fogstart 已在上面按 wx.fogStart 写好，删除死键。
+    fogmaxdensity: String(wx.fogDensity ?? 1), farz: String(wx.fogEnd + 1000),
+    fogenable: "1",
   });
 
   // 降水（第19批 P-09）：func_precipitation 拆成 1024u 的多个中型 brush，覆盖可玩区；雷暴加大 Density
@@ -5174,7 +5200,60 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         const curbMat = { top: "concrete/blend_sidewalk_01", side: "concrete/blend_sidewalk_01", bottom: "TOOLS/TOOLSNODRAW" };
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
-        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0;
+        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0;
+        // 【R416 M2-11】斑马线同 z 去重：同材质、顶面 z 差 ≤0.2u 且真实重叠 >5% 的新板直接跳过。
+        // 动机：两段路线在同一路口各铺一条斑马线时，会在同一平面上叠两层薄板 → z-fighting 闪烁。
+        // R415 多边形级复核实测 highrise c3 有一对重叠 21,542.9 u²（占小板 29.53%），属真实缺陷。
+        // 本登记表只装斑马线本体（crossMat）；中线虚线/停车线不在本批次口径内。
+        const cwPlaced = [];   // 已放斑马线：{ z, poly: 顶面多边形, area: 面积 }
+        const lnPlaced = [];   // 已放中线虚线（停车线材质）：同上，用于同 z 去重
+        const polyArea2 = (poly) => {
+          let s = 0;
+          for (let m = 0; m < poly.length; m++) {
+            const [x1, y1] = poly[m], [x2, y2] = poly[(m + 1) % poly.length];
+            s += x1 * y2 - x2 * y1;
+          }
+          return Math.abs(s) / 2;
+        };
+        // 凸多边形裁剪：Sutherland–Hodgman，clip 必须逆时针（ensureCCW 的输出满足）
+        const clipPoly = (subject, clipPoly2) => {
+          const inside = (p, a, b) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= -1e-9;
+          const cut = (p, q, a, b) => {
+            const dx = q[0] - p[0], dy = q[1] - p[1];
+            const ex = b[0] - a[0], ey = b[1] - a[1];
+            const den = dx * ey - dy * ex;
+            if (Math.abs(den) < 1e-12) return q;
+            const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den;
+            return [p[0] + dx * t, p[1] + dy * t];
+          };
+          let out = subject;
+          for (let m = 0; m < clipPoly2.length; m++) {
+            const a = clipPoly2[m], b = clipPoly2[(m + 1) % clipPoly2.length];
+            const input = out; out = [];
+            if (!input.length) break;
+            let prev = input[input.length - 1];
+            for (const cur of input) {
+              const ci = inside(cur, a, b), pi = inside(prev, a, b);
+              if (ci) { if (!pi) out.push(cut(prev, cur, a, b)); out.push(cur); }
+              else if (pi) out.push(cut(prev, cur, a, b));
+              prev = cur;
+            }
+          }
+          return out;
+        };
+        // 与已放同类贴片做同层重叠判定：重叠面积 >1 u² 且占较小板 >5% 视为重复
+        // （斑马线与中线虚线各自登记，因为 decals_overlap 只按同材质统计）
+        const crossDup = (reg, quad, z, ratio = 0.05) => {
+          const areaNew = polyArea2(quad);
+          for (const rec of reg) {
+            if (Math.abs(rec.z - z) > 0.2) continue;
+            const inter = clipPoly(quad, rec.poly);
+            if (inter.length < 3) continue;
+            const ov = polyArea2(inter);
+            if (ov > 1 && ov / Math.min(areaNew, rec.area) > ratio) return true;
+          }
+          return false;
+        };
         for (let i = 1; i < rp.length; i++) {
           const [ax, ay] = rp[i - 1], [bx, by] = rp[i];
           const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
@@ -5190,6 +5269,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
             const sx = ax + dx * t0, sy = ay + dy * t0, ex = ax + dx * t1, ey = ay + dy * t1;
             const mx = (sx + ex) / 2, my = (sy + ey) / 2;
             const zt = Math.round(H(mx, my)) + 4;
+            // 【R420 M2-12】主路面自 R404 起顶面为 H+ROAD_LIFT(20)，比三件套基准 zt（H+4）高 16u，
+            // 于是车道/中线/斑马线/路缘整层被主路面压住（R419 实测 highrise 30/30、island 26/26 块斑马线不可见）。
+            // 这里另算「可见层基准」zRoadTop（= zt + 16 = H+20）：中线贴片放 +0.2..+1、斑马线放 +1.2..+2、路缘顶放 +CURB_H，
+            // 车道薄板仍保持 zt 不动——它本就该埋在路面下，抬起会与主路面共面产生新的 z-fighting。
+            const zRoadTop = zt + 16;
             // 车道
             doc.prism(ensureCCW([
               [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
@@ -5202,32 +5286,49 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
               doc.prism(ensureCCW([
                 [sx + nx * (o - CURB_W / 2), sy + ny * (o - CURB_W / 2)], [ex + nx * (o - CURB_W / 2), ey + ny * (o - CURB_W / 2)],
                 [ex + nx * (o + CURB_W / 2), ey + ny * (o + CURB_W / 2)], [sx + nx * (o + CURB_W / 2), sy + ny * (o + CURB_W / 2)],
-              ]), zt - 56, zt + CURB_H, curbMat);
+              ]), zt - 56, zRoadTop + CURB_H, curbMat);
               nCurb++;
             }
             // 中线虚线：沿路程每 320 一段、实 110（用停车线材质，沥青底+黄虚线，边界看不出来）
             const along = k * (len / n);
             if (along % 320 < 110) {
               const c0 = [sx - nx * 4, sy - ny * 4], c1 = [ex - nx * 4, ey - ny * 4];
-              doc.prism(ensureCCW([
+              const dashQuad = ensureCCW([
                 [c0[0] + nx * 4, c0[1] + ny * 4], [c1[0] + nx * 4, c1[1] + ny * 4],
                 [c1[0] - nx * 4, c1[1] - ny * 4], [c0[0] - nx * 4, c0[1] - ny * 4],
-              ]), zt, zt + 1, lineMat);
-              nDash++;
+              ]);
+              // 【R416 M2-11】中线虚线同 z 去重：路口两条路各铺一段虚线时会叠在同一顶面（实测 0.41%）。
+              // 虚线只有 8u 宽、110u 长，任何 >1 u² 的同层重叠都直接跳过，不会看出缺口。
+              if (crossDup(lnPlaced, dashQuad, zRoadTop + 1, 0)) {
+                nDashSkip++;
+              } else {
+                doc.prism(dashQuad.map((p) => [p[0], p[1]]), zRoadTop + 0.2, zRoadTop + 1, lineMat);
+                lnPlaced.push({ z: zRoadTop + 1, poly: dashQuad.map((p) => [p[0], p[1]]), area: polyArea2(dashQuad) });
+                nDash++;
+              }
             }
             // 斑马线：每 ~700 一段，横跨整条车道（roadcrosswalk_overlay 自带白条+沥青底，
             // 与车道同色，只看得出白条）
             if (along % 704 < 120 && nCross < 60) {
-              doc.prism(ensureCCW([
+              const cwQuad = ensureCCW([
                 [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
                 [ex - nx * RW / 2, ey - ny * RW / 2], [sx - nx * RW / 2, sy - ny * RW / 2],
-              ]), zt + 1, zt + 2, crossMat);
-              nCross++;
+              ]);
+              // 【R416 M2-11】同 z 已有重叠 >5% 的斑马线 → 跳过这块，避免同面闪烁；
+              // 保留下来的那一块位置不变，视觉上仍是完整一条斑马线。
+              if (crossDup(cwPlaced, cwQuad, zRoadTop + 2)) {
+                nCrossSkip++;
+              } else {
+                doc.prism(cwQuad.map((p) => [p[0], p[1]]), zRoadTop + 1.2, zRoadTop + 2, crossMat);
+                cwPlaced.push({ z: zRoadTop + 2, poly: cwQuad.map((p) => [p[0], p[1]]), area: polyArea2(cwQuad) });
+                nCross++;
+              }
             }
           }
         }
         stats.streetRoad = nRoad; stats.streetCurbs = nCurb; stats.streetDashes = nDash; stats.streetCross = nCross;
-        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 中线 ${nDash} 段 / 斑马线 ${nCross} 处`);
+        stats.streetCrossSkip = nCrossSkip; stats.streetDashSkip = nDashSkip;
+        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 中线 ${nDash} 段（去重 ${nDashSkip}） / 斑马线 ${nCross} 处（去重 ${nCrossSkip}）`);
 
         // —— 临街店面：沿路线 20 m 内的立面，补玻璃橱窗 + 店招 + 暖光 ——
         // 店面必须等**合成楼**也放完（合成楼在 5300+ 行才生成），
@@ -5576,9 +5677,82 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       for (const dx of [-hx, 0, hx]) for (const dy of [-hy, 0, hy]) m = Math.min(m, H(cx0 + dx, cy0 + dy));
       return m;
     };
+    // 【R399 出生点净空】安全屋内部被既有建筑墙体 brush 穿过时（R398 已证实 metro_c1 的
+    // info_player_start 与眼位都落在 coord2map/facade_concrete 墙体内部，抬头是一片矩形黑区），
+    // 在砌墙之前把与「室内空气盒」相交的轴对齐 world brush 原地切分掏空。
+    // 只切房间内部这一块：建筑外轮廓保留，房间四周/底面/天花由 shed 自己的笔刷补齐，仍然密闭。
+    // 跳过 TOOLS/* 逻辑笔刷（trigger / playerclip / nodraw），避免切坏触发体或隐形墙。
+    const carveRoomInterior = (sx, sy, z0, z1, half, th) => {
+      const C = {
+        x0: sx - half + th + 2, x1: sx + half - th - 2,
+        y0: sy - half + th + 2, y1: sy + half - th - 2,
+        // 【R400】下沿取 z0+24（地板顶面）：R399 用 z0+26，墙体会在 z0+24..z0+26 留 2u「墙唇」露出地面
+        z0: z0 + 24, z1: z1 - 2,
+      };
+      // 一个 side 块里 plane 在前、material / lightmapscale 在后（VmfDoc.side 的固定顺序），一次抓齐
+      const sideRe = /"plane"\s+"\(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\)"[\s\S]{0,400}?"material"\s+"([^"]+)"[\s\S]{0,400}?"lightmapscale"\s+"(\d+)"/g;
+      const parseBox = (txt) => {
+        const planes = [];
+        let mm;
+        sideRe.lastIndex = 0;
+        while ((mm = sideRe.exec(txt)) !== null) {
+          const pts = [[+mm[1], +mm[2], +mm[3]], [+mm[4], +mm[5], +mm[6]], [+mm[7], +mm[8], +mm[9]]];
+          const axis = [0, 1, 2].filter((k) => Math.abs(pts[0][k] - pts[1][k]) < 0.01 && Math.abs(pts[0][k] - pts[2][k]) < 0.01);
+          if (axis.length !== 1) return null;                    // 斜切面/非轴对齐笔刷一律不动
+          planes.push({ a: axis[0], v: pts[0][axis[0]], mat: mm[10], lm: Number(mm[11]) });
+        }
+        if (planes.length !== 6) return null;                    // 只处理标准六面盒
+        for (let k = 0; k < 3; k++) if (planes.filter((p) => p.a === k).length !== 2) return null;
+        const mn = [], mx = [];
+        for (let k = 0; k < 3; k++) {
+          const vs = planes.filter((p) => p.a === k).map((p) => p.v);
+          mn.push(Math.min(...vs)); mx.push(Math.max(...vs));
+        }
+        const at = (a, v) => planes.find((p) => p.a === a && Math.abs(p.v - v) < 0.01) || null;
+        const top = at(2, mx[2]), bottom = at(2, mn[2]);
+        const sides = [at(0, mn[0]), at(0, mx[0]), at(1, mn[1]), at(1, mx[1])];
+        if (!top || !bottom || sides.some((s) => !s)) return null;
+        const sideMat = sides[0].mat;
+        if (sides.some((s) => s.mat !== sideMat)) return null;    // 四面材质不同（窗带/招牌）不切，避免贴图错乱
+        return { mn, mx, top: top.mat, bottom: bottom.mat, side: sideMat, lm: top.lm };
+      };
+      const src = doc.solids;
+      const out = [];
+      let carved = 0, skippedTools = 0;
+      doc.solids = out;                                          // 让重建的 doc.box 直接追加到新数组
+      for (const txt of src) {
+        const b = parseBox(txt);
+        if (!b) { out.push(txt); continue; }
+        const hit = !(b.mx[0] <= C.x0 || b.mn[0] >= C.x1 || b.mx[1] <= C.y0 || b.mn[1] >= C.y1 || b.mx[2] <= C.z0 || b.mn[2] >= C.z1);
+        if (!hit) { out.push(txt); continue; }
+        // 只按「侧面材质」判逻辑笔刷：墙体常见的 nodraw 顶/底不在排除条件里
+        if (/^(TOOLS\/|PLAYERCLIP|BLOCKLIGHT)/i.test(String(b.side))) { out.push(txt); skippedTools += 1; continue; }
+        const mats = { top: b.top, side: b.side, bottom: b.bottom };
+        if (Number.isFinite(b.lm)) mats.lightmap = b.lm;
+        const emit = (x0, y0, a0, x1, y1, a1) => {
+          if (x1 - x0 < 1 || y1 - y0 < 1 || a1 - a0 < 1) return;  // 退化块直接丢，避免 vbsp 报无效笔刷
+          doc.box(x0, y0, a0, x1, y1, a1, mats);
+        };
+        // 六块切分（左/右/前/后/下/上），互不重叠，并集 = 原盒 − 室内空气盒
+        emit(b.mn[0], b.mn[1], b.mn[2], Math.max(b.mn[0], C.x0), b.mx[1], b.mx[2]);
+        emit(Math.min(b.mx[0], C.x1), b.mn[1], b.mn[2], b.mx[0], b.mx[1], b.mx[2]);
+        const cx0 = Math.max(b.mn[0], C.x0), cx1 = Math.min(b.mx[0], C.x1);
+        const cy0 = Math.max(b.mn[1], C.y0), cy1 = Math.min(b.mx[1], C.y1);
+        emit(cx0, b.mn[1], b.mn[2], cx1, Math.max(b.mn[1], C.y0), b.mx[2]);
+        emit(cx0, Math.min(b.mx[1], C.y1), b.mn[2], cx1, b.mx[1], b.mx[2]);
+        emit(cx0, cy0, b.mn[2], cx1, cy1, Math.max(b.mn[2], C.z0));
+        emit(cx0, cy0, Math.min(b.mx[2], C.z1), cx1, cy1, b.mx[2]);
+        carved += 1;
+      }
+      doc.solids = out;
+      stats.roomCarves = (stats.roomCarves || 0) + carved;
+      if (carved || skippedTools) log(`安全屋净空：掏空 ${carved} 个墙体笔刷（跳过 TOOLS 逻辑笔刷 ${skippedTools} 个）`);
+    };
     const shed = (sx, sy, isRescue = false) => {
       const half = 200, th = SPEC.wallThickness, hgt = SPEC.safeRoom.h, doorW = SPEC.doorWidth;
       const z0 = Math.floor(groundMin(sx, sy, half, half)) - 4, z1 = z0 + hgt;
+      // 【R399】先掏空室内空气盒范围内的既有墙体，再砌安全屋（顺序不能反：反了会把自己的墙也切掉）
+      carveRoomInterior(sx, sy, z0, z1, half, th);
       // 海岛安全屋是渔屋/船坞值班房：墙面换成码头木板，别让出生点变成城市砖房。
       const _shedWallMat = opt.island ? "wood/wood_dock_pylon_01" : opt.materialWall;
       const m = { top: opt.materialGround, side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
@@ -5619,7 +5793,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         doc.box(wx, sy - doorW / 2, z1 - 64, wx + th, sy + doorW / 2, z1, m);
       }
       // 第62批：安全屋门洞挂一扇 func_door，出生时先关门，避免直接看到室外黑色几何
-      doc.box(sx - half, sy - half, z1, sx + half, sy + half, z1 + th, { top: opt.materialGround, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质）
+      // 【R398 环缝修正】地下安全屋若正好建在竖井正下方，天花板要从 ±200 外扩到 ±260（竖井内壁半径），
+      // 否则抬头会在天花与竖井壁之间看到一圈 60u 缝，缝里是竖井上部完全没光的空间，呈「矩形黑区」。
+      // 只在中心点 96u 内确有竖井的地下图上生效，地面图与其余安全屋仍是 ±200，避免多出一圈外挑檐。
+      const _nearShaft = (opt.metro || opt.subway) && (stats.metroShaftPts || []).some(([_px, _py]) => Math.hypot(_px - sx, _py - sy) < 96);
+      const ceilHalf = _nearShaft ? 260 : half;
+      doc.box(sx - ceilHalf, sy - ceilHalf, z1, sx + ceilHalf, sy + ceilHalf, z1 + th, { top: opt.materialGround, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质；R398：竖井下方外扩到 260 封环缝）
       // 地板：把室内垫平（z0−24 ~ z0+4），坡地上也不会一脚踩进土里
       doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "wood/wood_dock_pylon_01" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
       // 门口台阶，保证能走出去（地形起伏时不会卡在门槛）
@@ -5628,6 +5807,31 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         origin: `${r2(sx)} ${r2(sy)} ${r2(z1 - 24)}`,
         _light: "255 236 200 320", _lightHDR: "-1 -1 -1 1", _distance: "420",
       });
+      // 【R397 修正】安全屋照明分两档，按"这间屋子有没有天光"决定：
+      //
+      // ① 地面图（island/wheat/maze/highrise/cruise/skyisle）：单盏暖黄吊灯足够。
+      //    R396 曾在这里无条件补 2 盏，实测会让原本 76~145 亮度的 12 张地面图出生屋
+      //    再提一档，属于用户明确反感的"过曝发白"，因此收回为只保留原吊灯。
+      //
+      // ② 地下图（--metro / --subway）：整间屋子没有窗、没有天光，只靠吊灯时
+      //    metro_c1 出生画面平均亮度只有 23（同批 c2/c3 是 103/115，因为它们在站台上）。
+      //    眼位 3 盏探针能到 108，证明是"缺灯"而不是几何挡光。
+      //    这里按真地铁值班室的样子铺 2×2 吸顶灯阵（贴天花往下 36，四角内缩 110），
+      //    单盏 400 亮度 / 1200 半径，让光摊在整间屋子里而不是打出一个热点。
+      if (opt.metro || opt.subway) {
+        // 【R397 调档】先按 400 亮度 / 1200 半径上过一版，实测 c1 126.7（好）、c2 199.3（地砖发白、过曝）。
+        // 降到 260 / 1000 后 c2 仍 185.3 —— 说明 c2 那间的浅色地板已经被打到接近纯白，
+        // 靠微调亮度救不回来；c1 则是"平视远处砖墙"，需要足够的覆盖半径才亮得起来。
+        // 折中到 180 / 900：目标是 c1 落在 85~110、c2 落在 150~170，都留在「能看清但不发白」的区间。
+        for (const _fx of [-110, 110]) {
+          for (const _fy of [-110, 110]) {
+            doc.entity("light", {
+              origin: `${r2(sx + _fx)} ${r2(sy + _fy)} ${r2(z1 - 36)}`,
+              _light: "255 246 224 180", _lightHDR: "-1 -1 -1 1", _distance: "900",
+            });
+          }
+        }
+      }
       // Checkpoint 标准件（第13批 P0-83）：官方 checkpoint 门模型居中 + info_landmark
       {
         const doorYaw = (best.k === "y-" || best.k === "y+") ? 0 : 90;   // 第34批：门板沿墙方向
@@ -5760,8 +5964,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       // 玩家一出隧道就直接被 changelevel credits —— 站厅等于没得玩。
       // 地铁改成"只认列车车厢本身"（下面 rescue_board 收窄到车厢外沿 600×480），
       // 这里把通用大块缩成 1×1×1 的空壳，只保留实体供别处引用。
+      // 【R384】地铁原来把通用触发体缩成 1×1×392 的「空壳」，理由是 1400×1400 会把整个站厅+月台罩住。
+      // 但 1×1 的截面只有 1 单位，玩家必须几乎踩中一个点才会触发，等于没有出口。
+      // 改成 ±300（600×600）：正好覆盖 400×400 的终点安全屋再留 100 余量，进屋即换图，又不会波及站厅。
       const _trig = opt.metro
-        ? [_ex - 0.5, _ey - 0.5, _ez + 8, _ex + 0.5, _ey + 0.5, _ez + 400]
+        ? [_ex - 300, _ey - 300, _ez + 8, _ex + 300, _ey + 300, _ez + 400]
         : [_ex - 700, _ey - 700, _ez + 8, _ex + 700, _ey + 700, _ez + 400];
       doc.brushEntity("trigger_multiple", { targetname: "finale_end_trigger", wait: "0", spawnflags: "1" }, _trig, "TOOLS/TOOLSTRIGGER", [
         ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
@@ -6374,6 +6581,48 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     };
     stats.distToRoute = distToRoute;
 
+    // 【R404 M2-08 路面笔刷封闭/去重】旧写法让每一段路面都铺满自己的整段长度，
+    // 转角处相邻两段矩形必然在弯内侧互相重叠，顶面共面相交 → vbsp 在 BSP 构建阶段
+    // 切出大量碎面，触发 "BSP node with unbounded volume" 与概率性
+    // "Fell out of small block heap!"（R401/R402 已取证：崩溃点附近全是 5 面的
+    //  blacktop 路面楔形笔刷）。
+    // 新写法：路面按「斜接折线（miter）」铺——转角处相邻两段共享同一条端边，
+    // 顶面只在边线上相接、不再重叠；夹角过锐时斜接点会飞得很远，按 cos 下限截断。
+    const _roadWOfSeg = (i) => (opt.farm ? u(9) : (opt.island ? u(5)
+      : Math.max(u(zoneSpec(routeZones[i]).road), u(zoneSpec(routeZones[i]).width) - 150)));
+    const _segGeo = [];
+    for (let i = 0; i + 1 < routePts.length; i++) {
+      const _dx = routePts[i + 1][0] - routePts[i][0];
+      const _dy = routePts[i + 1][1] - routePts[i][1];
+      const _L = Math.hypot(_dx, _dy);
+      _segGeo.push(_L >= 8 ? { ux: _dx / _L, uy: _dy / _L, L: _L, w: _roadWOfSeg(i) } : null);
+    }
+    const _miterPts = [];
+    for (let j = 0; j < routePts.length; j++) {
+      const sPre = j > 0 ? _segGeo[j - 1] : null;
+      const sNxt = j + 1 < routePts.length ? _segGeo[j] : null;
+      let mx = 1, my = 0, half = u(4);
+      if (sPre && sNxt) {
+        const n1x = -sPre.uy, n1y = sPre.ux;   // 前一段的左法线
+        const n2x = -sNxt.uy, n2y = sNxt.ux;   // 后一段的左法线
+        let bx2 = n1x + n2x, by2 = n1y + n2y;
+        const bl = Math.hypot(bx2, by2);
+        if (bl < 1e-6) { bx2 = n1x; by2 = n1y; } else { bx2 /= bl; by2 /= bl; }
+        // cos(夹角/2)：1 = 直路，越小转角越锐；下限 0.4（约 66°）以下截断，
+        // 否则斜接点会沿弯外侧拉出 2.5 倍半宽以上的尖刺，反而制造新的薄片。
+        const cosHalf = Math.max(0.4, bx2 * n1x + by2 * n1y);
+        mx = bx2; my = by2;
+        half = Math.max(sPre.w, sNxt.w) / 2 / cosHalf;
+      } else if (sNxt) {
+        mx = -sNxt.uy; my = sNxt.ux; half = sNxt.w / 2;
+      } else if (sPre) {
+        mx = -sPre.uy; my = sPre.ux; half = sPre.w / 2;
+      }
+      const _px = routePts[j][0], _py = routePts[j][1];
+      _miterPts.push({ lx: _px + mx * half, ly: _py + my * half,
+        rx: _px - mx * half, ry: _py - my * half });
+    }
+
     for (let i = 0; i + 1 < routePts.length; i++) {
       const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
       const len = Math.hypot(bx2 - ax, by2 - ay);
@@ -6402,14 +6651,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       const n = opt.farm ? Math.max(1, Math.ceil(len / 512)) : Math.max(1, Math.ceil(len / stepLen));
       for (let k = 0; k < n; k++) {
         const t0 = k / n, t1 = (k + 1) / n;
-        const Ax = ax + ux * len * t0, Ay = ay + uy * len * t0;
-        const Bx = ax + ux * len * t1, By = ay + uy * len * t1;
+        // 【R404】四角改由斜接点线性插值：段内左右边都是直线，t0/t1 插值精确；
+        // 相邻两段在共享端边上用的正是同一组坐标，顶面只在边线相接，既不重叠也不留缝。
+        const M0 = _miterPts[i], M1 = _miterPts[i + 1];
+        const lxA = M0.lx + (M1.lx - M0.lx) * t0, lyA = M0.ly + (M1.ly - M0.ly) * t0;
+        const lxB = M0.lx + (M1.lx - M0.lx) * t1, lyB = M0.ly + (M1.ly - M0.ly) * t1;
+        const rxA = M0.rx + (M1.rx - M0.rx) * t0, ryA = M0.ry + (M1.ry - M0.ry) * t0;
+        const rxB = M0.rx + (M1.rx - M0.rx) * t1, ryB = M0.ry + (M1.ry - M0.ry) * t1;
         const corners = [
-          [Ax + nx * roadW / 2, Ay + ny * roadW / 2],
-          [Bx + nx * roadW / 2, By + ny * roadW / 2],
-          [Bx - nx * roadW / 2, By - ny * roadW / 2],
-          [Ax - nx * roadW / 2, Ay - ny * roadW / 2],
-        ].map(([x, y]) => ({ x, y, z: H(x, y) + roadLift }));
+          { x: lxA, y: lyA, z: H(lxA, lyA) + roadLift },
+          { x: lxB, y: lyB, z: H(lxB, lyB) + roadLift },
+          { x: rxB, y: ryB, z: H(rxB, ryB) + roadLift },
+          { x: rxA, y: ryA, z: H(rxA, ryA) + roadLift },
+        ];
         // 四点贴地形必须拆两个三角形，否则成凹笔刷
         const base = Math.min(...corners.map((p) => p.z)) - 24;
         const _roadMats = { top: roadM, side: roadM, bottom: "TOOLS/TOOLSNODRAW" };
@@ -8559,7 +8813,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
             model: "models/props_urban/bench001.mdl",
             origin: `${r2(_bx)} ${r2(_by)} ${r2(_bz + 2)}`,
             angles: `0 ${Math.round(Math.atan2(_dx, _dy) * 180 / Math.PI)} 0`,
-            modelscale: "1.0", solid: "0", skin: "0", fadedist: "2000",
+            modelscale: "1.0", solid: "0", skin: "0", fademaxdist: "2000",
           });
           _placed++;
           _ok = true;
@@ -8956,6 +9210,26 @@ function removeHallStrayWalls(text, boxes) {
   if (opt.compile) {
     prog(95, "编译 BSP（vbsp）");
     const vbsp = join(opt.game, "bin", "vbsp.exe");
+    // 【R404 M2-08】vbsp 概率性堆溢出的兜底：只对崩溃码重试，最多 3 次。
+    // 主修法是把路面改成斜接折线（几何不再自相交）；重试只是防止单次抽风
+    // 把整轮构建打断。重试前删掉 .log，避免半截日志污染后面的 warning 统计。
+    const _runVbsp = (bspArgs) => {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          return execFileSync(vbsp, bspArgs, { encoding: "utf8", timeout: 300000, cwd: dirname(outPath) });
+        } catch (e) {
+          lastErr = e;
+          const code = e.status;
+          const crash = code === -1073741819 || code === 3221225477
+            || code === -2147483647 || code === 2147483649;
+          log(`vbsp 第 ${attempt} 次失败：exit=${code}${crash ? "（访问冲突/堆溢出）" : ""}`);
+          if (!crash) throw e;
+          try { rmSync(outPath.replace(/\.vmf$/i, ".log"), { force: true }); } catch {}
+        }
+      }
+      throw lastErr;
+    };
     // vbsp 会往同名 .log 追加：先删旧日志，否则 warning 统计会混进上一次
     try { rmSync(outPath.replace(/\.vmf$/i, ".log"), { force: true }); } catch {}
     log(`vbsp 编译验证：${vbsp}`);
@@ -8963,7 +9237,7 @@ function removeHallStrayWalls(text, boxes) {
       // 清理贴近地面的大面积白色顶板（后续生成自动执行）
     try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); log("清理：大面积白色顶板"); } catch (e) { log(`⚠ 白色顶板清理跳过：${e.message}`); }
 
-    const out = execFileSync(vbsp, ["-game", gameDir, outPath], { encoding: "utf8", timeout: 300000, cwd: dirname(outPath) });
+    const out = _runVbsp(["-game", gameDir, outPath]);
       const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
       console.log("\n---- vbsp 输出（末 10 行）----");
       console.log(lines.slice(-10).join("\n"));
@@ -9018,13 +9292,17 @@ function removeHallStrayWalls(text, boxes) {
       const _ci = _ft.indexOf("\ncameras");
       _ft = _ci >= 0 ? _ft.slice(0, _ci) + _ex + _ft.slice(_ci) : _ft + _ex;
     }
-    _ft = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(_ft)))));
+    // 【R394 M2-06 暗场治理】第二次写盘必须沿用第一次写盘的 metro 豁免。
+    // 这里原来没传 dropUndergroundLights，而 removeLeakedSubwayProps 的默认值是 true，
+    // 结果编译回环把地铁所有 origin z<0 的 light / light_spot 全删了（只剩两个地面竖井各 2 盏），
+    // 进游戏 metro 三关平均亮度只有 8.9 / 17.1 / 18.9（R393 实测），地下空间近乎全黑。
+    _ft = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(_ft)), { dropUndergroundLights: !opt.metro })));
     writeFileSync(outPath, _ft, "utf8");
     try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); } catch {}
   }
         try { rmSync(logPath, { force: true }); } catch {}
         log(`编译回环：移除 ${removedTotal} 个问题道具（出界/动态实体误用）后重新编译…`);
-        const out2 = execFileSync(vbsp, ["-game", gameDir, outPath], { encoding: "utf8", timeout: 300000, cwd: dirname(outPath) });
+        const out2 = _runVbsp(["-game", gameDir, outPath]);
         const left = (String(out2).match(/outside the map/g) || []).length;
         const dynLeft = (String(out2).match(/must be used on a dynamic entity/g) || []).length;
         log(`编译回环完成：剩余 outside = ${left} / 动态实体误用 = ${dynLeft}`);

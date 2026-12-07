@@ -135,7 +135,7 @@ def add_one(name: str, dry: bool) -> None:
             "modelscale": f"{rnd.uniform(0.50, 0.72):.2f}",
             "solid": "0",
             "skin": "0",
-            "fadedist": "1800",
+            "fademaxdist": "1800",
         }))
         added += 1
 

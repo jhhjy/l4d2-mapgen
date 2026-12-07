@@ -55,7 +55,7 @@ def main():
 "solid" "0"
 "skin" "0"
 "rendercolor" "255 245 225"
-"fadedist" "2000"
+"fademaxdist" "2000"
 }}
 ''')
     block = "".join(lines)

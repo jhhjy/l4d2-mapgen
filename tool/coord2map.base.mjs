@@ -1343,7 +1343,8 @@ if (opt.webTextures && hasWeb) {
     doc.entity("env_sun", {
       origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 512)}`,
       angles: "0 200 0", pitch: wx.pitch,
-      suncolor: `${wx.sunColor[0]} ${wx.sunColor[1]} ${wx.sunColor[2]}`,
+      // 【R438】env_sun 只解析 rendercolor；suncolor 是死键。
+      rendercolor: `${wx.sunColor[0]} ${wx.sunColor[1]} ${wx.sunColor[2]}`,
       size: String(wx.sunSize), overlaysize: "0",
     });
   }
@@ -1353,8 +1354,8 @@ if (opt.webTextures && hasWeb) {
     fogdir: "1 0 0",
     fogstart: String(wx.fogStart), fogend: String(wx.fogEnd),
     // 2026-11-22：远裁从 fogend+2000 收紧到 fogend+1000，和正式生成器保持一致
-    fogmaxdensity: "1", farz: String(wx.fogEnd + 1000), nearz: "16",
-    fogenable: "1", fogenable2: "0",
+    fogmaxdensity: "1", farz: String(wx.fogEnd + 1000),
+    fogenable: "1",
   });
 
   // 降水：func_precipitation 是一个"笔刷实体"，覆盖整张图（雨/雪都用它）

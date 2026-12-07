@@ -84,6 +84,21 @@ def wait_window(proc: subprocess.Popen, timeout_s: float = 72.0) -> int:
     return 0
 
 
+def resolve_map_names(items: list, tag: str) -> list:
+    """【R424 修复】短图名自动拼接前缀，避免 +map c1 加载成官方图。
+
+    历史缺陷：R421 / R423 分别传 `--maps c1,c2,c3`，脚本把它们当字面图名，
+    实际执行 `+map c1` / `+map c2` / `+map c3`。引擎按前缀匹配到了
+    c14m1_junkyard / c2m1_highway / c3m1_plankcountry 三张官方图，
+    截图与「loaded=true」全部无效（console 里有 `Map: c2m1_highway` 为证）。
+    规则：含下划线的视为全名，原样使用；否则拼成 `<tag>_<短名>`。
+    """
+    out = []
+    for it in items:
+        out.append(it if "_" in it else f"{tag}_{it}")
+    return out
+
+
 def run_one(map_name: str, wait_s: float, outdir: Path, tag: str) -> dict:
     """单关 smoke：启动 → 等图 → 稳定 → 审计 → 截图 → 关进程。"""
     result = {
@@ -164,13 +179,14 @@ def run_one(map_name: str, wait_s: float, outdir: Path, tag: str) -> dict:
 def main() -> int:
     """解析参数 → 逐关 smoke → 汇总 JSON。"""
     ap = argparse.ArgumentParser(description="通用战役 smoke（只加载，不编译）")
-    ap.add_argument("--tag", required=True, help="报告前缀，如 wheat/maze/highrise")
-    ap.add_argument("--maps", required=True, help="逗号分隔的图名列表")
+    ap.add_argument("--tag", required=True, help="报告前缀，也是短图名的拼接前缀，如 all15_highrise_r423h")
+    ap.add_argument("--maps", required=True, help="逗号分隔的图名列表；短名（如 c1）会拼成 <tag>_c1，全名原样使用")
     ap.add_argument("--wait", type=float, default=24.0, help="进图后稳定等待秒数（默认 24）")
     ap.add_argument("--outdir", default=str(DEFAULT_OUTDIR), help="截图输出目录（默认 D:\\L4D2_Work\\shots）")
     args = ap.parse_args()
 
-    maps = [m.strip() for m in args.maps.split(",") if m.strip()]
+    maps = resolve_map_names([m.strip() for m in args.maps.split(",") if m.strip()], args.tag)
+    print("MAP_NAMES=" + ",".join(maps))
     outdir = Path(args.outdir)
 
     # 启动前基线：既有 console 若已有阻断错误，直接中止（协议第 7 条）

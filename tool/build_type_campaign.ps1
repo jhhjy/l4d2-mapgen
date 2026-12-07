@@ -26,7 +26,7 @@ param(
     [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro', 'cruise', 'skyisle')]
     [string]$Type = 'highrise',
 
-    [string]$Name = 'campaign',
+    [string]$Name = '',
 
     # 起始关中心；c2 往北偏移约一个关的边长，c3 再往北。
     [string]$Center = '22.8170,108.3665',
@@ -47,6 +47,17 @@ param(
     # 生成 NAV（R285 新增，默认关）：每关要单实例启动游戏约 2–4 分钟，三关 6–12 分钟。
     # 必须同时加 -Compile；实际工作由 tool\nav_generate_map.ps1 完成。
     [switch]$NavGenerate,
+
+    # 【R451】电梯竖井自动切洞：coord2map 出图后若检测到 func_elevator，
+    # 调用 tool\r451_cut_holes.py 按其 origin 切 160×160 竖井，让轿厢能真正
+    # 穿越楼板升降。不加此开关时行为与旧版完全一致（15 图资产不受影响）。
+    [switch]$CutElevatorHoles,
+
+    # 【R461】不可用电梯整组移除（默认关）：顶层「没有静态可踏面」时整组删电梯。
+    # 注意 R461 实测到反例——同一井位的 wheat c2 在不同随机布局下，顶层条带时有时无
+    # （c2_pre 命中 1、R459/R461 两次新生成均命中 0），启用会误删可用电梯。
+    # 因此默认关闭，只在人工确认的图上显式开启；判据升级前不要接进默认链。
+    [switch]$DropUnusable,
 
     [string]$Weather = 'auto',
     [string]$TimeOfDay = 'auto'
@@ -118,6 +129,9 @@ if (-not (Test-Path -LiteralPath $Out)) { New-Item -ItemType Directory -Path $Ou
 
 # 防止名字末尾已经带了 _c1 之类，重复拼接成 _c1_c1。
 $Base = ($Name -replace '(_c[123])$', '').Trim()
+# 【R433】默认 -Name 为空时用类型名当前缀，避免所有类型都落成 campaign_c1..c3
+# （R432 实际踩过：忘了传 -Name，装出第 11 个 addon，还差点覆盖现役 maze 包）。
+if (-not $Base) { $Base = $Type }
 if (-not $Base) { throw '地图名为空' }
 if ($Base -notmatch '^[A-Za-z0-9_\-]+$') { throw "地图名只能用英文/数字/下划线：$Base" }
 
@@ -180,19 +194,37 @@ $TypeArgs = switch ($Type) {
     }
     'wheat' {
         @('--farm', '--terrain-source', 'random', '--terrain-style', 'plain',
-          '--preset', 'dusk', '--weather', 'clear')
+          '--preset', 'dusk', '--weather', 'clear', '--tone-min', '0.75')  # 【R424 M2-15】麦田出生室内瓷砖与落日受光墙过曝：曝光下限 1.0→0.75（探针实测 174.3/29.8% → 156.7/8.6%）
     }
     'highrise' {
         @('--no-osm', '--flat-ground', '--default-levels', '12', '--max-height', '120',
           '--zone-cap-scale', '3', '--force-levels', '--tree-density', '0.2',
           '--interior-ratio', '0.2', '--preset', 'predawn', '--weather', 'clear',
           '--skyname', 'sky_l4d_predawn02_hdr', '--fog-start', '450',
-          '--fog-end', '3800', '--fog-color', '124 118 114', '--fog-max-density', '0.95')
+          '--fog-end', '3800', '--fog-color', '124 118 114', '--fog-max-density', '0.95', '--tone-max', '1.6', '--tone-min', '0.35')  # 【R423 M2-14】街面过曝压制：下限 1.0→0.35（真旋钮），上限 2.2→1.6
     }
     'metro' {
         @('--metro', '--no-terrain', '--default-levels', '1', '--preset', 'predawn')
     }
     'maze' { @() } # 迷宫单独走 Python，不走 coord2map
+}
+
+# 【R426 M2-15】按关卡追加的生成器参数：同类型里只有个别关过曝时才用，表里没有的关保持原样。
+# 为什么：曝光下限是逐张 BSP 的 tonemap 实体参数，整类给同一个值会把本来正常的关一起压暗。
+# 目前配置：metro c1/c2 出生视角过曝（普查 171.4/20.20%、168.8/15.94%），探针定 0.80（c1 实测
+# 162.9/19.69%→150.2/6.19%）；c3 基线 131.3/4.55% 本就不亮，保持默认不压。
+$LevelExtraArgs = @{
+    'metro' = @{
+        1 = @('--tone-min', '0.80')
+        2 = @('--tone-min', '0.80')
+    }
+    # 【R429 M2-15】island 出生机位过曝（普查 174.1/22.60%）：island 默认下限本就是 0.9。
+    # R427 先按 0.70 全量：裁剪达标（7.36%，降 67.4%），但亮度均值 136.5 偏低、同 BSP 四测 130.8–147.7（±8.5）。
+    # R428 探针证明 0.72 两帧 141.8/140.6（裁剪 8.00/8.47%），亮度与裁剪同时入带且帧间更稳，故定 0.72。
+    # c2 12.25%、c3 2.07% 本就不高，保持默认不加参数。
+    'island' = @{
+        1 = @('--tone-min', '0.72')
+    }
 }
 
 function Write-Prog([int]$Pct, [string]$Text) {
@@ -211,12 +243,53 @@ Write-Host ("关卡：{0}, {1}, {2}" -f $Levels[0].Name, $Levels[1].Name, $Level
 $Results = @()
 
 # ---------------------------------------------------------------------
+# 【R390 M1-05c】Python 解释器解析（迷宫分支专用）
+# 为什么需要：本机 PATH 上的 `python` 是 Windows 应用商店的「别名桩」，
+#   Get-Command python 拿不到真实 Source，它启动的解释器里没有 srctools，
+#   于是 make_maze_alone.py 第 69 行 `from srctools.math import Vec` 直接 ModuleNotFoundError。
+# 做法：按「显式环境变量 L4D2_PYTHON → py -3 → 常见安装路径（新版本优先）」依次试点
+#   `import srctools`，取第一个退出码为 0 的真实可执行文件；
+#   一个都试不通就明确抛错，绝不静默回退到坏解释器（否则又会变成 1 秒假失败）。
+# ---------------------------------------------------------------------
+function Resolve-PythonWithSrctools {
+    # 候选用「可执行文件 + 前置参数」二元组表示，便于容纳 py.exe -3 这种启动器写法
+    $candidates = @()
+    if ($env:L4D2_PYTHON) { $candidates += , @($env:L4D2_PYTHON, @()) }
+    $candidates += , @('C:\Windows\py.exe', @('-3'))
+    $pyRoot = Join-Path $env:LOCALAPPDATA 'Programs\Python'
+    if (Test-Path -LiteralPath $pyRoot) {
+        # 目录名倒序，优先新版本（Python312 > Python311 > …）
+        Get-ChildItem -LiteralPath $pyRoot -Directory -Filter 'Python3*' -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object { $candidates += , @((Join-Path $_.FullName 'python.exe'), @()) }
+    }
+    foreach ($c in $candidates) {
+        $exe = $c[0]
+        $pre = @($c[1])
+        if (-not (Test-Path -LiteralPath $exe)) {
+            $cmd = Get-Command $exe -ErrorAction SilentlyContinue
+            if (-not $cmd -or -not $cmd.Source) { continue }
+            $exe = $cmd.Source
+        }
+        # 真实子进程试点，输出全部丢弃，只看退出码
+        & $exe @pre -c "import srctools" 1>$null 2>$null
+        if ($LASTEXITCODE -eq 0) { return [pscustomobject]@{ Exe = $exe; Pre = $pre } }
+    }
+    throw "找不到装有 srctools 的 Python（可用环境变量 L4D2_PYTHON 指定解释器全路径）"
+}
+
+# ---------------------------------------------------------------------
 # 迷宫分支：make_maze_alone.py 通过环境变量控制输出名、种子、主题。
 # 关卡主题：c1 城市迷宫 -> c2 洞窟 -> c3 机械核心，避免三关视觉重复。
 # ---------------------------------------------------------------------
 if ($Type -eq 'maze') {
     $py = Join-Path $Tool 'make_maze_alone.py'
     if (-not (Test-Path -LiteralPath $py)) { throw "找不到迷宫生成器：$py" }
+    # 【R390】三关共用一次解析结果，并把真实解释器打进日志，方便以后复现排错
+    $pyInfo = Resolve-PythonWithSrctools
+    $pyExe = $pyInfo.Exe
+    $pyPre = @($pyInfo.Pre)
+    Write-Host ("  迷宫生成器 Python：{0} {1}" -f $pyExe, ($pyPre -join ' ')) -ForegroundColor DarkGray
     $themes = @('city', 'cave', 'mechanism')
 
     for ($i = 0; $i -lt $Levels.Count; $i++) {
@@ -257,7 +330,8 @@ if ($Type -eq 'maze') {
             $env:MAZE_COMPILE = '0'
             Push-Location $Work
             try {
-                $pyRes = Invoke-Native -Exe 'python' -Argv @($py)
+                # 【R390】不再写死 'python'：用解析出的真实解释器（可能带 -3 前置参数）
+                $pyRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($py))
                 if ($pyRes.Code -ne 0) { throw "迷宫生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
             } finally { Pop-Location }
         } finally {
@@ -418,6 +492,10 @@ if ($Type -eq 'maze') {
         )
         $argv += $Common
         $argv += $TypeArgs
+        # 【R426 M2-15】按关卡追加参数（单关压曝光用；表里没有该关就完全不变）
+        if ($LevelExtraArgs.ContainsKey($Type) -and $LevelExtraArgs[$Type].ContainsKey($L.Id)) {
+            $argv += $LevelExtraArgs[$Type][$L.Id]
+        }
         if ($L.Next -ne '') { $argv += @('--next-map', $L.Next) }
         if ($Compile -or $Package) { $argv += '--compile'; $argv += '--light' }
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
@@ -433,6 +511,61 @@ if ($Type -eq 'maze') {
         if ($code -ne 0) { throw "coord2map 失败（exit=$code）：$($L.Name)" }
 
         if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        # 【R451】可选：电梯竖井自动切洞。先写临时文件再替换，避免切洞中断把 VMF 写坏。
+        if ($CutElevatorHoles) {
+            $hasElev = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
+            if ($hasElev) {
+                $pyInfo = Resolve-PythonWithSrctools
+                $cutter = Join-Path $Tool 'r451_cut_holes.py'
+                $tmpVmf = $vmf + '.cuttmp'
+                $cutArgv = @($pyInfo.Pre) + @($cutter, '--in', $vmf, '--out', $tmpVmf)
+                $cutRes = Invoke-Native -Exe $pyInfo.Exe -Argv $cutArgv -Capture
+                if ($cutRes.Code -ne 0) { throw "电梯切洞失败（exit=$($cutRes.Code)）：$($L.Name)" }
+                Move-Item -LiteralPath $tmpVmf -Destination $vmf -Force
+                Write-Host ("  电梯竖井已切洞：{0}" -f $L.Name) -ForegroundColor Green
+            }
+        }
+        # 【R461】不可用电梯整组移除（**默认关**，需显式 -DropUnusable）：顶层没有静态可踏面 ⇒ 判不可用，
+        # 整组删（电梯本体 + 护栏/推挤器 + 按钮/中继 + 已有竖井壁）。判据见 r461_drop_unusable.py。
+        # 默认关的原因见上方参数注释：同一井位不同随机布局下顶层条带时有时无，会误删可用电梯。
+        # 【R464】显式降级警告：本开关的判据（顶层静态可踏面）是代理量，已被反例证伪——
+        # 同一井位在不同随机布局下，顶层条带时有时无，会误删仍然可用的电梯（R461 实测 c2 三份 VMF 命中 1/0/0）。
+        # 权威判据是 NAV 证据闸门 tool\r462_nav_gate.py（必须先有该几何的 NAV 才下结论），
+        # 需要「编译→navgen→体检→必要时删→重编重跑」一整条链时用 tool\r463_gate_chain.ps1。
+        # 这里保留开关只为「人工逐一确认过该图电梯确实不可用」的临时场景，启用即打醒目告警，防止被当成默认路径。
+        if ($DropUnusable) {
+            Write-Host '  !!! 警告：-DropUnusable 用的是「顶层静态可踏面」代理判据，已被反例证伪 !!!' -ForegroundColor Black -BackgroundColor Yellow
+            Write-Host '  !!! 可能误删仍然可用的电梯；权威判据请用 r462_nav_gate.py（NAV 证据）或走 r463_gate_chain.ps1 !!!' -ForegroundColor Black -BackgroundColor Yellow
+            Write-Host '  !!! 本开关只允许在人工逐一确认该图电梯确实不可用时临时启用，不得接进默认链 !!!' -ForegroundColor Black -BackgroundColor Yellow
+        }
+        $hasElevDrop = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
+        if ($hasElevDrop -and $DropUnusable) {
+            $pyDrop = Resolve-PythonWithSrctools
+            $dropper = Join-Path $Tool 'r461_drop_unusable.py'
+            $dropTmp = $vmf + '.droptmp'
+            $dropReport = Join-Path (Join-Path (Split-Path -Parent $Tool) 'reports') ($L.Name + '_r461drop.json')
+            $dropArgv = @($pyDrop.Pre) + @($dropper, $vmf, '--apply', '--out', $dropTmp, '--report', $dropReport)
+            $dropRes = Invoke-Native -Exe $pyDrop.Exe -Argv $dropArgv
+            if ($dropRes.Code -ne 0) { throw "电梯可用性判定失败（exit=$($dropRes.Code)）：$($L.Name)" }
+            Move-Item -LiteralPath $dropTmp -Destination $vmf -Force
+            Write-Host ("  电梯可用性已判定：{0}" -f $L.Name) -ForegroundColor Green
+        }
+        # 【R458】电梯竖井固化（生成器后置步骤，先写临时文件再替换）：
+        # 规则 = 轿厢朝可登乘面开门 + 静态竖井壁 + 女儿墙 + 门槛板 + 井道 detail 清障。
+        # 门面显式传 +x：coord2map 的轿厢恒定位于楼梯井 +x 边缘（_ecx = holeX1 - 72），
+        # 而四向探针在地面板铺满全图时会同票，只有显式传参才稳定。
+        $hasElevFix = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
+        if ($hasElevFix) {
+            $pyFix = Resolve-PythonWithSrctools
+            $fixer = Join-Path $Tool 'r458_elevator_fixer.py'
+            $fixTmp = $vmf + '.fixtmp'
+            $fixReport = Join-Path (Join-Path (Split-Path -Parent $Tool) 'reports') ($L.Name + '_r458fix.json')
+            $fixArgv = @($pyFix.Pre) + @($fixer, $vmf, '--apply', '--out', $fixTmp, '--door-side', '+x', '--report', $fixReport)
+            $fixRes = Invoke-Native -Exe $pyFix.Exe -Argv $fixArgv
+            if ($fixRes.Code -ne 0) { throw "电梯竖井固化失败（exit=$($fixRes.Code)）：$($L.Name)" }
+            Move-Item -LiteralPath $fixTmp -Destination $vmf -Force
+            Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
+        }
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {

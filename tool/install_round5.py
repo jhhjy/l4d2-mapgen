@@ -62,7 +62,7 @@ def make_entity(entity_id: int, item: dict) -> str:
         f'\t"id" "{entity_id}"\n'
         f'\t"classname" "{item["classname"]}"\n'
         f'\t"angles" "0 {item["yaw"]:g} 0"\n'
-        '\t"fadedist" "2000"\n'
+        '\t"fademaxdist" "2000"\n'
         '\t"modelscale" "1.0"\n'
         f'\t"origin" "{item["x"]:g} {item["y"]:g} {item["z"]:g}"\n'
         '\t"renderamt" "255"\n'

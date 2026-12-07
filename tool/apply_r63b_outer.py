@@ -106,7 +106,7 @@ def add(bsp, vmf, props, base_wheat, x, y, model_i, rng, tag):
         "model": model,
         "solid": "0",
         "disableshadows": "1",
-        "fadedist": "8000",
+        "fademaxdist": "8000",
         "skin": "0",
     }))
     return True

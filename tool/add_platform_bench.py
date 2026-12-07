@@ -53,7 +53,7 @@ def main():
 "modelscale" "{args.scale}"
 "solid" "0"
 "skin" "0"
-"fadedist" "2000"
+"fademaxdist" "2000"
 }}
 ''')
     block = "".join(lines)

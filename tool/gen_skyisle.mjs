@@ -336,7 +336,8 @@ doc.entity("env_fog_controller", {
   origin: `0 0 2000`,
   fogcolor: "162 196 230", fogcolor2: "162 196 230", fogdir: "1 0 0",
   fogstart: "3400", fogend: "22000", fogmaxdensity: "0.82",
-  farz: "22000", nearz: "16", fogenable: "1", fogenable2: "0",
+  // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
+  farz: "22000", fogenable: "1",
 });
 
 // 每层台地四个方向的补光（暖白，压出石台的层次）

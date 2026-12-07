@@ -87,7 +87,7 @@ def main() -> int:
                     "skin": ent.get("skin", ""),
                     "solid": ent.get("solid", ""),
                     "modelscale": ent.get("modelscale", ""),
-                    "fadedist": ent.get("fadedist", ""),
+                    "fademaxdist": ent.get("fademaxdist", ""),
                 })
             elif cls in LANDMARK_CLASSES:
                 landmarks.append({

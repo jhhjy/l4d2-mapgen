@@ -32,8 +32,8 @@ $VERSION_FILE = Join-Path $ROOT 'VERSION.json'
 # 所有界面只读 VERSION.json，避免源码、桌面快捷方式和历史 exe 各写一个版本号。
 # 回退值必须与 VERSION.json 当前内容保持一致：万一文件损坏或被删，界面显示的仍是
 # 真实版本，而不是与代码脱节的老串（R288 之前这里留的是 v3.6 / 20261128-R144）。
-$script:AppVersion = 'v1.1'
-$script:AppBuild = '20261202-R288'
+$script:AppVersion = 'v1.2'
+$script:AppBuild = '20261207-R470'
 # 源码指纹：把本脚本自身的最后修改时间带上界面，用户一眼就能判断"跑的是不是最新那份"。
 # 这是"实时同步"的可视化证据——只要脚本被改过，标题栏的日期就会跟着变。
 $script:SourceStamp = '未知'

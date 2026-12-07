@@ -190,8 +190,10 @@ export const MATERIAL_POOLS = {
   // 15) 标牌
   signs: [
     "models/props_signs/sign_street_01.mdl",
-    "models/props_signs/rent_sign.mdl",
-    "models/props_signs/rent_sign2.mdl",
+    // 【R384】rent_sign 系列真实目录是 props_street，不是 props_signs；
+    // 旧写法会让 vbsp 报 `Error loading studio model "models/props_signs/rent_sign.mdl"!`
+    "models/props_street/rent_sign.mdl",
+    "models/props_street/rent_sign2.mdl",
     "models/props_signs/stopsign01.mdl",
     "models/props_mill/company_sign01.mdl",
     "models/props_signs/gas_station_banner.mdl",
@@ -216,7 +218,8 @@ export const MATERIAL_POOLS = {
   doors: [
     "models/props_doors/door_urban_double01.mdl",
     "models/props_doors/door_urban_rooftop.mdl",
-    "models/props_doors/doordm_rural01_01.mdl",
+    // 【R384】doordm_rural01_01 是动态专用门（vbsp 会报 "To use model ... must be dynamic"），
+    // 静态池里保留等于每次编译多两条 Error，故移出；需要农村门时用 prop_dynamic 单独放。
     "models/props_doors/checkpoint_doorframe_02.mdl",
   ],
 };

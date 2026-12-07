@@ -414,7 +414,8 @@ doc.entity("env_fog_controller", {
   origin: `0 0 1200`,
   fogcolor: "186 205 220", fogcolor2: "186 205 220", fogdir: "1 0 0",
   fogstart: "1200", fogend: "16000", fogmaxdensity: "0.9",
-  farz: "16000", nearz: "16", fogenable: "1", fogenable2: "0",
+  // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
+  farz: "16000", fogenable: "1",
 });
 
 function lampline(xs, y = 0, z = Z_HOLD + 64) {

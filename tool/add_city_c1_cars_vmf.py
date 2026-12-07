@@ -58,7 +58,7 @@ def make_block(car):
         ('modelscale', '1.0'),
         ('solid', '0'),
         ('skin', '0'),
-        ('fadedist', '2000'),
+        ('fademaxdist', '2000'),
     ]
     lines = ['entity', '{']
     for key, value in keys:

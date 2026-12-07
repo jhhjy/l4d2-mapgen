@@ -1,3 +1,53 @@
+/**
+ * 【R404 M2-08】删除 worldspawn 内「完全重复」的实心笔刷。
+ *
+ * 为什么需要：R401/R402 在 c2 崩溃点附近查到两组完全重复的 64×64×160 盒。
+ * 两个笔刷平面与材质一模一样时，BSP 构建会在同一位置切出重合面，凭空多出一批
+ * 节点与碎面，正是 "BSP node with unbounded volume" / "Fell out of small block heap!"
+ * 这类概率性堆溢出的温床。只删几何+材质完全一致的重复件，绝不动只差一个面的笔刷。
+ *
+ * 安全边界：只处理 world 块内部的 solid；实体（func_detail / func_breakable 等）
+ * 的笔刷模型不参与，那里看起来"重复"的块可能是模型的不同部分。
+ */
+export function removeDuplicateSolids(text) {
+  const wm = /(^|\n)([ \t]*)world\s*\{/.exec(text);
+  if (!wm) return text;
+  const headEnd = wm.index + wm[0].length;
+  let j = headEnd, depth = 1;
+  while (j < text.length && depth > 0) {
+    if (text[j] === "{") depth++;
+    else if (text[j] === "}") depth--;
+    j++;
+  }
+  const inner = text.slice(headEnd, j - 1);
+  const seen = new Set();
+  let outInner = "";
+  let i = 0;
+  while (i < inner.length) {
+    const m = /(^|\n)([ \t]*)solid\s*\{/g;
+    m.lastIndex = i;
+    const hit = m.exec(inner);
+    if (!hit) { outInner += inner.slice(i); break; }
+    const start = hit.index + hit[1].length;
+    outInner += inner.slice(i, start);
+    let k = m.lastIndex, d = 1;
+    while (k < inner.length && d > 0) {
+      if (inner[k] === "{") d++;
+      else if (inner[k] === "}") d--;
+      k++;
+    }
+    const block = inner.slice(start, k);
+    // 指纹只取平面与材质，并按字典序排序：同一盒即使 side 顺序不同也能对上。
+    const planes = [...block.matchAll(/"plane"\s+"([^"]+)"/g)].map((x) => x[1]).sort();
+    const mats = [...block.matchAll(/"material"\s+"([^"]+)"/g)].map((x) => x[1]).sort();
+    const key = planes.join("|") + "#" + mats.join("|");
+    const dup = planes.length >= 4 && seen.has(key);
+    if (!dup) { seen.add(key); outInner += block; }
+    i = k;
+  }
+  return text.slice(0, headEnd) + outInner + text.slice(j - 1);
+}
+
 /** 删除 VMF 中退化为零厚度的 solid（vbsp 会报 FloatPlane: bad normal） */
 export function removeDegenerateSolids(text) {
   let out = "";

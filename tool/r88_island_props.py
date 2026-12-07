@@ -182,7 +182,7 @@ def main() -> None:
                 disableshadows="0" if shadows else "1",
                 disableselfshadowing="1",
                 fadescale="1",
-                fadedist="3000",
+                fademaxdist="3000",
                 targetname=f"r88_island_{name}_{i:03d}",
             )
             added.append({

@@ -126,7 +126,7 @@ def main() -> None:
                 "model": model,
                 "solid": "0",
                 "disableshadows": "1",
-                "fadedist": "8000",
+                "fademaxdist": "8000",
                 "skin": "0",
             }))
             added += 1

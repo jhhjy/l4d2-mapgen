@@ -100,7 +100,7 @@ def add(bsp, vmf, props, base, x, y, model, yaw, tag, min_gap=105):
         "model": model,
         "solid": "0",
         "disableshadows": "1",
-        "fadedist": "8000",
+        "fademaxdist": "8000",
         "skin": "0",
     }))
     return True
@@ -155,7 +155,7 @@ def main():
                         "model": WEED,
                         "solid": "0",
                         "disableshadows": "1",
-                        "fadedist": "8000",
+                        "fademaxdist": "8000",
                         "skin": "0",
                     }))
                     weeds += 1

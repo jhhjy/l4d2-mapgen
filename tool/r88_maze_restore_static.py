@@ -55,7 +55,7 @@ def main() -> None:
             ent["solid"] = "0"
             ent["disableshadows"] = "1"
             ent["disableselfshadowing"] = "1"
-            ent["fadedist"] = "2000"
+            ent["fademaxdist"] = "2000"
             ent["targetname"] = f"r88_maze_static_{name}_{i:03d}"
         vmf_path.write_text(vmf.export(inc_version=False), encoding="cp1251")
 

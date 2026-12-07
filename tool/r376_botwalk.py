@@ -67,7 +67,9 @@ LOAD_RE = re.compile(r"R376_SCRIPT_LOAD map=(\S+)")
 
 def build_nut(map_name: str, target, allow_changelevel: bool = False,
               follow_host: bool = False, gather_all: bool = False,
-              gather_now: bool = False) -> str:
+              gather_now: bool = False, pre_inputs=None,
+              approach_axis: int = 0, approach_dir: int = 1,
+              stage_dist: int = 320) -> str:
     """生成逻辑脚本实体专用探针（作为 logic_script 的 vscripts 执行，self 即该实体）。
 
     allow_changelevel=True 时保留换关触发器，用来验证「BOT 走到终点能否真的换关」；
@@ -95,6 +97,12 @@ Msg("R376_CHANGELEVEL_DISABLED n=" + chg_n + "\\n");'''
     fh = "true" if follow_host else "false"
     ga = "true" if gather_all else "false"
     gn = "true" if gather_now else "false"
+    # R387：前置输入列表，编译成 VScript 二维数组字面量 [["名","输入"], ...]
+    pi_lit = "[" + ",".join('["%s","%s"]' % (n, i) for n, i in (pre_inputs or [])) + "]"
+    # R387：穿越轴 0=x / 1=y，方向 +1 / -1，供 gather-now 定点穿越使用
+    ax = 0 if approach_axis == 0 else 1
+    dr = 1 if approach_dir >= 0 else -1
+    sd = max(40, int(stage_dist))
     return f"""// R376 实机 BOT 走图探针（只读：不改几何；allow_changelevel={allow_changelevel}）
 // 目标图：{map_name}；目标点：{tx},{ty},{tz}
 Msg("R376_SCRIPT_LOAD map={map_name}\\n");
@@ -116,6 +124,7 @@ players_logged <- false;
 players_logged2 <- false;
 gathered <- false;
 crossed <- false;
+pre_fired <- false;
 
 // 打一次 player 名册：team=1 是旁观、team=2 是幸存者、bot 表示是否 AI
 function DumpPlayers(tag)
@@ -166,6 +175,27 @@ function NavIdAt(pos)
 self.GetScriptScope().Think <- function()
 {{
     tick = tick + 0.25;
+
+    // R387：前置输入——某些图的出口触发体 OnMapSpawn 后被 logic_auto Disable，
+    // 必须由任务链（例如集齐 3 台发电机后的继电器）Enable 才会响应 Touch。
+    // --pre-input 在进图 8 s 按实体名 EntFire 一次，等价于玩家完成目标链，可重复传。
+    if (!pre_fired && tick >= 8.0)
+    {{
+        pre_fired = true;
+        local plist = {pi_lit};
+        foreach (pp in plist)
+        {{
+            local ent = Entities.FindByName(null, pp[0]);
+            local ok = false;
+            if (ent != null)
+            {{
+                // R387：用字符串版 EntFire（EntFireByHandle 在本版本对 logic_relay 抛异常，实测 ok=false）
+                try {{ EntFire(pp[0], pp[1], "", 0, null); ok = true; }} catch (e) {{ ok = false; }}
+            }}
+            Msg("R376_PRE_INPUT name=" + pp[0] + " input=" + pp[1]
+                + " found=" + (ent != null) + " ok=" + ok + "\\n");
+        }}
+    }}
 
     // 进图 2 s / 15 s 各打一次 player 名册：确认本地玩家是否已生成为幸存者、
     // 有没有 spectator（team=1），这是 R377「不换关」的第一嫌疑。
@@ -231,11 +261,15 @@ self.GetScriptScope().Think <- function()
         local gi2 = 0;
         while ((g = Entities.FindByClassname(g, "player")) != null)
         {{
-            g.SetOrigin(Vector(target.x - 320 + gi2 * 24, target.y + (gi2 % 2) * 32, target.z + 8));
+            // R387：穿越轴可配——maze 出口是 430×33×220 的「墙面片」，正确穿越方向是沿 y，
+            // 沿 x 推只会在薄片内部平移到边缘，永远不产生 StartTouch（R385 两次失败的真因之一）。
+            local sx = target.x - {dr} * {sd} + ({ax} == 0 ? gi2 * 24 : 0);
+            local sy = target.y - {dr} * {sd} + ({ax} == 1 ? gi2 * 24 : 0);
+            g.SetOrigin(Vector(sx, sy, target.z + 8));
             g.SetVelocity(Vector(0, 0, 0));
             gi2++;
         }}
-        Msg("R376_GATHER_NOW t=" + tick + " n=" + gi2 + " staged=1\\n");
+        Msg("R376_GATHER_NOW t=" + tick + " n=" + gi2 + " staged=1 axis={ax} dir={dr}\\n");
     }}
     if ({gn} && gathered && !crossed && tick >= 10.0)
     {{
@@ -244,11 +278,19 @@ self.GetScriptScope().Think <- function()
         while ((gg = Entities.FindByClassname(gg, "player")) != null)
         {{
             local o = gg.GetOrigin();
-            if (o.x < target.x - 40)
+            local off = ({ax} == 0 ? o.x - target.x : o.y - target.y);
+            local need = false;
+            if ({dr} > 0 && off < -40)
+                need = true;
+            if ({dr} < 0 && off > 40)
+                need = true;
+            if (need)
             {{
-                // 用速度推进而不是 SetOrigin：SetOrigin 不跑物理，不产生 Touch；
-                // 速度驱动才会让引擎在移动中做触发体相交检测（R379 两次实测对比）。
-                gg.SetVelocity(Vector(260, 0, 0));
+                // 用速度推进而不是 SetOrigin：SetOrigin 不跑物理，不产生 Touch
+                if ({ax} == 0)
+                    gg.SetVelocity(Vector(260 * {dr}, 0, 0));
+                else
+                    gg.SetVelocity(Vector(0, 260 * {dr}, 0));
                 moved++;
             }}
             else
@@ -346,6 +388,8 @@ def procs() -> set:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src-vmf", required=True, help="工程侧同名 VMF（几何来源）")
+    ap.add_argument("--script-token", default="urban_random",
+                    help="VMF 里要替换成探针的 vscripts 名；源图没有脚本层时自动插入 logic_script")
     ap.add_argument("--name", required=True, help="测试图名，建议 _r376_* 前缀避免与 addon 冲突")
     ap.add_argument("--target", required=True, help="目标点 x,y,z（换关触发体中心）")
     ap.add_argument("--tag", default="r376")
@@ -357,11 +401,35 @@ def main() -> int:
     ap.add_argument("--post-reach-wait", type=int, default=30, help="到达后再等换关的秒数上限")
     # R380：打开引擎的 checkpoint 诊断（z_checkpoint_debug 1 会打印识别到的 checkpoint / 门 / 关联 area）
     ap.add_argument("--checkpoint-debug", action="store_true", help="启用 z_checkpoint_debug 1，打印引擎识别到的安全检查点与门")
+    # R384：不传 +sv_cheats，用于验证地图自带指令（point_servercommand 的 changelevel）在正常游玩条件下是否仍生效
+    ap.add_argument("--no-cheats", action="store_true", help="不启用 sv_cheats，模拟正常游玩条件")
+    # R387：出口触发体被 logic_auto Disable 的图（如 maze），先按名字 EntFire 一次前置输入
+    ap.add_argument("--pre-input", action="append", default=[], metavar="NAME:INPUT",
+                    help="进图 8 s 触发一次输入，格式 实体名:输入名（可重复），如 maze_gate_unlock:Trigger")
+    # R387：gather-now 的穿越轴——墙面片触发体（maze 430×33×220）必须沿薄的方向穿过去
+    ap.add_argument("--approach", default="+x", choices=["+x", "-x", "+y", "-y"],
+                    help="gather-now 的穿越轴与方向，默认 +x；maze 出口片应传 +y 或 -y")
+    # R387：投放距离。默认 320；墙面片触发体可缩短到 60，减少沿途几何干扰与漂移
+    ap.add_argument("--stage-dist", type=int, default=320,
+                    help="gather-now 从目标点沿反向轴退多少单位投放，默认 320")
     args = ap.parse_args()
 
     target = [float(x) for x in args.target.split(",")]
     if len(target) != 3:
         raise SystemExit("--target 需要 x,y,z")
+
+    # R387：解析前置输入（实体名:输入名），给 VScript 用
+    pre_inputs = []
+    for spec in args.pre_input:
+        if ":" not in spec:
+            raise SystemExit("--pre-input 需要 NAME:INPUT 形式，收到: " + spec)
+        n, i = spec.split(":", 1)
+        pre_inputs.append((n.strip(), i.strip()))
+
+    # R387：解析穿越轴（+x/-x/+y/-y）
+    axis_char = args.approach[1]
+    approach_axis = 0 if axis_char == "x" else 1
+    approach_dir = 1 if args.approach[0] == "+" else -1
 
     # 安全门：不允许与编译/另一个游戏实例并行
     names = procs()
@@ -373,18 +441,35 @@ def main() -> int:
     REPORTS.mkdir(parents=True, exist_ok=True)
     started = datetime.now()
 
-    # 1) 造测试 VMF：只替换 logic_script 的 vscripts 值（12 字符等长，几何零改动）
+    # 1) 造测试 VMF：只替换 logic_script 的 vscripts 值（等长替换；几何零改动）
+    #    R385：maze 这类图没有 logic_script（没有 VScript 事件层），改为插入一个只带探针
+    #    脚本的 logic_script 实体——只加脚本钩子，不动任何笔刷与实体参数。
     src = Path(args.src_vmf)
     raw = src.read_bytes()
-    cnt = raw.count(b"urban_random")
-    if cnt != 1:
-        raise SystemExit(f"VMF 里 urban_random 命中 {cnt} 次，预期 1 次，停止")
+    token = args.script_token.encode("ascii")
+    cnt = raw.count(token)
     vmf = WORK / f"{args.name}.vmf"
-    vmf.write_bytes(raw.replace(b"urban_random", b"r376_botwalk"))
+    if cnt == 1:
+        vmf.write_bytes(raw.replace(token, b"r376_botwalk"))
+        mode = f"{args.script_token} -> r376_botwalk (equal length)"
+    elif cnt == 0:
+        # 插在 cameras 段之前（VMF 结构要求 entity 在 cameras/cordons 之前）
+        ent = (
+            b'entity\r\n{\r\n\t"id" "900001"\r\n\t"classname" "logic_script"\r\n'
+            b'\t"vscripts" "r376_botwalk"\r\n\teditor\r\n\t{\r\n'
+            b'\t\t"color" "255 255 255"\r\n\t\t"visgroupshown" "1"\r\n'
+            b'\t\t"visgroupautoshown" "1"\r\n\t}\r\n}\r\n'
+        )
+        idx = raw.rfind(b"\ncameras")
+        new_raw = (raw + ent) if idx < 0 else (raw[:idx] + b"\r\n" + ent + raw[idx:])
+        vmf.write_bytes(new_raw)
+        mode = "insert logic_script (源图没有脚本层)"
+    else:
+        raise SystemExit(f"VMF 里 {args.script_token} 命中 {cnt} 次，预期 0 或 1 次，停止")
     audit = {
         "src_vmf": str(src), "src_bytes": len(raw),
         "test_vmf": str(vmf), "test_bytes": vmf.stat().st_size,
-        "replace": "urban_random -> r376_botwalk (12 chars, equal length)",
+        "replace": mode,
         "crlf": raw.count(b"\r\n"), "bare_lf": raw.count(b"\n") - raw.count(b"\r\n"),
     }
 
@@ -411,15 +496,17 @@ def main() -> int:
     nut = L4D / "scripts" / "vscripts" / "r376_botwalk.nut"
     nut.parent.mkdir(parents=True, exist_ok=True)
     nut.write_text(build_nut(args.name, target, args.allow_changelevel, args.follow_host,
-                             args.gather_all, args.gather_now), encoding="utf-8")
+                             args.gather_all, args.gather_now, pre_inputs,
+                             approach_axis, approach_dir, args.stage_dist), encoding="utf-8")
     cfg = L4D / "cfg" / "r376_botwalk.cfg"
+    # R384：--no-cheats 时整行不写 sv_cheats，模拟正常游玩条件
     cfg.write_text(
         "// R376 实机 BOT 走图：关小怪、关特殊感染者，避免干扰行进\n"
-        "sv_cheats 1\n"
-        "z_mob_spawn_min_size 0\n"
-        "z_mob_spawn_max_size 0\n"
-        "director_no_specials 1\n"
-        "r_drawviewmodel 0\n"
+        + ("" if args.no_cheats else "sv_cheats 1\n")
+        + "z_mob_spawn_min_size 0\n"
+        + "z_mob_spawn_max_size 0\n"
+        + "director_no_specials 1\n"
+        + "r_drawviewmodel 0\n"
         # R380：只在调试时打开；引擎会打印 checkpoint / checkpoint door / 关联 area
         + ("z_checkpoint_debug 1\n" if args.checkpoint_debug else ""),
         encoding="utf-8",
@@ -432,7 +519,9 @@ def main() -> int:
             str(GAME / "left4dead2.exe"), "-game", "left4dead2",
             "-windowed", "-w", "1280", "-h", "720", "-noborder", "-novid",
             "-condebug", "-nopause", "-nocef", "-nogameoverlay",
-            "+sv_cheats", "1", "+maxplayers", "4", "+exec", cfg.name,
+            # R384：--no-cheats 时不带 +sv_cheats，其余参数不变
+            *([] if args.no_cheats else ["+sv_cheats", "1"]),
+            "+maxplayers", "4", "+exec", cfg.name,
             "+map", args.name, "coop",
         ], cwd=str(GAME))
 
@@ -525,6 +614,10 @@ def main() -> int:
             # R380：新增「换关已发起」判据——console 出现 Host_Changelevel 说明引擎接受了触发，
             # 是否真的落地到下一关还要看 changelevel_seen（第二张 Map）。
             "changelevel_cmd_seen": "Host_Changelevel" in text,
+            # R387：前置输入执行记录（maze 这类出口被 Disable 的图靠它先把触发体 Enable）
+            "pre_inputs": args.pre_input,
+            "pre_input_log": [ln for ln in lines if ln.startswith("R376_PRE_INPUT")],
+            "approach": args.approach,
             "console_bad": [p for p in BAD_PATTERNS if p in text],
             "residual_process": residual,
             "started": started.strftime("%Y-%m-%d %H:%M:%S"),

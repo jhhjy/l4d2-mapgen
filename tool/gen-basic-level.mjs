@@ -121,7 +121,8 @@ doc.entity("env_fog_controller", {
   origin: `${snap(cx1)} ${snap(cy)} ${H - 64}`,
   fogcolor: "176 196 214", fogcolor2: "176 196 214", fogdir: "1 0 0",
   fogstart: "900", fogend: "14000", fogmaxdensity: "1",
-  farz: "12000", nearz: "16", fogenable: "1", fogenable2: "0",
+  // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
+  farz: "12000", fogenable: "1",
 });
 
 // 灯：每个房间至少 1 盏，通道每 768 units 一盏

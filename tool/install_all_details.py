@@ -111,7 +111,7 @@ def make_entity(entity_id: int, target: str, model: str, x: float, y: float, z: 
         f'\t"id" "{entity_id}"\n'
         f'\t"classname" "{classname}"\n'
         f'\t"angles" "0 {yaw:g} 0"\n'
-        '\t"fadedist" "2000"\n'
+        '\t"fademaxdist" "2000"\n'
         '\t"modelscale" "1.0"\n'
         f'\t"origin" "{x:g} {y:g} {z:g}"\n'
         '\t"renderamt" "255"\n'

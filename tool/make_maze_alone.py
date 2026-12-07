@@ -695,9 +695,13 @@ _QUEST_VERT_STAIRS = []        # [(x0,y0,x1,y1,z_top), ...] 仅用于 route.json
 _QUEST_VERT_STAIR_IN = None    # 台地入口楼梯所在格
 _QUEST_VERT_STAIR_OUT = None   # 台地出口楼梯所在格
 _VDECK_Z = 96
-_VSTEP_N = 16
-_VSTEP_RISE = 6                    # 16 级共 96；NAV 合并后每段高差 12，给 BOT 留足余量
-_VSTEP_DEPTH = 32
+# R431 重设计（M3-01）：8 级 × 升 12 × 深 28 = 224 深、96 高。
+# 旧版 16 级 × 升 6 × 深 32 共 512 深，两端各有一格伸出中央大厅、埋进走廊侧墙，
+# 台面只剩半个梯段可用，BOT 三次只有两次上台。新版整段梯段留在 5×5 大厅内，
+# 梯脚离大厅墙还有 32 的平地过渡带；单级 12 仍低于玩家 18 的自动上台阶上限。
+_VSTEP_N = 8
+_VSTEP_RISE = 12
+_VSTEP_DEPTH = 28
 
 if _QUEST_VERT_ON:
     _vr = _QUEST_VERT_RUN
@@ -708,9 +712,10 @@ if _QUEST_VERT_ON:
 
     if _QUEST_VERT_AXIS == "y":
         _vi = _vr[0][0]
-        # 宽度向大厅中心方向补一格，保证台地至少 512 宽。
-        _vlo_i = _vi if _vi <= mid else _vi - 1
-        _vhi_i = _vlo_i + 1
+        # R431（M3-01）：台面加宽到 3 格（768），起点夹在大厅格子 [mid-2, mid] 内，
+        # 既不越过大厅墙，也保证主路所在格始终落在台面上。
+        _vlo_i = max(mid - 2, min(_vi - 1, mid))
+        _vhi_i = _vlo_i + 2
         _deck_j0, _deck_j1 = _deck_run[0][1], _deck_run[-1][1]
         _vx0, _vx1 = X0 + _vlo_i * CELL, X0 + (_vhi_i + 1) * CELL
         _vy0, _vy1 = Y0 + _deck_j0 * CELL, Y0 + (_deck_j1 + 1) * CELL
@@ -726,8 +731,9 @@ if _QUEST_VERT_ON:
                                        (_VSTEP_N - _s) * _VSTEP_RISE))
     else:
         _vj = _vr[0][1]
-        _vlo_j = _vj if _vj <= mid else _vj - 1
-        _vhi_j = _vlo_j + 1
+        # R431（M3-01）：横向同样 3 格并夹在大厅内，理由同 y 轴分支。
+        _vlo_j = max(mid - 2, min(_vj - 1, mid))
+        _vhi_j = _vlo_j + 2
         _deck_i0, _deck_i1 = _deck_run[0][0], _deck_run[-1][0]
         _vy0, _vy1 = Y0 + _vlo_j * CELL, Y0 + (_vhi_j + 1) * CELL
         _vx0, _vx1 = X0 + _deck_i0 * CELL, X0 + (_deck_i1 + 1) * CELL
@@ -783,7 +789,9 @@ if _QUEST_VERT_ON and _QUEST_VERT_RUN:
             if (_QUEST_VERT_AXIS == "y" and _vhi_i > _vlo_i
                     and len(_vr) >= 4):
                 _run_i = _vr[0][0]
-                _alt_i = _vhi_i if _run_i == _vlo_i else _vlo_i
+                # R431：台面 3 格后换列必须取相邻格；按旧的 2 格宽逻辑取对侧格会隔 2 格，
+                # 拼接时判不连续而退回直线（实测已触发）。
+                _alt_i = _run_i - 1 if _run_i > _vlo_i else _run_i + 1
                 _vr_route = [_vr[0]]
                 for _j in range(_vr[0][1] + 1, _vr[-1][1] + 1):
                     # 隔一格换列，保证每一步都是上下左右相邻，不出现斜跳。
@@ -1466,9 +1474,9 @@ for _by in (_PLAT_Y0 - 28, _PLAT_Y1 + 4):
     box((CX - _PLAT_HALF - 24, _by, 0), (CX - _PLAT_HALF, _by + 24, _PLAT_BEAM_Z0), METAL)
     box((CX + _PLAT_HALF, _by, 0), (CX + _PLAT_HALF + 24, _by + 24, _PLAT_BEAM_Z0), METAL)
 
-# ---- 主路垂直台地：真正可以走上去的 128 高台 + 两端 8 级楼梯 ----
-# 这一段只作用在主路穿过中央大厅的那几格；台地宽度 2 格（512），
-# 楼梯与台地同宽，避免旧版窄走廊台阶把玩家夹在墙边的问题。
+# ---- 主路垂直台地：真正可以走上去的 96 高台 + 两端 8 级整宽楼梯 ----
+# 这一段只作用在主路穿过中央大厅的那几格；R431 起台地宽度 3 格（768），
+# 楼梯与台地同宽，且整段梯段留在中央大厅内，避免梯脚插进走廊侧墙。
 if _QUEST_VERT_ON:
     _vx0, _vy0, _vx1, _vy1, _vz = _QUEST_VERT_BOUNDS
     # 调试用：把整段台地平移出去，隔离“位置冲突”与“brush 本身非法”两类崩溃。
@@ -1490,7 +1498,7 @@ if _QUEST_VERT_ON:
         box((_vx0, _vy0, _vz - 8), (_vx1, _vy1, _vz), FLOOR)
     elif _VPART in ("deck", "platform"):
         box((_vx0, _vy0, 0), (_vx1, _vy1, _vz), FLOOR)
-    # 台阶：每级都是整宽实体，单级高 16、深 32，低于玩家 18 的自动上台阶上限。
+    # 台阶：每级都是整宽实体，单级高 12、深 28，低于玩家 18 的自动上台阶上限。
     if _VPART in ("all", "stairs"):
         for _sx0, _sy0, _sx1, _sy1, _sz in _QUEST_VERT_STAIRS:
             box((_sx0, _sy0, 0), (_sx1, _sy1, _sz), FLOOR)
@@ -2373,8 +2381,10 @@ vmf.create_ent("weapon_melee", origin=f"{CX + 60} -255 8", angles="0 0 0", melee
 vmf.create_ent("weapon_first_aid_kit", origin=f"{CX - 50} -305 8", angles="0 0 0")
 vmf.create_ent("weapon_pain_pills", origin=f"{CX + 50} -305 8", angles="0 0 0")
 # 弹药只留两堆，够用又不至于满地箱子（用户反馈过"大量弹药堆"）
-vmf.create_ent("weapon_ammo", origin=f"{CX - 100} -255 4", angles="0 0 0")
-vmf.create_ent("weapon_ammo", origin=f"{CX + 100} -255 4", angles="0 0 0")
+# R437：引擎里没有 weapon_ammo 这个类（itemweaponspawn.cpp:1410 只注册了
+# weapon_ammo_spawn），旧写法生成的是非法实体，原地用正确类名替换。
+vmf.create_ent("weapon_ammo_spawn", origin=f"{CX - 100} -255 4", angles="0 0 0")
+vmf.create_ent("weapon_ammo_spawn", origin=f"{CX + 100} -255 4", angles="0 0 0")
 
 # ---------- 主线武器带：沿中心走廊每隔 3 格一把，越往里 tier 越高 ----------
 # 用户反馈"地图上没有刷出更多武器（冲锋枪/步枪/霰弹枪/狙击枪）"，

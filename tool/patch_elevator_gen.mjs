@@ -17,8 +17,8 @@ const code = `              // 第67批：按 raven67854 T24 标准链重建 L4D
               }, [_ecx - 64, _ecy - 64, _ez0, _ecx + 64, _ecy + 64, _ez0 + 16], "metal/metalwall001a");
               doc.entity("info_elevator_floor", { targetname: \`\${_en}_bottom\`, origin: \`\${r2(_ecx)} \${r2(_ecy)} \${r2(_ez0 - 16)}\`, angles: "0 0 0" });
               doc.entity("info_elevator_floor", { targetname: \`\${_en}_top\`, origin: \`\${r2(_ecx)} \${r2(_ecy)} \${r2(_ezTop + 16)}\`, angles: "0 0 0" });
-              doc.entity("nav_mark_walkable", { origin: \`\${r2(_ecx)} \${r2(_ecy)} \${r2(_ez0 + 2)}\` });
-              doc.entity("nav_mark_walkable", { origin: \`\${r2(_ecx)} \${r2(_ecy)} \${r2(_ezTop + 2)}\` });
+              // R437：nav_mark_walkable 是控制台命令（nav_mesh.cpp:2572），不是实体，
+              // 不再生成这两处无效点实体；电梯楼层导航由 info_elevator_floor 自动连接。
               // 护栏（parent 电梯）
               for (const [_rx0, _ry0, _rx1, _ry1] of [[_ecx-64,_ecy-64,_ecx-56,_ecy+64],[_ecx+56,_ecy-64,_ecx+64,_ecy+64],[_ecx-64,_ecy-64,_ecx+64,_ecy-56],[_ecx-64,_ecy+56,_ecx+64,_ecy+64]]) {
                 doc.brushEntity("func_brush", { parentname: _en }, [_rx0, _ry0, _ez0 + 16, _rx1, _ry1, _ez0 + 64], "metal/metalwall001a");

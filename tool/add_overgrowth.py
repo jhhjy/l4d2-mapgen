@@ -210,7 +210,7 @@ def make_ent(kind: str, x: float, y: float, z: float, scale: float):
         "angles": f"0 {yaw:.1f} 0",
         "modelscale": f"{scale:.2f}",
         "solid": "0",
-        "fadedist": "3500",
+        "fademaxdist": "3500",
         "skin": "0",
     }
 
