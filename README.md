@@ -33,6 +33,18 @@ materials/                   自定义材质定义（.vmt 入库；.vtf 贴图�
 3. 约定路径：游戏根 `D:\SteamLibrary\steamapps\common\Left 4 Dead 2`；重型临时目录
    `D:\L4D2_Work`（staging / 备份 / 截图，全部不入库）。
 
+## 桌面控制台（C# 单文件）
+
+`tool\MapGenApp.cs` 是 WinForms 版控制台，单文件编译，不需要解决方案工程：
+
+```powershell
+# 用 .NET Framework 自带的 csc，产物落在工程根
+csc /nologo /target:winexe /codepage:65001 /out:地图生成器-demo.exe /win32icon:tool\app.ico tool\MapGenApp.cs /r:System.Windows.Forms.dll /r:System.Drawing.dll
+```
+
+可执行文件是本地构建产物，不入库；入库的只有 `.cs` 源码与 `tool\app.ico`。界面标题栏的版本号
+优先读 `VERSION.json`，文件缺失才回退到脚本内置串。
+
 ## 从零构建复现（一条龙）
 
 克隆仓库后，在**工程根**依次执行：
@@ -86,7 +98,7 @@ pwsh -File tool\pack_campaign_vpk.ps1 -Type island -Base island -SourceDir <绝�
 > NAV 说明：`.nav` 只能靠游戏自带的 `nav_generate` 在引擎内烘焙，无法离线生成。所以
 > `-NavGenerate` 会启动一次游戏、用键控触发 F7、读 `console.log` 判定完成，单关约 3.5–4 分钟，
 > 三关 10–12 分钟——这是全链里**最固定的一段成本**，五类都一样。脚本运行期间会把 addons 里
-> 的 8 个正式 VPK 临时改名为 `*.vpk.navhold`（避免旧 NAV 干扰），结束后自动还原；若你看到
+> 的 11 个正式 VPK 临时改名为 `*.vpk.navhold`（避免旧 NAV 干扰），结束后自动还原；若你看到
 > 遗留的 `.navhold` 后缀，说明上一次被中断，去掉后缀即可（下次运行也会自愈）。
 
 ## 五类三关（15 张回归样本）
@@ -101,9 +113,10 @@ pwsh -File tool\pack_campaign_vpk.ps1 -Type island -Base island -SourceDir <绝�
 
 ## 已知限制（如实记录）
 
-- 15 张成品里 13 张用 `-fast -both` 烘焙，maze_c2 已提档 `-final`；`-final` 与 `-fast` 的差异
-  只在 luxel 取值（室内图约 +10% 亮度），体积与覆盖面不变，耗时 +50%~130%。是否对室内/地下
-  图全量提档仍待定。
+- 烘焙口径（R397 定稿）：`vbsp → vvis -fast → vrad -fast -both` 就是本项目定义的**正式档**，
+  不是降级档；15 张成品里 13 张按此烘焙，maze_c2 提档 `-final`。`-final` 与 `-fast -both` 的
+  差异只在 luxel 取值（室内图约 +10% 亮度），体积与覆盖面不变，耗时 +50%~130%。是否对室内/
+  地下图全量提档仍待定。
 - `build_type_campaign.ps1` 的编译段为 `vbsp → vvis -fast → vrad -fast -both`：能出可用
   lightmap，但 `-fast` 档在室内/地下图会有偏暗的出生室（metro_c3 实测近乎全黑），需要更好
   光照时用 `fix_lighting_both.ps1` 单图重烘或提档 `-final`。
@@ -122,6 +135,19 @@ pwsh -File tool\pack_campaign_vpk.ps1 -Type island -Base island -SourceDir <绝�
 - **`0xFEEDFACE` 判断 BSP 魔数**：PowerShell 里是负 Int32，要用 4277009102 比较。
 - **VBSP lump 表**：offset 从 8 起、每项 16 字节，按 16 步长读。
 
+## 仓库范围（R466–R470 收敛）
+
+公开库只收**入口可达闭包 + 现行 R300 以后工具 + 文档**，跟踪文件约 1,400 个；工作区里 44.9 GB 的
+中途产物（maps / reports / references）与历史探针脚本留在本地，不入库。
+
+- R466–R468 把 R1xx / R2xx / `_*` 三类共 **1,515 个**历史探针脚本**只从 git 索引移出**（`git rm --cached`），
+  本地文件一个未删；规则写在 `.gitignore` 的三节里。
+- 因此：克隆仓库后，若在旧文档里看到对 `tool/r1xx_*.py`、`tool/r2xx_*.py`、`tool/_*.py` 的引用，
+  会指向**仓库中不存在**的路径——这是预期行为，那些脚本只用于当时的本地验证。
+- 需要重跑历史探针时，从本地工作区副本取，或向作者索取。
+
 ## 许可证
 
-待定（作者保留权利）。在确定许可证前，请勿分发本仓库内容与由其生成的产物。
+MIT License，见 `LICENSE`。可以自由使用、修改、再分发（含商用），只需保留版权声明与许可声明；
+作者不提供担保。由本仓库生成的地图产物（BSP / NAV / VPK）不受本仓库许可证约束，但其内含的
+L4D2 官方素材版权归 Valve 所有，对外分发请遵守 Valve 的模组分发政策。
