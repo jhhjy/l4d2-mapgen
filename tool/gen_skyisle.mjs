@@ -41,6 +41,16 @@ const NEXT = arg("--next", "");
 const OUTDIR = resolve(arg("--out", join("D:\\L4D2_Work\\ALL15_gen", "skyisle")));
 const OUT = join(OUTDIR, NAME + ".vmf");
 
+// 【R471 M2-18】三关「同图同光」是 R471 评分器实测出来的问题：c1/c2/c3 刷体 162、面 990、
+// 道具 107、光源 27 全部相等，只有出生点与出口触发体不同。本批先把「不碰几何」的三件事
+// 按关差异化：天光/环境光/雾色、云海三层高度、远景浮岛环布（旋转 + 缩放）。
+// 主台地拓扑不动 —— 因为它和 NAV、楼梯、拾取点强耦合，改它必须重新编译+走图，留给下一批。
+const VARIANT = {
+  1: { sun: "255 244 222 1050", amb: "164 184 208 360", fog: "162 196 230", cloudDz: [0, 0, 0], ringDeg: 0, ringScale: 1.0 },
+  2: { sun: "255 226 178 980", amb: "188 168 152 340", fog: "206 180 146", cloudDz: [160, 260, 120], ringDeg: 14, ringScale: 1.10 },
+  3: { sun: "214 232 255 1020", amb: "140 162 190 340", fog: "150 176 214", cloudDz: [-120, -220, -160], ringDeg: -11, ringScale: 0.90 },
+}[LEVEL];
+
 const G = 16;
 const snap = (v) => Math.round(v / G) * G;
 const Z_TOP = 0;                 // 花园台地地面
@@ -123,13 +133,27 @@ islandBody(0, 0, R0, DEPTH);
 // =====================================================================
 // 2) 远景浮岛（5 座，尺寸 1/3，撑出天空群岛的空间感）
 // =====================================================================
+// 【R471 M2-18】远景浮岛按关旋转 + 缩放：不碰主台地、不产生新笔刷，
+// 只让三关的远景构图不同（原三关这段坐标完全一致）。
+const _ringA = (VARIANT.ringDeg * Math.PI) / 180;
+const _ringS = VARIANT.ringScale;
 const FAR = [
   [-3600, -2600, 760, 900, 0],
   [3600, -2200, 620, 760, 1],
   [-3300, 2800, 700, 820, 2],
   [3400, 3000, 540, 700, 3],
   [0, 4200, 820, 980, 4],
-];
+].map(([x, y, r, d, seed]) => {
+  const rr = Math.round(r * _ringS);
+  let xx = (x * Math.cos(_ringA) - y * Math.sin(_ringA)) * _ringS;
+  let yy = (x * Math.sin(_ringA) + y * Math.cos(_ringA)) * _ringS;
+  // 天空盒半宽 5200：远景岛必须整体留在盒内，否则 vbsp 判 void / LEAK。
+  // 顶点外接圆半径按 1.05*rr 估，留 150u 余量。
+  const lim = 5200 - 150 - Math.round(rr * 1.05);
+  const maxAbs = Math.max(Math.abs(xx), Math.abs(yy));
+  if (maxAbs > lim && maxAbs > 0) { const k = lim / maxAbs; xx *= k; yy *= k; }
+  return [snap(xx), snap(yy), rr, d, seed];
+});
 for (const [x, y, r, d, seed] of FAR) islandBody(x, y, r, d, 14);
 // 每座远景岛顶面放两棵树/三丛灌木，远看有「花园」的读感
 // 【R370 修 LEAK】远景岛这批 prop_static 原来写 Z_TOP + 8，vbsp 会把它们判进 void：
@@ -319,9 +343,9 @@ function cloudPlane(z, half, mat, speed) {
 // 【R355 视觉】云海抬高：原第一层在 -1600，从台地边缘看下去只剩一条灰带。
 // 现在第一层压到 -480（仍在岛体之下、绝不参与密封），从边缘向下 13° 就是云顶；
 // 另两层保持纵深。半宽都收在天空盒 (±5200) 以内，避免笔刷顶穿天空盒壁。
-cloudPlane(-480, 4800, MAT.cloud2, -0.22);   // 云海第一层：贴着岛体边缘的云顶
-cloudPlane(-1400, 5000, MAT.cloud, 0.30);    // 云海第二层
-cloudPlane(-2300, 5000, MAT.cloud2, 0.18);   // 云海第三层（最远）
+cloudPlane(-480 + VARIANT.cloudDz[0], 4800, MAT.cloud2, -0.22);   // 云海第一层：贴着岛体边缘的云顶
+cloudPlane(-1400 + VARIANT.cloudDz[1], 5000, MAT.cloud, 0.30);    // 云海第二层
+cloudPlane(-2300 + VARIANT.cloudDz[2], 5000, MAT.cloud2, 0.18);   // 云海第三层（最远）
 
 // =====================================================================
 // 7) 光线与氛围
@@ -329,12 +353,12 @@ cloudPlane(-2300, 5000, MAT.cloud2, 0.18);   // 云海第三层（最远）
 doc.entity("light_environment", {
   origin: `0 0 ${SKY_TOP - 96}`,
   angles: "0 0 0", pitch: "-38",
-  _light: "255 244 222 1050", _ambient: "164 184 208 360",
+  _light: VARIANT.sun, _ambient: VARIANT.amb,
   _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1",
 });
 doc.entity("env_fog_controller", {
   origin: `0 0 2000`,
-  fogcolor: "162 196 230", fogcolor2: "162 196 230", fogdir: "1 0 0",
+  fogcolor: VARIANT.fog, fogcolor2: VARIANT.fog, fogdir: "1 0 0",
   fogstart: "3400", fogend: "22000", fogmaxdensity: "0.82",
   // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
   farz: "22000", fogenable: "1",
