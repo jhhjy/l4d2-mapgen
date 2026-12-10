@@ -65,6 +65,12 @@ param(
     # 因此默认关闭，只在人工确认的图上显式开启；判据升级前不要接进默认链。
     [switch]$DropUnusable,
 
+    # 【R506】R458 电梯门面固化失败时是否放行（默认关＝沿用严格语义，失败即停）。
+    # 批量冷构建时开它：门面探针在个别随机布局下四向全 0（判据拿不到可站立面），
+    # 这时保留 VMF 原样、只打醒目告警继续出图，避免一张图卡死整轮 15 图；
+    # 但该图的电梯门面修复就缺失，必须进队列等人看（G-06）。
+    [switch]$ElevatorFixLenient,
+
     [string]$Weather = 'auto',
     [string]$TimeOfDay = 'auto'
 )
@@ -590,9 +596,14 @@ if ($Type -eq 'maze') {
             $fixReport = Join-Path (Join-Path (Split-Path -Parent $Tool) 'reports') ($L.Name + '_r458fix.json')
             $fixArgv = @($pyFix.Pre) + @($fixer, $vmf, '--apply', '--out', $fixTmp, '--door-side', '+x', '--report', $fixReport)
             $fixRes = Invoke-Native -Exe $pyFix.Exe -Argv $fixArgv
-            if ($fixRes.Code -ne 0) { throw "电梯竖井固化失败（exit=$($fixRes.Code)）：$($L.Name)" }
-            Move-Item -LiteralPath $fixTmp -Destination $vmf -Force
-            Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
+            if ($fixRes.Code -ne 0) {
+                # 【R506】宽松模式下放行：VMF 保持原样（BSP 与本 VMF 仍一致），但门面修复缺失要记账。
+                if (-not $ElevatorFixLenient) { throw "电梯竖井固化失败（exit=$($fixRes.Code)）：$($L.Name)" }
+                Write-Host ("  !!! 电梯门面固化失败，已放行（-ElevatorFixLenient）：{0}，需人工复核 G-06 !!!" -f $L.Name) -ForegroundColor Black -BackgroundColor Yellow
+            } else {
+                Move-Item -LiteralPath $fixTmp -Destination $vmf -Force
+                Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
+            }
         }
         # 【R506 A1】注入脚本各自从 1 发号，这里收尾再归一一次，保证交给 vbsp 的 VMF 全局唯一。
         Invoke-VmfNormalize $vmf
