@@ -48,6 +48,12 @@ param(
     # 必须同时加 -Compile；实际工作由 tool\nav_generate_map.ps1 完成。
     [switch]$NavGenerate,
 
+    # 【R503】NAV 复用（默认关）：几何与上一版基线一致时不启动游戏，直接把基线 NAV 喂给新 BSP。
+    # 基线目录按同名存 <Map>.bsp / <Map>.nav，由 nav_generate_map.ps1 -PublishBaseline 维护。
+    # 只有「同一张图名」才可能命中——带批次后缀的新名字第一次一定是 NEED，属预期。
+    [switch]$NavReuse,
+    [string]$NavBaselineDir = 'D:\L4D2_Work\baseline',
+
     # 【R451】电梯竖井自动切洞：coord2map 出图后若检测到 func_elevator，
     # 调用 tool\r451_cut_holes.py 按其 origin 切 160×160 竖井，让轿厢能真正
     # 穿越楼板升降。不加此开关时行为与旧版完全一致（15 图资产不受影响）。
@@ -629,6 +635,12 @@ if ($NavGenerate) {
         # exit=1、报「工程侧已有 NAV」，而产物其实还是上一轮的——组合命令等于失效。
         # 现在 -Force 一路透传：加 -Force 就重建，不加就明确拒绝（不静默沿用）。
         if ($Force) { $navArgs += '-Force' }
+        # 【R503】NAV 复用：几何未变时组件直接返回 exit=0 且不启动游戏。
+        # 注意语义差别——它返回 0 但并非「本次引擎重建」，报告里以组件 JSON 的
+        # nav_source=reuse 为准，不要只看 exit code。
+        if ($NavReuse) {
+            $navArgs += @('-ReuseIfSameGeometry', '-BaselineDir', ('"{0}"' -f $NavBaselineDir))
+        }
         $navProc = Start-Process -FilePath $psExe -ArgumentList $navArgs -Wait -PassThru -NoNewWindow
         $navCode = $navProc.ExitCode
         $navPath = Join-Path $Out ($L.Name + '.nav')

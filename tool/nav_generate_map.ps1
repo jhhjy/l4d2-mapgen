@@ -51,11 +51,29 @@ param(
     # 结果引擎加载到几何不匹配的 NAV，进图卡死在载入阶段（实测 401 MB / 窗口无响应）。
     # 用改写后的 BSP 再跑一遍，DELTA=0，NAV 头天然对齐，实测可正常进图。
     [int]$NavPass = 1,
+    # 【R498 新增，默认关】跑完第一遍后先做「几何是否真的变了」的判定，几何一致就跳过第二遍。
+    # 为什么要有它：R498 逐 lump 实测（tool\r498_bsp_lumpdiff.mjs + r498_pass2_gate.mjs，样本
+    # all15_cruise_r497_c1）证明 nav_generate 那 1,491,788 B 的 BSP 增量 **全部落在 lump 40 PAKFILE**
+    # （265,273 → 1,757,064 B，内容是 cfg/cpu_level_*.ekv、scripts/dsp_presets.txt 这类地图依赖脚本包），
+    # 其余 63 个 lump（几何/Lightmap/Vis/实体/刷体）长度与 sha1 全部一字不差；
+    # 且第一遍写出的 .nav 头部 bspSize 字段实测就已经等于改写后的 12,005,088 B。
+    # 也就是说「首遍 NAV 是针对改写前几何算的」这个前提在本图族上不成立，第二遍没有几何意义，
+    # 只是白跑一整轮「启动游戏 + nav_generate」（实测单遍约 400 s，15 图累计 ≈ 100 分钟）。
+    # 默认关：R338 记录过「只补 NAV 头 bsp_size 导致进图卡死」，那条结论与本次实测冲突，
+    # 在没做「单遍 NAV 进游戏实拍 + BOT 可走」验证之前，不允许悄悄改变现有流程。
+    [switch]$SkipPass2IfGeometrySame,
     # 【R338】保留游戏 maps\ 下的 loose BSP/NAV（默认会清理）。
     # 为什么默认清：navgen 必须把 BSP 复制进游戏 maps\ 才能跑，
     # 但用完不清会留一堆 loose 文件——R338 前累计残留 60 个 / 338.49 MB，
     # 且 loose BSP 会遮蔽 VPK 内容，让「装包 smoke」测到的其实不是包里的图。
-    [switch]$KeepLoose
+    [switch]$KeepLoose,
+    # 【R503 新增，默认关】几何未变就复用基线 NAV，**完全不启动游戏**。
+    # 基线目录按同名存放 <Map>.bsp / <Map>.nav（放的是「跑过 nav_generate 的成品」，不是裸编译产物）。
+    # 依据见下方复用分支注释。
+    [switch]$ReuseIfSameGeometry,
+    [string]$BaselineDir = 'D:\L4D2_Work\baseline',
+    # 【R503】本轮引擎生成成功后，把成品 BSP/NAV 写成新的基线，供下一轮复用。
+    [switch]$PublishBaseline
 )
 
 $ErrorActionPreference = 'Stop'
@@ -227,6 +245,70 @@ if ($DryRun) {
     exit 0
 }
 
+# ---------- R503：几何未变则零成本复用（不启动游戏） ----------
+# 依据（R500/R501 离线实证）：
+#   1. nav_generate 对 BSP 的全部改动只有 lump 40（PAKFILE），其余 63 个 lump 的长度与 sha1 一字不差；
+#   2. NAV 只由 brush 几何 + 8 类导航实体决定——源码 nav_generate.cpp 的 16 处采样
+#      全用 MASK_ZOMBIESOLID_BRUSHONLY，只和 brush 碰撞，打不到 prop（每图 24 个 prop_physics 不算数）；
+#   3. 因此判定「22 个几何 lump + 导航实体」未变，就能把旧成品的 pak 原位搬进新 BSP、复用旧 NAV，
+#      实测产物与真跑引擎逐字节相同（BSP/NAV 双 SHA 一致）。
+# 代价：省掉一次「启动游戏 + 换关重载」，按实测单图约 160 s 墙钟。
+if ($ReuseIfSameGeometry) {
+    $baseBsp = Join-Path $BaselineDir ("{0}.bsp" -f $Map)
+    $baseNav = Join-Path $BaselineDir ("{0}.nav" -f $Map)
+    if ((Test-Path -LiteralPath $baseBsp) -and (Test-Path -LiteralPath $baseNav)) {
+        $reuseOut = Join-Path 'D:\L4D2_Work' ("_reuse\{0}" -f $Stamp)
+        New-Item -ItemType Directory -Path $reuseOut -Force | Out-Null
+        "REUSE_TRY=$baseBsp" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'nav_reuse_or_generate.ps1') `
+            -Map $Map -PrevBsp $baseBsp -PrevNav $baseNav -NewBsp $ProjBsp -OutDir $reuseOut
+        $reuseCode = $LASTEXITCODE
+        "REUSE_EXIT=$reuseCode" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        if ($reuseCode -eq 0) {
+            # 复用成功：把产物同时回写工程与游戏 maps\，然后直接收工（不发键、不等地图）
+            $reuseBsp = Join-Path $reuseOut ("{0}.bsp" -f $Map)
+            $reuseNav = Join-Path $reuseOut ("{0}.nav" -f $Map)
+            Copy-Item -LiteralPath $reuseBsp -Destination $ProjBsp -Force
+            Copy-Item -LiteralPath $reuseNav -Destination $ProjNav -Force
+            New-Item -ItemType Directory -Path $GameBspDir -Force | Out-Null
+            Copy-Item -LiteralPath $reuseBsp -Destination $GameBsp -Force
+            Copy-Item -LiteralPath $reuseNav -Destination $GameNav -Force
+            $navBytes = (Get-Item -LiteralPath $ProjNav).Length
+            $navSha = (Get-FileHash -LiteralPath $ProjNav -Algorithm SHA256).Hash
+            $bspSha = (Get-FileHash -LiteralPath $ProjBsp -Algorithm SHA256).Hash
+            "REUSE_OK nav_bytes=$navBytes nav_sha=$navSha bsp_sha=$bspSha" |
+                Out-File -LiteralPath $OutLog -Append -Encoding utf8
+            $result = [pscustomobject]@{
+                map                = $Map
+                success            = $true
+                nav_source         = 'reuse'
+                proj_bsp           = $ProjBsp
+                proj_nav           = $ProjNav
+                game_bsp           = $GameBsp
+                game_nav           = $GameNav
+                bsp_bytes          = (Get-Item -LiteralPath $ProjBsp).Length
+                nav_bytes          = $navBytes
+                nav_sha256         = $navSha
+                bsp_sha256         = $bspSha
+                reused_from_bsp    = $baseBsp
+                reused_from_nav    = $baseNav
+                game_launched      = $false
+                log                = $OutLog
+                finished_at        = (Get-Date).ToString('o')
+            }
+            $result | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $OutJson -Encoding utf8
+            Write-Host ("  复用成功（未启动游戏）：{0}" -f $ProjNav) -ForegroundColor Green
+            exit 0
+        }
+        # exit 2 = 同名守卫或参数不满足，必须人工处理，绝不悄悄退回跑引擎
+        if ($reuseCode -eq 2) { throw '复用的前置条件不满足（地图名/参数不一致），已中止，未启动游戏' }
+        # exit 3 = 几何真变了，落到下面正常跑引擎
+        Write-Host '  几何已变，按原流程启动引擎生成 NAV' -ForegroundColor Yellow
+    } else {
+        "REUSE_SKIP=no_baseline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+}
+
 New-Item -ItemType Directory -Path (Split-Path -Parent $GameBsp) -Force | Out-Null
 New-Item -ItemType Directory -Path (Split-Path -Parent $GameNav) -Force | Out-Null
 
@@ -262,6 +344,18 @@ Remove-Item -LiteralPath $ConsoleLog -Force -ErrorAction SilentlyContinue
 $bspBefore = (Get-Item -LiteralPath $GameBsp).Length
 "BSP_INSTALLED_BYTES=$bspBefore" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 "BSP_SHA_BEFORE=$((Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+# 【R498】开了 -SkipPass2IfGeometrySame 时，先把「引擎改写前」的 BSP 快照下来。
+# 为什么不直接用工程侧那份：引擎是就地改写游戏 maps\ 里的 BSP，跑完再回写工程侧，
+# 两边都会被覆盖，事后没有任何一份「原始几何」可对比，闸门就成了空判。
+$bspPreSnapshot = ''
+if ($SkipPass2IfGeometrySame) {
+    $snapDir = 'D:\L4D2_Work\_r498pre'
+    if (-not (Test-Path -LiteralPath $snapDir)) { New-Item -ItemType Directory -Path $snapDir -Force | Out-Null }
+    $bspPreSnapshot = Join-Path $snapDir ($Map + '.bsp')
+    Copy-Item -LiteralPath $GameBsp -Destination $bspPreSnapshot -Force
+    "BSP_PRE_SNAPSHOT=$bspPreSnapshot" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+}
 
 $navOk = $false
 $navBytes = 0
@@ -460,6 +554,23 @@ $bspAfter = (Get-Item -LiteralPath $GameBsp).Length
 "BSP_AFTER_BYTES=$bspAfter DELTA=$($bspAfter - $bspBefore)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 "BSP_SHA_AFTER=$((Get-FileHash -LiteralPath $GameBsp -Algorithm SHA256).Hash)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
+# 【R498】几何闸门：在「收尾清理」之前算，否则 loose BSP/NAV 已被删掉，闸门无从对比。
+# 只有开了开关、且确实是第一遍、且字节数变了，才值得跑判定。
+$pass2GateVerdict = 'not_run'
+if ($SkipPass2IfGeometrySame -and $NavPass -eq 1 -and $navOk -and ($bspAfter -ne $bspBefore) -and
+    $bspPreSnapshot -and (Test-Path -LiteralPath $bspPreSnapshot) -and (Test-Path -LiteralPath $GameNav)) {
+    $gateScript = Join-Path $ProjectRoot 'tool\r498_pass2_gate.mjs'
+    if (Test-Path -LiteralPath $gateScript) {
+        $gateOut = & node $gateScript --before $bspPreSnapshot --after $GameBsp --nav $GameNav 2>&1
+        $gateOut | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        $pass2GateVerdict = if ($LASTEXITCODE -eq 0) { 'SKIP_PASS2' } else { 'NEED_PASS2' }
+        "NAV_PASS2_GATE=$pass2GateVerdict" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Write-Host ("  · 几何闸门判定：{0}" -f $pass2GateVerdict) -ForegroundColor DarkGray
+    } else {
+        $pass2GateVerdict = 'gate_missing'
+    }
+}
+
 if ($navOk) {
     # nav_generate 可能给 BSP 补 stringtable 字典使 BSP 变大；
     # head 里的 bsp_size 若仍是旧值，按 R269 结论只补写 offset 12（NAV 数据不动）。
@@ -494,6 +605,21 @@ if ($navOk) {
     "NAV_SHA=$navSha" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     "NAV_HASH_EQUAL=$($navSha -eq $gameNavSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     "BSP_HASH_EQUAL=$($projBspSha -eq $gameBspSha)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+    # 【R503】把这一对成品写成新基线，下一轮同图只要几何没变就能直接复用、不启游戏。
+    # 只收「引擎跑过且双侧哈希一致」的成品，避免把半成品当基线。
+    if ($PublishBaseline) {
+        if (($navSha -eq $gameNavSha) -and ($projBspSha -eq $gameBspSha)) {
+            New-Item -ItemType Directory -Path $BaselineDir -Force | Out-Null
+            $pubBsp = Join-Path $BaselineDir ("{0}.bsp" -f $Map)
+            $pubNav = Join-Path $BaselineDir ("{0}.nav" -f $Map)
+            Copy-Item -LiteralPath $ProjBsp -Destination $pubBsp -Force
+            Copy-Item -LiteralPath $ProjNav -Destination $pubNav -Force
+            "BASELINE_PUBLISHED=$pubBsp" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        } else {
+            "BASELINE_SKIP=hash_mismatch" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        }
+    }
 
     # 【R338】收尾清理：navgen 必须把 BSP/NAV 复制进游戏 maps\ 才能跑，用完必须收干净。
     # 为什么放在「哈希比对之后」：上面要拿游戏侧文件算 SHA 与工程侧对照，
@@ -534,6 +660,7 @@ $result = [pscustomobject]@{
     nav_sha256         = $navSha
     nav_header_patched = $headerPatch
     nav_pass           = $NavPass
+    nav_pass2_gate     = $pass2GateVerdict
     wait_seconds       = $WaitSeconds
     free_mb_start      = (Get-FreeMB)   # 结束时再取一次，实际是 end 值，字段名保留便于比对
     log                = $OutLog
@@ -564,25 +691,38 @@ Write-Host ("报告：{0}" -f $OutJson) -ForegroundColor DarkGray
 # ---------- R338：NAV 与 BSP 对齐自愈 ----------
 # 只有第一遍、且 NAV 成功、且引擎确实改写了 BSP 时才触发；只重跑一次，不会递归。
 # 判断依据用「字节数变化」，因为实测改写幅度是 1.4 MB 级，绝不会是噪声级抖动。
+#
+# 【R498】新增可选前置闸门：字节数变了不等于「几何变了」。
+# 实测那 1.49 MB 全在 lump 40 PAKFILE（地图依赖脚本包），其余 63 个 lump 一字不差。
+# 开了 -SkipPass2IfGeometrySame 时先跑 tool\r498_pass2_gate.mjs 复核：
+#   VERDICT=SKIP_PASS2 → 记 NAV_PASS2_SKIPPED=geometry_same 直接收口（省一整轮 ~400 s）
+#   VERDICT=NEED_PASS2 → 照旧跑第二遍
+$pass2GateVerdict = 'not_run'
 if ($navOk -and $NavPass -eq 1 -and ($bspAfter -ne $bspBefore)) {
     $deltaBytes = $bspAfter - $bspBefore
-    Write-Host ("  ⚠ BSP 被 nav_generate 改写 {0:N0} B，首遍 NAV 与最终几何错配，自动重跑第二遍对齐" -f $deltaBytes) -ForegroundColor Yellow
-    ("NAV_PASS2_TRIGGERED=bsp_changed_{0}" -f $deltaBytes) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-    $pass2Args = @(
-        '-NoProfile', '-File', $PSCommandPath,
-        '-Map', $Map,
-        '-BspPath', $ProjBsp,
-        '-ProjectRoot', $ProjectRoot,
-        '-GameRoot', $GameRoot,
-        '-WaitSeconds', $WaitSeconds,
-        '-SpawnWaitSeconds', $SpawnWaitSeconds,
-        '-NavPass', '2',
-        '-Force'   # 第二遍必然要覆盖第一遍刚写的 NAV
-    )
-    if ($KeepAddons) { $pass2Args += '-KeepAddons' }
-    if ($KeepLoose) { $pass2Args += '-KeepLoose' }
-    & pwsh @pass2Args
-    exit $LASTEXITCODE
+    if ($pass2GateVerdict -eq 'SKIP_PASS2') {
+        ("NAV_PASS2_SKIPPED=geometry_same_delta_{0}" -f $deltaBytes) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Write-Host ("  · BSP 改写 {0:N0} B 全在 PAKFILE，几何未变 → 跳过第二遍" -f $deltaBytes) -ForegroundColor Green
+    } else {
+        Write-Host ("  ⚠ BSP 被 nav_generate 改写 {0:N0} B，首遍 NAV 与最终几何错配，自动重跑第二遍对齐" -f $deltaBytes) -ForegroundColor Yellow
+        ("NAV_PASS2_TRIGGERED=bsp_changed_{0}" -f $deltaBytes) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        $pass2Args = @(
+            '-NoProfile', '-File', $PSCommandPath,
+            '-Map', $Map,
+            '-BspPath', $ProjBsp,
+            '-ProjectRoot', $ProjectRoot,
+            '-GameRoot', $GameRoot,
+            '-WaitSeconds', $WaitSeconds,
+            '-SpawnWaitSeconds', $SpawnWaitSeconds,
+            '-NavPass', '2',
+            '-Force'   # 第二遍必然要覆盖第一遍刚写的 NAV
+        )
+        if ($KeepAddons) { $pass2Args += '-KeepAddons' }
+        if ($KeepLoose) { $pass2Args += '-KeepLoose' }
+        # 第二遍不需要再判一次（它是来对齐的，再判只会递归）
+        & pwsh @pass2Args
+        exit $LASTEXITCODE
+    }
 }
 
 if (-not $navOk) { exit 2 }
