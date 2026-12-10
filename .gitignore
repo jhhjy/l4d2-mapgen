@@ -49,6 +49,11 @@
 *.bak
 *.bak-*
 
+# ===== 五之二、Rust 原型源码（R507 起）=====
+# 只收源码与说明，编译产物仍由 CARGO_TARGET_DIR 放到 D 盘、不进仓库。
+!/rust/
+/rust/**/target/
+
 # ===== 六、系统与编辑器噪声 =====
 Thumbs.db
 desktop.ini
