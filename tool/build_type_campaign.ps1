@@ -44,6 +44,11 @@ param(
     [switch]$NoCompile,
     [switch]$Force,
 
+    # 【R507b 实验】VVIS++ 可执行文件路径。默认空＝用 Valve 原版 vvis。
+    # 只有显式传入且过 tool/bsp_vis_compare.py 质量闸门后才允许用于成品；
+    # 目前只在 phase/stage 编译器和部分生成器支持，cruise 分支仍走原版。
+    [string]$VisPP = '',
+
     # 生成 NAV（R285 新增，默认关）：每关要单实例启动游戏约 2–4 分钟，三关 6–12 分钟。
     # 必须同时加 -Compile；实际工作由 tool\nav_generate_map.ps1 完成。
     [switch]$NavGenerate,
@@ -96,6 +101,14 @@ $Vbsp = Join-Path $Game 'bin\vbsp.exe'
 $Vrad = Join-Path $Game 'bin\vrad.exe'
 # 【R325 生成器修复】vvis 也必须是独立可执行文件（原来整条构建链都没跑 vvis）
 $Vvis = Join-Path $Game 'bin\vvis.exe'
+# 【R507b 实验】默认空＝原版 vvis；只有显式 -VisPP 才切换，且必须过 VIS 质量闸门。
+$VvisExe = $Vvis
+$VisTag = 'vvis'
+if ($VisPP -ne '') {
+    $VvisExe = [IO.Path]::GetFullPath($VisPP)
+    if (-not (Test-Path -LiteralPath $VvisExe)) { throw "找不到 VVIS++：$VvisExe" }
+    $VisTag = 'vvis++'
+}
 $Node = 'node'
 
 # 【R506 A1】编译前统一 VMF 的 "id"（幂等）：历史上多份 VmfDoc / 注入脚本各从 1 发号，
@@ -165,8 +178,9 @@ function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
         $err = ($vbspRes.Lines | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1)
         throw ("重编 vbsp 失败（exit={0}）：{1}" -f $vbspRes.Code, $(if ($err) { $err.Line.Trim() } else { '无错误行' }))
     }
-    if (Test-Path -LiteralPath $Vvis) {
-        Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
+    if (Test-Path -LiteralPath $VvisExe) {
+        Write-Host ("  计算可见性（{0} -fast）：{1}" -f $VisTag, $Label) -ForegroundColor DarkGray
+        Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
     }
     if (Test-Path -LiteralPath $Vrad) {
         Invoke-VradFast $Bsp $Label
@@ -473,9 +487,9 @@ if ($Type -eq 'maze') {
                 Write-Host ("  vbsp OK  BSP = {0:N0} B" -f $bspSize) -ForegroundColor Green
                 # 【R325 生成器修复】先 vvis 再 vrad：原来这里既不跑 vvis、vrad 也没带 -both，
                 # 产出的 BSP 只有 LDR 一档 lightmap、没有 PVS，进游戏等于没有完整光照。
-                if (Test-Path -LiteralPath $Vvis) {
-                    Write-Prog ([int](($i / 3.0) * 90 + 42)) ("计算可见性 {0}（vvis -fast）" -f $L.Name)
-                    Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bsp) -Quiet | Out-Null
+                if (Test-Path -LiteralPath $VvisExe) {
+                    Write-Prog ([int](($i / 3.0) * 90 + 42)) ("计算可见性 {0}（{1} -fast）" -f $L.Name, $VisTag)
+                    Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bsp) -Quiet | Out-Null
                 }
                 if (Test-Path -LiteralPath $Vrad) {
                     Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast -LDR + HDR 补齐）" -f $L.Name)
@@ -533,6 +547,8 @@ if ($Type -eq 'maze') {
 
         $argv = @($genName, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out)
         if ($L.Next -ne '') { $argv += @('--next', $L.Next) }
+        # 【R507b 实验】天空岛生成器支持 --vvispp；邮轮暂不支持，保持原版。
+        if ($VisPP -ne '' -and $Type -eq 'skyisle') { $argv += @('--vvispp', $VvisExe) }
         if ($Compile -or $Package) { $argv += '--compile' }
 
         $start = Get-Date
@@ -604,6 +620,8 @@ if ($Type -eq 'maze') {
             $argv += $LevelExtraArgs[$Type][$L.Id]
         }
         if ($L.Next -ne '') { $argv += @('--next-map', $L.Next) }
+        # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。
+        if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }
         if ($Compile -or $Package) { $argv += '--compile'; $argv += '--light' }
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
         # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。

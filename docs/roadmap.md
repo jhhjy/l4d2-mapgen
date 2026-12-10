@@ -69,3 +69,13 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 
 ### 质量闸门
 任何改 vrad 参数的提速都必须过：LDR/HDR 五个块逐字节相同；否则回退 `-both`。
+
+## R507b VVIS++ 实验（2026-12-11）
+
+- VVIS++（Tools++ 2026-10-26）支持 L4D2，`-fast` 在 highrise c1 把 vvis 从 43.2 s 降到 0.8 s，
+  高楼三关 vvis 155.6 s → 3.1 s，三关总构建 257.2 s → 104.6 s（2.46×）。
+- 但 VVIS++ 输出不是逐字节等价：maze c1 上 VVIS++ 全量相对 stock 全量漏 73 个 PVS 簇（FAIL）；
+  VVIS++ `-fast` 漏 0 簇，是 stock 全量的保守超集（PASS）。
+- 因此只做成可选 `-VisPP`：`build_stage_compile.ps1`、`build_type_campaign.ps1`、`coord2map.mjs`、
+  `gen_skyisle.mjs` 支持；默认仍用 Valve vvis。质量闸门 `tool/bsp_vis_compare.py`。
+- 高楼 stock 全量基线 20+ 分钟未跑完，高楼质量闸门仍缺；未过闸前不得把 `-VisPP` 设为默认。

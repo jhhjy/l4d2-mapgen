@@ -8,6 +8,8 @@
 #   2) vvis：默认逐关串行（-VisJobs 1）。实测 vvis 自己就会吃满 20 线程，
 #      三关并发只会互相抢核：并发 3 时每关从 57 秒涨到 118–143 秒，几乎不省墙钟。
 #      机器核少或单关图很小时，可显式调 -VisJobs 2/3 再测。
+#      另可用 -VisPP 指向 vvis++.exe 做实验：VVIS++ 的 -fast 是更保守的近似，
+#      速度快很多，但默认不启用，必须过 PVS/PAS 质量闸门。
 #   3) vrad：逐关串行（每关默认吃满 20 线程）；R507 起改用 -LDR 单遍 + HDR 块补齐，
 #      实测成品与 -fast -both 的光照块逐字节一致，单关 vrad 时间约减半。
 #
@@ -39,6 +41,11 @@ param(
     # vrad 线程数。0 = 交给 vrad 自己按逻辑核数决定（当前 20）。
     [int]$VradThreads = 0,
 
+    # 【R507b 实验】VVIS++ 可执行文件路径。为空则用 Valve 原版 vvis。
+    # 只在验证/提速试跑时显式传入，默认不启用：VVIS++ 的 -fast 输出与原版
+    # 不是逐字节相同（PVS/PAS 是更保守的近似），必须过质量闸门后才能改默认。
+    [string]$VisPP = '',
+
     # 日志目录；为空则放在第一张 VMF 同级的 stage_logs 下。
     [string]$LogDir = ''
 )
@@ -53,6 +60,15 @@ $Vvis = Join-Path $Game 'bin\vvis.exe'
 $Vrad = Join-Path $Game 'bin\vrad.exe'
 foreach ($exe in @($Vbsp, $Vvis, $Vrad)) {
     if (-not (Test-Path -LiteralPath $exe)) { throw "找不到编译器：$exe" }
+}
+
+# 【R507b 实验】VVIS++ 走独立可执行文件；只换 VIS 阶段，vbsp/vrad 仍是 Valve 原版。
+$VvisExe = $Vvis
+$VisTag = 'vvis'
+if ($VisPP -ne '') {
+    $VvisExe = [IO.Path]::GetFullPath($VisPP)
+    if (-not (Test-Path -LiteralPath $VvisExe)) { throw "找不到 VVIS++：$VvisExe" }
+    $VisTag = 'vvis++'
 }
 
 $vmfList = @($Vmf | ForEach-Object { [IO.Path]::GetFullPath($_) })
@@ -134,7 +150,7 @@ foreach ($vmfPath in $vmfList) {
 # ---------------------------------------------------------------------------
 # 阶段 2：vvis（按 VisJobs 并发）
 # ---------------------------------------------------------------------------
-Write-Host ("=== 阶段 2/3：vvis（并发 {0}）===" -f $VisJobs) -ForegroundColor Cyan
+Write-Host ("=== 阶段 2/3：{0}（并发 {1}）===" -f $VisTag, $VisJobs) -ForegroundColor Cyan
 $vvisTimes = @{}
 for ($start = 0; $start -lt $vmfList.Count; $start += $VisJobs) {
     $end = [math]::Min($start + $VisJobs - 1, $vmfList.Count - 1)
@@ -145,15 +161,15 @@ for ($start = 0; $start -lt $vmfList.Count; $start += $VisJobs) {
     foreach ($vmfPath in $batch) {
         $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
         $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
-        $log = Join-Path $LogDir ("vvis_{0}.log" -f $name)
-        $handles += Start-Tool -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bspPath) -LogPath $log -Label $name
+        $log = Join-Path $LogDir ("{0}_{1}.log" -f $VisTag, $name)
+        $handles += Start-Tool -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bspPath) -LogPath $log -Label $name
     }
     foreach ($h in $handles) {
         $code = Wait-Tool $h
-        Assert-Exit $h $code 'vvis'
+        Assert-Exit $h $code $VisTag
         $name = $h.Label
         $vvisTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
-        Write-Host ("  {0}  vvis {1:N1}s" -f $name, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
+        Write-Host ("  {0}  {1} {2:N1}s" -f $name, $VisTag, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
     }
     $sw.Stop()
 }
@@ -208,6 +224,8 @@ $vvisWall = if ($VisJobs -gt 1) {
 $report = [pscustomobject]@{
     when = (Get-Date).ToString('o')
     game = $Game
+    vis_engine = $VisTag
+    vis_exe = $VvisExe
     vis_jobs = $VisJobs
     vrad_threads = $VradThreads
     map_count = $vmfList.Count

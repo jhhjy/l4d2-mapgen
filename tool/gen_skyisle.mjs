@@ -20,7 +20,7 @@
 //   node tool/gen_skyisle.mjs --level 1 --name all15_skyisle_r354full_c1 \
 //        --out D:\L4D2_Work\ALL15_gen\skyisle --next all15_skyisle_r354full_c2 --compile
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -575,7 +575,12 @@ if (has("--compile")) {
     console.log(String(out).split(/\r?\n/).filter((l) => l.trim()).slice(-6).join("\n"));
   };
   run(join(GAME, "bin", "vbsp.exe"), ["-game", gameDir, OUT], "vbsp");
-  run(join(GAME, "bin", "vvis.exe"), ["-fast", "-game", gameDir, bsp], "vvis");
+  // 【R507b 实验】可选 VVIS++；默认仍用 Valve vvis -fast。只有显式 --vvispp 且文件存在才切换。
+  const vvispp = arg("--vvispp", "");
+  const vvisStock = join(GAME, "bin", "vvis.exe");
+  const vvisExe = vvispp && existsSync(vvispp) ? vvispp : vvisStock;
+  if (vvispp && !existsSync(vvispp)) console.log(`[skyisle] 找不到 VVIS++（${vvispp}），回退原版 vvis`);
+  run(vvisExe, ["-fast", "-game", gameDir, bsp], vvisExe === vvisStock ? "vvis" : "vvis++");
   // 【R507 提速】vrad 先单跑 LDR，再用补齐器复制 HDR 块；若这张图 HDR 真有独立数据，
   // 补齐器返回非 0，回退 -both 重算，质量优先。
   run(join(GAME, "bin", "vrad.exe"), ["-fast", "-LDR", "-game", GAME, bsp], "vrad -LDR");

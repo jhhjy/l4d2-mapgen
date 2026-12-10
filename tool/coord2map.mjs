@@ -227,6 +227,8 @@ const opt = {
   offline: args.offline ? String(args.offline) : null,
   compile: !!args.compile,
   game: str(args.game, "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"),
+  // 【R507b 实验】可选 VVIS++ 路径；为空时仍用 Valve 原版 vvis，默认不改变质量口径。
+  vvispp: str(args.vvispp, ""),
 
   // —— 真实感图层 ——
   roads: !flag(args["no-roads"], false),
@@ -9339,11 +9341,19 @@ function removeHallStrayWalls(text, boxes) {
         // 【R325 生成器修复】先跑 vvis：没有 PVS 时 vrad 只能按"所有面互相可见"估算，
         // 房间之间会串光，引擎加载后 PVS 也退化（性能与串光双输）。
         // vvis -fast 对室内小图不足 1 秒，对城市大图约 30-60 秒。
-        const vvis = join(opt.game, "bin", "vvis.exe");
+        // 【R507b 实验】传了 --vvispp 且文件存在时改用 VVIS++ 的 -fast；
+        // 它的 PVS/PAS 是更保守的近似，必须先用 tool/bsp_vis_compare.py 过闸门。
+        const vvisStock = join(opt.game, "bin", "vvis.exe");
+        let vvis = vvisStock;
+        let visLabel = "vvis";
+        if (opt.vvispp) {
+          if (existsSync(opt.vvispp)) { vvis = opt.vvispp; visLabel = "vvis++"; }
+          else log(`⚠ 找不到 VVIS++（${opt.vvispp}），回退原版 vvis`);
+        }
         try {
-          prog(96, "计算可见性（vvis -fast）");
+          prog(96, `计算可见性（${visLabel} -fast）`);
           execFileSync(vvis, ["-fast", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1200000, cwd: dirname(outPath) });
-          log("vvis -fast 完成（PVS 已写入 BSP）");
+          log(`${visLabel} -fast 完成（PVS 已写入 BSP）`);
         } catch (e) {
           // 失败不阻断：BSP 仍可玩，只是 PVS 退化，光照照旧由 vrad 补
           log(`⚠ vvis 失败（继续烘焙光照）：${e.message}`);
