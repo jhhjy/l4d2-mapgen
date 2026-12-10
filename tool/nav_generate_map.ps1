@@ -73,7 +73,16 @@ param(
     [switch]$ReuseIfSameGeometry,
     [string]$BaselineDir = 'D:\L4D2_Work\baseline',
     # 【R503】本轮引擎生成成功后，把成品 BSP/NAV 写成新的基线，供下一轮复用。
-    [switch]$PublishBaseline
+    [switch]$PublishBaseline,
+    # 【R504 新增，默认关】nav 刚落盘、图还在内存里时，在游戏内跑 NAV 体检命令组并把输出落盘。
+    # 为什么必须在这一刻跑：这批命令读的是**已加载的 nav mesh**，不是 .nav 文件；
+    # 一旦退了游戏就只剩「重新开图再体检」这一条路，代价等于再跑一整轮 navgen。
+    [switch]$TroubleReport,
+    # 【R504 新增】只体检、不生成：装好工程侧的 BSP+NAV 直接开图，跳过一次 nav_generate。
+    # 用途是给「NAV 已存在、只欠验收」的图批量补体检，单张省掉 ~110 s 的重算与重载。
+    [switch]$TroubleOnly,
+    # 体检证据落盘目录，空 = 工程 reports\
+    [string]$TroubleOutDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -226,6 +235,8 @@ if (-not (Test-Path -LiteralPath $ProjBsp)) { throw ("工程 BSP 不存在：{0}
 
 # NAV 与 BSP 同目录，这是引擎的查找规则。
 $ProjNav = [System.IO.Path]::ChangeExtension($ProjBsp, '.nav')
+# 【R504】体检总开关：TroubleOnly 隐含 TroubleReport（只体检、不生成）
+$DoTrouble = ($TroubleReport -or $TroubleOnly)
 $ProjBspDir = Split-Path -Parent $ProjBsp
 $ProjBspName = [System.IO.Path]::GetFileName($ProjBsp)
 
@@ -334,7 +345,7 @@ Start-Sleep -Seconds 3
 if ((Get-FreeMB) -lt 2200) { throw '可用内存低于 2200 MB，取消 nav_generate（不硬跑）' }
 
 # 已有工程 NAV：不覆盖就退出，防止把已验证的 NAV 冲掉
-if ((Test-Path -LiteralPath $ProjNav) -and (-not $Force)) {
+if ((Test-Path -LiteralPath $ProjNav) -and (-not $Force) -and (-not $TroubleOnly)) {
     throw ("工程侧已有 NAV：{0}。确需重建请加 -Force（会先备份）" -f $ProjNav)
 }
 
@@ -347,7 +358,18 @@ if ((Test-Path -LiteralPath $ProjNav) -and $Force) {
 
 # 装 BSP、删旧 NAV、删旧 console.log（保证本轮 console 是干净的）
 Copy-Item -LiteralPath $ProjBsp -Destination $GameBsp -Force
-Remove-Item -LiteralPath $GameNav -Force -ErrorAction SilentlyContinue
+if ($TroubleOnly) {
+    # 只体检：NAV 必须留着（被删就没得体检），且要用工程侧那份已验收的制品，
+    # 保证「体检的就是将来打包进 VPK 的那份 NAV」
+    if (Test-Path -LiteralPath $ProjNav) {
+        Copy-Item -LiteralPath $ProjNav -Destination $GameNav -Force
+        "NAV_INSTALLED_FOR_PROBE=$GameNav" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    } else {
+        throw ("TroubleOnly 需要工程侧已有 NAV：{0}" -f $ProjNav)
+    }
+} else {
+    Remove-Item -LiteralPath $GameNav -Force -ErrorAction SilentlyContinue
+}
 Remove-Item -LiteralPath $ConsoleLog -Force -ErrorAction SilentlyContinue
 $bspBefore = (Get-Item -LiteralPath $GameBsp).Length
 "BSP_INSTALLED_BYTES=$bspBefore" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -391,11 +413,22 @@ try {
     # 临时 cfg：只用 F7 一个键位，跑完即删，不污染用户 cfg
     # 【修正 295】原用 F12，但 F12 是 Steam 全局截图热键：游戏收到键执行 nav_generate，
     # Steam 同时截一张图，三关共 27 个文件污染截图库。F7 无全局占用，且先 unbind 清干净。
-    $cfgText = @(
+    $cfgLines = @(
         '// navgen285 临时 cfg —— 由 tool/nav_generate_map.ps1 生成，跑完即删',
         'unbind F7',
         'bind F7 "echo NAVGEN285_KEY;sv_cheats 1;nav_generate;nav_save;echo NAVGEN285_DONE"'
-    ) -join "`r`n"
+    )
+    if ($DoTrouble) {
+        # 【R504】体检组只绑 F5：F6/F8/F9-F12 与 Steam 截图、相机热键有历史冲突，F5 干净。
+        # 命令名全部来自 server.dll 实测字符串（本轮扫出 7 条 nav_trouble* + nav_check_file_consistency），
+        # 不是从网上抄的清单：nav_trouble_report / _invalid / _corner_to_corner / _suggestions。
+        $cfgLines += 'unbind F5'
+        # 【R504 修正】体检组自己带 sv_cheats 1：只体检模式（-TroubleOnly）不经过 F7 的
+        # "sv_cheats 1;nav_generate"，实测会撞 "Can't use cheat command ... in multiplayer"，
+        # 五条命令全被拒、抓回来 0 项。这里补上即可，跑完由 finally 退游戏，不留副作用。
+        $cfgLines += 'bind F5 "sv_cheats 1;echo TROUBLE_BEGIN;nav_trouble_report;nav_trouble_report_invalid;nav_trouble_report_corner_to_corner;nav_trouble_report_suggestions;nav_check_file_consistency;echo TROUBLE_END"'
+    }
+    $cfgText = $cfgLines -join "`r`n"
     Set-Content -LiteralPath $CfgPath -Value $cfgText -Encoding UTF8
 
     # 【R308 修正】addons 里的战役 VPK 会覆盖 maps\ 下的 loose BSP：
@@ -486,27 +519,94 @@ try {
     if (-not $fgOk) { throw '抢不到游戏前台（GetForegroundWindow 不等于游戏窗口），键控已中止' }
     Start-Sleep -Milliseconds 800
 
-    # 连发三次 F7：一次可能丢键，重复发不会重复生成（nav_generate 幂等覆盖）
-    [NavGen285]::Tap(0x76, 0x41)
-    Start-Sleep -Seconds 2
-    [NavGen285]::Tap(0x76, 0x41)
-    Start-Sleep -Seconds 2
-    [NavGen285]::Tap(0x76, 0x41)
-    "KEY_TRIGGERED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-    # R314：键到底进没进游戏，用 cfg 里的 echo 回读，作为独立证据（不再只看 NAV 有没有出现）
-    $echoSeen = $false
-    for ($k = 0; $k -lt 20; $k++) {
-        Start-Sleep -Milliseconds 500
-        if ((Get-ConsoleTail 80) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+    if ($TroubleOnly) {
+        # 只体检：不按 F7、不跑 nav_generate，给实体初始化几秒就直接进体检组
+        "PROBE_ONLY=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Start-Sleep -Seconds 5
+    } else {
+        # 连发三次 F7：一次可能丢键，重复发不会重复生成（nav_generate 幂等覆盖）
+        [NavGen285]::Tap(0x76, 0x41)
+        Start-Sleep -Seconds 2
+        [NavGen285]::Tap(0x76, 0x41)
+        Start-Sleep -Seconds 2
+        [NavGen285]::Tap(0x76, 0x41)
+        "KEY_TRIGGERED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        # R314：键到底进没进游戏，用 cfg 里的 echo 回读，作为独立证据（不再只看 NAV 有没有出现）
+        $echoSeen = $false
+        for ($k = 0; $k -lt 20; $k++) {
+            Start-Sleep -Milliseconds 500
+            if ((Get-ConsoleTail 80) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+        }
+        "KEY_ECHO_SEEN=$echoSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Start-Sleep -Seconds $WaitSeconds
     }
-    "KEY_ECHO_SEEN=$echoSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-    Start-Sleep -Seconds $WaitSeconds
 
     $navOk = Test-Path -LiteralPath $GameNav
     "NAV_EXISTS=$navOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     if ($navOk) {
         $navBytes = (Get-Item -LiteralPath $GameNav).Length
         "NAV_BYTES=$navBytes" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+
+    # 【R504】NAV 体检闸门：图还在内存、nav 刚落盘，这是唯一不用重付「开图成本」的窗口。
+    # 只做证据采集与粗筛，不把未知格式硬解析成"通过/失败"结论——格式要靠这一轮原始输出定。
+    if ($DoTrouble -and ($navOk -or $TroubleOnly)) {
+        $trDir = if ($TroubleOutDir) { $TroubleOutDir } else { $ReportDir }
+        if (-not (Test-Path -LiteralPath $trDir)) { New-Item -ItemType Directory -Force -Path $trDir | Out-Null }
+        $trLog = Join-Path $trDir ("navtrouble_{0}_{1}.log" -f $Map, $Stamp)
+        $trJson = Join-Path $trDir ("navtrouble_{0}_{1}.json" -f $Map, $Stamp)
+        # 连按两下 F5：单次可能丢键；体检命令都是只读，重复执行无副作用
+        for ($t = 0; $t -lt 2; $t++) { [NavGen285]::Tap(0x74, 0x3F); Start-Sleep -Milliseconds 900 }
+        Start-Sleep -Seconds 8
+        $tail = Get-ConsoleTail 600
+        $mm = [regex]::Match($tail, '(?s)TROUBLE_BEGIN(.*?)TROUBLE_END')
+        $body = if ($mm.Success) { $mm.Groups[1].Value } else { $tail }
+        $body | Out-File -LiteralPath $trLog -Encoding utf8
+        $lines = @($body -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+        # 【R504 实测格式】nav_trouble_report 不带参数时会跑 19 项体检，逐项一行：
+        #   "Orphan check passed" / "Missing Battlefield check found 1472 areas"
+        # 其中 "Missing Battlefield" 是**信息项**（自定义战役图本来就没有 battlefield 区域，
+        # 全图 1472 个区域都“缺”是正常的），不参加通过判定。
+        # nav_check_file_consistency 只吐一句话，出现 "built from an old version" 即为异常。
+        $checks = @()
+        foreach ($ln in $lines) {
+            if ($ln -match '^\s*(.+?)\s+check\s+(passed|found\s+(\d+)\s+areas)\s*$') {
+                $checks += [pscustomobject]@{
+                    name   = $Matches[1]
+                    passed = ($Matches[2] -eq 'passed')
+                    count  = if ($Matches[3]) { [int]$Matches[3] } else { 0 }
+                }
+            }
+        }
+        $hardFail = @($checks | Where-Object { -not $_.passed -and $_.name -notmatch 'Battlefield' })
+        $infoOnly = @($checks | Where-Object { -not $_.passed -and $_.name -match 'Battlefield' })
+        $staleNav = @($lines | Where-Object { $_ -match 'built from an old version' }).Count
+        # 判定分级：只有"硬失败"（19 项体检里除 Battlefield 外任何一项 found）才算 FAIL。
+        # "built from an old version of the map" 单独降级为 WARN：实测本图 NAV 头 bspSize 与 BSP
+        # 长度完全一致（11,827,000 / 11,827,000）却仍报这句，说明它比对的不只是尺寸，
+        # 具体判据未查清前不许让它一票否决（待用官方图做对照实验后再定性）。
+        $verdict = if ($hardFail.Count -gt 0) { 'FAIL' }
+                   elseif ($staleNav -gt 0) { 'PASS_WITH_WARN' }
+                   else { 'PASS' }
+        $summary = [ordered]@{
+            map          = $Map
+            stamp        = $Stamp
+            marker_found = $mm.Success
+            verdict      = $verdict
+            checks_total = $checks.Count
+            passed       = @($checks | Where-Object { $_.passed }).Count
+            hard_fail    = $hardFail.Count
+            info_only    = @($infoOnly | ForEach-Object { "$($_.name)=$($_.count)" })
+            stale_nav    = $staleNav
+            failed_items = @($hardFail | ForEach-Object { "$($_.name)=$($_.count)" })
+            line_count   = $lines.Count
+            raw_file     = $trLog
+        }
+        ($summary | ConvertTo-Json -Depth 4) | Out-File -LiteralPath $trJson -Encoding utf8
+        "TROUBLE_MARKER=$($mm.Success) VERDICT=$verdict CHECKS=$($checks.Count) PASSED=$($summary.passed) HARDFAIL=$($hardFail.Count) STALE=$staleNav" |
+            Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Write-Host ("  · NAV 体检：{0}（{1}/{2} 项通过，硬失败 {3}，旧版本标记 {4}）" -f
+            $verdict, $summary.passed, $checks.Count, $hardFail.Count, $staleNav) -ForegroundColor DarkGray
     }
     # 【修正 295】截图自查闸门：即使键位再撞上截图热键，也不许把图留在库里。
     # 以本轮起始时刻为界，只清本轮新增；清不掉也要在日志里留下明确计数。
