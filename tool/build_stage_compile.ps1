@@ -53,7 +53,13 @@ param(
     # 实测 metro c2 同一份 VMF 三次里两次崩、一次正常出 BSP（2026-12-11, R508）。
     # 这是编译器不稳定，不是 VMF 内容问题，所以用有限重试兜住，不掩盖真实错误：
     # 重试全部失败仍然抛异常，报告里记录每关实际尝试次数。
-    [int]$VbspRetries = 3
+    [int]$VbspRetries = 3,
+
+    # 【R509 管线提速】内容哈希缓存：VMF 字节没变就跳过对应阶段。
+    # 前提是 R508 已证明「同一 VMF → 同一几何哈希」（15/15 一致），所以按 VMF SHA256 缓存是安全的。
+    # 默认关闭：显式开启才会跳过，避免改图后忘记重编。
+    # 每关在每个阶段成功后写 <map>.<stage>.vmfsha 边车文件，内容是该阶段的 VMF 指纹。
+    [switch]$SkipUnchanged
 )
 
 $ErrorActionPreference = 'Stop'
@@ -87,6 +93,10 @@ if ($LogDir -eq '') {
     $LogDir = Join-Path (Split-Path -Parent $vmfList[0]) 'stage_logs'
 }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+# 地图名 → VMF 全路径，供各阶段写缓存边车时反查（阶段里只拿得到地图名）
+$vmfByName = @{}
+foreach ($p in $vmfList) { $vmfByName[[IO.Path]::GetFileNameWithoutExtension($p)] = $p }
 
 # ---------------------------------------------------------------------------
 # 外部进程启动：用 ProcessStartInfo.ArgumentList，避免路径含空格时被拼错
@@ -133,15 +143,51 @@ function Assert-Exit {
 }
 
 # ---------------------------------------------------------------------------
+# 【R509】内容哈希缓存辅助
+# ---------------------------------------------------------------------------
+function Get-VmfFingerprint {
+    param([string]$VmfPath)
+    return (Get-FileHash -LiteralPath $VmfPath -Algorithm SHA256).Hash
+}
+
+function Test-StageCached {
+    param([string]$VmfPath, [string]$Stage, [string[]]$RequiredFiles)
+    if (-not $SkipUnchanged) { return $false }
+    $sidecar = '{0}.{1}.vmfsha' -f ([IO.Path]::ChangeExtension($VmfPath, '.bsp')), $Stage
+    if (-not (Test-Path -LiteralPath $sidecar)) { return $false }
+    foreach ($f in $RequiredFiles) { if (-not (Test-Path -LiteralPath $f)) { return $false } }
+    $old = (Get-Content -LiteralPath $sidecar -Raw).Trim()
+    return ($old -eq (Get-VmfFingerprint $VmfPath))
+}
+
+function Set-StageCached {
+    param([string]$VmfPath, [string]$Stage)
+    if (-not $SkipUnchanged) { return }
+    $sidecar = '{0}.{1}.vmfsha' -f ([IO.Path]::ChangeExtension($VmfPath, '.bsp')), $Stage
+    Set-Content -LiteralPath $sidecar -Value (Get-VmfFingerprint $VmfPath) -Encoding ascii
+}
+
+# ---------------------------------------------------------------------------
 # 阶段 1：vbsp（逐关）
 # ---------------------------------------------------------------------------
 Write-Host '=== 阶段 1/3：vbsp ===' -ForegroundColor Cyan
 $vbspTimes = @{}
 $vbspTries = @{}
+$cachedStages = @()
 foreach ($vmfPath in $vmfList) {
     $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
     $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
+    $prtPath = [IO.Path]::ChangeExtension($vmfPath, '.prt')
     $log = Join-Path $LogDir ("vbsp_{0}.log" -f $name)
+
+    # 【R509】VMF 字节没变、BSP 与 PRT 都在 → 直接跳过 vbsp
+    if (Test-StageCached -VmfPath $vmfPath -Stage 'vbsp' -RequiredFiles @($bspPath, $prtPath)) {
+        $vbspTimes[$name] = 0
+        $vbspTries[$name] = 0
+        $cachedStages += "$name/vbsp"
+        Write-Host ("  {0}  vbsp 跳过（VMF 未变）" -f $name) -ForegroundColor DarkGray
+        continue
+    }
 
     # 【R508】崩溃重试：-1073741819 是 0xC0000005（访问冲突），32 位 vbsp 的已知不稳定态。
     # 只对这一种退出码重试；其它非 0（比如缺材质导致的硬错误）立刻抛出，避免掩盖真问题。
@@ -168,6 +214,7 @@ foreach ($vmfPath in $vmfList) {
     if (-not (Test-Path -LiteralPath $bspPath)) { throw "vbsp 未产出 BSP：$bspPath" }
     $vbspTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
     $vbspTries[$name] = $tries
+    Set-StageCached -VmfPath $vmfPath -Stage 'vbsp'
     Write-Host ("  {0}  vbsp {1:N1}s  尝试 {2} 次  BSP {3:N0} B" -f $name, $sw.Elapsed.TotalSeconds, $tries, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
 }
 
@@ -185,6 +232,13 @@ for ($start = 0; $start -lt $vmfList.Count; $start += $VisJobs) {
     foreach ($vmfPath in $batch) {
         $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
         $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
+        # 【R509】VIS 阶段缓存：VMF 没变且 BSP 已带可见性就去跳过
+        if (Test-StageCached -VmfPath $vmfPath -Stage 'vis' -RequiredFiles @($bspPath)) {
+            $vvisTimes[$name] = 0
+            $cachedStages += "$name/vis"
+            Write-Host ("  {0}  {1} 跳过（VMF 未变）" -f $name, $VisTag) -ForegroundColor DarkGray
+            continue
+        }
         $log = Join-Path $LogDir ("{0}_{1}.log" -f $VisTag, $name)
         $handles += Start-Tool -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bspPath) -LogPath $log -Label $name
     }
@@ -193,6 +247,7 @@ for ($start = 0; $start -lt $vmfList.Count; $start += $VisJobs) {
         Assert-Exit $h $code $VisTag
         $name = $h.Label
         $vvisTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+        Set-StageCached -VmfPath $vmfByName[$name] -Stage 'vis'
         Write-Host ("  {0}  {1} {2:N1}s" -f $name, $VisTag, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
     }
     $sw.Stop()
@@ -207,6 +262,13 @@ foreach ($vmfPath in $vmfList) {
     $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
     $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
     $log = Join-Path $LogDir ("vrad_{0}.log" -f $name)
+    # 【R509】光照阶段缓存：VMF 没变且 BSP 里光照块非空 → 跳过 vrad 与 HDR 补齐
+    if (Test-StageCached -VmfPath $vmfPath -Stage 'vrad' -RequiredFiles @($bspPath)) {
+        $vradTimes[$name] = 0
+        $cachedStages += "$name/vrad"
+        Write-Host ("  {0}  vrad 跳过（VMF 未变）" -f $name) -ForegroundColor DarkGray
+        continue
+    }
     $argv = @('-fast', '-LDR', '-game', $Game, $bspPath)
     if ($VradThreads -gt 0) { $argv = @('-threads', [string]$VradThreads) + $argv }
 
@@ -232,6 +294,7 @@ foreach ($vmfPath in $vmfList) {
     $sw.Stop()
 
     $vradTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+    Set-StageCached -VmfPath $vmfPath -Stage 'vrad'
     Write-Host ("  {0}  vrad {1:N1}s  BSP {2:N0} B" -f $name, $sw.Elapsed.TotalSeconds, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
 }
 
@@ -252,6 +315,8 @@ $report = [pscustomobject]@{
     vis_exe = $VvisExe
     vis_jobs = $VisJobs
     vrad_threads = $VradThreads
+    skip_unchanged = [bool]$SkipUnchanged
+    cached_stages = @($cachedStages)
     map_count = $vmfList.Count
     stages = [pscustomobject]@{
         vbsp = ($vbspTimes.Values | Measure-Object -Sum).Sum

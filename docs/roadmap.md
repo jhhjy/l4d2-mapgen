@@ -88,3 +88,10 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - **VVIS++ 同源闸门**（同一份 vbsp 产物分两份跑 stock / vvis++ 的 `-fast`）：maze_c1 漏簇 0（PASS，PVS/PAS 完全等价，0.44 → 0.17 s）；highrise_c1 漏簇 3,553/3,769（FAIL）。→ `-VisPP` 保持默认关闭，且禁止用于高层图。
 - **坑**：拿已过 vrad 的 BSP 再跑 vvis 会被 `ValidateLump: old version for lump 58` 拒掉，vvis A/B 必须从 vbsp 新产物出发。
 - 报告：`reports\r508_a3_double.md`；数据：`D:\L4D2_Work\_r508\a3_double_build.json`。
+
+## R509（2026-12-11）：构建管线提速——按 VMF 哈希跳过阶段
+
+- `tool/build_stage_compile.ps1` 新增 `-SkipUnchanged`（默认关）：vbsp/vis/vrad 三个阶段各自写 `<bsp>.<stage>.vmfsha` 边车，VMF 指纹不变且产物在就跳过该阶段。
+- 实测（maze_c1 + highrise_c1）：首编 93.1 s → 原样再跑 **0.14 s**（六段全跳过）；改 VMF 一个字节后单图 15.65 s 全链重编。
+- 边界：只认 VMF 字节，不认 `.assets`（改材质需删边车）；默认关闭，不改默认行为。
+- 报告：`reports\r509_build_cache.md`。
