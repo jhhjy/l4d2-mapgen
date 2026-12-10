@@ -83,6 +83,20 @@ $Vrad = Join-Path $Game 'bin\vrad.exe'
 $Vvis = Join-Path $Game 'bin\vvis.exe'
 $Node = 'node'
 
+# 【R506 A1】编译前统一 VMF 的 "id"（幂等）：历史上多份 VmfDoc / 注入脚本各从 1 发号，
+# 一个 VMF 里 id 1..1601 会各出现 3 次。vbsp 容忍，但 Hammer/HammeRR 会拒收
+# "duplicate object ID 1"。归一后 id 必为 1..N 连续唯一，VMF 内无数字 id 互引用，不影响编译结果。
+function Invoke-VmfNormalize([string]$Path) {
+    $norm = Join-Path $Tool 'vmf_normalize_ids.mjs'
+    if (-not (Test-Path -LiteralPath $norm)) {
+        Write-Host '  [WARN] 缺少 tool\vmf_normalize_ids.mjs，跳过 id 归一（产物可能被第三方编辑器拒收）' -ForegroundColor Yellow
+        return
+    }
+    $res = & $Node $norm $Path 2>&1
+    if ($LASTEXITCODE -ne 0) { throw ("id 归一失败：{0}" -f (($res | Out-String).Trim())) }
+    foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
+}
+
 # ---------------------------------------------------------------- 外部程序调用
 # PowerShell 5.1 的坑：$ErrorActionPreference='Stop' 时，外部程序只要往 stderr 写
 # 一个字，PowerShell 就抛 NativeCommandError 并中止整批构建。node / python / vbsp /
@@ -363,6 +377,9 @@ if ($Type -eq 'maze') {
             Set-Content -LiteralPath $vmf -Value $raw -Encoding utf8 -NoNewline
         }
 
+        # 【R506 A1】Python 生成的迷宫 VMF 由多段拼接，必须在这里做全局 id 归一（幂等）。
+        Invoke-VmfNormalize $vmf
+
         $bspSize = 0
         if ($Compile -or $Package) {
             $bsp = Join-Path $Out ($L.Name + '.bsp')
@@ -446,6 +463,9 @@ if ($Type -eq 'maze') {
         if ($code -ne 0) { throw ("{0} 失败（exit={1}）：{2}" -f $genName, $code, $L.Name) }
 
         if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        # 【R506 A1】生成器若在内部已编译，这里归一不会再改 BSP（id 不参与几何编译），
+        # 但保证落盘的 VMF 是干净可被 Hammer 打开的版本。
+        Invoke-VmfNormalize $vmf
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {

@@ -19,23 +19,35 @@ function norm(a) {
 }
 
 /** 由法线生成 (uaxis, vaxis)：正交且尽量贴世界轴 */
-function axesFor(n, uvScale = 0.25) {
+function axesFor(n, uvScale = 0.25, swap = false, vShift = 0) {
   const N = norm(n);
   let u;
   if (Math.abs(N[2]) > 0.9) u = [1, 0, 0];
   else u = norm(cross([0, 0, 1], N));
-  const v = norm(cross(N, u));
+  let v = norm(cross(N, u));
+  // 【R489】swap：把 U/V 轴对调 90°。金属墙板贴图的「条纹」默认沿 V（竖直）走，
+  //   直接铺在船壳这种水平大面上会变成「一根根竖条」＝水泥/木板观感。对调后条纹沿 U（水平）走，
+  //   正好读成船壳的「水平钢板列（strake）」。只影响贴图方向，不影响几何有效性。
+  if (swap) {
+    const t = u;
+    u = v;
+    v = [-t[0], -t[1], -t[2]];
+  }
   // 贴图缩放：0.25 = 1 texel 覆盖 4 units（256px 贴图铺 26m，墙面纹理很粗）；
   // 【修正 108】允许每个材质单独指定 uvScale，窗带类材质调大后纹理按楼层重复，
   // 不用加一笔几何就能从"一整块大玻璃"变成"一排窗"。
   const s = Number.isFinite(uvScale) && uvScale > 0 ? uvScale : 0.25;
-  const fmt = (vec) => `[${r2(vec[0])} ${r2(vec[1])} ${r2(vec[2])} 0] ${s}`;
-  return [fmt(u), fmt(v)];
+  // 【R490】vShift：v 轴平移量（texel）。VMF 的 uaxis/vaxis 第 4 个数就是它，
+  //   用来把「贴图第 0 行」对齐到指定的世界高度，否则一条渐变墙会在海天线露接缝。
+  const fmt = (vec, sh) => `[${r2(vec[0])} ${r2(vec[1])} ${r2(vec[2])} ${r2(sh || 0)}] ${s}`;
+  return [fmt(u, 0), fmt(v, vShift)];
 }
 
 export class VmfDoc {
   constructor(opts = {}) {
-    this.nextId = 1;
+    // 【R506 A1】worldspawn 在 toString() 里硬编码用 "id" "1"，所以发号器必须从 2 起步，
+    // 否则第一把刷子/第一个实体会跟 worldspawn 撞号（历史上正是这里漏掉的）。
+    this.nextId = 2;
     this.solids = [];
     this.detailSolids = null;
     this.entities = [];
@@ -77,11 +89,11 @@ export class VmfDoc {
    *   "no visible sides on brush" 并崩溃（0xC0000005）。
    *   因此这里把三个点按 (p1, p3, p2) 写出。
    */
-  side(p1, p2, p3, material, smooth = 0, lightmap, uvScale) {
+  side(p1, p2, p3, material, smooth = 0, lightmap, uvScale, uvSwap = false, uvShift = 0) {
     // 用于纹理轴的切向基（朝向只影响贴图方向，不影响几何有效性）
     const n = cross(sub(p2, p1), sub(p3, p1));
     if (Math.hypot(n[0], n[1], n[2]) < 1e-9) return null; // 退化面，丢弃
-    const [ua, va] = axesFor(n, uvScale);
+    const [ua, va] = axesFor(n, uvScale, uvSwap === true, uvShift || 0);
     const lm = lightmap ?? this.lightmapScale ?? 16;
     return [
       "\tside",
@@ -111,16 +123,18 @@ export class VmfDoc {
     const faces = [];
     const lm = mats.lightmap;   // per-brush lightmap 覆盖（细节面 4 / 大面 32+）
     const uv = mats.uv;         // 【修正 108】贴图缩放覆盖（窗带 2.2 → 纹理按楼层重复）
+    const uvSwap = mats.uvSwap === true;  // 【R489】U/V 对调（船壳水平钢板列）
+    const vsh = Number.isFinite(mats.vshift) ? mats.vshift : 0;   // 【R490】v 轴 texel 偏移（对齐渐变贴图第 0 行）
 
     // 顶面（CCW 三点 → 法线 +Z）
-    if (poly.length >= 3) faces.push(this.side([poly[0][0], poly[0][1], z1], [poly[1][0], poly[1][1], z1], [poly[2][0], poly[2][1], z1], top, 0, lm, uv));
+    if (poly.length >= 3) faces.push(this.side([poly[0][0], poly[0][1], z1], [poly[1][0], poly[1][1], z1], [poly[2][0], poly[2][1], z1], top, 0, lm, uv, uvSwap, vsh));
     // 底面（反向 → -Z）
-    if (poly.length >= 3) faces.push(this.side([poly[0][0], poly[0][1], z0], [poly[2][0], poly[2][1], z0], [poly[1][0], poly[1][1], z0], bottom, 0, lm, uv));
+    if (poly.length >= 3) faces.push(this.side([poly[0][0], poly[0][1], z0], [poly[2][0], poly[2][1], z0], [poly[1][0], poly[1][1], z0], bottom, 0, lm, uv, uvSwap, vsh));
     // 侧面：每条边一个面，法线朝外
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) continue;
-      faces.push(this.side([a[0], a[1], z0], [b[0], b[1], z0], [a[0], a[1], z1], sideM, 0, lm, uv));
+      faces.push(this.side([a[0], a[1], z0], [b[0], b[1], z0], [a[0], a[1], z1], sideM, 0, lm, uv, uvSwap, vsh));
     }
 
     const kept = faces.filter(Boolean);
@@ -196,12 +210,16 @@ export class VmfDoc {
    * 否则每块都会变成独立实体、没法整体隐藏/移动。
    * boxes: [[x0,y0,z0,x1,y1,z1], ...]；material 可为字符串或 {top,side,bottom}
    */
-  brushEntityMulti(classname, kv = {}, boxes = [], material = "TOOLS/TOOLSNODRAW", outputs = null) {
+  brushEntityMulti(classname, kv = {}, boxes = [], material = "TOOLS/TOOLSNODRAW", outputs = null, uvScale = null) {
     if (!Array.isArray(boxes) || boxes.length === 0) return null;
     const matOf = (which) => {
       if (typeof material === "string") return material;
       return (material && material[which]) || material.side || "TOOLS/TOOLSNODRAW";
     };
+    // 【R487 新增】uvScale：给 brush 实体逐面统一贴图缩放。
+    // 为什么需要：竖向渐变面片（海天雾带）必须让 V 正好在整段高度上走完 0→1，
+    //   默认 0.25 会让渐变每 4 单位重复一次，看上去就是一条条横纹。
+    const uv = Number.isFinite(uvScale) && uvScale > 0 ? uvScale : undefined;
     const out = ["entity", "{", `\t"id" "${this.id()}"`, `\t"classname" "${classname}"`];
     for (const [k, v] of Object.entries(kv)) {
       if (v === undefined || v === null) continue;
@@ -223,12 +241,12 @@ export class VmfDoc {
       const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
       const P = (x, y, z) => [x, y, z];
       const f = [];
-      f.push(this.side(P(ax, ay, az), P(bx, by, az), P(bx, ay, az), matOf("bottom"))); // 底
-      f.push(this.side(P(ax, ay, az), P(bx, ay, az), P(ax, ay, bz), matOf("side"))); // y-
-      f.push(this.side(P(bx, ay, az), P(bx, by, az), P(bx, ay, bz), matOf("side"))); // x+
-      f.push(this.side(P(bx, by, az), P(ax, by, az), P(bx, by, bz), matOf("side"))); // y+
-      f.push(this.side(P(ax, by, az), P(ax, ay, az), P(ax, by, bz), matOf("side"))); // x-
-      f.push(this.side(P(ax, ay, bz), P(bx, ay, bz), P(bx, by, bz), matOf("top"))); // 顶
+      f.push(this.side(P(ax, ay, az), P(bx, by, az), P(bx, ay, az), matOf("bottom"), 0, null, uv)); // 底
+      f.push(this.side(P(ax, ay, az), P(bx, ay, az), P(ax, ay, bz), matOf("side"), 0, null, uv)); // y-
+      f.push(this.side(P(bx, ay, az), P(bx, by, az), P(bx, ay, bz), matOf("side"), 0, null, uv)); // x+
+      f.push(this.side(P(bx, by, az), P(ax, by, az), P(bx, by, bz), matOf("side"), 0, null, uv)); // y+
+      f.push(this.side(P(ax, by, az), P(ax, ay, az), P(ax, by, bz), matOf("side"), 0, null, uv)); // x-
+      f.push(this.side(P(ax, ay, bz), P(bx, ay, bz), P(bx, by, bz), matOf("top"), 0, null, uv)); // 顶
       out.push("\tsolid", "\t{", `\t\t"id" "${sid}"`);
       out.push(f.filter(Boolean).join("\n"));
       out.push("\t}");
@@ -498,8 +516,31 @@ export class VmfDoc {
     L.push("{");
     L.push('\t"active" "0"');
     L.push("}");
-    return L.join("\n") + "\n";
+    // 【R506 A1】出口统一重编号：所有 "id" "N" 行按出现顺序改成 1..N。
+    // 这样即使上层把多份 VmfDoc 拼接、或注入脚本各从 1 发号，最终文件也一定全局唯一。
+    return normalizeVmfIds(L.join("\n") + "\n");
   }
+}
+
+/**
+ * 把 VMF 文本里所有 `"id" "N"` 行按出现顺序重编成 1..N。
+ * 为什么安全：VMF 内实体互引用用 targetname/parent 字符串名，没有任何地方用数字 id 指代对象。
+ * 为什么必须在出口做：vbsp 容忍重复 id，第三方编辑器（HammeRR/Hammer++）会拒收
+ *   "duplicate object ID 1; world, groups, entities and brushes must have distinct IDs"。
+ */
+export function normalizeVmfIds(text) {
+  // 【重要】保留原文件的换行风格：CRLF 与 LF 差 1 字节/行，几十万行的 VMF 会被整篇改写，
+  // 破坏「字节级替换」的审计口径（R506 第一版就踩了这个坑：−87,311 B 全是 CR 被吃掉）。
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r\n|\n/);
+  let next = 1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\s*)"id"\s+"(\d+)"\s*$/);
+    if (!m) continue;
+    lines[i] = `${m[1]}"id" "${next}"`;
+    next++;
+  }
+  return lines.join(eol);
 }
 
 
