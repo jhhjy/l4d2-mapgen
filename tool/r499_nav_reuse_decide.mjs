@@ -56,7 +56,11 @@ const GEOM_LUMPS = new Set([
   6,  // TEXINFO（含 surface flags / lightmap 参数）
   7,  // FACES
   9,  // CLIPNODES
-  10, // LEAFS
+  // 10 LEAFS 有意排除：R505 实测（同一 VMF 加一个 env_fog_controller）
+  //   只跑 vbsp：LEAFS 147360 B 逐字节相同；
+  //   跑完 vvis -fast + vrad -fast -both：LEAFS 长度不变但 4605 字节不同（每 32 B 一个 leaf，改在偏移 7）。
+  //   说明 L4D2 v21 的 LEAFS 里混了光照/可见性侧的数据，它不是纯几何。
+  //   真正的几何改动会掀动 NODES/FACES/BRUSHES/EDGES 等，覆盖得到，不会漏判。
   12, // EDGES
   13, // SURFEDGES
   14, // MODELS（brush 实体模型）
