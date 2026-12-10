@@ -48,8 +48,12 @@ if (-not (Test-Path -LiteralPath $tool)) {
     exit 3
 }
 
-# 命名后缀：默认用启动时刻，保证每批产物可区分
-if (-not $Tag) { $Tag = (Get-Date -Format 'yyyyMMdd-HHmm') }
+# 命名后缀：
+#   【R506 A2】默认不再用时间戳，产物名固定为 all15_<type>_c1..c3 —— 图名稳定是 NAV 复用的硬前提
+#   （复用判定按「同名地图」比对 pak 条目，带批次后缀时永远命中不了）。
+#   批次信息不再进文件名，改由 reports\build_manifest.json 记录。
+#   需要做 A/B 试验时才显式传 -Tag。
+if ($Tag) { $StableName = $false } else { $StableName = $true }
 
 # 安全半径：与主脚本的约束保持一致（island/highrise 110、wheat 75、metro 80、cruise/skyisle 80）
 function Get-RadiusForType([string]$t) {
@@ -70,7 +74,7 @@ $results = @()
 $failed = @()
 
 foreach ($t in $Types) {
-    $name = "all15_${t}_$Tag"
+    $name = if ($StableName) { "all15_$t" } else { "all15_${t}_$Tag" }
     $dir = Join-Path $OutRoot $t
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 
@@ -123,9 +127,49 @@ Write-Host ("成功 {0}/{1} 类，总耗时 {2} 分 {3} 秒" -f $okCount, $Types
 # 汇总 JSON：便于下次审计或比对
 $reportDir = Join-Path $PSScriptRoot '..\reports'
 if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -Path $reportDir -Force | Out-Null }
-$jsonPath = Join-Path $reportDir "all15_$Tag.json"
+$jsonPath = Join-Path $reportDir ("all15_{0}.json" -f $(if ($Tag) { $Tag } else { 'stable' }))
+
+# 【R506 A2】产物清单：图名 / 体积 / SHA256。批次信息只写在这里，不再污染地图名。
+# 以后判断「同一逻辑图两次构建是否等价」直接比这张表，不用再翻聊天记录。
+function Get-FileSha256([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return '' }
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+}
+$manifestMaps = @()
+foreach ($t in $Types) {
+    $mName = if ($StableName) { "all15_$t" } else { "all15_${t}_$Tag" }
+    for ($lv = 1; $lv -le 3; $lv++) {
+        $mp = "$($mName)_c$lv"
+        $mBsp = Join-Path (Join-Path $OutRoot $t) "$mp.bsp"
+        $mNav = Join-Path (Join-Path $OutRoot $t) "$mp.nav"
+        $manifestMaps += [pscustomobject]@{
+            map        = $mp
+            type       = $t
+            level      = $lv
+            bsp_bytes  = if (Test-Path -LiteralPath $mBsp) { (Get-Item -LiteralPath $mBsp).Length } else { 0 }
+            bsp_sha256 = Get-FileSha256 $mBsp
+            nav_bytes  = if (Test-Path -LiteralPath $mNav) { (Get-Item -LiteralPath $mNav).Length } else { 0 }
+            nav_sha256 = Get-FileSha256 $mNav
+        }
+    }
+}
+$manifestPath = Join-Path $reportDir 'build_manifest.json'
+$manifest = [pscustomobject]@{
+    schema       = 1
+    batch        = (Get-Date -Format 'yyyyMMdd-HHmmss')
+    stable_names = $StableName
+    tag          = $Tag
+    out_root     = $OutRoot
+    no_compile   = [bool]$NoCompile
+    nav_generate = [bool]$NavGenerate
+    maps         = $manifestMaps
+    generated_at = (Get-Date).ToString('o')
+}
+$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
 $payload = [pscustomobject]@{
     tag          = $Tag
+    stable_names = $StableName
     out_root     = $OutRoot
     no_compile   = [bool]$NoCompile
     reuse        = [bool]$ReuseArtifacts
@@ -139,6 +183,7 @@ $payload = [pscustomobject]@{
 }
 $payload | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
 Write-Host "汇总报告：$jsonPath" -ForegroundColor DarkGray
+Write-Host "产物清单：$manifestPath（$($manifestMaps.Count) 张图）" -ForegroundColor DarkGray
 
 # 任一类失败则不给出成功退出码，避免上层误判
 if ($failed.Count -gt 0) {
