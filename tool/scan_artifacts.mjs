@@ -31,6 +31,28 @@ const sha = (p) => {
   return createHash('sha256').update(buf).digest('hex').toUpperCase();
 };
 
+// 【R506 A3 判据修订】几何哈希：只算结构 lump，排除光照/PVS/pakfile 的抖动。
+// 与 tool/bsp_geometry_hash.mjs 保持同一套编号与 lump 表起始偏移（L4D2 v21 是 12，
+// 不是 8；编号也因多插了 VISIBILITY 而整体后移），改一处必须改两处。
+const STRUCT_LUMPS = [
+  0, 1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+  27, 30, 31, 37, 39, 43, 44, 45, 46, 47,
+];
+const geomSha = (p) => {
+  const buf = readFileSync(p);
+  if (buf.toString('latin1', 0, 4) !== 'VBSP') return '';
+  const h = createHash('sha256');
+  for (const idx of STRUCT_LUMPS) {
+    const e = 12 + idx * 16;
+    if (e + 16 > buf.length) break;
+    const off = buf.readUInt32LE(e), len = buf.readUInt32LE(e + 4);
+    if (!off || !len || off + len > buf.length) { h.update(`${idx}:0\n`); continue; }
+    h.update(`${idx}:${len}\n`);
+    h.update(buf.subarray(off, off + len));
+  }
+  return h.digest('hex').toUpperCase();
+};
+
 const maps = [];
 // 文件名拆两段：最后一段 `_c<N>` 是关卡号，前面整个是图名（可能带批次 tag）。
 const re = /^(.*)_c(\d+)\.(bsp|nav)$/i;
@@ -49,12 +71,13 @@ for (const dir of dirs) {
     const [, map, level, ext] = m;
     // 同一个图名会出现在 c1/c2/c3 三个文件里，键必须带关卡号，否则后写覆盖前写。
     const key = `${map}_c${level}`;
-    if (!byMap.has(key)) byMap.set(key, { map: key, level: Number(level), type: '', bsp_bytes: 0, bsp_sha256: '', nav_bytes: 0, nav_sha256: '' });
+    if (!byMap.has(key)) byMap.set(key, { map: key, level: Number(level), type: '', bsp_bytes: 0, bsp_sha256: '', bsp_geometry_sha256: '', nav_bytes: 0, nav_sha256: '' });
     const e = byMap.get(key);
     const p = join(dir, f);
     if (ext.toLowerCase() === 'bsp') {
       e.bsp_bytes = statSync(p).size;
       e.bsp_sha256 = sha(p);
+      e.bsp_geometry_sha256 = geomSha(p);
     } else {
       e.nav_bytes = statSync(p).size;
       e.nav_sha256 = sha(p);
@@ -82,5 +105,5 @@ writeFileSync(outPath, JSON.stringify(manifest, null, 2), 'utf8');
 
 console.log(`扫描 ${root}：${maps.length} 张图 → ${outPath}`);
 for (const m of maps) {
-  console.log(`  ${m.map}\tbsp=${m.bsp_bytes}\t${m.bsp_sha256.slice(0, 12)}\tnav=${m.nav_bytes}\t${m.nav_sha256.slice(0, 12)}`);
+  console.log(`  ${m.map}\tbsp=${m.bsp_bytes}\t${m.bsp_sha256.slice(0, 12)}\tgeom=${m.bsp_geometry_sha256.slice(0, 12)}\tnav=${m.nav_bytes}\t${m.nav_sha256.slice(0, 12)}`);
 }

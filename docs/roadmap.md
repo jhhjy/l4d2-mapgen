@@ -13,8 +13,8 @@
 - A2 ✅（R506 已完成）图名稳定化：构建产物名去掉批次后缀，改由 manifest 记录批次。
   判据：同一逻辑图两次构建产物名一致；NAV 复用命中率 100%（现在带后缀必落空）。
 - A3 🔶（R506 已完成 BSP 侧）15 图冷构建：`build_type_campaign.ps1` 逐类型三关编译，`tool/scan_artifacts.mjs` + `tool/merge_build_manifests.mjs` 出总账。
-  现状：15/15 出 BSP、15/15 VMF id 唯一率 100%（`--check` 逐张验证）；NAV 0/15，等用户在场跑 navgen 再补。
-  判据：两次冷构建同哈希率 ≥ 90%（nav_generate 有随机性，只统计几何未变图）。
+  现状：15/15 出 BSP、15/15 VMF id 唯一率 100%（`--check` 逐张验证）；geometry 哈希已入总账；NAV 0/15，等用户在场跑 navgen 再补。
+  判据：两次冷构建 `bsp_geometry_sha256` 同哈希率 ≥ 90%（口径见 `tool/bsp_geometry_hash.mjs`：L4D2 lump 表从偏移 12 起，排除光照/PVS/pakfile/PHYSCOLLIDE/GAME_LUMP）。maze 三关已实测 3/3 一致。
 - A4 九图 NAV 体检：island×3、metro×3、skyscraper×3 走 `-TroubleOnly`（48.9 s/张）。
   判据：主连通块 ≥ 95%，块数 >8 只报警。
 
