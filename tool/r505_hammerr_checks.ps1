@@ -6,17 +6,19 @@
 param(
     [Parameter(Mandatory = $true)][string]$Vmf,
     [Parameter(Mandatory = $true)][string]$OutDir,
-    [string]$GameInfo = 'D:\L4D2_Work\_hammerr\content\left4dead2\gameinfo.txt',
+    [string]$GameInfo = '',
+    [string]$ContentRoot = 'D:\L4D2_Work\_hammerr\content',
+    [string]$WorkDir = 'D:\L4D2_Work\_hammerr\tmp',
     [string]$Fgd = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\bin\left4dead2.fgd',
     [string]$Exe = 'D:\L4D2_Work\_hammerr\app\HammeRR-v2026.11.4-windows-x86_64\editor.exe',
     [int]$Port = 7377
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib\hammerr.ps1')
+
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-$copy = Join-Path $OutDir ('chk_' + (Split-Path $Vmf -Leaf))
-Copy-Item -LiteralPath $Vmf -Destination $copy -Force
-& node (Join-Path $PSScriptRoot 'vmf_renumber_ids.mjs') $copy | Out-Null
-Remove-Item ($copy + '.bak') -ErrorAction SilentlyContinue
+$GameInfo = Get-HammerrGameInfo -Vmf $Vmf -ContentRoot $ContentRoot -Override $GameInfo
+$copy = New-HammerrVmfCopy -Vmf $Vmf -WorkDir $WorkDir -Prefix 'chk'
 
 $argList = @('--game', ('"' + $GameInfo + '"'), '--fgd', ('"' + $Fgd + '"'), '--mcp-port', "$Port")
 $proc = Start-Process -FilePath $Exe -ArgumentList $argList -PassThru

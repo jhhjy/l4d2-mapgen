@@ -9,19 +9,20 @@ param(
     [Parameter(Mandatory = $true)][string]$Vmf,
     [Parameter(Mandatory = $true)][string]$ShotsJson,
     [Parameter(Mandatory = $true)][string]$OutDir,
-    [string]$GameInfo = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2\gameinfo.txt',
+    # 不传就用每图独立的内容包（自动抽材质）；传了就当覆盖，方便复用现成包
+    [string]$GameInfo = '',
+    [string]$ContentRoot = 'D:\L4D2_Work\_hammerr\content',
+    [string]$WorkDir = 'D:\L4D2_Work\_hammerr\tmp',
     [string]$Fgd = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\bin\left4dead2.fgd',
     [string]$Exe = 'D:\L4D2_Work\_hammerr\app\HammeRR-v2026.11.4-windows-x86_64\editor.exe',
     [int]$Port = 7377
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib\hammerr.ps1')
+
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-$copy = Join-Path $OutDir ('probe_' + (Split-Path $Vmf -Leaf))
-Copy-Item -LiteralPath $Vmf -Destination $copy -Force
-# 我们的 VMF 里 world/solid/entity 的 id 会重号，HammeRR 会直接拒收（duplicate object ID），
-# 所以打开前先做一次全局重编号（vbsp 不在意，编辑器在意）。
-& node (Join-Path $PSScriptRoot 'vmf_renumber_ids.mjs') $copy | Out-Null
-Remove-Item ($copy + '.bak') -ErrorAction SilentlyContinue
+$GameInfo = Get-HammerrGameInfo -Vmf $Vmf -ContentRoot $ContentRoot -Override $GameInfo
+$copy = New-HammerrVmfCopy -Vmf $Vmf -WorkDir $WorkDir -Prefix 'probe'
 
 # 用法是「editor [map.vmf] …」，但实测命令行传路径不稳定（编辑器会当成 New document），
 # 所以改成：先空文档启动，再用 MCP 的 open_document 打开副本。这样路径、FGD、文档 id 都可控。

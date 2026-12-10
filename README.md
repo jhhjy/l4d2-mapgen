@@ -33,6 +33,21 @@ materials/                   自定义材质定义（.vmt 入库；.vtf 贴图�
 3. 约定路径：游戏根 `D:\SteamLibrary\steamapps\common\Left 4 Dead 2`；重型临时目录
    `D:\L4D2_Work`（staging / 备份 / 截图，全部不入库）。
 
+## 第三方工具（仅开发期使用，不入库）
+
+**HammeRR**（Rust + wgpu + 内置 MCP 的 Source 地图编辑器）在本仓库里只承担一个角色：
+**不启动游戏、不编译，直接把 VMF 按世界坐标渲染成图**，用于改完地形/道具后快速看形状与贴图。
+它替代不了 vbsp/vvis/vrad，也替代不了雾与光照的最终验收。
+
+```powershell
+pwsh tool/r505_hammerr_shots.ps1  -Vmf <map.vmf> -ShotsJson <shots.json> -OutDir <dir>  # 出图
+pwsh tool/r505_hammerr_checks.ps1 -Vmf <map.vmf> -OutDir <dir>                          # 编译前体检
+```
+
+安装步骤、三个必踩的前置（命令行开文档无效 / VMF id 重复 / 材质在 VPK）、能力边界与取舍，
+见 `docs/third_party/hammerr.md`。编辑器二进制与抽取出的材质内容包全部留在
+`D:\L4D2_Work\_hammerr\`，仓库只收录封装脚本与文档。
+
 ## 桌面控制台（C# 单文件）
 
 `tool\MapGenApp.cs` 是 WinForms 版控制台，单文件编译，不需要解决方案工程：
