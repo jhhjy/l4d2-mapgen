@@ -22,12 +22,12 @@
 - B1 G-05 cruise 顶层孤岛收口（主块 ≥95%，块数 ≤8）。
 - B2 G-06 竖向落差闸门（上行 >75 = 0，全 15 图）。
 - B3 G-09 navgen 副作用清零（loose BSP 数量不变、无 .nav01、.navhold 不留）。
-- B4 V-05 maze c2/c3 `prop_dynamic` → `prop_static`（省实体、稳光照）。
+- B4 ✅（R506 已完成）V-05 maze c2/c3 `prop_dynamic` → `prop_static`：c2 转 85 个、c3 转 68 个，BSP 15,545,056→15,502,428 / 21,210,112→21,204,720 字节，vbsp 零新拒收。
 - B5 BOT 走通 15/15（出生点→终点，换关可用）。
 
 ### P3 好看（3–4 天）
-- C1 V-01 3D 天空盒（20 关 `sky_camera`=0）。
-- C2 V-02 补 `env_sun`（10 关，绕开 sprite 坏件，防 navgen 102 s 超时）。
+- C1 V-01 3D 天空盒：15 图实测 `sky_camera` 全为 0（原先记成 20 关，实测口径见 `reports/r506_p3_audit.md`）。
+- C2 V-02 补 `env_sun`：实测缺太阳的是 maze 三关 + highrise c3 + island c3（共 5 关），其余 10 关已有 1 个 env_sun。
 - C3 V-04 地形参数体系（只抄 HammeRR 42 个地形工具的参数，不抄实现）。
 - C4 V-03 maze 三关夜雾（游戏内 `point_viewcontrol` 验收，不用 HammeRR 雾预览）。
 
@@ -44,3 +44,4 @@ A1 + A2 同一批：统一 id 分配器 + 图名稳定化。
 
 G-01（cruise 海面）判据③待用户拍板，暂挂；G-10 已闭环，转 A2 的复用验收。
 V-01..V-05 全部并入 P2/P3，不再单独插队。
+
