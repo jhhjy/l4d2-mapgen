@@ -71,6 +71,10 @@ param(
     # 但该图的电梯门面修复就缺失，必须进队列等人看（G-06）。
     [switch]$ElevatorFixLenient,
 
+    # 【R506 V-05】死物道具静态化（默认关）：VMF 出图后把石头/碎砖/线轴等
+    # prop_dynamic 改成 prop_static，省实体预算和动态光照；白名单见 r506_staticize_props.mjs。
+    [switch]$StaticizeProps,
+
     [string]$Weather = 'auto',
     [string]$TimeOfDay = 'auto'
 )
@@ -100,6 +104,19 @@ function Invoke-VmfNormalize([string]$Path) {
     }
     $res = & $Node $norm $Path 2>&1
     if ($LASTEXITCODE -ne 0) { throw ("id 归一失败：{0}" -f (($res | Out-String).Trim())) }
+    foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
+}
+
+# 【R506 V-05】把死物 prop_dynamic 静态化（VMF 级，编译前跑）。白名单与拒收规则在
+# tool\r506_staticize_props.mjs 里；vbsp 对「只能用动态实体」的模型会直接删，所以那边必须挡掉。
+function Invoke-StaticizeProps([string]$Path) {
+    $conv = Join-Path $Tool 'r506_staticize_props.mjs'
+    if (-not (Test-Path -LiteralPath $conv)) {
+        Write-Host '  [WARN] 缺少 tool\r506_staticize_props.mjs，跳过 prop 静态化' -ForegroundColor Yellow
+        return
+    }
+    $res = & $Node $conv --apply $Path 2>&1
+    if ($LASTEXITCODE -ne 0) { throw ("prop 静态化失败：{0}" -f (($res | Out-String).Trim())) }
     foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
 }
 
@@ -385,6 +402,8 @@ if ($Type -eq 'maze') {
 
         # 【R506 A1】Python 生成的迷宫 VMF 由多段拼接，必须在这里做全局 id 归一（幂等）。
         Invoke-VmfNormalize $vmf
+        # 【R506 V-05】迷宫 c2/c3 大量死物挂在 prop_dynamic 上，编译前静态化。
+        if ($StaticizeProps) { Invoke-StaticizeProps $vmf }
 
         $bspSize = 0
         if ($Compile -or $Package) {
@@ -607,6 +626,8 @@ if ($Type -eq 'maze') {
         }
         # 【R506 A1】注入脚本各自从 1 发号，这里收尾再归一一次，保证交给 vbsp 的 VMF 全局唯一。
         Invoke-VmfNormalize $vmf
+        # 【R506 V-05】死物道具静态化（coord2map 系三类同样适用；白名单挡掉 vbsp 拒收模型）。
+        if ($StaticizeProps) { Invoke-StaticizeProps $vmf }
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {
