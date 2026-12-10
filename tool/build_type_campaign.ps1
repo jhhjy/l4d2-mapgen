@@ -537,6 +537,8 @@ if ($Type -eq 'maze') {
         if ($code -ne 0) { throw "coord2map 失败（exit=$code）：$($L.Name)" }
 
         if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        # 【R506 A1】生成器出口先归一一次（幂等）；后面电梯注入脚本还会加对象，收尾再归一一次。
+        Invoke-VmfNormalize $vmf
         # 【R451】可选：电梯竖井自动切洞。先写临时文件再替换，避免切洞中断把 VMF 写坏。
         if ($CutElevatorHoles) {
             $hasElev = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
@@ -592,6 +594,8 @@ if ($Type -eq 'maze') {
             Move-Item -LiteralPath $fixTmp -Destination $vmf -Force
             Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
         }
+        # 【R506 A1】注入脚本各自从 1 发号，这里收尾再归一一次，保证交给 vbsp 的 VMF 全局唯一。
+        Invoke-VmfNormalize $vmf
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {
