@@ -78,6 +78,12 @@ param(
     # 为什么必须在这一刻跑：这批命令读的是**已加载的 nav mesh**，不是 .nav 文件；
     # 一旦退了游戏就只剩「重新开图再体检」这一条路，代价等于再跑一整轮 navgen。
     [switch]$TroubleReport,
+    # 【R511 新增，默认关】不走键盘：把 sv_cheats/nav_generate/nav_save 直接挂在启动命令行。
+    # 为什么需要：R511 实测 +exec 的 cfg 已被读到（console 有 NAVGEN285_CFG_EXEC），
+    # 但合成按键一个都没进游戏（KEY_ECHO_SEEN=False），焦点回读却是 True。
+    # 说明这台机器上 keybd_event 这条路不可靠；命令行 +cmd 由引擎自己顺序执行，
+    # 不依赖窗口焦点，是更稳的替代通道。
+    [switch]$NavCmdline,
     # 【R504 新增】只体检、不生成：装好工程侧的 BSP+NAV 直接开图，跳过一次 nav_generate。
     # 用途是给「NAV 已存在、只欠验收」的图批量补体检，单张省掉 ~110 s 的重算与重载。
     [switch]$TroubleOnly,
@@ -191,6 +197,35 @@ public class NavGen285 {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool c);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  // R511 新增：鼠标点一下窗口中心。个别情况下 SetForegroundWindow 返回真但键盘焦点
+  // 仍留在别处（R511 首跑 island_c1：FOREGROUND_OK=True 但 F7 的 echo 一个都没进），
+  // 点一下可以同时把「激活窗口」和「键盘焦点」都拉回游戏。
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
+  public static void ClickCenter(int w, int hh) {
+    SetCursorPos(w / 2, hh / 2);
+    System.Threading.Thread.Sleep(60);
+    mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(40);
+    mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+  }
+  // R511 新增：SendInput + 扫描码。keybd_event 造的是 WM_KEYDOWN 级事件，
+  // Source 引擎走 Raw Input（WM_INPUT），部分会话下整条合成键都被丢弃
+  //（R511 实测：cfg 执行成功、焦点回读 True，但 KEY_ECHO 一个都没有）。
+  // 用 SendInput 带 KEYEVENTF_SCANCODE 更接近真实键盘路径。
+  [StructLayout(LayoutKind.Sequential)]
+  public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)]
+  public struct INPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public KEYBDINPUT ki; }
+  [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] p, int cb);
+  public static uint TapScan(ushort scan) {
+    INPUT[] a = new INPUT[2];
+    a[0].type = 1; a[0].ki.wVk = 0; a[0].ki.wScan = scan; a[0].ki.dwFlags = 0x0008;
+    a[1].type = 1; a[1].ki.wVk = 0; a[1].ki.wScan = scan; a[1].ki.dwFlags = 0x000A;
+    uint r = SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+    System.Threading.Thread.Sleep(80);
+    return r;
+  }
   public static void Tap(byte vk, byte sc) {
     keybd_event(vk, sc, 0, UIntPtr.Zero);
     System.Threading.Thread.Sleep(80);
@@ -413,8 +448,11 @@ try {
     # 临时 cfg：只用 F7 一个键位，跑完即删，不污染用户 cfg
     # 【修正 295】原用 F12，但 F12 是 Steam 全局截图热键：游戏收到键执行 nav_generate，
     # Steam 同时截一张图，三关共 27 个文件污染截图库。F7 无全局占用，且先 unbind 清干净。
+    # R511 探针：cfg 到底有没有被 +exec 读到。日志里看不到这行 echo，
+    # 就说明问题在「cfg 没执行」，而不是「键没打进去」。
     $cfgLines = @(
         '// navgen285 临时 cfg —— 由 tool/nav_generate_map.ps1 生成，跑完即删',
+        'echo NAVGEN285_CFG_EXEC',
         'unbind F7',
         'bind F7 "echo NAVGEN285_KEY;sv_cheats 1;nav_generate;nav_save;echo NAVGEN285_DONE"'
     )
@@ -464,10 +502,17 @@ try {
     ("LAUNCH_CMD=left4dead2.exe -game left4dead2 -windowed -w 1280 -h 720 -noborder -novid -condebug -nopause -nocef +exec navgen285_{0}.cfg +map {0} coop" -f $Map) |
         Out-File -LiteralPath $OutLog -Append -Encoding utf8
     $launchAt = Get-Date
-    $gameProc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
+    $launchArgs = @(
         '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
         '-condebug', '-nopause', '-nocef', '+exec', ("navgen285_{0}.cfg" -f $Map), '+map', $Map, 'coop'
-    ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
+    )
+    if ($NavCmdline -and -not $TroubleOnly) {
+        # 命令行直发：+map 完成加载后，引擎按顺序执行这三条，不需要键盘
+        $launchArgs += @('+sv_cheats', '1', '+nav_generate', '+nav_save')
+        "NAVCMDLINE=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    $gameProc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList $launchArgs `
+        -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
     "LAUNCH_RETURNED=pid=$($gameProc.Id) elapsed_ms=$([int]((Get-Date) - $launchAt).TotalMilliseconds)" |
         Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
@@ -518,24 +563,49 @@ try {
     "FOREGROUND_OK=$fgOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     if (-not $fgOk) { throw '抢不到游戏前台（GetForegroundWindow 不等于游戏窗口），键控已中止' }
     Start-Sleep -Milliseconds 800
+    # R511：点一下窗口中心，确保键盘焦点也落到游戏上（见 NavGen285.ClickCenter 注释）
+    [NavGen285]::ClickCenter(1280, 720)
+    # 顺带把「cfg 有没有被 +exec 读到」落盘，和后面的 KEY_ECHO 组成两级证据
+    $cfgSeen = $false
+    for ($c = 0; $c -lt 10; $c++) {
+        if ((Get-ConsoleTail 200) -match 'NAVGEN285_CFG_EXEC') { $cfgSeen = $true; break }
+        Start-Sleep -Milliseconds 300
+    }
+    "CFG_EXEC_SEEN=$cfgSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
     if ($TroubleOnly) {
         # 只体检：不按 F7、不跑 nav_generate，给实体初始化几秒就直接进体检组
         "PROBE_ONLY=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         Start-Sleep -Seconds 5
+    } elseif ($NavCmdline) {
+        # 命令行已经带了 +nav_generate/+nav_save，这里只等它跑完，不发任何按键
+        "KEY_TRIGGERED_AT=cmdline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        "KEY_ECHO_SEEN=n/a_cmdline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Start-Sleep -Seconds $WaitSeconds
     } else {
-        # 连发三次 F7：一次可能丢键，重复发不会重复生成（nav_generate 幂等覆盖）
-        [NavGen285]::Tap(0x76, 0x41)
-        Start-Sleep -Seconds 2
-        [NavGen285]::Tap(0x76, 0x41)
-        Start-Sleep -Seconds 2
-        [NavGen285]::Tap(0x76, 0x41)
+        # 【R511】先用 SendInput 扫描码（更接近真实键盘），echo 不到再退回 keybd_event。
+        "TAP_MODE=sendinput_scancode" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        $sent = 0
+        for ($t = 0; $t -lt 3; $t++) { $sent += [int]([NavGen285]::TapScan(0x41)); Start-Sleep -Seconds 2 }
+        "SENDINPUT_EVENTS=$sent" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         "KEY_TRIGGERED_AT=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-        # R314：键到底进没进游戏，用 cfg 里的 echo 回读，作为独立证据（不再只看 NAV 有没有出现）
         $echoSeen = $false
-        for ($k = 0; $k -lt 20; $k++) {
+        for ($k = 0; $k -lt 24; $k++) {
             Start-Sleep -Milliseconds 500
-            if ((Get-ConsoleTail 80) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+            if ((Get-ConsoleTail 120) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+        }
+        if (-not $echoSeen) {
+            # 退回老路径：keybd_event 三次
+            "TAP_FALLBACK=keybd_event" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+            [NavGen285]::Tap(0x76, 0x41)
+            Start-Sleep -Seconds 2
+            [NavGen285]::Tap(0x76, 0x41)
+            Start-Sleep -Seconds 2
+            [NavGen285]::Tap(0x76, 0x41)
+            for ($k = 0; $k -lt 20; $k++) {
+                Start-Sleep -Milliseconds 500
+                if ((Get-ConsoleTail 120) -match 'NAVGEN285_KEY') { $echoSeen = $true; break }
+            }
         }
         "KEY_ECHO_SEEN=$echoSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         Start-Sleep -Seconds $WaitSeconds

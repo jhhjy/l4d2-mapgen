@@ -43,6 +43,25 @@ const PAIRS = [
 // 但 -both 的最终结果与 LDR 块相同，因此允许用 LDR 块覆盖。
 const STRICT_LDR = new Set([7, 8, 15]);
 
+// HDR 块的「数据版本字」（lump 表 off+12 的 fourCC）必须写 HDR 自己的值，
+// 不能跟着 LDR 数据一起搬——R507 首版就是照搬，结果 15 张图进游戏直接
+//   Host_Error: Invalid worldlight lump version!  被顶回主菜单（R511 实测）。
+// 取值来源：5 张 -both 时代、游戏内能加载的成品 BSP（cruise r474a c1/c2/c3、r498 c2/c3）
+// 逐张读表，51/53/54/55/58 五块完全一致；57 是弃用块（XZIPPAKFILE），
+// vbsp 写 0，而 -both 产物恒写 1，按后者对齐。
+const HDR_FOURCC = new Map([[51, 0], [53, 1], [54, 1], [55, 1], [58, 0]]);
+const EMPTY_FOURCC = new Map([[57, 1]]);
+
+// 检查 HDR 块的版本字是否已经是引擎期望值；返回不匹配清单
+function checkHdrVersions(entries) {
+  const bad = [];
+  for (const [idx, want] of HDR_FOURCC) {
+    const got = entries[idx].fourcc.charCodeAt(0);
+    if (got !== want) bad.push({ lump: idx, want, got });
+  }
+  return bad;
+}
+
 function strictConflict(diffs) {
   return diffs.some((d) => STRICT_LDR.has(d.ldr) && d.hdr_len > 0);
 }
@@ -111,7 +130,14 @@ function rebuildWithHdr(buf, entries) {
       const src = entries[srcIndex];
       data = lumpData(buf, src);
       dataVersion = src.version;
-      dataFourcc = src.fourcc;
+      // 关键：版本字取 HDR 块自己的期望值，不能照抄 LDR 的（否则引擎按错版本解析）
+      const want = HDR_FOURCC.get(entry.index);
+      dataFourcc = Buffer.from([want, 0, 0, 0]).toString('latin1');
+    }
+    // 弃用块 XZIPPAKFILE：与 -both 产物对齐，空表也写版本 1
+    if (EMPTY_FOURCC.has(entry.index)) {
+      const want = EMPTY_FOURCC.get(entry.index);
+      dataFourcc = Buffer.from([want, 0, 0, 0]).toString('latin1');
     }
 
     // 空 lump 保持 offset=0/len=0，和 Valve 的写法一致
@@ -157,29 +183,32 @@ function main() {
   const buf = readFileSync(bspPath);
   const { entries } = readLumps(buf);
   const diffs = checkPairs(buf, entries);
+  const hdrBad = checkHdrVersions(entries);
 
   if (checkOnly) {
     // 三种状态：
-    //   equal      ：LDR/HDR 已经相同，无需处理
+    //   equal      ：LDR/HDR 已经相同且版本字正确，无需处理
     //   fillable   ：严格块（faces/lighting/worldlights）的 HDR 为空，可安全补齐
     //   conflict   ：严格块的 HDR 非空且不同，说明这张图有独立 HDR 数据，必须回退 -both
     const conflict = strictConflict(diffs);
     const fillable = diffs.length > 0 && !conflict;
-    const status = diffs.length === 0 ? 'equal' : (fillable ? 'fillable' : 'conflict');
-    console.log(JSON.stringify({ file: basename(bspPath), status, diffs }, null, 2));
+    const status = (diffs.length === 0 && hdrBad.length === 0) ? 'equal' : (fillable ? 'fillable' : 'conflict');
+    console.log(JSON.stringify({ file: basename(bspPath), status, header_ok: hdrBad.length === 0, hdr_bad: hdrBad, diffs }, null, 2));
     process.exit(conflict ? 1 : 0);
   }
 
   // ensure = 构建链用的幂等入口：
-  //   已相同 -> 直接返回 0，不重写文件；
-  //   可补齐 -> 补齐后返回 0；
+  //   数据已相同且版本字正确 -> 直接返回 0，不重写文件；
+  //   可补齐 / 只需修版本字 -> 重写后返回 0；
   //   有独立 HDR -> 返回 1，调用方回退 vrad -both。
-  if (ensure && diffs.length === 0) {
+  // 注意：R507 首版只比数据不比版本字，导致「数据一致但版本字错」的文件被当成合格，
+  // 这里必须把 hdrBad 一起纳入幂等判据。
+  if (ensure && diffs.length === 0 && hdrBad.length === 0) {
     console.log(JSON.stringify({ file: basename(bspPath), status: 'equal', applied: false }, null, 2));
     process.exit(0);
   }
 
-  // apply / ensure 只处理两种情况：已经相同（不写），或严格块的 HDR 为空（安全补齐）。
+  // apply / ensure 只处理两种情况：已经相同（只修版本字）或严格块的 HDR 为空（安全补齐）。
   // 严格块 HDR 非空且不同时拒绝，避免把有独立 HDR 光照的图悄悄改成 LDR。
   if (strictConflict(diffs)) {
     console.log(JSON.stringify({ file: basename(bspPath), applied: false, reason: 'HDR 光照块非空且与 LDR 不同，拒绝复制', diffs }, null, 2));
@@ -189,12 +218,13 @@ function main() {
   const out = rebuildWithHdr(buf, entries);
   writeFileSync(bspPath, out);
 
-  // 写完立刻回读校验：五对 LDR/HDR 必须逐字节相同，否则视为失败
+  // 写完立刻回读校验：五对 LDR/HDR 必须逐字节相同，且 HDR 版本字必须落到期望值
   const outBuf = readFileSync(bspPath);
   const outEntries = readLumps(outBuf).entries;
   const outDiffs = checkPairs(outBuf, outEntries);
-  if (outDiffs.length > 0) {
-    console.error(JSON.stringify({ file: basename(bspPath), applied: false, reason: '补齐后仍不一致', diffs: outDiffs }, null, 2));
+  const outHdrBad = checkHdrVersions(outEntries);
+  if (outDiffs.length > 0 || outHdrBad.length > 0) {
+    console.error(JSON.stringify({ file: basename(bspPath), applied: false, reason: '补齐后校验失败', diffs: outDiffs, hdr_bad: outHdrBad }, null, 2));
     process.exit(1);
   }
 
@@ -202,6 +232,7 @@ function main() {
     file: basename(bspPath),
     applied: true,
     verified: true,
+    repaired_version_only: diffs.length === 0,
     before_bytes: buf.length,
     after_bytes: out.length,
     copied_pairs: PAIRS,

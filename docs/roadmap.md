@@ -104,3 +104,12 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - 实测：15 图首轮 796 s（island 122 / wheat 231 / maze 46 / highrise 278 / metro 118），原样复跑 1.01 s（5/5 类、15/15 图命中）；编译日志 leak/Error/FATAL = 0/0/0；默认路径 45.8 s 真编译、0 边车、无缓存目录 → 默认行为未变。
 - 配套：`-SkipUnchanged` 自动带 `-Force`；新增 `-ElevatorFixLenient`、`-ManifestPath`（试验批次不再覆盖现役产物清单）。
 - 报告：`reports\r510_pipeline_cache.md`。未推进：NAV 仍 0/15、`-NavReuse` 未透传、G-06 电梯门面未解。
+
+## R511 收口（2026-12-11）：HDR 版本字定案——R507 之后的 15 图其实进不了游戏
+
+- 事故：A4 navgen 第一张图就 `Host_Error: Invalid worldlight lump version!`。根因是 R507 的 LDR→HDR 补齐把 LDR 的 lump 版本字（表 off+12 的 fourCC）照搬进 HDR 槽：51 应 0 实 1、53 应 1 实 2、54 应 1 实 0、55 应 1 实 0、58 应 0 实 1、57 应 1 实 0。
+- 修复：`bsp_ldr_to_hdr.mjs` 增 `HDR_FOURCC`/`EMPTY_FOURCC`，`--check` 报 `header_ok`，`--ensure` 幂等判据纳入版本字（可只修头、字节数不变：island_c1 前后均 15,309,148 B）。
+- 验收：A/B 加载对照（R510 maze_c1 = Host_Error/7.2 s；R511 maze_c1 = loaded/16.9 s）；15/15 版本字合格；15 图重建 13 分 21 秒、编译日志 leak/Error/FATAL=0；load smoke 14/15 可加载。现役清单改指 `D:\L4D2_Work\_r511\build`（batch 20261211-060032）。
+- 例外：metro_c3 新布局报 `missing stringtable dictionary`（R510 同图只修版本字可加载）→ 单独立案。
+- NAV 仍 0/15：`CFG_EXEC_SEEN=True` 但 `SENDINPUT_EVENTS=0`、`KEY_ECHO_SEEN=False`（SendInput 与 keybd_event 双通道），命令行 `+nav_generate` 也无效 → 需用户在场解锁桌面后重跑，编排器 `tool/r511_navgen_batch.ps1` 已就位。
+- 报告：`reports/r511_hdr_version_fix.md`。
