@@ -95,3 +95,12 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - 实测（maze_c1 + highrise_c1）：首编 93.1 s → 原样再跑 **0.14 s**（六段全跳过）；改 VMF 一个字节后单图 15.65 s 全链重编。
 - 边界：只认 VMF 字节，不认 `.assets`（改材质需删边车）；默认关闭，不改默认行为。
 - 报告：`reports\r509_build_cache.md`。
+
+## R510 收口（2026-12-11）：构建管线提速——类型级缓存接进 15 图入口
+
+- 定案：生成器带随机抽签，重跑必出新图，所以只按 VMF 指纹缓存对「每天重跑」无效；稳定输入是「源码树 + 参数」。
+- `build_all_15maps.ps1` 新增类型级缓存：输入指纹（tool/+lib 源码清单哈希）| 类型 | 图名 | 半径 | NAV 开关，命中且三关产物齐 → 整类跳过（不生成不编译不打包）；成功才写 `.buildcache\<type>.json`。
+- `build_type_campaign.ps1` 新增 `-SkipUnchanged`：三分支统一 `Invoke-StageCompileCached`（三阶段边车 + `<map>.assets` 清单指纹 + vbsp 0xC0000005 重试）；缓存模式下生成器不内编，编译放到后置步骤之后。
+- 实测：15 图首轮 796 s（island 122 / wheat 231 / maze 46 / highrise 278 / metro 118），原样复跑 1.01 s（5/5 类、15/15 图命中）；编译日志 leak/Error/FATAL = 0/0/0；默认路径 45.8 s 真编译、0 边车、无缓存目录 → 默认行为未变。
+- 配套：`-SkipUnchanged` 自动带 `-Force`；新增 `-ElevatorFixLenient`、`-ManifestPath`（试验批次不再覆盖现役产物清单）。
+- 报告：`reports\r510_pipeline_cache.md`。未推进：NAV 仍 0/15、`-NavReuse` 未透传、G-06 电梯门面未解。

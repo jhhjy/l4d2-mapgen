@@ -86,7 +86,18 @@ param(
     [switch]$EnsureEnvSun,
 
     [string]$Weather = 'auto',
-    [string]$TimeOfDay = 'auto'
+    [string]$TimeOfDay = 'auto',
+
+    # 【R510】构建管线内容哈希缓存（默认关，不改默认行为）。
+    # 打开后：生成器不再在内部编译（不传 --compile），编译统一交给本脚本的
+    # Invoke-StageCompileCached；该函数按「VMF 字节 + <map>.assets 目录清单」算指纹，
+    # 三个阶段（vbsp / vis / vrad）各自比对边车 <map>.bsp.<stage>.vmfsha，指纹一致且
+    # 产物在就跳过该阶段。VMF 或材质脚本真变了，指纹自动失效，不需要人工删文件。
+    [switch]$SkipUnchanged,
+
+    # 【R510】vbsp 崩溃重试次数：32 位 vbsp 在堆压力下会随机 0xC0000005（R508 已定案），
+    # 只对这一种退出码重试；其它非 0 立刻抛错，避免掩盖真问题。
+    [int]$VbspRetries = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -167,24 +178,115 @@ function Invoke-VradFast([string]$Bsp, [string]$Label) {
     }
 }
 
+# ---------------------------------------------------------------------
+# 【R510】构建阶段内容指纹与缓存边车
+# ---------------------------------------------------------------------
+# 指纹格式：
+#   没有 <map>.assets 目录 → 就是 VMF 的 SHA256（与 R509 的 build_stage_compile.ps1
+#     边车格式完全一致，两边可以互相复用同一条缓存记录）；
+#   有 <map>.assets 目录 → "<VMF SHA256>-<assets 清单 SHA256 前 16 位>"。
+# assets 清单用「相对路径|字节数|最后写入 UTC 刻度」拼行后哈希：
+#   材质目录动辄几十 MB，逐个读内容太慢；路径+大小+mtime 足以发现改了/删了/加了文件。
+#   这是 R509 报告里点名的缺口——只认 VMF 会漏掉「VMF 没变但材质换了」的静默错误。
+function Get-BuildFingerprint([string]$VmfPath) {
+    $vmfSha = (Get-FileHash -LiteralPath $VmfPath -Algorithm SHA256).Hash
+    $assetsDir = Join-Path (Split-Path -Parent $VmfPath) (([IO.Path]::GetFileNameWithoutExtension($VmfPath)) + '.assets')
+    if (-not (Test-Path -LiteralPath $assetsDir)) { return $vmfSha }
+    $lines = @(Get-ChildItem -LiteralPath $assetsDir -Recurse -File -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            $rel = $_.FullName.Substring($assetsDir.Length).TrimStart([char[]]@('\', '/'))
+            '{0}|{1}|{2}' -f $rel, $_.Length, $_.LastWriteTimeUtc.Ticks
+        } | Sort-Object)
+    if ($lines.Count -eq 0) { return $vmfSha }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+        $assetsSha = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '')
+    } finally { $sha.Dispose() }
+    return ('{0}-{1}' -f $vmfSha, $assetsSha.Substring(0, 16))
+}
+
+function Get-StageSidecarPath([string]$VmfPath, [string]$Stage) {
+    return ('{0}.{1}.vmfsha' -f ([IO.Path]::ChangeExtension($VmfPath, '.bsp')), $Stage)
+}
+
+function Test-StageCached([string]$VmfPath, [string]$Stage, [string[]]$RequiredFiles) {
+    if (-not $SkipUnchanged) { return $false }
+    $sidecar = Get-StageSidecarPath $VmfPath $Stage
+    if (-not (Test-Path -LiteralPath $sidecar)) { return $false }
+    foreach ($f in $RequiredFiles) { if (-not (Test-Path -LiteralPath $f)) { return $false } }
+    $old = (Get-Content -LiteralPath $sidecar -Raw).Trim()
+    return ($old -eq (Get-BuildFingerprint $VmfPath))
+}
+
+function Set-StageCached([string]$VmfPath, [string]$Stage) {
+    if (-not $SkipUnchanged) { return }
+    Set-Content -LiteralPath (Get-StageSidecarPath $VmfPath $Stage) -Value (Get-BuildFingerprint $VmfPath) -Encoding ascii
+}
+
+# 【R510】带缓存与崩溃重试的三阶段编译（vbsp → vvis -fast → vrad -fast -LDR + HDR 补齐）。
+# 返回值：$true 表示三个阶段全部命中缓存（一点编译都没跑）。
+# 不传 -SkipUnchanged 时所有 Test-StageCached 都返回假 → 行为与 R507 完全一致。
+function Invoke-StageCompileCached([string]$Vmf, [string]$Bsp, [string]$Label) {
+    $prt = [IO.Path]::ChangeExtension($Bsp, '.prt')
+    $allCached = $true
+    $res = $null
+
+    # ---- 阶段 1：vbsp（带 0xC0000005 有界重试，见 R508 定案）----
+    if (Test-StageCached $Vmf 'vbsp' @($Bsp, $prt)) {
+        Write-Host ("  vbsp 跳过（内容未变）：{0}" -f $Label) -ForegroundColor DarkGray
+    } else {
+        $allCached = $false
+        $code = 0
+        for ($attempt = 1; $attempt -le [math]::Max(1, $VbspRetries); $attempt++) {
+            if (Test-Path -LiteralPath $Bsp) { Remove-Item -LiteralPath $Bsp -Force }
+            $res = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $Vmf) -Capture -Quiet
+            $code = $res.Code
+            if ($code -eq 0 -and (Test-Path -LiteralPath $Bsp)) { break }
+            # 只重试访问冲突（-1073741819 = 0xC0000005），其它非 0 立刻按失败处理
+            if ($code -ne -1073741819) { break }
+            Write-Host ("  vbsp 第 {0} 次崩溃（0xC0000005），重试：{1}" -f $attempt, $Label) -ForegroundColor Yellow
+            Start-Sleep -Milliseconds 400
+        }
+        if ($code -ne 0 -or -not (Test-Path -LiteralPath $Bsp)) {
+            $err = if ($res) { ($res.Lines | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1) } else { $null }
+            throw ("vbsp 失败（exit={0}）：{1}" -f $code, $(if ($err) { $err.Line.Trim() } else { '无错误行' }))
+        }
+        Set-StageCached $Vmf 'vbsp'
+        Write-Host ("  vbsp OK  BSP = {0:N0} B" -f (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
+    }
+
+    # ---- 阶段 2：vvis -fast ----
+    if (Test-StageCached $Vmf 'vis' @($Bsp)) {
+        Write-Host ("  {0} 跳过（内容未变）：{1}" -f $VisTag, $Label) -ForegroundColor DarkGray
+    } else {
+        $allCached = $false
+        if (Test-Path -LiteralPath $VvisExe) {
+            Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
+        }
+        Set-StageCached $Vmf 'vis'
+    }
+
+    # ---- 阶段 3：vrad -fast -LDR + bsp_ldr_to_hdr --ensure ----
+    if (Test-StageCached $Vmf 'vrad' @($Bsp)) {
+        Write-Host ("  vrad 跳过（内容未变）：{0}" -f $Label) -ForegroundColor DarkGray
+    } else {
+        $allCached = $false
+        if (Test-Path -LiteralPath $Vrad) { Invoke-VradFast $Bsp $Label }
+        Set-StageCached $Vmf 'vrad'
+    }
+    return $allCached
+}
+
 # 【R506 P3/C2 修正】coord2map 系（island/wheat/highrise/metro）的生成器内部已经编译过一次，
 # VMF 后置步骤（补 env_sun、prop 静态化）如果晚于那次编译，BSP 就会和图对不上。
 # 实测 island c3：BSP 01:29:11 落盘、VMF 01:29:13 才补进 env_sun，BSP 字节数一点没变。
 # 所以只要后置步骤开过且本关要编译，就再跑一遍 vbsp→vvis -fast→vrad。
+# 【R510】实现统一走 Invoke-StageCompileCached：VMF 真变了指纹自然不匹配 → 必重编；
+# 没变（normalize 幂等重写）时打开 -SkipUnchanged 可直接命中缓存，连 vbsp 都不用跑。
 function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
     Write-Host ("  后置步骤改过 VMF，重编一次：{0}" -f $Label) -ForegroundColor Yellow
-    $vbspRes = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $Vmf) -Capture
-    if ($vbspRes.Code -ne 0 -or -not (Test-Path -LiteralPath $Bsp)) {
-        $err = ($vbspRes.Lines | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1)
-        throw ("重编 vbsp 失败（exit={0}）：{1}" -f $vbspRes.Code, $(if ($err) { $err.Line.Trim() } else { '无错误行' }))
-    }
-    if (Test-Path -LiteralPath $VvisExe) {
-        Write-Host ("  计算可见性（{0} -fast）：{1}" -f $VisTag, $Label) -ForegroundColor DarkGray
-        Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
-    }
-    if (Test-Path -LiteralPath $Vrad) {
-        Invoke-VradFast $Bsp $Label
-    }
+    Invoke-StageCompileCached $Vmf $Bsp $Label | Out-Null
     Write-Host ("  重编完成 {0}  BSP = {1:N0} B" -f $Label, (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
 }
 
@@ -478,28 +580,12 @@ if ($Type -eq 'maze') {
         $bspSize = 0
         if ($Compile -or $Package) {
             $bsp = Join-Path $Out ($L.Name + '.bsp')
-            Write-Prog ([int](($i / 3.0) * 90 + 35)) ("编译 {0}（vbsp）" -f $L.Name)
-            $vbspRes = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $vmf) -Capture -Quiet
-            $vbspLog = $vbspRes.Lines
-            $vbspCode = $vbspRes.Code
-            if ((Test-Path -LiteralPath $bsp) -and (Get-FreshFile $bsp $start)) {
-                $bspSize = (Get-Item -LiteralPath $bsp).Length
-                Write-Host ("  vbsp OK  BSP = {0:N0} B" -f $bspSize) -ForegroundColor Green
-                # 【R325 生成器修复】先 vvis 再 vrad：原来这里既不跑 vvis、vrad 也没带 -both，
-                # 产出的 BSP 只有 LDR 一档 lightmap、没有 PVS，进游戏等于没有完整光照。
-                if (Test-Path -LiteralPath $VvisExe) {
-                    Write-Prog ([int](($i / 3.0) * 90 + 42)) ("计算可见性 {0}（{1} -fast）" -f $L.Name, $VisTag)
-                    Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bsp) -Quiet | Out-Null
-                }
-                if (Test-Path -LiteralPath $Vrad) {
-                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast -LDR + HDR 补齐）" -f $L.Name)
-                    Invoke-VradFast $bsp $L.Name
-                    if (Test-Path -LiteralPath $bsp) { $bspSize = (Get-Item -LiteralPath $bsp).Length }
-                }
-            } else {
-                $err = ($vbspLog | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1)
-                throw ("vbsp 失败（exit={0}）：{1}" -f $vbspCode, ($(if($err){$err.Line.Trim()}else{'无错误行'})))
-            }
+            Write-Prog ([int](($i / 3.0) * 90 + 35)) ("编译 {0}（vbsp → vvis → vrad）" -f $L.Name)
+            # 【R510】统一走带缓存与崩溃重试的编译入口；不开 -SkipUnchanged 时等价于原来的三连跑。
+            $cachedAll = Invoke-StageCompileCached $vmf $bsp $L.Name
+            if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 未生成：$bsp" }
+            $bspSize = (Get-Item -LiteralPath $bsp).Length
+            if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
         }
 
         $Results += [pscustomobject]@{
@@ -549,7 +635,9 @@ if ($Type -eq 'maze') {
         if ($L.Next -ne '') { $argv += @('--next', $L.Next) }
         # 【R507b 实验】天空岛生成器支持 --vvispp；邮轮暂不支持，保持原版。
         if ($VisPP -ne '' -and $Type -eq 'skyisle') { $argv += @('--vvispp', $VvisExe) }
-        if ($Compile -or $Package) { $argv += '--compile' }
+        # 【R510】缓存模式下不在生成器内部编译：归一化会重写 VMF，统一放到归一之后编，
+        # 让指纹对应「真正交给 vbsp 的那份 VMF」，也才能命中缓存。
+        if (($Compile -or $Package) -and -not $SkipUnchanged) { $argv += '--compile' }
 
         $start = Get-Date
         Push-Location $Tool
@@ -567,7 +655,15 @@ if ($Type -eq 'maze') {
         $bspSize = 0
         if ($Compile -or $Package) {
             $bsp = Join-Path $Out ($L.Name + '.bsp')
-            if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            if ($SkipUnchanged) {
+                # 【R510】缓存模式：生成器没内编（上面没传 --compile），统一在这里编译。
+                # 三阶段指纹（VMF + <map>.assets）一致就直接跳过，BSP 是上一轮产物，属预期。
+                $cachedAll = Invoke-StageCompileCached $vmf $bsp $L.Name
+                if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
+            } else {
+                if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            }
+            if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 不存在：$bsp" }
             $bspSize = (Get-Item -LiteralPath $bsp).Length
         }
         $Results += [pscustomobject]@{
@@ -622,7 +718,9 @@ if ($Type -eq 'maze') {
         if ($L.Next -ne '') { $argv += @('--next-map', $L.Next) }
         # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。
         if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }
-        if ($Compile -or $Package) { $argv += '--compile'; $argv += '--light' }
+        # 【R510】缓存模式下不给生成器 --compile：编译统一放到后置步骤之后，
+        # 用 Invoke-StageCompileCached（带阶段缓存与 vbsp 崩溃重试）。
+        if (($Compile -or $Package) -and -not $SkipUnchanged) { $argv += '--compile'; $argv += '--light' }
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
         # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。
         if ($Install) { $argv += '--install-addon' }
@@ -707,12 +805,18 @@ if ($Type -eq 'maze') {
         Invoke-VmfNormalize $vmf
         # 【R506 V-05】死物道具静态化（coord2map 系三类同样适用；白名单挡掉 vbsp 拒收模型）。
         if ($StaticizeProps) { Invoke-StaticizeProps $vmf }
+        # 【R510】缓存模式：生成器没内编，统一在这里编译；指纹（VMF + assets）一致就跳过。
+        if ($SkipUnchanged -and ($Compile -or $Package)) {
+            $bspPath = Join-Path $Out ($L.Name + '.bsp')
+            $cachedAll = Invoke-StageCompileCached $vmf $bspPath $L.Name
+            if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
+        }
         # 【R506 P3/C2 修正】生成器编译发生在这些后置步骤之前，VMF 一改就必须重编，
         # 否则 BSP 里没有 env_sun / 静态化结果（实测 island c3 就是这样丢的）。
         # 【R507 提速】但后置步骤多数时候什么都没改（normalize 幂等也会重写文件），
         # 原来按开关无条件重编，等于每张图白跑一遍 vbsp→vvis→vrad（约 40–120 秒/张）。
         # 现在用 VMF 内容哈希判定：只有内容真的变了才重编。
-        if (($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
+        if (-not $SkipUnchanged -and ($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
             if ((Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash -ne $vmfHashBefore) {
                 Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
             } else {
@@ -723,7 +827,9 @@ if ($Type -eq 'maze') {
         $bspSize = 0
         if ($Compile -or $Package) {
             $bsp = Join-Path $Out ($L.Name + '.bsp')
-            if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            # 缓存命中时 BSP 就是上一轮的产物，不能再用「本次启动之后才写入」来判定
+            if (-not $SkipUnchanged -and -not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
+            if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 不存在：$bsp" }
             $bspSize = (Get-Item -LiteralPath $bsp).Length
         }
         $vpkSize = 0

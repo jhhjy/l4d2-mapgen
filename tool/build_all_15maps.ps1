@@ -34,6 +34,17 @@ param(
     [switch]$NoCompile,
     [switch]$ReuseArtifacts,
     [switch]$NavGenerate = $true,
+    # 【R510】构建管线提速：把内容哈希缓存透传给 build_type_campaign.ps1。
+    # 打开后 VMF 与 <map>.assets 都没变的关卡直接跳过 vbsp/vvis/vrad（三阶段各自比边车），
+    # 无改动重跑 15 图从十几分钟降到秒级；默认关闭，保证「默认链永远真编译」。
+    [switch]$SkipUnchanged,
+    # 【R510】批量构建时放行「电梯门面固化失败」的关卡（R506 加的宽松模式）。
+    # 门面探针在个别随机布局下四向全 0，严格模式会整类中止；放行时保留 VMF 原样并打告警，
+    # 该图电梯门面修复缺失，需要人工复核（G-06）。
+    [switch]$ElevatorFixLenient,
+    # 【R510】产物清单写到哪。默认仍是 reports\build_manifest.json（现役记录）；
+    # 测试/试验批次请显式指向自己的目录，避免把现役清单覆盖成试验产物（本轮踩过）。
+    [string]$ManifestPath = '',
     [int]$Radius = 0
 )
 
@@ -73,10 +84,85 @@ $started = Get-Date
 $results = @()
 $failed = @()
 
+# ---------------------------------------------------------------------
+# 【R510】类型级构建缓存：一次算清「这一类图这次要不要重建」
+# ---------------------------------------------------------------------
+# 为什么需要类型级：生成器里带随机抽签（天气/布局种子每轮不同），
+# 所以「同一命令跑两次」得到的 VMF 字节并不一样——只按 VMF 指纹缓存永远命中不了。
+# 真正稳定的输入是：类型 / 图名 / 半径 / 是否要 NAV / 生成器与工具源码。
+# 这些没变、三关 BSP（要 NAV 时连 NAV）都在，就整类跳过（不生成、不编译），
+# 这正是「每天定时自检」场景想要的：没人改代码，就不该重烧一遍 CPU。
+# 想要新的随机布局：换 -Tag、删 <OutRoot>\.buildcache\ 或改任一生成器源码。
+function Get-TreeContentHash([string]$Root) {
+    if (-not (Test-Path -LiteralPath $Root)) { return '' }
+    $exts = @('.mjs', '.js', '.py', '.ps1', '.json', '.nut')
+    $lines = @(Get-ChildItem -LiteralPath $Root -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object {
+            $exts -contains $_.Extension.ToLower() -and
+            $_.FullName -notmatch '\\generated\\' -and
+            $_.FullName -notmatch '\\node_modules\\' -and
+            $_.FullName -notmatch '\\_cache\\'
+        } |
+        Sort-Object FullName |
+        ForEach-Object { '{0}|{1}|{2}' -f $_.FullName.Substring($Root.Length), $_.Length, $_.LastWriteTimeUtc.Ticks })
+    if ($lines.Count -eq 0) { return '' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+        return ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '')
+    } finally { $sha.Dispose() }
+}
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+# 生成器的实际输入：tool 下的脚本 + 仓库 lib 下的共享模块（有就并进来）
+$toolHash = Get-TreeContentHash (Join-Path $repoRoot 'tool')
+$libHash = Get-TreeContentHash (Join-Path $repoRoot 'lib')
+$inputHash = ('{0}-{1}' -f $toolHash, $libHash)
+Write-Host ("构建输入指纹：{0}" -f $inputHash.Substring(0, [Math]::Min(24, $inputHash.Length))) -ForegroundColor DarkGray
+
 foreach ($t in $Types) {
     $name = if ($StableName) { "all15_$t" } else { "all15_${t}_$Tag" }
     $dir = Join-Path $OutRoot $t
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $r = Get-RadiusForType $t
+
+    # 【R510】类型级缓存：输入指纹一致且三关产物齐全 → 整类跳过（不生成、不编译、不打包）
+    $cacheDir = Join-Path $OutRoot '.buildcache'
+    $cacheFile = Join-Path $cacheDir ("{0}.json" -f $t)
+    $useCache = ($SkipUnchanged -and -not $NoCompile -and -not $ReuseArtifacts)
+    $wantKey = ''
+    if ($useCache) {
+        $wantKey = ('{0}|{1}|{2}|{3}|{4}' -f $inputHash, $t, $name, $r, [bool]$NavGenerate)
+        $hit = $false
+        if (Test-Path -LiteralPath $cacheFile) {
+            $old = $null
+            try { $old = Get-Content -LiteralPath $cacheFile -Raw | ConvertFrom-Json } catch { $old = $null }
+            if ($old -and $old.key -eq $wantKey) {
+                $hit = $true
+                for ($lv = 1; $lv -le 3; $lv++) {
+                    if (-not (Test-Path -LiteralPath (Join-Path $dir ("{0}_c{1}.bsp" -f $name, $lv)))) { $hit = $false; break }
+                    if ($NavGenerate -and -not (Test-Path -LiteralPath (Join-Path $dir ("{0}_c{1}.nav" -f $name, $lv)))) { $hit = $false; break }
+                }
+            }
+        }
+        if ($hit) {
+            $bspHit = @(Get-ChildItem $dir -Filter "${name}_c*.bsp" -File -ErrorAction SilentlyContinue)
+            $navHit = @(Get-ChildItem $dir -Filter "${name}_c*.nav" -File -ErrorAction SilentlyContinue)
+            $vpkHit = @(Get-ChildItem $dir -Filter "${name}_campaign.vpk" -File -ErrorAction SilentlyContinue)
+            Write-Host ("  [缓存] 输入未变、三关产物齐全，整类跳过：{0}" -f $t) -ForegroundColor DarkGray
+            $results += [pscustomobject]@{
+                Type   = $t
+                Name   = $name
+                Exit   = 0
+                Sec    = 0
+                Cached = $true
+                BspMb  = if ($bspHit) { [Math]::Round((($bspHit | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
+                NavMb  = if ($navHit) { [Math]::Round((($navHit | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
+                VpkMb  = if ($vpkHit) { [Math]::Round($vpkHit[0].Length / 1MB, 2) } else { 0 }
+            }
+            continue
+        }
+    }
 
     # 组装参数：NoCompile 时只出 VMF；ReuseArtifacts 与 Compile 互斥
     # 注意：这里是「直接调用 & pwsh @argv」，数组元素原样传递，
@@ -89,8 +175,15 @@ foreach ($t in $Types) {
     } else {
         $argv += @('-Compile', '-Package')
         if ($NavGenerate) { $argv += '-NavGenerate' }
+        if ($ElevatorFixLenient) { $argv += '-ElevatorFixLenient' }
+        # 【R510】缓存开关只在「真编译」档位下有意义（-NoCompile / -ReuseArtifacts 本就不编译）
+        if ($SkipUnchanged) {
+            $argv += '-SkipUnchanged'
+            # 类型级缓存判「需要重建」时，旧 VMF 一定还在盘上；加 -Force 让主脚本按
+            # 它自己的规则先备份再覆盖，否则会卡在「VMF 已存在，拒绝覆盖」。
+            $argv += '-Force'
+        }
     }
-    $r = Get-RadiusForType $t
     if ($r -gt 0) { $argv += @('-Radius', "$r") }
 
     Write-Host ("`n==== [{0}] {1} ====" -f $t, $name) -ForegroundColor Cyan
@@ -99,19 +192,34 @@ foreach ($t in $Types) {
     $code = $LASTEXITCODE
     $sec = [int]((Get-Date) - $t0).TotalSeconds
 
+    # 【R510】成功才写缓存：失败的那类下次仍会重建，不会把坏产物锁死
+    if ($code -eq 0 -and $useCache) {
+        New-Item -ItemType Directory -Path $cacheDir -Force | Out-Null
+        [pscustomobject]@{
+            schema       = 1
+            key          = $wantKey
+            type         = $t
+            name         = $name
+            nav          = [bool]$NavGenerate
+            sec          = $sec
+            generated_at = (Get-Date).ToString('o')
+        } | ConvertTo-Json | Set-Content -LiteralPath $cacheFile -Encoding UTF8
+    }
+
     # 收集本类产物体积（BSP / NAV / VPK）
     $bsp = @(Get-ChildItem $dir -Filter "${name}_c*.bsp" -File -ErrorAction SilentlyContinue)
     $nav = @(Get-ChildItem $dir -Filter "${name}_c*.nav" -File -ErrorAction SilentlyContinue)
     $vpk = @(Get-ChildItem $dir -Filter "${name}_campaign.vpk" -File -ErrorAction SilentlyContinue)
 
     $results += [pscustomobject]@{
-        Type  = $t
-        Name  = $name
-        Exit  = $code
-        Sec   = $sec
-        BspMb = if ($bsp) { [Math]::Round((($bsp | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
-        NavMb = if ($nav) { [Math]::Round((($nav | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
-        VpkMb = if ($vpk) { [Math]::Round($vpk[0].Length / 1MB, 2) } else { 0 }
+        Type   = $t
+        Name   = $name
+        Exit   = $code
+        Sec    = $sec
+        Cached = $false
+        BspMb  = if ($bsp) { [Math]::Round((($bsp | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
+        NavMb  = if ($nav) { [Math]::Round((($nav | Measure-Object Length -Sum).Sum) / 1MB, 2) } else { 0 }
+        VpkMb  = if ($vpk) { [Math]::Round($vpk[0].Length / 1MB, 2) } else { 0 }
     }
     if ($code -ne 0) { $failed += $t }
 }
@@ -119,7 +227,7 @@ foreach ($t in $Types) {
 # ---------------- 汇总 ----------------
 $total = [int]((Get-Date) - $started).TotalSeconds
 Write-Host "`n==== 15 图汇总（共 $($Types.Count) 类） ====" -ForegroundColor Yellow
-$results | Format-Table Type, Name, Exit, Sec, BspMb, NavMb, VpkMb -AutoSize | Out-String | Write-Host
+$results | Format-Table Type, Name, Exit, Sec, Cached, BspMb, NavMb, VpkMb -AutoSize | Out-String | Write-Host
 
 $okCount = @($results | Where-Object { $_.Exit -eq 0 }).Count
 Write-Host ("成功 {0}/{1} 类，总耗时 {2} 分 {3} 秒" -f $okCount, $Types.Count, [Math]::Floor($total / 60), ($total % 60)) -ForegroundColor $(if ($okCount -eq $Types.Count) { 'Green' } else { 'Red' })
@@ -153,7 +261,11 @@ foreach ($t in $Types) {
         }
     }
 }
-$manifestPath = Join-Path $reportDir 'build_manifest.json'
+$manifestPath = if ($ManifestPath) { $ManifestPath } else { Join-Path $reportDir 'build_manifest.json' }
+if ($ManifestPath) {
+    $mpDir = Split-Path -Parent $ManifestPath
+    if ($mpDir -and -not (Test-Path -LiteralPath $mpDir)) { New-Item -ItemType Directory -Path $mpDir -Force | Out-Null }
+}
 $manifest = [pscustomobject]@{
     schema       = 1
     batch        = (Get-Date -Format 'yyyyMMdd-HHmmss')
