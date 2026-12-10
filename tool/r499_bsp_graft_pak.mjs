@@ -102,7 +102,7 @@ if (Dst.filelen > 0) {
 } else {
   start = dst.length + ((4 - (dst.length % 4)) % 4);
 }
-const out = Buffer.concat([dst.subarray(0, start), payload]);
+let out = Buffer.concat([dst.subarray(0, start), payload]);
 const newOfs = start;
 
 // 改写头部该项
@@ -110,6 +110,15 @@ out.writeInt32LE(L.version, 8 + lumpIdx * 16 + 0);
 out.writeInt32LE(newOfs, 8 + lumpIdx * 16 + 4);
 out.writeInt32LE(payload.length, 8 + lumpIdx * 16 + 8);
 out.writeInt32LE(0, 8 + lumpIdx * 16 + 12); // fourCC 写 0（实测 nav_generate 收口后这里就是 0x00000000，不是空格）
+
+// 【R503 修正】nav_generate 收口后的文件总长会补 0 到 4 字节倍数（尾部填充，不计入任何 lump）。
+// 实测 all15_cruise_r498_c2：我们拼出 11,826,987 B，引擎成品 11,826,988 B，末尾多一个 0x00。
+// 不补的后果：BSP 与 NAV 头里的 bspSize 都少 1，虽然自洽、引擎也能读，但和「真跑一遍引擎」
+// 的结果不再逐字节一致，复现性这条最重要的性质就打折了。
+const pad = (4 - (out.length % 4)) % 4;
+if (pad > 0) {
+  out = Buffer.concat([out, Buffer.alloc(pad, 0)]);
+}
 
 writeFileSync(outPath, out);
 

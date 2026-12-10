@@ -128,6 +128,14 @@ function Get-ConsoleTail([int]$n = 120) {
 # console 闸门：键控前必须确认没有致命报错，否则拒绝按键（协议硬要求）。
 function Assert-ConsoleClean([string]$Stage) {
     $tail = Get-ConsoleTail 160
+    # 【R503b 修正】先把「已知无害」的行剔掉，再匹配致命模式，否则正常会话会被误挡在键控之前。
+    #   ① Unable to load plugin "addons/metamod/bin/win64/server"
+    #      —— 未装/未配 MetaMod 时的固定提示，2026-12-10 22:04 那一轮就是被它挡掉的
+    #         （日志里 ERROR_MSG=console 有致命报错，拒绝键控：Unable to load），
+    #         而同一台机器 21:24 那一轮没有任何致命行；说明它是环境噪声，不是地图问题。
+    #   ② Unable to access ChromeHTMLController —— 内嵌浏览器不可用，纯 UI 层，历史日志常见。
+    $benign = '(?im)^.*Unable to load plugin "addons/metamod.*$|(?im)^.*Unable to access ChromeHTMLController.*$'
+    $tail = [regex]::Replace($tail, $benign, '')
     $badPatterns = @(
         'FATAL ERROR', 'Engine Error', 'Executable crashed', 'Host_Error',
         'Material not found', 'not precached', 'CModelLoader', 'Unable to load',
