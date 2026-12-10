@@ -75,6 +75,11 @@ param(
     # prop_dynamic 改成 prop_static，省实体预算和动态光照；白名单见 r506_staticize_props.mjs。
     [switch]$StaticizeProps,
 
+    # 【R506 P3/C2】补齐 env_sun（默认关）：15 张图里有 5 张（maze×3、highrise c3、
+    # island c3）只有 light_environment 没有可见太阳，天空看起来是平的。
+    # 开这个开关会在编译前给缺的图追加一个 env_sun（pitch/angles 抄同图 light_environment）。
+    [switch]$EnsureEnvSun,
+
     [string]$Weather = 'auto',
     [string]$TimeOfDay = 'auto'
 )
@@ -118,6 +123,39 @@ function Invoke-StaticizeProps([string]$Path) {
     $res = & $Node $conv --apply $Path 2>&1
     if ($LASTEXITCODE -ne 0) { throw ("prop 静态化失败：{0}" -f (($res | Out-String).Trim())) }
     foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
+}
+
+# 【R506 P3/C2】给缺 env_sun 的图补太阳光晕（VMF 级，编译前跑，幂等：已有就跳过）。
+# 只动实体段，不碰刷子；pitch/angles 抄同图 light_environment，保证光晕与光照方向一致。
+function Invoke-EnsureEnvSun([string]$Path) {
+    $sun = Join-Path $Tool 'r506_inject_env_sun.mjs'
+    if (-not (Test-Path -LiteralPath $sun)) {
+        Write-Host '  [WARN] 缺少 tool\r506_inject_env_sun.mjs，跳过 env_sun 补齐' -ForegroundColor Yellow
+        return
+    }
+    $res = & $Node $sun --apply $Path 2>&1
+    if ($LASTEXITCODE -ne 0) { throw ("env_sun 补齐失败：{0}" -f (($res | Out-String).Trim())) }
+    foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
+}
+
+# 【R506 P3/C2 修正】coord2map 系（island/wheat/highrise/metro）的生成器内部已经编译过一次，
+# VMF 后置步骤（补 env_sun、prop 静态化）如果晚于那次编译，BSP 就会和图对不上。
+# 实测 island c3：BSP 01:29:11 落盘、VMF 01:29:13 才补进 env_sun，BSP 字节数一点没变。
+# 所以只要后置步骤开过且本关要编译，就再跑一遍 vbsp→vvis -fast→vrad -fast -both。
+function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
+    Write-Host ("  后置步骤改过 VMF，重编一次：{0}" -f $Label) -ForegroundColor Yellow
+    $vbspRes = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $Vmf) -Capture
+    if ($vbspRes.Code -ne 0 -or -not (Test-Path -LiteralPath $Bsp)) {
+        $err = ($vbspRes.Lines | Select-String -Pattern 'Too many|Error|error|leak|LEAK' | Select-Object -Last 1)
+        throw ("重编 vbsp 失败（exit={0}）：{1}" -f $vbspRes.Code, $(if ($err) { $err.Line.Trim() } else { '无错误行' }))
+    }
+    if (Test-Path -LiteralPath $Vvis) {
+        Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
+    }
+    if (Test-Path -LiteralPath $Vrad) {
+        Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Quiet | Out-Null
+    }
+    Write-Host ("  重编完成 {0}  BSP = {1:N0} B" -f $Label, (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
 }
 
 # ---------------------------------------------------------------- 外部程序调用
@@ -401,6 +439,8 @@ if ($Type -eq 'maze') {
         }
 
         # 【R506 A1】Python 生成的迷宫 VMF 由多段拼接，必须在这里做全局 id 归一（幂等）。
+        # 【R506 P3/C2】maze 三关都缺 env_sun，补在归一之前，随后统一重排 id。
+        if ($EnsureEnvSun) { Invoke-EnsureEnvSun $vmf }
         Invoke-VmfNormalize $vmf
         # 【R506 V-05】迷宫 c2/c3 大量死物挂在 prop_dynamic 上，编译前静态化。
         if ($StaticizeProps) { Invoke-StaticizeProps $vmf }
@@ -624,10 +664,27 @@ if ($Type -eq 'maze') {
                 Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
             }
         }
+        # 【R507 提速】先记下生成器编译完成时的 VMF 内容哈希，后置步骤之后再比一次，
+        # 内容没变就不重编（normalize 幂等重写不会改变内容）。
+        $vmfHashBefore = (Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash
         # 【R506 A1】注入脚本各自从 1 发号，这里收尾再归一一次，保证交给 vbsp 的 VMF 全局唯一。
+        # 【R506 P3/C2】highrise c3 / island c3 缺 env_sun，电梯固化完成后补，再统一归一。
+        if ($EnsureEnvSun) { Invoke-EnsureEnvSun $vmf }
         Invoke-VmfNormalize $vmf
         # 【R506 V-05】死物道具静态化（coord2map 系三类同样适用；白名单挡掉 vbsp 拒收模型）。
         if ($StaticizeProps) { Invoke-StaticizeProps $vmf }
+        # 【R506 P3/C2 修正】生成器编译发生在这些后置步骤之前，VMF 一改就必须重编，
+        # 否则 BSP 里没有 env_sun / 静态化结果（实测 island c3 就是这样丢的）。
+        # 【R507 提速】但后置步骤多数时候什么都没改（normalize 幂等也会重写文件），
+        # 原来按开关无条件重编，等于每张图白跑一遍 vbsp→vvis→vrad（约 40–120 秒/张）。
+        # 现在用 VMF 内容哈希判定：只有内容真的变了才重编。
+        if (($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
+            if ((Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash -ne $vmfHashBefore) {
+                Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
+            } else {
+                Write-Host '  后置步骤未改动 VMF，跳过重编' -ForegroundColor DarkGray
+            }
+        }
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {
