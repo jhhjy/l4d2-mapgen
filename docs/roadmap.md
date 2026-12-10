@@ -79,3 +79,12 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - 因此只做成可选 `-VisPP`：`build_stage_compile.ps1`、`build_type_campaign.ps1`、`coord2map.mjs`、
   `gen_skyisle.mjs` 支持；默认仍用 Valve vvis。质量闸门 `tool/bsp_vis_compare.py`。
 - 高楼 stock 全量基线 20+ 分钟未跑完，高楼质量闸门仍缺；未过闸前不得把 `-VisPP` 设为默认。
+
+## R508 收口（2026-12-11）：metro c2 崩溃定案 + A3 通过
+
+- **metro c2 的 vbsp 崩溃不是 VMF 坏了**：同一份 VMF 连跑三次，崩两次成功一次；`-threads 1` 也崩（说明不是线程竞争）。切洞前后两版 VMF（3,627,634 / 3,627,515 B）都崩在 2.4 s 的同一处。全量刷体审计（1,949 个 solid）无退化几何。→ 32 位 vbsp 在堆压力下随机崩。
+- **处置**：`tool/build_stage_compile.ps1` 的 vbsp 阶段加 `-VbspRetries`（默认 3），只对 0xC0000005 重试，其它非 0 立即抛错；报告新增 `vbsp_tries`。
+- **A3 达成**：15 图各冷构建两遍，几何哈希 **15/15 一致（100%）**，两遍 BSP 字节数 15/15 相同；整文件 SHA 0/15 相同（PAKFILE 时间戳）。总墙钟第一遍 728.8 s、第二遍 724.3 s（平均 48.5 s/关）。
+- **VVIS++ 同源闸门**（同一份 vbsp 产物分两份跑 stock / vvis++ 的 `-fast`）：maze_c1 漏簇 0（PASS，PVS/PAS 完全等价，0.44 → 0.17 s）；highrise_c1 漏簇 3,553/3,769（FAIL）。→ `-VisPP` 保持默认关闭，且禁止用于高层图。
+- **坑**：拿已过 vrad 的 BSP 再跑 vvis 会被 `ValidateLump: old version for lump 58` 拒掉，vvis A/B 必须从 vbsp 新产物出发。
+- 报告：`reports\r508_a3_double.md`；数据：`D:\L4D2_Work\_r508\a3_double_build.json`。

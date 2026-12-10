@@ -47,7 +47,13 @@ param(
     [string]$VisPP = '',
 
     # 日志目录；为空则放在第一张 VMF 同级的 stage_logs 下。
-    [string]$LogDir = ''
+    [string]$LogDir = '',
+
+    # 【R508】vbsp 崩溃重试次数。32 位 vbsp 在堆压力下会随机 0xC0000005，
+    # 实测 metro c2 同一份 VMF 三次里两次崩、一次正常出 BSP（2026-12-11, R508）。
+    # 这是编译器不稳定，不是 VMF 内容问题，所以用有限重试兜住，不掩盖真实错误：
+    # 重试全部失败仍然抛异常，报告里记录每关实际尝试次数。
+    [int]$VbspRetries = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -131,20 +137,38 @@ function Assert-Exit {
 # ---------------------------------------------------------------------------
 Write-Host '=== 阶段 1/3：vbsp ===' -ForegroundColor Cyan
 $vbspTimes = @{}
+$vbspTries = @{}
 foreach ($vmfPath in $vmfList) {
     $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
     $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
     $log = Join-Path $LogDir ("vbsp_{0}.log" -f $name)
 
+    # 【R508】崩溃重试：-1073741819 是 0xC0000005（访问冲突），32 位 vbsp 的已知不稳定态。
+    # 只对这一种退出码重试；其它非 0（比如缺材质导致的硬错误）立刻抛出，避免掩盖真问题。
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $h = Start-Tool -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $vmfPath) -LogPath $log -Label $name
-    $code = Wait-Tool $h
-    Assert-Exit $h $code 'vbsp'
+    $code = 0
+    $tries = 0
+    for ($attempt = 1; $attempt -le [math]::Max(1, $VbspRetries); $attempt++) {
+        $tries = $attempt
+        if (Test-Path -LiteralPath $bspPath) { Remove-Item -LiteralPath $bspPath -Force }
+        $tryLog = if ($attempt -eq 1) { $log } else { $log -replace '\.log$', (".retry{0}.log" -f ($attempt - 1)) }
+        $h = Start-Tool -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $vmfPath) -LogPath $tryLog -Label $name
+        $code = Wait-Tool $h
+        if ($code -eq 0 -and (Test-Path -LiteralPath $bspPath)) { break }
+        if ($code -ne -1073741819) {
+            $sw.Stop()
+            Assert-Exit $h $code 'vbsp'   # 非崩溃类错误：直接失败
+        }
+        Write-Host ("  {0}  vbsp 第 {1} 次崩溃（0xC0000005），重试" -f $name, $attempt) -ForegroundColor Yellow
+        Start-Sleep -Milliseconds 400
+    }
     $sw.Stop()
 
+    Assert-Exit ([pscustomobject]@{ LogPath = $log; Label = $name }) $code 'vbsp'
     if (-not (Test-Path -LiteralPath $bspPath)) { throw "vbsp 未产出 BSP：$bspPath" }
     $vbspTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
-    Write-Host ("  {0}  vbsp {1:N1}s  BSP {2:N0} B" -f $name, $sw.Elapsed.TotalSeconds, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
+    $vbspTries[$name] = $tries
+    Write-Host ("  {0}  vbsp {1:N1}s  尝试 {2} 次  BSP {3:N0} B" -f $name, $sw.Elapsed.TotalSeconds, $tries, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
 }
 
 # ---------------------------------------------------------------------------
@@ -242,6 +266,7 @@ $report = [pscustomobject]@{
             bsp = [IO.Path]::ChangeExtension($_, '.bsp')
             bsp_bytes = (Get-Item -LiteralPath ([IO.Path]::ChangeExtension($_, '.bsp'))).Length
             vbsp_s = $vbspTimes[$n]
+            vbsp_tries = $vbspTries[$n]
             vvis_s = $vvisTimes[$n]
             vrad_s = $vradTimes[$n]
         }
