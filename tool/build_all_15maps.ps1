@@ -7,7 +7,7 @@
 #   顺序调用五次，逐类校验 exit code，最后打印汇总。
 #
 # 默认行为（对齐 M1-05c「从零全链」口径）：
-#   每一类都走 生成 VMF → vbsp → vvis -fast → vrad -fast -both → NAV → VPK。
+#   每一类都走 生成 VMF → vbsp → vvis -fast → vrad -fast -LDR + HDR 块补齐 → NAV → VPK。
 #   任何一类失败，脚本立即记录并继续跑完其余类型，最终以失败退出（不掩盖问题）。
 #
 # 用法：

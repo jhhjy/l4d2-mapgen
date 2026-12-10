@@ -138,10 +138,26 @@ function Invoke-EnsureEnvSun([string]$Path) {
     foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
 }
 
+# 【R507 提速】vrad 的 LDR 与 HDR 两档在现役 15 图里逐字节相同：
+#   -fast -both 等于把同一份光照算两遍；先跑 -fast -LDR 只算一遍，
+#   再用 tool/bsp_ldr_to_hdr.mjs 把 HDR 块用 LDR 块补齐，成品与 -both 逐字节一致。
+#   若某张图的 HDR 块非空且与 LDR 不同（真的有独立 HDR 光照），
+#   补齐工具会返回 1，这里回退 -fast -both 重跑，绝不拿质量换速度。
+function Invoke-VradFast([string]$Bsp, [string]$Label) {
+    $ldrTool = Join-Path $Tool 'bsp_ldr_to_hdr.mjs'
+    Invoke-Native -Exe $Vrad -Argv @('-fast', '-LDR', '-game', $Game, $Bsp) -Quiet | Out-Null
+
+    $ensureRes = Invoke-Native -Exe $Node -Argv @($ldrTool, '--ensure', $Bsp) -Capture
+    if ($ensureRes.Code -ne 0) {
+        Write-Host ("  HDR 有独立数据，回退 vrad -both：{0}" -f $Label) -ForegroundColor Yellow
+        Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Quiet | Out-Null
+    }
+}
+
 # 【R506 P3/C2 修正】coord2map 系（island/wheat/highrise/metro）的生成器内部已经编译过一次，
 # VMF 后置步骤（补 env_sun、prop 静态化）如果晚于那次编译，BSP 就会和图对不上。
 # 实测 island c3：BSP 01:29:11 落盘、VMF 01:29:13 才补进 env_sun，BSP 字节数一点没变。
-# 所以只要后置步骤开过且本关要编译，就再跑一遍 vbsp→vvis -fast→vrad -fast -both。
+# 所以只要后置步骤开过且本关要编译，就再跑一遍 vbsp→vvis -fast→vrad。
 function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
     Write-Host ("  后置步骤改过 VMF，重编一次：{0}" -f $Label) -ForegroundColor Yellow
     $vbspRes = Invoke-Native -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $Vmf) -Capture
@@ -153,7 +169,7 @@ function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
         Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
     }
     if (Test-Path -LiteralPath $Vrad) {
-        Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Quiet | Out-Null
+        Invoke-VradFast $Bsp $Label
     }
     Write-Host ("  重编完成 {0}  BSP = {1:N0} B" -f $Label, (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
 }
@@ -462,8 +478,8 @@ if ($Type -eq 'maze') {
                     Invoke-Native -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bsp) -Quiet | Out-Null
                 }
                 if (Test-Path -LiteralPath $Vrad) {
-                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast -both）" -f $L.Name)
-                    Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $bsp) -Quiet | Out-Null
+                    Write-Prog ([int](($i / 3.0) * 90 + 45)) ("烘焙光照 {0}（vrad -fast -LDR + HDR 补齐）" -f $L.Name)
+                    Invoke-VradFast $bsp $L.Name
                     if (Test-Path -LiteralPath $bsp) { $bspSize = (Get-Item -LiteralPath $bsp).Length }
                 }
             } else {
@@ -483,7 +499,7 @@ if ($Type -eq 'maze') {
     # 【R355】邮轮 / 天空岛分支：不走 coord2map（那套是城市/海岛地形专用，
     # 塞不进船体和浮岛），改用各自的独立生成器。两个生成器的 CLI 完全一致：
     #   node gen_xxx.mjs --level 1|2|3 --name <地图名> --out <目录> [--next <下一关>] [--compile]
-    # --compile 内部依次跑 vbsp → vvis -fast → vrad -fast -both，本脚本不再重复调用编译器。
+    # --compile 内部依次跑 vbsp → vvis -fast → vrad -fast -LDR + HDR 块补齐，本脚本不再重复调用编译器。
     # -----------------------------------------------------------------
     $genName = if ($Type -eq 'cruise') { 'gen_cruise.mjs' } else { 'gen_skyisle.mjs' }
     $genPath = Join-Path $Tool $genName

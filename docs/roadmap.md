@@ -45,3 +45,27 @@ A1 + A2 同一批：统一 id 分配器 + 图名稳定化。
 G-01（cruise 海面）判据③待用户拍板，暂挂；G-10 已闭环，转 A2 的复用验收。
 V-01..V-05 全部并入 P2/P3，不再单独插队。
 
+
+## R507 构建提速（2026-12-11）
+
+### 已落地
+- **vrad 单遍 LDR + HDR 块补齐**：15 张现役图的 `LIGHTING` 与 `LIGHTING_HDR` 逐字节相同，
+  `-fast -both` 等于同一份光照算两遍。改为 `-fast -LDR` 后调用
+  `tool/bsp_ldr_to_hdr.mjs --ensure` 补齐五个 HDR 块；若某图 HDR 真有独立数据（严格块非空且不同），
+  自动回退 `-fast -both`。实现见 `tool/build_type_campaign.ps1`、`tool/coord2map.mjs`、
+  `tool/gen_skyisle.mjs`、`tool/build_stage_compile.ps1`。
+- **实测质量**：fresh vbsp+vvis+vrad(-LDR)+补齐 与 原 `-both` 产物比对，
+  highrise c1 / island c3 / maze c1 的 LDR、HDR、FACES、WORLDLIGHTS、环境光块全部逐字节相同，
+  BSP 总字节数也相同（高 27,205,564 / 海岛 16,588,168 / 迷宫 14,622,344）。
+- **实测耗时**：vrad 单关耗时约减半（高楼 c1 56→30 秒，海岛 c3 48 秒）；highrise 三关
+  vbsp 15.8 s + vvis 155.6 s + vrad 85.8 s = 257.2 s，原端到端约 355 s，约 1.38 倍。
+- **阶段并行器** `tool/build_stage_compile.ps1`：默认 `-VisJobs 1`。实测 vvis 自己吃满 20 线程，
+  三关并发 3 时每关从 57 秒涨到 118–143 秒，几乎不省墙钟；保留该参数只给少核/小图场景用。
+
+### 已否定
+- **减少反弹次数不提速**：`-bounce 5`、`-bounce 1` 与默认（能量阈值停在 10 次）实测都是 56 秒，
+  说明 vrad 的耗时在直接光/最终采样，不在高阶反弹；不要接 `-bounce` 进链。
+- **vvis 并发**：三关并发把单关 vvis 拖到 118–143 秒，没有收益。
+
+### 质量闸门
+任何改 vrad 参数的提速都必须过：LDR/HDR 五个块逐字节相同；否则回退 `-both`。

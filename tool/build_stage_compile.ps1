@@ -1,0 +1,238 @@
+# =============================================================================
+# build_stage_compile.ps1 —— 按阶段并行编译一批 VMF（R507 构建管线提速）
+#
+# 背景：原构建链是「一关一关端到端」跑 vbsp → vvis → vrad。
+# vvis 基本是单线程，三关串行时 CPU 只用到一个核；而 vrad 会吃满 20 线程。
+# 本脚本把同一类型的三关拆成三个阶段：
+#   1) vbsp：逐关跑（每关约 1 秒，并行收益小，日志也好读）
+#   2) vvis：默认逐关串行（-VisJobs 1）。实测 vvis 自己就会吃满 20 线程，
+#      三关并发只会互相抢核：并发 3 时每关从 57 秒涨到 118–143 秒，几乎不省墙钟。
+#      机器核少或单关图很小时，可显式调 -VisJobs 2/3 再测。
+#   3) vrad：逐关串行（每关默认吃满 20 线程）；R507 起改用 -LDR 单遍 + HDR 块补齐，
+#      实测成品与 -fast -both 的光照块逐字节一致，单关 vrad 时间约减半。
+#
+# 质量口径：vbsp/vvis 参数与原构建链完全一致（vvis -fast）；
+# vrad 改走 -LDR 单遍 + HDR 块补齐（见 tool/bsp_ldr_to_hdr.mjs），
+# 现役图的成品光照块与 -fast -both 逐字节一致，不改变 PVS 与光照口径。
+#
+# 用法示例：
+#   pwsh -File tool\build_stage_compile.ps1 -Vmf @(
+#     'D:\L4D2_Work\_r507\stage_test\all15_highrise_c1.vmf',
+#     'D:\L4D2_Work\_r507\stage_test\all15_highrise_c2.vmf',
+#     'D:\L4D2_Work\_r507\stage_test\all15_highrise_c3.vmf'
+#   ) -VisJobs 3
+#
+# 输出：每关的 .bsp 与阶段日志；同目录 stage_compile_report.json 记录各阶段墙钟。
+# =============================================================================
+
+param(
+    [Parameter(Mandatory = $true)]
+    [string[]]$Vmf,
+
+    # 游戏根目录；vbsp/vvis/vrad 都在 bin 下
+    [string]$Game = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2',
+
+    # vvis 并发数。默认 1：vvis 自己会吃满多核，并发只会抢核。
+    # 只有小图/少核机器才值得显式调到 2/3 再实测。
+    [int]$VisJobs = 1,
+
+    # vrad 线程数。0 = 交给 vrad 自己按逻辑核数决定（当前 20）。
+    [int]$VradThreads = 0,
+
+    # 日志目录；为空则放在第一张 VMF 同级的 stage_logs 下。
+    [string]$LogDir = ''
+)
+
+$ErrorActionPreference = 'Stop'
+
+# ---------------------------------------------------------------------------
+# 基础路径与参数校验
+# ---------------------------------------------------------------------------
+$Vbsp = Join-Path $Game 'bin\vbsp.exe'
+$Vvis = Join-Path $Game 'bin\vvis.exe'
+$Vrad = Join-Path $Game 'bin\vrad.exe'
+foreach ($exe in @($Vbsp, $Vvis, $Vrad)) {
+    if (-not (Test-Path -LiteralPath $exe)) { throw "找不到编译器：$exe" }
+}
+
+$vmfList = @($Vmf | ForEach-Object { [IO.Path]::GetFullPath($_) })
+foreach ($p in $vmfList) {
+    if (-not (Test-Path -LiteralPath $p)) { throw "VMF 不存在：$p" }
+    if ([IO.Path]::GetExtension($p) -ne '.vmf') { throw "不是 .vmf 文件：$p" }
+}
+
+if ($LogDir -eq '') {
+    $LogDir = Join-Path (Split-Path -Parent $vmfList[0]) 'stage_logs'
+}
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+# ---------------------------------------------------------------------------
+# 外部进程启动：用 ProcessStartInfo.ArgumentList，避免路径含空格时被拼错
+# ---------------------------------------------------------------------------
+function Quote-Arg {
+    param([string]$Value)
+    if ($Value -match '[\s"]') {
+        return '"' + ($Value -replace '"', '\"') + '"'
+    }
+    return $Value
+}
+
+function Start-Tool {
+    param(
+        [string]$Exe,
+        [string[]]$Argv,
+        [string]$LogPath,
+        [string]$Label
+    )
+
+    # Start-Process 的 -ArgumentList 会把数组用空格拼成一条命令行，
+    # 所以含空格的路径必须自己加引号（游戏根目录、VMF 路径都可能带空格）。
+    $argLine = ($Argv | ForEach-Object { Quote-Arg $_ }) -join ' '
+    $p = Start-Process -FilePath $Exe -ArgumentList $argLine -NoNewWindow -PassThru `
+        -RedirectStandardOutput $LogPath -RedirectStandardError ($LogPath + '.err')
+    return [pscustomobject]@{ Process = $p; Label = $Label; LogPath = $LogPath }
+}
+
+function Wait-Tool {
+    param([object]$Handle)
+    $Handle.Process.WaitForExit()
+    return $Handle.Process.ExitCode
+}
+
+function Assert-Exit {
+    param([object]$Handle, [int]$Code, [string]$Stage)
+    if ($Code -ne 0) {
+        $tail = ''
+        if (Test-Path -LiteralPath $Handle.LogPath) {
+            $tail = (Get-Content -LiteralPath $Handle.LogPath -Tail 3 -Encoding utf8) -join ' | '
+        }
+        throw ("{0} 失败（{1}，exit={2}）：{3}" -f $Stage, $Handle.Label, $Code, $tail)
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 阶段 1：vbsp（逐关）
+# ---------------------------------------------------------------------------
+Write-Host '=== 阶段 1/3：vbsp ===' -ForegroundColor Cyan
+$vbspTimes = @{}
+foreach ($vmfPath in $vmfList) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
+    $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
+    $log = Join-Path $LogDir ("vbsp_{0}.log" -f $name)
+
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $h = Start-Tool -Exe $Vbsp -Argv @('-game', (Join-Path $Game 'left4dead2'), $vmfPath) -LogPath $log -Label $name
+    $code = Wait-Tool $h
+    Assert-Exit $h $code 'vbsp'
+    $sw.Stop()
+
+    if (-not (Test-Path -LiteralPath $bspPath)) { throw "vbsp 未产出 BSP：$bspPath" }
+    $vbspTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+    Write-Host ("  {0}  vbsp {1:N1}s  BSP {2:N0} B" -f $name, $sw.Elapsed.TotalSeconds, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
+}
+
+# ---------------------------------------------------------------------------
+# 阶段 2：vvis（按 VisJobs 并发）
+# ---------------------------------------------------------------------------
+Write-Host ("=== 阶段 2/3：vvis（并发 {0}）===" -f $VisJobs) -ForegroundColor Cyan
+$vvisTimes = @{}
+for ($start = 0; $start -lt $vmfList.Count; $start += $VisJobs) {
+    $end = [math]::Min($start + $VisJobs - 1, $vmfList.Count - 1)
+    $batch = $vmfList[$start..$end]
+    $handles = @()
+
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    foreach ($vmfPath in $batch) {
+        $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
+        $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
+        $log = Join-Path $LogDir ("vvis_{0}.log" -f $name)
+        $handles += Start-Tool -Exe $Vvis -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $bspPath) -LogPath $log -Label $name
+    }
+    foreach ($h in $handles) {
+        $code = Wait-Tool $h
+        Assert-Exit $h $code 'vvis'
+        $name = $h.Label
+        $vvisTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+        Write-Host ("  {0}  vvis {1:N1}s" -f $name, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
+    }
+    $sw.Stop()
+}
+
+# ---------------------------------------------------------------------------
+# 阶段 3：vrad（逐关串行，吃满多核）
+# ---------------------------------------------------------------------------
+Write-Host '=== 阶段 3/3：vrad（逐关串行）===' -ForegroundColor Cyan
+$vradTimes = @{}
+foreach ($vmfPath in $vmfList) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($vmfPath)
+    $bspPath = [IO.Path]::ChangeExtension($vmfPath, '.bsp')
+    $log = Join-Path $LogDir ("vrad_{0}.log" -f $name)
+    $argv = @('-fast', '-LDR', '-game', $Game, $bspPath)
+    if ($VradThreads -gt 0) { $argv = @('-threads', [string]$VradThreads) + $argv }
+
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $h = Start-Tool -Exe $Vrad -Argv $argv -LogPath $log -Label $name
+    $code = Wait-Tool $h
+    Assert-Exit $h $code 'vrad'
+
+    # 【R507 提速】单跑 LDR 后补齐 HDR 块；补齐器返回非 0 说明这张图 HDR 真有独立数据，
+    # 回退 -both 重算，保证质量优先。
+    $patcher = Join-Path $PSScriptRoot 'bsp_ldr_to_hdr.mjs'
+    $patchLog = Join-Path $LogDir ("hdr_{0}.log" -f $name)
+    $ph = Start-Tool -Exe 'node' -Argv @($patcher, '--ensure', $bspPath) -LogPath $patchLog -Label $name
+    $pcode = Wait-Tool $ph
+    if ($pcode -ne 0) {
+        Write-Host ("  {0} HDR 块非空且不同，回退 vrad -both" -f $name) -ForegroundColor Yellow
+        $bothArgv = @('-fast', '-both', '-game', $Game, $bspPath)
+        if ($VradThreads -gt 0) { $bothArgv = @('-threads', [string]$VradThreads) + $bothArgv }
+        $bh = Start-Tool -Exe $Vrad -Argv $bothArgv -LogPath ($log + '.both') -Label $name
+        $bcode = Wait-Tool $bh
+        Assert-Exit $bh $bcode 'vrad -both 回退'
+    }
+    $sw.Stop()
+
+    $vradTimes[$name] = [math]::Round($sw.Elapsed.TotalSeconds, 2)
+    Write-Host ("  {0}  vrad {1:N1}s  BSP {2:N0} B" -f $name, $sw.Elapsed.TotalSeconds, (Get-Item -LiteralPath $bspPath).Length) -ForegroundColor Green
+}
+
+# ---------------------------------------------------------------------------
+# 汇总报告：阶段总墙钟 + 每关分阶段耗时
+# ---------------------------------------------------------------------------
+# 阶段总墙钟：vvis 并发时取最慢一批，串行时取各关之和（不能一律用 Maximum，
+# 否则 VisJobs=1 会把三关的 155 秒误报成 62 秒）。
+$vvisWall = if ($VisJobs -gt 1) {
+    ($vvisTimes.Values | Measure-Object -Maximum).Maximum
+} else {
+    ($vvisTimes.Values | Measure-Object -Sum).Sum
+}
+$report = [pscustomobject]@{
+    when = (Get-Date).ToString('o')
+    game = $Game
+    vis_jobs = $VisJobs
+    vrad_threads = $VradThreads
+    map_count = $vmfList.Count
+    stages = [pscustomobject]@{
+        vbsp = ($vbspTimes.Values | Measure-Object -Sum).Sum
+        vvis = $vvisWall
+        vrad = ($vradTimes.Values | Measure-Object -Sum).Sum
+        total = ($vbspTimes.Values | Measure-Object -Sum).Sum + $vvisWall + ($vradTimes.Values | Measure-Object -Sum).Sum
+    }
+    maps = @($vmfList | ForEach-Object {
+        $n = [IO.Path]::GetFileNameWithoutExtension($_)
+        [pscustomobject]@{
+            name = $n
+            bsp = [IO.Path]::ChangeExtension($_, '.bsp')
+            bsp_bytes = (Get-Item -LiteralPath ([IO.Path]::ChangeExtension($_, '.bsp'))).Length
+            vbsp_s = $vbspTimes[$n]
+            vvis_s = $vvisTimes[$n]
+            vrad_s = $vradTimes[$n]
+        }
+    })
+}
+$reportPath = Join-Path $LogDir 'stage_compile_report.json'
+$report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
+
+Write-Host ''
+Write-Host ("完成：{0} 张；vbsp 合计 {1:N1}s，vvis 并发墙钟 {2:N1}s，vrad 合计 {3:N1}s" -f `
+    $vmfList.Count, $report.stages.vbsp, $report.stages.vvis, $report.stages.vrad) -ForegroundColor Cyan
+Write-Host ("报告：{0}" -f $reportPath) -ForegroundColor DarkGray

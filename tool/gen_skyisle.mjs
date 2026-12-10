@@ -22,6 +22,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { VmfDoc } from "./lib/vmf.mjs";
 import { ensureCloudMaterials } from "./lib/clouds.mjs";
@@ -78,7 +79,11 @@ const MAT = {
 // 云贴图是生成物，先在游戏 materials 目录落一份（loose 文件优先级高于 addon VPK）
 ensureCloudMaterials(join(GAME, "left4dead2", "materials", "coord2map"));
 
-const doc = new VmfDoc({ skyname: DAY_SKY_NAME, mapName: NAME });
+// 【R480】自制天空盒在 HDR 下解码失真（详见 gen_cruise.mjs 同处注释）：贴图 BGR888、
+// sky 着色器按 HDR 取样 → 实拍整片灰白、地平线纯白。天空岛同样换回官方等长天空名
+// （sky_l4d_c1_1_hdr 与 DAY_SKY_NAME 同为 16 字符，BSP 实体块长度不变、NAV 头 offset12 仍成立）。
+const SKY_NAME = "sky_l4d_c1_1_hdr";
+const doc = new VmfDoc({ skyname: SKY_NAME, mapName: NAME });
 const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
 const WALL = (m) => ({ top: m, side: m, bottom: m });
 
@@ -160,8 +165,14 @@ for (const [x, y, r, d, seed] of FAR) islandBody(x, y, r, d, 14);
 //   日志逐关打 `**** leaked ****` + `Entity prop_static (-3346.67 -2536.00 8.00) leaked!`。
 //   对照实验（D:\L4D2_Work\R370_exp\）：删掉这 15 个实体 → leaked=0；原坐标抬高 +16/+32/+64 → 全部清零；
 //   向心收 50% → 也清零。说明不是世界壳破洞（.prt 头是 PRT1、portalflow 正常），是这批落点贴着岛顶平面被判在实体外。
-//   抬高 32u（Z_TOP + 40）最省事：远景岛距主台地 3.6k 单位、玩家上不去，肉眼无差。别改回 +8。
+// 【R474 审美批】原来靠「抬高 40u」绕开判定，代价是树悬在岛顶上方 40 单位——远看像浮空立牌。
+//   现在改成「给每棵树配一块 40u 高的实心花台」：抬高的原因还在（仍然 +40 避开 void 判定），
+//   但下面有可见支撑，世界各地的小浮岛读起来是「岛上种树」而不是「树悬在海上」。
 for (const [x, y, r] of FAR) {
+  // 主树花台 + 两丛灌木花台：40 高、80 见方，材质用石台面，和台地石栏同一族
+  for (const [px, py] of [[x, y], [x - r / 3, y + 64], [x + r / 3, y + 64]]) {
+    box(px - 40, py - 40, Z_TOP, px + 40, py + 40, Z_TOP + 40, WALL(MAT.stone));
+  }
   doc.entity("prop_static", {
     origin: `${x} ${y} ${Z_TOP + 40}`, angles: `0 ${(x + y) % 360} 0`,
     model: "models/props_foliage/mall_tree_large01.mdl", solid: "6",
@@ -220,6 +231,10 @@ doc.wedgeQuad([
   { x: -128, y: -1260, z: 192 }, { x: 128, y: -1260, z: 192 },
   { x: 128, y: -790, z: 289 }, { x: -128, y: -790, z: 289 },
 ], 128, WALL(MAT.stone));
+// 【R474 修点】第三段坡顶原来没有落台：坡顶 y=-790 直接顶进第三层台地的实心体，
+//   玩家爬上来会撞在台面边界上，NAV 在这里断成「只能掉下去」。补一块顶面与坡顶齐平
+//   （z 288..289）、向台地内部延伸 260 的落台，和第一、二段做法一致。
+doc.box(-128, -790, 192, 128, -530, 289, { top: MAT.stoneTop, side: MAT.stone, bottom: MAT.nodraw });
 doc.endDetail();
 
 // 【R355 视觉】台面铺草以后，用浅色石板压出「朝圣步道」：从南侧台阶口一路铺到上一层台阶脚。
@@ -230,17 +245,10 @@ for (const [z, y0, y1] of [[TIER[0].z, -1808, -1500], [TIER[1].z, -1308, -1000],
 }
 doc.endDetail();
 
-function stairs(x, yStart, z0, z1, width, dir) {
-  const steps = Math.round((z1 - z0) / 16);
-  doc.beginDetail();
-  for (let i = 0; i < steps; i++) {
-    const y = yStart + dir * i * 32;
-    const ya = dir > 0 ? y : y - 32;
-    const yb = dir > 0 ? y + 32 : y;
-    box(x - width / 2, ya, z0, x + width / 2, yb, z0 + (i + 1) * 16, WALL(MAT.stone));
-  }
-  doc.endDetail();
-}
+// 【R474 修点】原来的 stairs(x,yStart,z0,z1,width,dir) 台阶生成函数在这里，自 R373
+//   把三段登顶全改成「连续斜坡 + 落台」之后就没再被调用过（死代码）。留着它会让后来者
+//   误以为台上还有台阶、去改一个不影响任何几何的函数，所以直接删除：
+//   要恢复台阶就得同时解决 R372 的 17~52u 顶步悬空与 NAV 断口问题，那是另一套改法。
 
 // =====================================================================
 // 4) 水渠 + 柱廊 + 神殿（巴比伦的「空中花园」语汇）
@@ -359,7 +367,9 @@ doc.entity("light_environment", {
 doc.entity("env_fog_controller", {
   origin: `0 0 2000`,
   fogcolor: VARIANT.fog, fogcolor2: VARIANT.fog, fogdir: "1 0 0",
-  fogstart: "3400", fogend: "22000", fogmaxdensity: "0.82",
+  // 【R474 审美批】原 3400/22000/0.82 太浓，远景浮岛与云海被雾压成一片灰（用户反馈「天空偏灰」）。
+  //   改成 6000/26000/0.62：近处台地完全不吃雾，35 m 外才开始起雾，远景仍保留空气透视。
+  fogstart: "6000", fogend: "26000", fogmaxdensity: "0.62",
   // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
   farz: "22000", fogenable: "1",
 });
@@ -410,6 +420,22 @@ for (const dx of [-64, 0, 64]) {
   });
 }
 doc.entity("info_director", { origin: `0 0 ${TIER[2].z + 320}`, angles: "0 0 0" });
+
+// 【R474 修点】补播怪点：原来只有 Director 的默认刷怪，全图没有一个 info_zombie_spawn，
+//   导致感染者只能在玩家附近的「可走面」上凭空出现，岛屿外环与台阶两侧这些
+//   「有遮挡、有高差」的位置永远刷不出怪，战斗节奏全靠系统随机。
+//   这里在三层台地各布 4 个、外环草坡 4 个，共 16 个；z 抬 8 避开与台面共面被判 void。
+const ZSPAWN = [
+  [1560, 0, TIER[0].z], [-1560, 0, TIER[0].z], [0, 1560, TIER[0].z], [0, -1560, TIER[0].z],
+  [1080, 0, TIER[1].z], [-1080, 0, TIER[1].z], [0, 1080, TIER[1].z], [0, -1080, TIER[1].z],
+  [560, 0, TIER[2].z], [-560, 0, TIER[2].z], [0, 560, TIER[2].z], [0, -560, TIER[2].z],
+  [2000, -900, 0], [-2000, 900, 0], [900, 2000, 0], [-900, -2000, 0],
+];
+for (const [zx, zy, zz] of ZSPAWN) {
+  doc.entity("info_zombie_spawn", {
+    origin: `${snap(zx)} ${snap(zy)} ${snap(zz + 8)}`, angles: "0 0 0",
+  });
+}
 
 // 【R364 M1-09b】这把枪原先只放在出生点 +128，全图仅此一把；改由下方 GUN_POINTS 按层分配。
 doc.entity("weapon_ammo_spawn", { origin: `${snap(SPAWN[0] - 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
@@ -550,6 +576,15 @@ if (has("--compile")) {
   };
   run(join(GAME, "bin", "vbsp.exe"), ["-game", gameDir, OUT], "vbsp");
   run(join(GAME, "bin", "vvis.exe"), ["-fast", "-game", gameDir, bsp], "vvis");
-  run(join(GAME, "bin", "vrad.exe"), ["-fast", "-both", "-game", GAME, bsp], "vrad");
+  // 【R507 提速】vrad 先单跑 LDR，再用补齐器复制 HDR 块；若这张图 HDR 真有独立数据，
+  // 补齐器返回非 0，回退 -both 重算，质量优先。
+  run(join(GAME, "bin", "vrad.exe"), ["-fast", "-LDR", "-game", GAME, bsp], "vrad -LDR");
+  try {
+    execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "bsp_ldr_to_hdr.mjs"), "--ensure", bsp], { stdio: "pipe", timeout: 120000 });
+    console.log("[skyisle] HDR 块已用 LDR 补齐（与 -both 等价）");
+  } catch (e) {
+    console.log("[skyisle] HDR 块与 LDR 不同，回退 vrad -both");
+    run(join(GAME, "bin", "vrad.exe"), ["-fast", "-both", "-game", GAME, bsp], "vrad -both");
+  }
   console.log("[skyisle] 编译完成：" + bsp);
 }

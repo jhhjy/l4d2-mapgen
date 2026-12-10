@@ -9349,13 +9349,24 @@ function removeHallStrayWalls(text, boxes) {
           log(`⚠ vvis 失败（继续烘焙光照）：${e.message}`);
         }
         const vrad = join(opt.game, "bin", "vrad.exe");
-        log(`vrad 计算光照：${vrad}`);
+        const ldrToHdr = join(dirname(fileURLToPath(import.meta.url)), "bsp_ldr_to_hdr.mjs");
+        log(`vrad 计算光照：${vrad}（-LDR 单遍 + HDR 补齐）`);
         try {
-          const out = execFileSync(vrad, ["-fast", "-both", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
+          const out = execFileSync(vrad, ["-fast", "-LDR", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
           const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
           console.log("\n---- vrad 输出（末 8 行）----");
           console.log(lines.slice(-8).join("\n"));
-          console.log("✅ 光照已烘焙（-fast -both：LDR + HDR 双档）");
+
+          // 【R507 提速】现役图的 LDR/HDR 光照块逐字节相同：单跑 LDR 后把 HDR 块补齐，
+          // 成品与 -both 一致；若这张图 HDR 真有独立数据，补齐器返回 1，再回退 -both。
+          try {
+            execFileSync(process.execPath, [ldrToHdr, "--ensure", bspPath], { stdio: "pipe", timeout: 120000 });
+            console.log("✅ 光照已烘焙（-fast -LDR 单遍 + HDR 块补齐，与 -both 等价）");
+          } catch (e) {
+            log("⚠ HDR 块与 LDR 不同，回退 vrad -both 重算");
+            execFileSync(vrad, ["-fast", "-both", "-game", gameDir, bspPath], { encoding: "utf8", timeout: 1800000, cwd: dirname(outPath) });
+            console.log("✅ 光照已烘焙（-fast -both：LDR + HDR 双档）");
+          }
         } catch (e) {
           console.log("\n⚙ vrad 光照计算失败：", e.message);
           const msg = (e.stdout || "") + (e.stderr || "");
