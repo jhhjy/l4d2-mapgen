@@ -17,6 +17,28 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 
+// 【R506】Python 解析：本机 PATH 上的 `python` 常是应用商店的别名桩，里面没有 srctools，
+// 导致 clean_white_canopy.py 直接 ModuleNotFoundError（island 首轮就踩到，白顶清理被静默跳过）。
+// 统一按「L4D2_PYTHON → python → py -3」依次试，能 import srctools 的那个才用。
+const PY_CANDIDATES = [
+  ...(process.env.L4D2_PYTHON ? [[process.env.L4D2_PYTHON, []]] : []),
+  ["python", []],
+  ["py", ["-3"]],
+];
+function runPythonWithSrctools(scriptPath, args) {
+  let lastErr = null;
+  for (const [exe, pre] of PY_CANDIDATES) {
+    try {
+      execFileSync(exe, [...pre, '-c', 'import srctools'], { stdio: 'pipe', timeout: 30000 });
+    } catch (e) { lastErr = e; continue; }
+    try {
+      execFileSync(exe, [...pre, scriptPath, ...args], { stdio: 'pipe', timeout: 120000 });
+      return true;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('找不到装有 srctools 的 Python');
+}
+
 import {
   UNITS_PER_METER, SAFE_LIMIT, bboxFromCenter, makeProjector,
   ensureCCW, isConvex, dedupe, signedArea, bboxOfPoly, convexHull, r2,
@@ -9235,7 +9257,7 @@ function removeHallStrayWalls(text, boxes) {
     log(`vbsp 编译验证：${vbsp}`);
     try {
       // 清理贴近地面的大面积白色顶板（后续生成自动执行）
-    try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); log("清理：大面积白色顶板"); } catch (e) { log(`⚠ 白色顶板清理跳过：${e.message}`); }
+    try { runPythonWithSrctools(join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), [outPath, outPath]); log("清理：大面积白色顶板"); } catch (e) { log(`⚠ 白色顶板清理跳过：${e.message}`); }
 
     const out = _runVbsp(["-game", gameDir, outPath]);
       const lines = String(out).split(/\r?\n/).filter((l) => l.trim());
@@ -9298,7 +9320,7 @@ function removeHallStrayWalls(text, boxes) {
     // 进游戏 metro 三关平均亮度只有 8.9 / 17.1 / 18.9（R393 实测），地下空间近乎全黑。
     _ft = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(_ft)), { dropUndergroundLights: !opt.metro })));
     writeFileSync(outPath, _ft, "utf8");
-    try { execFileSync("python", [join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), outPath, outPath], { stdio: "pipe", timeout: 120000 }); } catch {}
+    try { runPythonWithSrctools(join(dirname(fileURLToPath(import.meta.url)), "clean_white_canopy.py"), [outPath, outPath]); } catch {}
   }
         try { rmSync(logPath, { force: true }); } catch {}
         log(`编译回环：移除 ${removedTotal} 个问题道具（出界/动态实体误用）后重新编译…`);
