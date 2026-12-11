@@ -113,3 +113,14 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - 例外：metro_c3 新布局报 `missing stringtable dictionary`（R510 同图只修版本字可加载）→ 单独立案。
 - NAV 仍 0/15：`CFG_EXEC_SEEN=True` 但 `SENDINPUT_EVENTS=0`、`KEY_ECHO_SEEN=False`（SendInput 与 keybd_event 双通道），命令行 `+nav_generate` 也无效 → 需用户在场解锁桌面后重跑，编排器 `tool/r511_navgen_batch.ps1` 已就位。
 - 报告：`reports/r511_hdr_version_fix.md`。
+
+## R511 收口补记（2026-12-11 07:20）
+
+- 定版改为干净重建 `D:\L4D2_Work\_r511\build_final`（batch 20261211-064207）：15/15 BSP、15/15 版本字合格、15/15 加载冒烟通过、0 Host_Error、编译日志 leak/Error/FATAL 全 0。证据：`_r511\build_final.log`、`_r511\build_final_resume.log`、`_r511\load_smoke.jsonl`、`reports\build_manifest.json`。
+- `all15_metro_c3` 的 stringtable 字典报错随「混合批」一起消失，撤回单列立案；「14/15」数字作废。
+- 未动：NAV 0/15、-NavReuse 透传、G-06 metro_c2 电梯门面。
+
+## R512 收口（2026-12-11）
+- 夹具命令加 sv_pausable 0：暂停冻结消失，CPU 匀速推进。
+- 报告 reports/r512_nav_breakthrough.md；新增 NAV 补头工具与批量编排。
+- 未产出 NAV；下一轮做 host_framerate 版 60 分钟长跑。

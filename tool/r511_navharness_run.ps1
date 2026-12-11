@@ -21,8 +21,12 @@ param(
     [string]$GameRoot = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2',
     # 等 NAV 落盘的最长秒数
     [int]$WaitSeconds = 280,
-    # 保留 maps\ 下的 loose BSP/NAV（排错用）
-    [switch]$KeepLoose
+    # 保留 loose BSP/NAV（排错用）
+    [switch]$KeepLoose,
+    # R512：改用专用服务器（-dedicated）跑 nav 生成。
+    # 单机窗口在无桌面会话里永远拿不到焦点，引擎按 engine_no_focus_sleep 压帧，
+    # 20 分钟只烧 78 s CPU；专用服务器没有窗口，按满帧 tick，采样速度应显著提升。
+    [switch]$Dedicated
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,21 +78,43 @@ try {
     # 启动（stdin 用空文件占位，防止父 shell 文本被当 console 命令）
     $nullIn = Join-Path $env:TEMP ("nh_{0}.stdin" -f $Stamp)
     Set-Content -LiteralPath $nullIn -Value '' -Encoding ascii
-    $proc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
-        '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
-        '-condebug', '-nopause', '-nocef', '+map', $Map, 'coop'
-    ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
+    # R512：nav 分帧任务按「帧」推进，窗口失焦时引擎按 engine_no_focus_sleep（默认 50 ms）
+    # 把帧率压到约 20 fps，实测 20 分钟只烧 78 s CPU、NAV 仍未成型。
+    # 单机窗口在无桌面会话里拿不到焦点，且 `+engine_no_focus_sleep 0` 会让引擎直接弹
+    # Engine Error（R512 两次实测），所以这里给出专用服务器分支：无窗口、满帧 tick。
+    if ($Dedicated) {
+        $proc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
+            '-game', 'left4dead2', '-dedicated', '-console', '-norestart', '-insecure', '-condebug',
+            '+sv_lan', '1', '+map', $Map
+        ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -RedirectStandardOutput ($OutLog + '.stdout') -PassThru
+    } else {
+        $proc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
+            '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
+            '-condebug', '-nopause', '-nocef',
+            '+map', $Map, 'coop'
+        ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
+    }
     Say ("LAUNCH_PID={0}" -f $proc.Id)
 
     # 【R511】单机 L4D2 在窗口失去焦点时会自动暂停，nav_generate 的分帧任务随之停摆
     # （实测 CPU 停在 24.5 s、内存 875 MB 不再变化，console 只剩 Sampling walkable space）。
     # 这里只把窗口拉到前台，不发任何键；轮询期间还会周期性补一次，防止焦点被终端抢走。
-    Add-Type -Namespace R511 -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);'
+    Add-Type -Namespace R511 -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+    # R512：本机工具跑在无桌面的会话里，SetForegroundWindow 只是「假装成功」，引擎仍认为失焦
+    # （engine_no_focus_sleep 默认 50 ms → 约 20 fps，nav 采样 20 分钟只推进 78 s CPU）。
+    # 这里直接给游戏窗口投递 WM_ACTIVATEAPP/WM_ACTIVATE/WM_SETFOCUS，让引擎的 appActive 置真。
+    function Send-Active([IntPtr]$h) {
+        if ($h -eq [IntPtr]::Zero) { return }
+        [void][R511.Win]::PostMessage($h, 0x001C, [IntPtr]1, [IntPtr]::Zero)  # WM_ACTIVATEAPP
+        [void][R511.Win]::PostMessage($h, 0x0006, [IntPtr]1, [IntPtr]::Zero)  # WM_ACTIVATE (WA_ACTIVE)
+        [void][R511.Win]::PostMessage($h, 0x0007, [IntPtr]::Zero, [IntPtr]::Zero) # WM_SETFOCUS
+    }
     Start-Sleep -Seconds 3
     $proc.Refresh()
     $hwnd = $proc.MainWindowHandle
     [R511.Win]::ShowWindow($hwnd, 9) | Out-Null
     $fg = [R511.Win]::SetForegroundWindow($hwnd)
+    Send-Active $hwnd
     Say ("FOREGROUND={0} hwnd={1}" -f $fg, $hwnd)
 
     # 等 NAV：夹具会在 OnMapSpawn 后触发 nav_generate，完成时引擎自己写 .nav
@@ -106,10 +132,15 @@ try {
                 $proc.Refresh()
                 [R511.Win]::ShowWindow($proc.MainWindowHandle, 9) | Out-Null
                 [void][R511.Win]::SetForegroundWindow($proc.MainWindowHandle)
+                Send-Active $proc.MainWindowHandle
             } catch { }
             $tail = Get-ConsoleTail 20
             $mark = (($tail -split "`n") | Select-String -Pattern 'Generating|Navigation map|Invalid|ERROR|Command|Map:' | Select-Object -Last 1)
-            Say ("WAIT i={0} s={1} mark={2}" -f $i, [math]::Round($sw.Elapsed.TotalSeconds, 1), $mark)
+            # R512：把 CPU/内存/NAV 字节数一起落盘，用来区分「真在算」和「被暂停」
+            $cpu = 0.0; $ws = 0
+            try { $proc.Refresh(); $cpu = [math]::Round($proc.TotalProcessorTime.TotalSeconds, 1); $ws = [math]::Round($proc.WorkingSet64 / 1MB, 0) } catch { }
+            $navNow = 0; if (Test-Path -LiteralPath $GameNav) { $navNow = (Get-Item -LiteralPath $GameNav).Length }
+            Say ("WAIT i={0} s={1} cpu={2} ws={3}MB nav={4} mark={5}" -f $i, [math]::Round($sw.Elapsed.TotalSeconds, 1), $cpu, $ws, $navNow, $mark)
         }
         if ((Get-ConsoleTail 25) -match 'Host_Error|FATAL') { Say 'EARLY_FAIL=host_error_or_fatal'; break }
     }
