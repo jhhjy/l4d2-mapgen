@@ -19,7 +19,10 @@ param(
     [Parameter(Mandatory = $true)][string[]]$Vmf,
     [string]$OutDir = 'D:\L4D2_Work\_r511\navharness',
     # 传给 build_stage_compile.ps1 的 vvis 并发数（默认 1，vvis 自己吃满核）
-    [int]$VisJobs = 1
+    [int]$VisJobs = 1,
+    # R513：注入到 point_servercommand 的命令串，做成参数以便逐条 A/B 探针，
+    # 不必每次改脚本。硬规则：sv_pausable 0 必须放最前，nav_generate 放最后。
+    [string]$InjectCommand = 'sv_pausable 0;sv_cheats 1;nav_generate'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,7 +55,7 @@ cameras
 # 上面那段里的占位串换成真实命令，避免 here-string 里的分号被误读
 # R512：先关掉「失焦自动暂停」（sv_pausable 0），否则 nav 分帧任务会停摆。
 # 顺序很重要：sv_pausable 必须在最前，nav_generate 放最后。
-$inject = $inject.Replace('sv_checks_placeholder', 'sv_pausable 0;sv_cheats 1;host_framerate 0.002;nav_generate')
+$inject = $inject.Replace('sv_checks_placeholder', $InjectCommand)
 
 $made = @()
 foreach ($src in $Vmf) {

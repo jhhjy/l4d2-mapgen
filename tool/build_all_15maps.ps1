@@ -34,6 +34,10 @@ param(
     [switch]$NoCompile,
     [switch]$ReuseArtifacts,
     [switch]$NavGenerate = $true,
+    # 【R513】把「复用已有 NAV」透传到 build_type_campaign.ps1（R503 已在该脚本实现 -NavReuse）。
+    # 打开后：同图旧 NAV 的 pak 条目一致就沿用，只对缺失/过期的图重新 nav_generate，
+    # 单图可省 6–7 分钟；默认关闭，保持「默认链每张都真生成」。
+    [switch]$NavReuse,
     # 【R510】构建管线提速：把内容哈希缓存透传给 build_type_campaign.ps1。
     # 打开后 VMF 与 <map>.assets 都没变的关卡直接跳过 vbsp/vvis/vrad（三阶段各自比边车），
     # 无改动重跑 15 图从十几分钟降到秒级；默认关闭，保证「默认链永远真编译」。
@@ -132,7 +136,7 @@ foreach ($t in $Types) {
     $useCache = ($SkipUnchanged -and -not $NoCompile -and -not $ReuseArtifacts)
     $wantKey = ''
     if ($useCache) {
-        $wantKey = ('{0}|{1}|{2}|{3}|{4}' -f $inputHash, $t, $name, $r, [bool]$NavGenerate)
+        $wantKey = ('{0}|{1}|{2}|{3}|{4}|{5}' -f $inputHash, $t, $name, $r, [bool]$NavGenerate, [bool]$NavReuse)
         $hit = $false
         if (Test-Path -LiteralPath $cacheFile) {
             $old = $null
@@ -175,6 +179,7 @@ foreach ($t in $Types) {
     } else {
         $argv += @('-Compile', '-Package')
         if ($NavGenerate) { $argv += '-NavGenerate' }
+        if ($NavReuse) { $argv += '-NavReuse' }
         if ($ElevatorFixLenient) { $argv += '-ElevatorFixLenient' }
         # 【R510】缓存开关只在「真编译」档位下有意义（-NoCompile / -ReuseArtifacts 本就不编译）
         if ($SkipUnchanged) {

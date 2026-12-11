@@ -124,3 +124,8 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - 夹具命令加 sv_pausable 0：暂停冻结消失，CPU 匀速推进。
 - 报告 reports/r512_nav_breakthrough.md；新增 NAV 补头工具与批量编排。
 - 未产出 NAV；下一轮做 host_framerate 版 60 分钟长跑。
+
+## R513 收口（2026-12-11）
+- NAV 生成首次走完采样与建面，停在 custom analysis 0%；CPU 近零，判为停摆而非纯算力不足。
+- 新增 -InjectCommand（命令参数化）与 -NavReuse 透传；报告 reports/r513_nav_custom_analysis.md。
+- 下一轮：maze_c1 长跑结果判定，能出 NAV 即打通最小闭环。
