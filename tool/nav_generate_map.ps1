@@ -84,6 +84,12 @@ param(
     # 说明这台机器上 keybd_event 这条路不可靠；命令行 +cmd 由引擎自己顺序执行，
     # 不依赖窗口焦点，是更稳的替代通道。
     [switch]$NavCmdline,
+    # 【R511 新增，默认空】改用「纯 cfg 延时链」触发，不走键盘、不走命令行 +cmd。
+    # 为什么还要第三条通道：实测本机合成按键被系统吞（SENDINPUT_EVENTS=0、KEY_ECHO_SEEN=False），
+    # 而 +nav_generate 挂命令行又早于关卡装载完成（console 只剩 The nav mesh needs a full nav_analyze）。
+    # cfg 里的 wait 命令由引擎逐帧推进，可以把 sv_cheats/nav_generate/nav_save 推迟到 map 载入之后执行。
+    # 传入的是 cfg 名（不含 .cfg），例如 dsh_navgen（内容见 left4dead2\cfg\dsh_navgen.cfg）。
+    [string]$ExecCfg = '',
     # 【R504 新增】只体检、不生成：装好工程侧的 BSP+NAV 直接开图，跳过一次 nav_generate。
     # 用途是给「NAV 已存在、只欠验收」的图批量补体检，单张省掉 ~110 s 的重算与重载。
     [switch]$TroubleOnly,
@@ -502,10 +508,13 @@ try {
     ("LAUNCH_CMD=left4dead2.exe -game left4dead2 -windowed -w 1280 -h 720 -noborder -novid -condebug -nopause -nocef +exec navgen285_{0}.cfg +map {0} coop" -f $Map) |
         Out-File -LiteralPath $OutLog -Append -Encoding utf8
     $launchAt = Get-Date
+    # 【R511】ExecCfg 模式下 +exec 指向调用方给的 cfg（延时链），不再用 navgen285_<map>.cfg
+    $execName = if ($ExecCfg) { $ExecCfg } else { ("navgen285_{0}.cfg" -f $Map) }
     $launchArgs = @(
         '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
-        '-condebug', '-nopause', '-nocef', '+exec', ("navgen285_{0}.cfg" -f $Map), '+map', $Map, 'coop'
+        '-condebug', '-nopause', '-nocef', '+exec', $execName, '+map', $Map, 'coop'
     )
+    if ($ExecCfg) { ("EXECCFG={0}" -f $ExecCfg) | Out-File -LiteralPath $OutLog -Append -Encoding utf8 }
     if ($NavCmdline -and -not $TroubleOnly) {
         # 命令行直发：+map 完成加载后，引擎按顺序执行这三条，不需要键盘
         $launchArgs += @('+sv_cheats', '1', '+nav_generate', '+nav_save')
@@ -577,6 +586,11 @@ try {
         # 只体检：不按 F7、不跑 nav_generate，给实体初始化几秒就直接进体检组
         "PROBE_ONLY=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         Start-Sleep -Seconds 5
+    } elseif ($ExecCfg) {
+        # 【R511】cfg 延时链：wait 指令由引擎逐帧推进，无需按键；这里只等它跑完并检查 NAV
+        "KEY_TRIGGERED_AT=execcfg" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        "KEY_ECHO_SEEN=n/a_execcfg" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        Start-Sleep -Seconds $WaitSeconds
     } elseif ($NavCmdline) {
         # 命令行已经带了 +nav_generate/+nav_save，这里只等它跑完，不发任何按键
         "KEY_TRIGGERED_AT=cmdline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -905,3 +919,4 @@ if ($navOk -and $NavPass -eq 1 -and ($bspAfter -ne $bspBefore)) {
 
 if (-not $navOk) { exit 2 }
 exit 0
+
