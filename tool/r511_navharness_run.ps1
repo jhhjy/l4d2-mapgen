@@ -26,7 +26,12 @@ param(
     # R512：改用专用服务器（-dedicated）跑 nav 生成。
     # 单机窗口在无桌面会话里永远拿不到焦点，引擎按 engine_no_focus_sleep 压帧，
     # 20 分钟只烧 78 s CPU；专用服务器没有窗口，按满帧 tick，采样速度应显著提升。
-    [switch]$Dedicated
+    [switch]$Dedicated,
+    # R514：NAV 落盘后不要立刻杀进程。nav_generate 收尾会 Host_Changelevel，
+    # 引擎在「关卡关闭」时才把 stringtable 字典写回 BSP（networkstringtable.cpp
+    # 的 OnBSPFullyUnloaded → WriteDictionaryToBSP）。提前杀进程 = 字典永远写不进去，
+    # 进图就判 NAV 过期并重生成。这里留一段宽限时间等写回落盘。
+    [int]$GraceSeconds = 12
 )
 
 $ErrorActionPreference = 'Stop'
@@ -154,6 +159,21 @@ try {
     Say ("NAV_BYTES={0} magic={1} bsp_size_in_nav={2} bsp_bytes={3}" -f $navSize, $magic, [BitConverter]::ToInt32($hdr, 12), (Get-Item -LiteralPath $GameBsp).Length)
     if ($magic -ne 4277009102) { throw ('NAV magic 不对：{0}' -f $magic) }
     $ok = $true
+
+    # R514：留宽限时间等 nav_generate 收尾的 Host_Changelevel 跑完。
+    # 引擎只在「关卡完全卸载」时把 stringtable 字典写回 BSP，写完 BSP 长度会变，
+    # NAV 头里的 bsp_size 必须按新长度重补，否则进图仍判过期。
+    Start-Sleep -Seconds $GraceSeconds
+    if (Test-Path -LiteralPath $GameBsp) {
+        $bspNow = (Get-Item -LiteralPath $GameBsp).Length
+        $raw = [IO.File]::ReadAllBytes($GameBsp)
+        $hasDict = [Text.Encoding]::ASCII.GetString($raw).Contains('stringtable_dictionary')
+        Say ("POST_BSP_BYTES={0} dict_in_bsp={1}" -f $bspNow, $hasDict)
+        $hdr2 = Get-Content -LiteralPath $GameNav -AsByteStream -TotalCount 16
+        Say ("POST_NAV_BSP_SIZE={0}" -f [BitConverter]::ToInt32($hdr2, 12))
+    } else {
+        Say 'POST_BSP_MISSING=1'
+    }
 
     # 证据：console 里与 nav 有关的最后 25 行
     Say 'CONSOLE_TAIL_BEGIN'
