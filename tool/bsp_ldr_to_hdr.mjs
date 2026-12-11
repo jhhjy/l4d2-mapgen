@@ -169,6 +169,38 @@ function rebuildWithHdr(buf, entries) {
   return Buffer.concat([header, table, ...chunks]);
 }
 
+// 【R516 修复】重排后必须回填 game lump（lump 35，静态道具 prps/prpd）的内部绝对偏移。
+// 为什么：lump 按编号重新排布后，原本在 lightmap 之后的 lump 整体前移了（本次构建里
+//   前移 60 万～190 万字节不等）；lump 表里的 offset 我们已经重算，但 game lump 内部
+//   条目（GameLump_t.fileofs）仍是重排前的绝对偏移。引擎按旧偏移去读静态道具模型名，
+//   读到的是 lightmap 字节，模型名解析成空串，于是
+//   CModelLoader::FindModel: NULL name 直接 Sys_Error（R516 实测：15/15 图必崩）。
+// 做法：game lump 的数据区紧跟条目表，按条目长度顺次推算真实位置并回填。
+function fixGameLumpOffsets(out) {
+  const tableOff = LUMP_TABLE_OFFSET + 35 * LUMP_ENTRY_SIZE;
+  const lumpOff = out.readUInt32LE(tableOff);
+  const lumpLen = out.readUInt32LE(tableOff + 4);
+  if (lumpOff === 0 || lumpLen < 4) return { patched: 0, entries: 0 };
+  const count = out.readInt32LE(lumpOff);
+  if (count < 0 || count > 16) return { patched: 0, entries: count };
+  let cursor = lumpOff + 4 + 16 * count;
+  let patched = 0;
+  for (let i = 0; i < count; i++) {
+    const pos = lumpOff + 4 + 16 * i;
+    const oldOfs = out.readInt32LE(pos + 8);
+    const len = out.readInt32LE(pos + 12);
+    if (oldOfs !== cursor) {
+      out.writeInt32LE(cursor, pos + 8);
+      patched++;
+    }
+    cursor += len;
+  }
+  if (cursor > lumpOff + lumpLen || cursor > out.length) {
+    throw new Error(`game lump 条目越界：${cursor} > ${lumpOff + lumpLen}`);
+  }
+  return { patched, entries: count };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const checkOnly = args.includes('--check');
@@ -216,6 +248,8 @@ function main() {
   }
 
   const out = rebuildWithHdr(buf, entries);
+  // 重排后回填 game lump 内部绝对偏移（否则静态道具表读歪 -> FindModel NULL name 崩图）
+  const gamelump = fixGameLumpOffsets(out);
   writeFileSync(bspPath, out);
 
   // 写完立刻回读校验：五对 LDR/HDR 必须逐字节相同，且 HDR 版本字必须落到期望值
@@ -235,6 +269,7 @@ function main() {
     repaired_version_only: diffs.length === 0,
     before_bytes: buf.length,
     after_bytes: out.length,
+    gamelump,
     copied_pairs: PAIRS,
   }, null, 2));
 }
