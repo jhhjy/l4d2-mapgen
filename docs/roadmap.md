@@ -129,3 +129,7 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 - NAV 生成首次走完采样与建面，停在 custom analysis 0%；CPU 近零，判为停摆而非纯算力不足。
 - 新增 -InjectCommand（命令参数化）与 -NavReuse 透传；报告 reports/r513_nav_custom_analysis.md。
 - 下一轮：maze_c1 长跑结果判定，能出 NAV 即打通最小闭环。
+
+## R513 补记（2026-12-11）
+- 首个 NAV 落地：maze_c1 211,567 B、661 区域、主连通 100%（audit JSON 在 _r513\maze_c1）。
+- 进图仍会因缺 stringtable dictionary 触发自动重生成；下一步固化字典后二次验证。
