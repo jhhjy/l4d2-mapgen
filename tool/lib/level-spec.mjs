@@ -26,7 +26,7 @@ export const ZONES = {
 export const SPEC = {
   wallThickness: 16,        // 墙厚 units（SDK 源图 8/16 最常见，取 16）
   interiorCeiling: 128,     // 室内净高（房间/商铺）
-  doorWidth: 112,           // 门洞宽（官图 96~128）
+  doorWidth: 56,            // 门洞净宽（R526 裁定：55u 实测穿模 1.85cm，取 56u；原 112u 门洞过宽）
   doorHeight: 176,          // 门洞高（规格 128×176）
   doorGap: 96,              // 室内隔墙门洞
   safeRoom: { w: 640, d: 384, h: 192 },   // 安全屋 16m×10m×4.9m

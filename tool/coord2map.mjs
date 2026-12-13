@@ -478,6 +478,24 @@ function rngFor(tag) {
   if (!r) { r = mulberry32((_rngBase ^ _rngTagHash(k)) >>> 0); _rngStreams.set(k, r); }
   return r;
 }
+// 【R526 流隔离】命名流工厂：同一根种子派生互不干扰的独立序列。
+// 设计要点：
+//   1) "content" 是兼容别名 —— 它必须与 R517 的单一主队列逐位一致（180 个取数点的顺序已冻结），
+//      所以 content 不做 tag 混合；其它 tag 一律走 rootSeed ^ fnv1a(tag)。
+//   2) 新增子系统只许用新 tag，禁止再往 content 里插取数点（插入即整图位移）。
+//   3) 每个 tag 的序列可独立重放：同 tag 同种子必得同序列。
+function makeStreams(rootSeed) {
+  const streams = new Map();
+  const fnv1a = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
+  return function stream(tag) {
+    const k = String(tag);
+    if (streams.has(k)) return streams.get(k);
+    const seed = (k === "content") ? (rootSeed >>> 0) : ((rootSeed ^ fnv1a(k)) >>> 0);
+    const r = mulberry32(seed);
+    streams.set(k, r);
+    return r;
+  };
+}
 // 【2026-11-24】海岛默认走位移面：楔形体在 4~8m 网格上会留下梯田侧壁，
 // 位移面能把山脊、冲沟、海岬坡脚做成连续曲面；其他图仍默认楔形体。
 if (opt.island && args["terrain-mode"] === undefined) opt.terrainMode = "disp";
@@ -1404,17 +1422,24 @@ if (opt.webTextures && hasWeb) {
   };
   // 主种子：--seed 优先，否则按坐标哈希（同一地点可复现）
   const masterSeed = opt.seed !== null ? opt.seed : hashSeed(bbox);
-  const rng = mulberry32(masterSeed);
+  // 【R526 流隔离】主队列改名为命名流 "content"（数值与旧版逐位相同）；新增子系统走新 tag。
+  const _stream = makeStreams(masterSeed);
+  const rng = _stream("content");
+  // 【R526 流隔离自检】--selftest-stream 会额外消费一条新流：旧图层 sha 若变化即说明拆错。
+  if (args["selftest-stream"]) { _stream("probe.isolation")(); _stream("probe.isolation")(); }
 // 第23批 P-16：地面材质池（全部 VPK 核对存在；diversePick 占比≤30%）
+// 【R526 M 线】同类内 3–4 变体 + 明确 maxShare：种类够但分区烂的根因是"单一材质吃满面积"，
+// 变体数从 2 扩到 4，并把计数上限压到 0.28（比 0.30 更紧，只许收紧不许放宽）。
+const GROUND_MAXSHARE = 0.28;
 const GROUND_POOLS = {
-  road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04"],
-  sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01"],
-  grass: ["nature/ground_grass02"],
-  plaza: ["concrete/blend_concrete_01", "concrete/concrete_ext_08"],
+  road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
+  sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02"],
+  grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
+  plaza: ["concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blacktop_ext_04", "nature/blend_milltowngrass01wet"],
   detail: ["models/props_urban/curb_drain001_32.mdl", "models/props_street/manhole_cover_surround.mdl"],
 };
 const groundMatCounts = new Map();
-const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng);
+const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng, GROUND_MAXSHARE);
 
   // —— 天气 / 时段（在几何生成之前定下来，雪天要换地面材质）——
   const wSeed = opt.weatherSeed === null ? masterSeed : opt.weatherSeed;
@@ -2487,6 +2512,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     }
     // 屋顶 + 女儿墙
     doc.prism(usePoly, bodyTop, z1, { top: opt.materialRoof, side: opt.materialRoof, bottom: opt.materialRoof });   // 屋顶底面=顶层天花板，不能 nodraw
+    // 【R526 L3 屋顶规则层：不可行走】低层建筑改 50° 双坡顶（落在 46–60° 区间）。
+    // 依据 navtool/ROOF_RULE.md：nav 采样只认面的坡度与实体体积，clip/blocker 对 nav_generate 零影响，
+    // 所以必须在"生成屋顶面"这一步让面倾斜，而不是事后贴刷。高差 ≥96u 的平顶高差法留给高层。
+    if (args["roof-pitch"] !== "off" && totalH <= u(24)) {
+      const [_rx0, _ry0, _rx1, _ry1] = bboxOfPoly(usePoly);
+      const _halfD = Math.max(32, Math.min(_rx1 - _rx0, _ry1 - _ry0) / 2);
+      const _rise = Math.round(_halfD * Math.tan((50 * Math.PI) / 180));   // 50° 坡度
+      const _ym = (_ry0 + _ry1) / 2;
+      const _capMats = { top: opt.materialRoof, side: opt.materialRoof, bottom: opt.materialRoof };
+      // 两半屋面拼成屋脊：每半是平面四边形，wedgeQuad 内部拆两片三角，保证笔刷凸性
+      doc.wedgeQuad([[_rx0, _ry0, z1], [_rx1, _ry0, z1], [_rx1, _ym, z1 + _rise], [_rx0, _ym, z1 + _rise]], z1, _capMats);
+      doc.wedgeQuad([[_rx0, _ym, z1 + _rise], [_rx1, _ym, z1 + _rise], [_rx1, _ry1, z1], [_rx0, _ry1, z1]], z1, _capMats);
+      stats.roofSlopes = (stats.roofSlopes || 0) + 1;
+    }
     {
       // 女儿墙：沿每条边向内砌 16 厚、64 高的矮墙，天台可站人且不会掉下去
       const parapet = { top: opt.materialRoof, side: opt.materialRoof, bottom: "TOOLS/TOOLSNODRAW" };

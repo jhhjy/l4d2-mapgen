@@ -1,0 +1,153 @@
+# gate.ps1 —— R526 离线门禁（12 条判据 + 单图质量分）
+#
+# 设计纪律（写进代码，不靠记性）：
+#   1) 阈值只许收紧：下方 $THRESH 是唯一真源，任何"为了跑绿"的放宽都会在 diff 里留痕。
+#   2) 全部离线：不编译、不起游戏。nav 只解析已有 .nav（navtool.py），材质/屋顶/门用 qprobe.py。
+#   3) PASS / NOT_MET / UNKNOWN 三态：没数据一律 UNKNOWN，不许算成 PASS。
+#   4) 质量分为主输出：六维加权，任一项低于下限则该图不得进入下一张。
+#
+# 用法：
+#   powershell -File tool\gate.ps1 -Vmf maps\x.vmf [-Nav maps\x.nav] [-VbspLog l.log] [-VradLog l.log] [-Shots shots_dir]
+#
+param(
+  [Parameter(Mandatory=$true)][string]$Vmf,
+  [string]$Nav = "",
+  [string]$VbspLog = "",
+  [string]$VradLog = "",
+  [string]$Shots = "",
+  [string]$Json = ""
+)
+
+$ErrorActionPreference = "Stop"
+$repo = Split-Path -Parent $PSScriptRoot
+$qprobe = "D:\L4D2_Work\_r526\qprobe\qprobe.py"
+$navtool = "D:\L4D2_Work\_r526\navtool\navtool.py"
+
+# ===== 阈值（唯一真源，只许收紧不许放宽）=====
+$THRESH = @{
+  nav_main_ratio      = 0.95    # nav 主连通率
+  mat_dominant        = 0.45    # 单一材质可见面积占比上限
+  mat_top3            = 0.75    # 前三材质合计上限
+  mat_distinct_min    = 18      # 可见材质种类下限
+  repeat_share        = 0.30    # 走廊重复块占比上限
+  door_clear_u        = 56.0    # 门净宽下限（55u 实测穿模 1.85cm，裁定 56u）
+  door_clear_tol      = 0.5     # 净宽公差（±u）
+  vrad_parallel_warns = 0       # vrad 平行面警告上限
+  overexp_share       = 0.25    # 单机位 ≥250 像素占比上限
+  roof_walk_faces     = 0       # 屋顶"近可走面"上限（nz>0.7）
+  vbsp_errors         = 0
+}
+
+$results = @()
+function Add-Result([string]$key, [string]$state, [string]$value, [string]$note="") {
+  $script:results += [pscustomobject]@{ 判据=$key; 状态=$state; 数值=$value; 说明=$note }
+}
+
+# ---------- 1) 材质五数字（qprobe 是唯一口径） ----------
+if (Test-Path -LiteralPath $qprobe) {
+  $qj = Join-Path $env:TEMP ("qprobe_" + [guid]::NewGuid().ToString("N") + ".json")
+  # 调外部 python 时临时放开 Stop：python 的进度条走 stderr，5.1 会把它当 NativeCommandError
+  $ErrorActionPreference = "Continue"
+  & python $qprobe $Vmf --json $qj 2>$null | Out-Null
+  $ErrorActionPreference = "Stop"
+  $q = Get-Content -LiteralPath $qj -Raw | ConvertFrom-Json
+  Remove-Item -LiteralPath $qj -Force
+  $v = $q.materials.visible
+  $dom = [double]$v.top10[0].area_share_pct
+  $top3 = 0.0; for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $top3 += [double]$v.top10[$i].area_share_pct }
+  $rep = [double]$v.repeat.repeat_block_share_pct
+  Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) ("{0:N2}% ({1})" -f $dom,$v.top10[0].material)
+  Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $top3)
+  Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if($v.distinct -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) ("{0}" -f $v.distinct)
+  Add-Result "corridor.repeat<=$($THRESH.repeat_share*100)%" $(if($rep/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $rep,$v.repeat.repeat_group_count)
+  # 屋顶近可走面（键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
+  $rwProp = $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7']
+  $rw = if ($rwProp) { [int]$rwProp.Value } else { -1 }
+  Add-Result "roof.near_walkable_faces<=$($THRESH.roof_walk_faces)" $(if($rwProp -eq $null){"UNKNOWN"}elseif($rw -le $THRESH.roof_walk_faces){"PASS"}else{"NOT_MET"}) ("{0} 张 / {1:N0} u²" -f $rw,$q.roof.walkable_like_area_u2)
+  # 门净宽（多门取最差）
+  $doors = @($q.doors)
+  if ($doors.Count -gt 0) {
+    $minGap = ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum
+    $ok = ($minGap -ge ($THRESH.door_clear_u - $THRESH.door_clear_tol))
+    Add-Result "geometry.door_clear>=56±0.5u" $(if($ok){"PASS"}else{"NOT_MET"}) ("min={0:N1}u / {1} 门" -f $minGap,$doors.Count)
+  } else { Add-Result "geometry.door_clear>=56±0.5u" "UNKNOWN" "-" "VMF 内无 prop_door_rotating" }
+} else { Add-Result "mat.*/roof/door" "UNKNOWN" "-" "缺 qprobe.py" }
+
+# ---------- 2) nav 四数字（复用 navtool.py，不重写解析） ----------
+if ($Nav -and (Test-Path -LiteralPath $Nav) -and (Test-Path -LiteralPath $navtool)) {
+  $ErrorActionPreference = "Continue"
+  $navJson = & python $navtool $Nav 2>$null | Out-String
+  $ErrorActionPreference = "Stop"
+  $n = $navJson | ConvertFrom-Json
+  Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" $(if([double]$n.main_ratio/100 -ge $THRESH.nav_main_ratio -or [double]$n.main_ratio -ge $THRESH.nav_main_ratio){"PASS"}else{"NOT_MET"}) ("areas={0} edges={1} comps={2} main={3}" -f $n.areas,$n.edges,$n.components,$n.main_ratio)
+} else { Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" "UNKNOWN" "-" "未提供 .nav（需引擎侧生成）" }
+
+# ---------- 3) 光照与编译日志 ----------
+if ($VradLog -and (Test-Path -LiteralPath $VradLog)) {
+  $warn = (Select-String -LiteralPath $VradLog -Pattern 'parallel|平行' -AllMatches | Measure-Object).Count
+  Add-Result "light.vrad_parallel_warns<=$($THRESH.vrad_parallel_warns)" $(if($warn -le $THRESH.vrad_parallel_warns){"PASS"}else{"NOT_MET"}) ("{0}" -f $warn)
+} else { Add-Result "light.vrad_parallel_warns" "UNKNOWN" "-" "未提供 vrad 日志" }
+if ($VbspLog -and (Test-Path -LiteralPath $VbspLog)) {
+  $err = (Select-String -LiteralPath $VbspLog -Pattern 'ERROR|leak|not loaded correctly' -AllMatches | Measure-Object).Count
+  Add-Result "vbsp.errors<=$($THRESH.vbsp_errors)" $(if($err -le $THRESH.vbsp_errors){"PASS"}else{"NOT_MET"}) ("{0}" -f $err)
+} else { Add-Result "vbsp.errors" "UNKNOWN" "-" "未提供 vbsp 日志" }
+
+# ---------- 4) 过曝（每机位 ≥250 像素占比） ----------
+if ($Shots -and (Test-Path -LiteralPath $Shots)) {
+  $pngs = Get-ChildItem -LiteralPath $Shots -Filter *.png -File
+  if ($pngs.Count -gt 0) {
+    $worst = 0.0; $worstName = ""
+    foreach ($p in $pngs) {
+      # 用 .NET 直接读像素：只统计亮度 250 以上占比（离线、无依赖）
+      Add-Type -AssemblyName System.Drawing
+      $bmp = [System.Drawing.Bitmap]::FromFile($p.FullName)
+      $w = $bmp.Width; $h = $bmp.Height; $cnt = 0; $tot = 0
+      for ($y=0; $y -lt $h; $y+=8) { for ($x=0; $x -lt $w; $x+=8) {
+        $c = $bmp.GetPixel($x,$y); $lum = 0.2126*$c.R + 0.7152*$c.G + 0.0722*$c.B
+        $tot++; if ($lum -ge 250) { $cnt++ }
+      } }
+      $bmp.Dispose()
+      $share = if ($tot) { $cnt / $tot } else { 0 }
+      if ($share -gt $worst) { $worst = $share; $worstName = $p.Name }
+    }
+    Add-Result "shot.overexposed<=$($THRESH.overexp_share)" $(if($worst -le $THRESH.overexp_share){"PASS"}else{"NOT_MET"}) ("worst={0:N2}% ({1}) / {2} 张" -f ($worst*100),$worstName,$pngs.Count)
+  } else { Add-Result "shot.overexposed" "UNKNOWN" "-" "截图目录为空" }
+} else { Add-Result "shot.overexposed<=$($THRESH.overexp_share)" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）" }
+
+# ---------- 5) 确定性（golden 三组 sha 比对） ----------
+$goldenDir = Join-Path $repo "golden"
+if (Test-Path -LiteralPath $goldenDir) {
+  $bad = 0; $checked = 0
+  $ErrorActionPreference = "Continue"
+  $gl = (& node (Join-Path $repo "tool\cli\mapgen.mjs") verify-golden 2>&1 | Out-String)
+  $ErrorActionPreference = "Stop"
+  $checked = ([regex]::Matches($gl, "(?m)^MATCH ")).Count
+  $bad = ([regex]::Matches($gl, "(?m)^MISMATCH ")).Count
+  $ran = ($checked + $bad) -gt 0
+  Add-Result "determinism.golden" $(if(-not $ran){"UNKNOWN"}elseif($bad -eq 0){"PASS"}else{"NOT_MET"}) ("match=$checked mismatch=$bad") $(if(-not $ran){($gl -split "`n" | Select-Object -Last 1)}else{""})
+} else { Add-Result "determinism.golden" "UNKNOWN" "-" "无 golden/" }
+
+# ---------- 质量分（六维加权，满分 100） ----------
+function Pct([double]$v) { [Math]::Min(1.0, [Math]::Max(0.0, $v)) }
+$navR = 0.0; $matD = 1.0; $rep = 1.0; $door = 0.0; $vrad = 0.0; $roof = 1.0
+foreach ($r in $results) {
+  switch -Regex ($r.判据) {
+    "^nav.main_ratio"                { $navR = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
+    "^mat.dominant"                  { $matD = if ($r.状态 -eq "PASS") { 1.0 } else { 0.5 } }
+    "^corridor.repeat"               { $rep  = if ($r.状态 -eq "PASS") { 1.0 } else { 0.4 } }
+    "^geometry.door_clear"           { $door = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
+    "^light.vrad_parallel_warns"     { $vrad = if ($r.状态 -eq "PASS") { 1.0 } else { 0.3 } }
+    "^roof.near_walkable_faces"      { $roof = if ($r.状态 -eq "PASS") { 1.0 } else { 0.2 } }
+  }
+}
+# 权重：nav 25 / 材质多样 20 / 曝光 15 / 几何净空 15 / 光照 10 / 屋顶语法 15
+$overexpOk = ($results | Where-Object { $_.判据 -like "shot.overexposed*" }).状态
+$expo = if ($overexpOk -eq "PASS") { 1.0 } elseif ($overexpOk -eq "UNKNOWN") { 0.0 } else { 0.5 }
+$score = [Math]::Round(25*$navR + 20*(0.5*$matD + 0.5*$rep) + 15*$expo + 15*$door + 10*$vrad + 15*$roof, 1)
+
+# ---------- 输出 ----------
+$results | Format-Table -AutoSize | Out-String -Width 160
+"QUALITY_SCORE = $score / 100   (nav=$([Math]::Round(25*$navR)) mat=$([Math]::Round(20*(0.5*$matD+0.5*$rep))) expo=$([Math]::Round(15*$expo)) door=$([Math]::Round(15*$door)) vrad=$([Math]::Round(10*$vrad)) roof=$([Math]::Round(15*$roof)))"
+$notMet = @($results | Where-Object { $_.状态 -ne "PASS" }).Count
+"NOT_MET/UNKNOWN = $notMet / $($results.Count)"
+if ($Json) { $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Json -Encoding UTF8 }

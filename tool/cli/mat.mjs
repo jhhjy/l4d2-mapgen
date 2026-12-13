@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+// tool/cli/mat.mjs —— M 线：材质系统（索引校验 / 面积审计 / 面积约束再平衡 / 替换规则）
+//
+// 子命令：
+//   node tool/cli/mat.mjs audit  --vmf x.vmf [--json out.json]
+//       给五个数字：可见材质种类 / 主导占比 / 前三占比 / 重复块占比 / 缺失材质数
+//   node tool/cli/mat.mjs rebalance --vmf x.vmf [--seed 1003] [--max-share 0.45]
+//       把"单一材质占比过高"按 400u 铺装格 + 同类变体轮换消解（确定性；原地改写前先留 .orig）
+//   node tool/cli/mat.mjs swap --vmf x.vmf --from old --to new [--class wall|floor|roof]
+//       规则表式替换（配 mat_swap.json），支持 --rollback 反向替换
+//
+// 设计口径（与 qprobe.py 对齐，避免两套数字）：
+//   - 面积用面的多边形叉积近似（轴对齐面精确，斜面偏小），只用于"占比"比较，不用于绝对预算。
+//   - 可见面 = 材质不是 TOOLS/*、不是 skybox、不是 nodraw。
+//   - 重复块：同材质 + 法线同向（0.1 取整）+ 边长按 128u 分档，类内 ≥3 面即计重复块。
+
+import { readFileSync, writeFileSync, existsSync, copyFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+
+/** 材质索引的候选路径（仓库内唯一一份，来自 mats_scan.py 的扫描结果） */
+const INDEX_PATHS = ["materials/materials_index.json", "materials_index.json"];
+/** 读材质索引：真实索引结构为 {coverage, rules, categories:{ground:{count,candidates:[{name,...}]}}} */
+let _IDX = null;
+function loadIndex() {
+  if (_IDX !== null) return _IDX;
+  for (const p of INDEX_PATHS) {
+    if (!existsSync(p)) continue;
+    const raw = JSON.parse(readFileSync(p, "utf8"));
+    const norm = (s) => String(s).replace(/^materials\//i, "").replace(/\.vmt$/i, "").toLowerCase();
+    const byName = new Map();   // 名字 → {category, entry}
+    const cats = new Map();     // 类别 → 候选
+    for (const [cat, v] of Object.entries(raw.categories || {})) {
+      for (const c of (v.candidates || [])) {
+        const n = norm(c.name || c);
+        byName.set(n, { category: cat, entry: c });
+        if (!cats.has(cat)) cats.set(cat, []);
+        cats.get(cat).push(n);
+      }
+    }
+    _IDX = { raw, byName, cats };
+    return _IDX;
+  }
+  _IDX = { raw: null, byName: new Map(), cats: new Map() };
+  return _IDX;
+}
+/** 索引是否存在该材质（缺失=不存在，必须报错不出图） */
+function indexHas(name) {
+  const idx = loadIndex();
+  if (!idx.byName.size) return null;   // 没索引 → 返回 null 表示"无法判定"
+  return idx.byName.has(String(name).replace(/^materials\//i, "").toLowerCase());
+}
+
+/** 面的三点法线（右手系，指向 brush 外侧；VMF 的 plane 三点顺序即外侧法线） */
+function normalOf(a, b, c) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  return [nx / len, ny / len, nz / len];
+}
+/** 三角形面积的两倍（配合四边形近似足够比较占比） */
+function triArea2(a, b, c) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+}
+
+/** 解析 VMF 里的所有 side 块：返回 [{matchStart, matchEnd, material, pts, normal, area}] */
+function parseSides(text) {
+  const sides = [];
+  const re = /"material"\s+"([^"]+)"/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const material = m[1];
+    // 从 material 行往前找最近的 "plane" 行
+    const back = text.lastIndexOf('"plane"', m.index);
+    if (back < 0) continue;
+    const planeLine = text.slice(back, text.indexOf("\n", back));
+    const nums = planeLine.match(/\(([^)]+)\)/g);
+    if (!nums || nums.length < 3) continue;
+    const pts = nums.slice(0, 3).map((s) => s.replace(/[()]/g, "").trim().split(/\s+/).map(Number));
+    if (pts.some((p) => p.length !== 3 || p.some((v) => !Number.isFinite(v)))) continue;
+    sides.push({
+      matStart: m.index,          // "material" 后面那个 token 的起点（含引号）
+      matEnd: m.index + m[0].length,
+      material,
+      pts,
+      normal: normalOf(pts[0], pts[1], pts[2]),
+      area: triArea2(pts[0], pts[1], pts[2]),
+    });
+  }
+  return sides;
+}
+
+/** 可见面判定：排除工具面、天空、nodraw */
+const isVisible = (mat) => {
+  const s = mat.toLowerCase();
+  return !(s.startsWith("tools/") || s.startsWith("tools\\") || s === "tools/toolsskybox");
+};
+
+/** 五个数字：种类 / 主导 / 前三 / 重复块 / 缺失 */
+function computeStats(sides, index) {
+  const byMat = new Map();
+  let total = 0;
+  for (const s of sides) {
+    if (!isVisible(s.material)) continue;
+    total += s.area;
+    byMat.set(s.material, (byMat.get(s.material) || 0) + s.area);
+  }
+  const list = [...byMat.entries()].sort((a, b) => b[1] - a[1]);
+  const pct = (v) => (total ? (v / total) * 100 : 0);
+  // 重复块：同材质 + 法线取整 + 边长分档
+  const buckets = new Map();
+  for (const s of sides) {
+    if (!isVisible(s.material)) continue;
+    const n = s.normal.map((v) => Math.round(v * 10) / 10).join(",");
+    const edge = Math.round(Math.sqrt(s.area) / 128);
+    const k = `${s.material}|${n}|${edge}`;
+    const b = buckets.get(k) || { area: 0, n: 0 };
+    b.area += s.area; b.n += 1;
+    buckets.set(k, b);
+  }
+  let repArea = 0, repGroups = 0;
+  for (const b of buckets.values()) if (b.n >= 3) { repArea += b.area; repGroups++; }
+  const missing = index
+    ? [...byMat.keys()].filter((k) => {
+        const rec = index.materials ? index.materials[k] : index[k];
+        return !rec || rec.exists === false;
+      }).length
+    : -1;
+  return {
+    distinct: byMat.size,
+    dominant: list[0] ? { material: list[0][0], pct: +pct(list[0][1]).toFixed(2) } : null,
+    top3_pct: +pct(list.slice(0, 3).reduce((a, b) => a + b[1], 0)).toFixed(2),
+    repeat_share_pct: +pct(repArea).toFixed(2),
+    repeat_groups: repGroups,
+    missing,
+    list: list.slice(0, 10).map(([k, v]) => ({ material: k, pct: +pct(v).toFixed(2) })),
+    total_area_u2: Math.round(total),
+  };
+}
+
+/** 同类变体表：按表面类型分族，跨类不许混用（dirt 不许上墙、glass 不许落地） */
+export const FAMILIES = {
+  floor_pave: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02"],
+  floor_road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
+  floor_nature: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01", "nature/dirt_ext_01"],
+  wall: ["concrete/brick28b", "concrete/cinderwall02", "coord2map/facade_brick_night", "coord2map/facade_office_night"],
+  roof: ["roof/shingles_ext_01", "roof/metal_roof01", "coord2map/roof"],
+  glass: ["urban/urban_glass_02", "glass/glasswindow007a"],
+  trim: ["concrete/metal_ext_trim01", "concrete/curba"],
+};
+
+/** 判断材质属于哪一族（用于"只能在本族内换"的约束） */
+function familyOf(mat) {
+  for (const [k, arr] of Object.entries(FAMILIES)) if (arr.includes(mat)) return k;
+  const s = mat.toLowerCase();
+  if (/grass|dirt|nature|road|blacktop/.test(s)) return s.includes("blacktop") ? "floor_road" : "floor_nature";
+  if (/sidewalk|concrete|pave|blend/.test(s)) return "floor_pave";
+  if (/roof|shingle|metal_roof/.test(s)) return "roof";
+  if (/glass|window/.test(s)) return "glass";
+  if (/wall|brick|cinder|facade|plaster/.test(s)) return "wall";
+  return null;
+}
+
+/** 确定性哈希（同 seed + 同瓦片 → 同变体，不用 Math.random） */
+function hash32(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+
+/** rebalance：把主导材质按 400u 格分块，块内轮换同族变体，直到主导占比达标或轮次用尽 */
+function rebalance(text, opts) {
+  const sides = parseSides(text);
+  const target = opts.maxShare;      // 默认 0.45，只许收紧
+  const seed = String(opts.seed ?? 0);
+  const edits = [];
+  for (let round = 0; round < 6; round++) {
+    const st = computeStats(sides, null);
+    if (!st.dominant || st.dominant.pct / 100 <= target) break;
+    const dom = st.dominant.material;
+    const fam = familyOf(dom);
+    const variants = fam ? FAMILIES[fam].filter((m) => m !== dom) : [];
+    if (!variants.length) {
+      console.log(`REBALANCE stop：主导材质 ${dom} 无同类变体可换（族=${fam}）`);
+      break;
+    }
+    let changed = 0;
+    // 【按面积优先替换】主导材质的面积集中在少数巨型面（整片地面），按面积从大到小换，
+    // 才能把"主导占比"压到阈值；小面按 400u 瓦片哈希顺带轮换，避免棋盘化。
+    const domFaces = sides.filter((s) => s.material === dom && isVisible(s.material)).sort((a, b) => b.area - a.area);
+    const need = (st.dominant.pct / 100 - target) * st.total_area_u2;   // 需要换掉的面积
+    let moved = 0;
+    for (const s of domFaces) {
+      if (moved >= need) break;
+      const cx = Math.round((s.pts[0][0] + s.pts[1][0] + s.pts[2][0]) / 3);
+      const cy = Math.round((s.pts[0][1] + s.pts[1][1] + s.pts[2][1]) / 3);
+      const h = hash32(`${seed}|${Math.floor(cx / 400)},${Math.floor(cy / 400)}`);
+      const v = variants[h % variants.length];
+      edits.push({ start: s.matStart, end: s.matEnd, from: dom, to: v });
+      moved += s.area; changed++;
+    }
+    if (!changed) break;
+    // 从后往前替换，避免偏移错位
+    for (const e of edits.slice(-changed).sort((a, b) => b.start - a.start)) {
+      text = text.slice(0, e.start) + `"material" "${e.to}"` + text.slice(e.end);
+    }
+    // 重新解析，进入下一轮判定
+    return rebalance(text, opts);
+  }
+  return text;
+}
+
+/** 参数解析 */
+function parseArgs(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) { o._pos = a; continue; }
+    const k = a.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith("--")) o[k] = true; else { o[k] = next; i++; }
+  }
+  return o;
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+const o = parseArgs(rest);
+try {
+  if (cmd === "audit") {
+    const text = readFileSync(o.vmf, "utf8");
+    const st = computeStats(parseSides(text), loadIndex());
+    console.log(JSON.stringify(st, null, 2));
+    if (o.json) writeFileSync(o.json, JSON.stringify(st, null, 2), "utf8");
+  } else if (cmd === "rebalance") {
+    const text = readFileSync(o.vmf, "utf8");
+    if (!existsSync(`${o.vmf}.orig`)) copyFileSync(o.vmf, `${o.vmf}.orig`);   // 留原始件，支持回滚
+    const out = rebalance(text, { maxShare: Number(o["max-share"] ?? 0.45), seed: o.seed });
+    writeFileSync(o.vmf, out, "utf8");
+    const st = computeStats(parseSides(out), loadIndex());
+    console.log(`REBALANCE dominant=${st.dominant ? st.dominant.material : "-"} ${st.dominant ? st.dominant.pct : 0}% top3=${st.top3_pct}% distinct=${st.distinct} repeat=${st.repeat_share_pct}%`);
+  } else if (cmd === "swap") {
+    const text = readFileSync(o.vmf, "utf8");
+    const from = o.rollback ? o.to : o.from;
+    const to = o.rollback ? o.from : o.to;
+    const re = new RegExp(`"material"\\s+"${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "g");
+    const n = (text.match(re) || []).length;
+    writeFileSync(o.vmf, text.replace(re, `"material" "${to}"`), "utf8");
+    console.log(`SWAP ${from} -> ${to} faces=${n}${o.rollback ? " (rollback)" : ""}`);
+  } else {
+    console.log("mat: audit | rebalance | swap");
+    process.exit(2);
+  }
+} catch (e) {
+  console.error("ERR " + e.message);
+  process.exit(1);
+}
