@@ -1,0 +1,987 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.r517/pcg_fields.schema.json",
+  "title": "R517 PCG 生成器字段 Schema（九组合一，v1）",
+  "description": "来源 reports/r517_learn_pcg_fields.md §5.1–§5.11；v1 升版：八组升九组，weather/sky/atmosphere/light 九条由 material_zone 迁入新第九组 atmosphere；裁定A（2026-12-11）再迁移：skybox.* 入 atmosphere、vehicle.spacing_by_terrain 入 landmark，material_zone 回纯材质 6 条 + 软边类 mat_edge_profile；组数仍 9、字段数 65 不变；根级 meta 为元数据（seed 唯一真值），不计入字段数；单位常量 1u=0.0254m、1m=39.3700787u。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "site": {
+      "description": "Site 段：场地边界/地形/可走面积/背景包络。",
+      "type": "object",
+      "properties": {
+        "bounds": {
+          "description": "对齐 island JSON bounds；x1>x0、y1>y0，矩形闭合无悬空边，面积在 BSP/NAV 预算内；边长 8192–16384u（现 island≈9109u）。",
+          "x-unit": "u",
+          "x-dependency": "无（Site 输入）",
+          "type": "object",
+          "properties": {
+            "x0": {
+              "type": "number"
+            },
+            "y0": {
+              "type": "number"
+            },
+            "x1": {
+              "type": "number"
+            },
+            "y1": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "units_per_meter": {
+          "description": "对齐 unitsPerMeter 固定值；米制字段换算回 u 无残差。",
+          "x-unit": "u/m",
+          "x-dependency": "无",
+          "type": "number",
+          "const": 39.3700787
+        },
+        "scale": {
+          "description": "对齐 island JSON scale；=1 时与现状一致。",
+          "x-unit": "倍",
+          "x-dependency": "bounds",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.0
+        },
+        "terrain": {
+          "description": "对齐 island JSON terrain；minElev≤所有高度≤maxElev，无 NaN；cellX×nx≈bounds 宽；heights 行列=n×ny（现 nx/ny=43）。",
+          "x-dependency": "bounds",
+          "type": "object",
+          "properties": {
+            "nx": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 64
+            },
+            "ny": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 64
+            },
+            "cellX": {
+              "type": "number"
+            },
+            "cellY": {
+              "type": "number"
+            },
+            "minElev": {
+              "type": "number"
+            },
+            "maxElev": {
+              "type": "number"
+            },
+            "heights": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "top_z": {
+          "description": "对齐 island JSON topZ；=max(heights)，不得手填与 heights 不符的值。",
+          "x-unit": "u",
+          "x-dependency": "terrain",
+          "type": "number"
+        },
+        "region": {
+          "description": "对齐 island JSON region；每块≥512u 见方、数量 4–20，每个 rect 落在 bounds 内，块间用途不冲突。",
+          "x-unit": "u",
+          "x-dependency": "bounds",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 4,
+          "maxItems": 20
+        },
+        "shot_cameras": {
+          "description": "对齐 r517_bridge_c2.shots.json（id=c1…c5）；固定 5 机位齐全，与 Blockout“5 机位截图”对应。",
+          "x-dependency": "Blockout 输出",
+          "type": "array",
+          "items": {
+            "description": "机位对象：id=c1…c5，pos 为 [x,y,z]，ang 为 pitch/yaw/roll 字符串，fov 80–100。",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "pos": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "ang": {
+                "type": "string",
+                "description": "pitch yaw roll 字符串"
+              },
+              "fov": {
+                "type": "integer",
+                "minimum": 80,
+                "maximum": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 5,
+          "maxItems": 5
+        },
+        "site.extent_m": {
+          "description": "S14 已证伪其设计含义：仅作背景包络参考（查有无出界/退化），不再当“场地够不够大”的硬闸门；x∈[224,670]、y∈[119,520]（1–99 分位）。",
+          "x-unit": "m",
+          "x-dependency": "world_type、site.walkable_m2",
+          "x-role": "background-reference",
+          "x-origin": "§5.9",
+          "x-note": "官方外接盒中位119,631 m² vs 可走投影中位18,091 m²，差 6.6 倍，盒大≠场地大。",
+          "type": "object",
+          "properties": {
+            "x_min": {
+              "type": "number"
+            },
+            "x_max": {
+              "type": "number"
+            },
+            "y_min": {
+              "type": "number"
+            },
+            "y_max": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "site.walkable_m2": {
+          "description": "编译后 NAV 最大连通块+8u 栅格二维并集；官方 Q1–Q3 11,180–23,904、中位18,091；<11,000 或 >24,000 先告警、>35,000 直接拒；没有 NAV 必须标 unmeasured/null，禁止拿包络面积代替或给默认数值。",
+          "x-unit": "m²",
+          "x-dependency": "world_type、route.diameter_m",
+          "x-origin": "§5.9",
+          "x-nav-required": true,
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "unmeasured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "site.nonwalkable_ratio": {
+          "description": "NAV 外接盒内 1−可走投影/盒面积；健康 0.50–0.70（官方中位63.3%），<0.30 判纸板地、>0.80 判墙海；NAV 实测，无 NAV 标 unmeasured/null。",
+          "x-unit": "0–1",
+          "x-dependency": "site.walkable_m2",
+          "x-origin": "§5.9",
+          "x-nav-required": true,
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            {
+              "const": "unmeasured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "world_type": {
+          "description": "沿用第二批登记，未展开；世界六类，字段细节待定。",
+          "x-dependency": "全局",
+          "x-status": "gap",
+          "x-origin": "§5.9",
+          "type": "string",
+          "enum": [
+            "island",
+            "wheat",
+            "maze",
+            "metro",
+            "highrise",
+            "bridge"
+          ]
+        },
+        "relief": {
+          "description": "地形起伏档位（R525 lineB 接入链）：off=平地（默认，行为与旧版完全一致）；terraced=缓坡台地；canyon=峡谷；settlement=坡地聚落。取值与 tool\\lib\\relief.mjs 的 RELIEF_TYPES、coord2map.mjs L9181 白名单严格对齐；生成器未收到 --relief 时内部按 off 处理，不在此填值不等于启用地形层。",
+          "x-unit": "档",
+          "x-dependency": "site.bounds（短边 shortSideM 由生成器按 bounds 实算）",
+          "x-origin": "r517_learn_relief_probe.md §2 / tool\\lib\\relief.mjs",
+          "x-default": "off",
+          "type": "string",
+          "enum": [
+            "off",
+            "terraced",
+            "canyon",
+            "settlement"
+          ],
+          "default": "off"
+        }
+      },
+      "additionalProperties": false
+    },
+    "shoreline": {
+      "description": "Site 段：水面/岸线/滩涂/栈桥。",
+      "type": "object",
+      "properties": {
+        "water_level_z": {
+          "description": "新增，暂无对应键；常水位使水面闭合、不高于岸坡脚，介于 minElev 与岸坡顶之间。",
+          "x-unit": "u",
+          "x-dependency": "terrain.heights",
+          "type": "number"
+        },
+        "shore_ring": {
+          "description": "新增，暂无对应键；与 water_level_z 等高线重合；顶点≥8，首尾相接闭合无断口。",
+          "x-unit": "u",
+          "x-dependency": "terrain.heights 等高线",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 8
+        },
+        "bank_slope_deg": {
+          "description": "新增，暂无对应键；岸坡带 NAV 可行走，坡度不可通行即判失败。",
+          "x-unit": "deg",
+          "x-dependency": "shore_ring",
+          "type": "number",
+          "minimum": 8.0,
+          "maximum": 30.0
+        },
+        "foreshore_width": {
+          "description": "新增，暂无对应键；滩涂/潮间带沿 ring 连续，无缺口。",
+          "x-unit": "u",
+          "x-dependency": "shore_ring",
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 512
+        },
+        "far_bank_dir": {
+          "description": "新增，暂无对应键；远岸轮廓指向 bounds 对侧的单位方向向量，非空。",
+          "x-dependency": "shore_ring",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "shoreline.boardwalk": {
+          "description": "S13 实测（c3m1_plankcountry，19 种构件174件）：模型名里的 256≠包围盒长边（rail_256_break hull 266.36u）；板宽/板缝不可得，禁止编造。",
+          "x-unit": "u",
+          "x-dependency": "shoreline.shore_ring、shoreline.water_level_z",
+          "x-origin": "§5.9",
+          "type": "object",
+          "properties": {
+            "module_pitch": {
+              "description": "原点重复拼接模数 256u（实测，非包围盒长边），生成器只许当模数用。",
+              "x-unit": "u",
+              "type": "integer",
+              "const": 256
+            },
+            "rail_height": {
+              "type": "number",
+              "minimum": 61,
+              "maximum": 65
+            },
+            "deck_width": {
+              "type": "number",
+              "minimum": 152,
+              "maximum": 155
+            },
+            "pile_diameter": {
+              "type": "number",
+              "const": 18
+            },
+            "pile_spacing": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[193,304]u，样本薄、低置信。"
+            },
+            "pontoon_spacing": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[72,83]u。"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "abutment": {
+      "description": "Blockout 段：桥台/翼墙/支座。",
+      "type": "object",
+      "properties": {
+        "abut_pos": {
+          "description": "新增，暂无对应键；落于岸坡顶，底面贴岸坡顶、顶面=桥面 z（现40）。",
+          "x-dependency": "route.route_nodes[0]、approach 末端",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "abut_width": {
+          "description": "新增，暂无对应键；≥桥面宽(532u)，两侧各留16–64u 翼墙余量。",
+          "x-unit": "u",
+          "x-dependency": "桥面宽 532u",
+          "type": "integer",
+          "minimum": 384,
+          "maximum": 640
+        },
+        "wing_wall_len": {
+          "description": "新增，暂无对应键；翼墙左右成对，端部接护坡，不悬空。",
+          "x-unit": "u",
+          "x-dependency": "abut_pos",
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 320
+        },
+        "abut_foundation_z": {
+          "description": "新增，暂无对应键；基础底低于常水位≥64u 并埋入坡体，无悬浮。",
+          "x-unit": "u",
+          "x-dependency": "water_level_z、abut_pos",
+          "type": "integer"
+        },
+        "seat_z": {
+          "description": "新增，暂无对应键；支座面水平，与梁底高差≤8u，与 approach 顺接。",
+          "x-unit": "u",
+          "x-dependency": "abut_pos",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "approach": {
+      "description": "Blockout 段：引道/纵坡/路肩。",
+      "type": "object",
+      "properties": {
+        "approach_start": {
+          "description": "新增，暂无对应键；从岸上地面连续升至桥面 z=40，无台阶跳变。",
+          "x-dependency": "shoreline 岸坡顶、route_nodes[0]",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "approach_length": {
+          "description": "新增，暂无对应键；长度与坡度自洽，总长在预算内。",
+          "x-unit": "u",
+          "x-dependency": "approach_start→abut_pos",
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 3072
+        },
+        "shoulder_width": {
+          "description": "新增，暂无对应键；两侧路肩连续，护栏起点闭合。",
+          "x-unit": "u",
+          "x-dependency": "桥面宽",
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 128
+        },
+        "ramp_kink": {
+          "description": "新增，暂无对应键；弯道控制点≥1，顺岸线平行偏移弯出，不穿水，不强求直线。",
+          "x-dependency": "shoreline.shore_ring",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 1
+        },
+        "approach_slope_design": {
+          "description": "引道纵坡设计目标值 0.06（生成器目标）；设计带 [0.04,0.09]：0.04 为排水下限、0.09 为结构上限。裁定4：旧 approach_slope 作废，不再二选一。",
+          "x-dependency": "approach_length",
+          "x-origin": "裁定4",
+          "type": "number",
+          "minimum": 0.04,
+          "maximum": 0.09
+        },
+        "approach_slope_max": {
+          "description": "引道纵坡结构上限 0.09（图纸 H4 闸门）；裁定4：旧 approach_slope 作废，由设计目标值 approach_slope_design 与本结构上限两条取代。",
+          "x-dependency": "approach_length",
+          "x-origin": "裁定4",
+          "type": "number",
+          "maximum": 0.09
+        }
+      },
+      "additionalProperties": false
+    },
+    "route": {
+      "description": "Route 段：路线节点/角色/战斗段/路网尺度。",
+      "type": "object",
+      "properties": {
+        "route_nodes": {
+          "description": "对齐 r517_bridge_c2.route.json（idx/name/pos）；相邻间距384–768u（现主体512）、z 恒定（现40），spawn→exit 连通，节点不重叠。",
+          "x-unit": "u",
+          "x-dependency": "site.bounds",
+          "type": "array",
+          "items": {
+            "description": "节点对象：idx 序号、name 名、pos=[x,y,z]。",
+            "type": "object",
+            "properties": {
+              "idx": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pos": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "spawn": {
+          "description": "对齐 island JSON spawn；=route_nodes 首节点平面坐标。",
+          "x-dependency": "route_nodes[0]",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "node_spacing": {
+          "description": "由节点实算、非手填；主体512u，相邻间距方差≤10%，首末段允许偏差（现 p1→p2=576）。",
+          "x-unit": "u",
+          "x-dependency": "route_nodes",
+          "type": "integer",
+          "minimum": 384,
+          "maximum": 768
+        },
+        "node_role": {
+          "description": "新增，暂无对应键；每章1 spawn、≥1 checkpoint、1 finale、1 exit；每个节点角色非空，缺任一角色即失败。",
+          "x-dependency": "route_nodes",
+          "type": "string",
+          "enum": [
+            "spawn",
+            "checkpoint",
+            "pinch",
+            "finale",
+            "exit"
+          ]
+        },
+        "route_width_u": {
+          "description": "主干路宽 u；允许 [45,256]，分档：主干 192–256 / 窄巷 96–128 / 桥面 152–155；整体 P50 判据 130–170（依据 S11 段宽 P10 155.19 / P50 220.12 / min 45.11 取保守段）。来源：tool\\coord2map.mjs L257–260 参数组、tool\\lib\\route_network.mjs ROUTE_DEFAULTS。",
+          "x-unit": "u",
+          "x-dependency": "route.segments",
+          "x-origin": "裁定13 / tool\\lib\\route_network.mjs",
+          "x-default": 216,
+          "type": "number",
+          "minimum": 45,
+          "maximum": 256
+        },
+        "rut_width_u": {
+          "description": "单条车辙宽 u（磨损材质）；允许 [40,56]。来源：tool\\coord2map.mjs L257–260、tool\\lib\\route_network.mjs。",
+          "x-unit": "u",
+          "x-dependency": "route_width_u",
+          "x-origin": "裁定13 / tool\\lib\\route_network.mjs",
+          "x-default": 48,
+          "type": "number",
+          "minimum": 40,
+          "maximum": 56
+        },
+        "median_grass_u": {
+          "description": "中缝草带宽 u（草材质）；允许 [24,48]。来源：tool\\coord2map.mjs L257–260、tool\\lib\\route_network.mjs。",
+          "x-unit": "u",
+          "x-dependency": "route_width_u",
+          "x-origin": "裁定13 / tool\\lib\\route_network.mjs",
+          "x-default": 36,
+          "type": "number",
+          "minimum": 24,
+          "maximum": 48
+        },
+        "corner_radius_u": {
+          "description": "切角/转弯参考半径 u（几何切角/圆弧）；数值不验，只验几何不是直角折线。来源：tool\\coord2map.mjs L257–260、tool\\lib\\route_network.mjs。",
+          "x-unit": "u",
+          "x-dependency": "route_width_u",
+          "x-origin": "裁定13 / tool\\lib\\route_network.mjs",
+          "x-default": 168,
+          "type": "number"
+        },
+        "segments": {
+          "description": "新增，暂无对应键；五段齐全且顺序固定；节点角色只在 node_role 定义、闸门属性只在本段 gates 定义，两处不重复；crescendo 的 exit_count≥2 否则判无退路；与 r517_learn_level_design.md 的 route.segments 六项对齐。",
+          "x-dependency": "route_nodes",
+          "type": "array",
+          "items": {
+            "description": "战斗段对象：kind 五选一，六项（kind/width_units/length_units/intensity/gates/exit_count）齐全。",
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "funnel_in",
+                  "single_file",
+                  "crescendo",
+                  "finale"
+                ]
+              },
+              "width_units": {
+                "type": "integer"
+              },
+              "length_units": {
+                "type": "integer"
+              },
+              "intensity": {
+                "type": "integer"
+              },
+              "gates": {
+                "description": "本段闸门列表；闸门属性只在此处定义，不与 node_role 重复。",
+                "type": "array",
+                "items": {
+                  "description": "闸门对象：type=hard/soft/hidden，dir=forward/backward，at_node=落点节点序号。",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "hard",
+                        "soft",
+                        "hidden"
+                      ]
+                    },
+                    "dir": {
+                      "type": "string",
+                      "enum": [
+                        "forward",
+                        "backward"
+                      ]
+                    },
+                    "at_node": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "exit_count": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "exit": {
+          "description": "对齐 route.json 末节点 name=\"exit\"；与 finale 连通可达，无 soft-lock。",
+          "x-dependency": "route_nodes",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "route.diameter_m": {
+          "description": "编译后 NAV 两趟 Dijkstra 近似最长可走路径；健康300–550m，<250 判走两步到头、>650 判拉练；无 NAV 标 unmeasured/null，禁止默认数值。",
+          "x-unit": "m",
+          "x-dependency": "route.segments",
+          "x-origin": "§5.9",
+          "x-nav-required": true,
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "unmeasured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route.area_per_m": {
+          "description": "=site.walkable_m2/route.diameter_m；健康32–55 m²/m，>65 判开阔无结构、<25 判走廊化；无 NAV 标 unmeasured/null，禁止默认数值。",
+          "x-unit": "m²/m",
+          "x-dependency": "site.walkable_m2、route.diameter_m",
+          "x-origin": "§5.9",
+          "x-nav-required": true,
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "unmeasured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "room": {
+      "description": "Blockout 段：战斗房/掩体/退路/净高/连通。",
+      "type": "object",
+      "properties": {
+        "room_rect": {
+          "description": "新增，暂无对应键；房间≥256u 见方，外接矩形落在段落两侧、不压主线。",
+          "x-unit": "u",
+          "x-dependency": "route.segments",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "room_role": {
+          "description": "新增，暂无对应键；每 crescendo 段≥1 combat，每个大场≥1 foothold，每个战斗房有退路。",
+          "x-dependency": "route_nodes",
+          "type": "string",
+          "enum": [
+            "combat",
+            "foothold",
+            "supply"
+          ]
+        },
+        "cover_count": {
+          "description": "新增，暂无对应键；每战斗房掩体≥4，两侧可退。",
+          "x-dependency": "room_rect",
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 12
+        },
+        "room_exit_count": {
+          "description": "新增，暂无对应键；每房≥2 出口，无封闭死房。",
+          "x-dependency": "room_rect",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4
+        },
+        "dead_end_max_len": {
+          "description": "对齐 L4D2MapGenerator Readme 未竟项；最长死胡同≤768u；NAV 主连通块≥95%（方向书硬底线2）。",
+          "x-unit": "u",
+          "x-dependency": "room 连通图",
+          "type": "integer",
+          "maximum": 768
+        },
+        "room.room_clear_height": {
+          "description": "S11 实测（8图2080点/355打空）面积加权撒点+Z 射线；室内 P10–P90 119–255u（3.02–6.48m），验收下限≥72u；有顶≠可通行（c2m1门架下P50=31u低于蹲高36u），必须竖向单独验收。",
+          "x-unit": "u",
+          "x-dependency": "room_type、上层楼板/天花",
+          "x-origin": "§5.9",
+          "x-floor-check": "≥72u 站高下限",
+          "type": "number",
+          "minimum": 119,
+          "maximum": 255
+        },
+        "nav.connectivity": {
+          "description": "沿用登记，未展开；主连通块占比≥0.95，只能编译后 NAV 实测、JSON 无键可核；无 NAV 标 unmeasured/null。",
+          "x-dependency": "room、route",
+          "x-status": "gap",
+          "x-origin": "§5.9",
+          "x-nav-required": true,
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.95
+            },
+            {
+              "const": "unmeasured"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "landmark": {
+      "description": "Art 段：主/次地标/视线/变体。",
+      "type": "object",
+      "properties": {
+        "landmark_main_pos": {
+          "description": "新增，暂无对应键；bounds 内，从 spawn、路线中段、finale 三点均可认出剪影（方向书§四.5）。",
+          "x-dependency": "site.bounds",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "landmark_secondary_pos": {
+          "description": "新增，暂无对应键；与主地标距离≥2048u，方位不同于主地标。",
+          "x-dependency": "landmark_main_pos",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "landmark_height": {
+          "description": "新增，暂无对应键；高出周围地形/建筑≥192u，剪影独立不与背景融合。",
+          "x-unit": "u",
+          "x-dependency": "landmark_main_pos",
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 2048
+        },
+        "sightline_spawn": {
+          "description": "新增，暂无对应键；出生点附近主地标可见。",
+          "x-dependency": "spawn、landmark_main_pos",
+          "type": "boolean",
+          "const": true
+        },
+        "landmark_variant_id": {
+          "description": "新增，暂无对应键；c1/c2/c3 主地标变体互不相同（方向书§四.6 换地标）。",
+          "x-dependency": "rng_seed",
+          "type": "integer"
+        },
+        "vehicle.spacing_by_terrain": {
+          "description": "G-VEH-LUMP 实体块口径分档：桥面6.1/窄街7.1/镇街17.87/公路22.02/郊野土路33.26/场院70.36 m（簇内件数中位六档全1.0）；只报静态 lump 的数字一律无效，不得给单一全局 vehicle_spacing，平面 NN 与沿路序位分存。",
+          "x-unit": "m",
+          "x-dependency": "material_zone.zone_kind、route.segments",
+          "x-origin": "§5.9",
+          "x-placement-note": "裁定A 2026-12-11：属路侧物件节奏（不是材质），由 material_zone 迁入 landmark。",
+          "type": "array",
+          "items": {
+            "description": "分档对象：terrain=地形档名，nn_median_m=该档实体块最近邻中位间距。",
+            "type": "object",
+            "properties": {
+              "terrain": {
+                "type": "string"
+              },
+              "nn_median_m": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "material_zone": {
+      "description": "Art 段：纯材质分区 6 条本体（裁定A 2026-12-11：skybox.* 迁 atmosphere、vehicle.spacing_by_terrain 迁 landmark；软边类由 mat_palette 的软硬档与 zone_rect 边界过渡共同表达，不另立字段，故本组仍 6 条、总字段数仍 65）。",
+      "type": "object",
+      "properties": {
+        "zone_rect": {
+          "description": "对齐 brushes.json 的 mat 列（concrete/metal/tools 系列）；元组 [x0,y0,x1,y1,mat]，分区不重叠，可走/不可走分区分开。",
+          "x-dependency": "site.region",
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "minItems": 4
+        },
+        "zone_kind": {
+          "description": "新增，暂无对应键；四类齐全；water 区与 water_level_z 闭合带一致。",
+          "x-dependency": "shoreline、route",
+          "type": "string",
+          "enum": [
+            "walkable",
+            "blocked",
+            "water",
+            "road"
+          ]
+        },
+        "mat_palette": {
+          "description": "对齐 brushes.json 材质清单与 island neonMaterials；每章主材质≤6 组（现状6个），去色后可分4级明度。",
+          "x-dependency": "无",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lightness_level": {
+          "description": "新增，暂无对应键；四级明度块（1–4），灰度盲测下主路线可读（明度先于颜色）。",
+          "x-dependency": "zone_rect",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "neon_materials": {
+          "description": "对齐 island JSON neonMaterials（coord2map/neon_*）；仅挂指定 zone，不出现在 walkable 外的空区。",
+          "x-dependency": "material_zone",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "soundscape_count": {
+          "description": "对齐 island JSON soundscapes（现=0）；声景数与分区匹配，无空挂键。",
+          "x-dependency": "zone_rect",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        }
+      },
+      "additionalProperties": false
+    },
+    "atmosphere": {
+      "description": "Art 段：光照与大气（S15 迁入 + 裁定1 组位）；天气档、太阳、雾、主光比。",
+      "type": "object",
+      "properties": {
+        "weather": {
+          "description": "一章一档；雨/阴档才允许冷色太阳与 −30 俯角；光照参数按档取值，不逐图手调。",
+          "x-dependency": "sky.*",
+          "x-origin": "§5.9",
+          "type": "string",
+          "enum": [
+            "clear",
+            "overcast",
+            "rain",
+            "night"
+          ]
+        },
+        "sky.sun_pitch_deg": {
+          "description": "晴/阴[−20,−10]、中位−15、硬下限−30（更陡即拒），雨/阴/夜允许下探−30；S15 推翻“同章逐图同值”，改为同章 weather 档一致、跨档须有入夜/暴雨明确理由。",
+          "x-unit": "deg（负值向下）",
+          "x-dependency": "weather",
+          "x-origin": "§5.9",
+          "type": "number",
+          "minimum": -30.0,
+          "maximum": -10.0
+        },
+        "sky.sun_color": {
+          "description": "晴/黄昏 R>G>B 且 R−B≥60（样本236 199 149→87、220 170 114→106、209 154 109→100）；R≤B 必须 weather∈{rain,overcast,night} 否则拒；intensity 0–1000 未归一；同章按 weather 档同值。",
+          "x-dependency": "weather、sky.sun_pitch_deg",
+          "x-origin": "§5.9",
+          "x-channel-range": "R/G/B 0–255；intensity 0–1000",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "atmosphere.farz_m": {
+          "description": "官方50.8–132.1、中位76.2；fog_end/farz∈[0.5,1.0]，farz≤140m（本机12/12超限）。",
+          "x-unit": "m",
+          "x-dependency": "weather、atmosphere.fog_end_m",
+          "x-origin": "§5.10",
+          "type": "number",
+          "maximum": 140.0
+        },
+        "atmosphere.fog_start_m": {
+          "description": "官方中位0.0（上限7.6）；≤8m，>8m 判雾没贴到镜头、远景不吃色。",
+          "x-unit": "m",
+          "x-dependency": "atmosphere.farz_m",
+          "x-origin": "§5.10",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 8.0
+        },
+        "atmosphere.fog_end_m": {
+          "description": "官方38.1–121.9、中位63.5；雾覆盖比 fog_end/route.diameter_m∈[0.08,0.30]，>0.30 判远景没有收口。",
+          "x-unit": "m",
+          "x-dependency": "atmosphere.farz_m、route.diameter_m",
+          "x-origin": "§5.10",
+          "type": "number",
+          "minimum": 0.0
+        },
+        "atmosphere.fog_controller_count": {
+          "description": "官方1–9、中位2（c1m1达9只）；≥2，室外主控+室内/火场/烟区各一只、命名带 master/interior；0 只直接拒。",
+          "x-dependency": "room.room_type、material_zone.zone_kind",
+          "x-origin": "§5.10",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 9
+        },
+        "atmosphere.fog_color": {
+          "description": "夜明度≤45（官方22–42）、日/黄昏70–150（官方77–146）、室内≤15；按 weather 档判，禁止三关同色跨档。",
+          "x-dependency": "weather、sky.sun_color",
+          "x-origin": "§5.10",
+          "x-channel-range": "R/G/B 0–255",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "light.key_fill_ratio": {
+          "description": "按档判定：day 9.48–78.46、中位22.95（<12判没有明暗面、≥20达标），dusk 4.71–39.23，night 0.19–1.24（≤1.3才算官方口径）；不要一个比值打全场。",
+          "x-dependency": "weather、sky.sun_color",
+          "x-origin": "§5.10",
+          "type": "number",
+          "minimum": 0.0
+        },
+        "skybox.*": {
+          "description": "裁定A 2026-12-11 由 material_zone 迁入（语义属天空）；沿用第一批登记，未展开：sun_angles、3D skybox 缩放 1/32（L4D；其他 Source 游戏 1/16）；仅占位，区间待定。",
+          "x-status": "gap",
+          "x-origin": "§5.9",
+          "x-placement-note": "原挂 material_zone，裁定A 迁入 atmosphere。",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "meta": {
+      "description": "根级元数据，不计入九组字段数。seed 是 JSON 内唯一真值；.seed.txt 仅为人类可读镜像，由同一变量写出，两者冲突以 JSON 为准，禁止手改镜像。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "description": "随机种子（JSON 内唯一真值）；整数 0–2147483647。",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "description": {
+          "description": "种子纪律说明：JSON 为唯一真值、.seed.txt 为镜像、冲突以 JSON 为准、禁止手改镜像。",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

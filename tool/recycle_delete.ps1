@@ -49,4 +49,5 @@ foreach ($p in $Path) {
 }
 
 $results | Format-Table -AutoSize | Out-String | Write-Host
-if (($results | Where-Object { $_.Status -like 'FAIL*' }).Count -gt 0) { exit 1 }
+# 用 @() 包一层：结果只有 0/1 条时，严格模式下直接 .Count 会报「属性不存在」
+if (@($results | Where-Object { $_.Status -like 'FAIL*' }).Count -gt 0) { exit 1 }

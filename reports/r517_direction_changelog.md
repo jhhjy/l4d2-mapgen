@@ -1,0 +1,19 @@
+# r517 方向变更账（已被裁定改变方向条目）
+
+> 口径：本账只记**已经主代理裁定、且相对此前方向发生改变**的条目；未裁定的想法、计划中的候选一律不入。
+> 五列：日期 / 原方向 / 新方向 / 依据（裁定号 + 文件路径与行号）/ 影响到的判据条目。
+> 判据唯一来源 `reports\r517_criteria.json`，本账不改判据。行号均为实读核对。
+> 建账：2026-12-13。
+> **本文数字有效期：2026-12-13 之后逐条失效**——每条新裁定（46–57）另立条目，旧条目保留不删，冲突时以判据源为准。
+
+| 日期 | 原方向 | 新方向 | 依据（裁定号 + 文件路径与行号） | 影响到的判据条目 |
+|---|---|---|---|---|
+| 2026-12-13 | `nav_max_view_distance` 三档对照（6000 默认 / 4000 / 2000）排在首图收口之后、不插队，参数后定（裁定26）；后改插队排在封顶之前（裁定29） | `nav_max_view_distance=2000` 立即采纳为生成器默认参数（体积 −29.92%、区数不变、主连通 0 点变化、耗时 −46%） | 裁定31①：`reports\r517_overnight_handoff.md` L166；原方向同文件 L152（裁定26）、L159（裁定29）；落盘 `reports\r517_criteria.json` L7–L8 | `navgen.nav_max_view_distance`（criteria.json L7） |
+| 2026-12-13 | CHECKPOINT 新硬验收：覆盖 0.1%–5% + 必须有 NO_MOBS 位，缺一判 navgen 未完成（裁定29）；cfg 曾绑 `nav_generate_incremental` 致 15 图 0/15 | CHECKPOINT 改**数据驱动、限两批**；两批打不通降级记阻塞项，未打通前不许宣称 15 图完成 | 裁定31②：`reports\r517_overnight_handoff.md` L167；原方向同文件 L161–L162；台账 `reports\r517_learning_ledger.md` L4；判据 `reports\r517_criteria.json` L21（pending 阻塞） | `hard_gates_每图.CHECKPOINT覆盖`（criteria.json L21） |
+| 2026-12-13 | 区面积单独立项、目标 P50 ≤3 m²；四套数 2.27 / 6.58 / 13.48 / 143 / 488 直接作对照基准（裁定29；台账 `r517_learning_ledger.md` L777 同） | 四套数**作废重算**（只写「矩形口径」+ 来源 CSV，复现不出、口径未明）；`P50 ≤3 m²` 目标**挂起、不作判据** | 裁定31⑤：`reports\r517_overnight_handoff.md` L170；原方向同文件 L160；落盘 `reports\r517_criteria.json` L80–L84；撤回说明 `reports\r517_progress_report_20261213.md` L182–L185 | `区面积` 节（criteria.json L80–L84） |
+| 2026-12-13 | 开第二个游戏实例并行跑（C 条尝试；`reports\r517_progress_report_20261213.md` L188 原结论） | 双实例**正式结案：已验证不可行（+exec 通道 `wait` 为 no-op，cfg 载图前排空），不再尝试** | 裁定39①：`reports\r517_overnight_handoff.md` L205；失败旁证同文件 L200；撤回说明 `reports\r517_progress_report_20261213.md` L187–L190；判据 `reports\r517_criteria.json` L98 | `并行上限.游戏实例`（criteria.json L98，=1） |
+| 2026-12-13 | 自研 SMD 写盘层顶点行序 `pos→UV→normal`（handoff L199 字节差异记录；`reports\r517_asset_rebuild_39.md` L13 旧式） | 改官方 `pos→normal→UV`；九变体重导出 + 重编译，ValveSMD/srctools 双校验全绿（批39 已执行完成） | 裁定39③：`reports\r517_overnight_handoff.md` L208；执行记录 `reports\r517_asset_rebuild_39.md` L13–L14、L68；原序 `reports\r517_overnight_handoff.md` L199 | 资产 SMD 写盘层（criteria.json 资产节 L55–L58 状态口径） |
+| 2026-12-13 | 九变体全 `$staticprop`、无 `.phy`、无碰撞代理（裁定38 升级前现状） | `$collisionmodel`+`$concave` 三族凸包代理绑入九变体 QC，三族 `.phy` 正式进交付区（批39 一次过编译，ERROR=0） | 裁定38 升级：`reports\r517_overnight_handoff.md` L219；裁定39④：同文件 L209；执行记录 `reports\r517_asset_rebuild_39.md` L24、L69 | 资产节交付口径（criteria.json L55–L58） |
+| 2026-12-13 | 引擎命令走键控三通道：v1 `+exec`（`wait` no-op）、v2 `WScript.SendKeys`（`WM_KEYDOWN` 不被 Source 收）、v3 `SendInput`（返回 0 / `GetLastError=87`，事件未入队） | **键控三通道全部失败结案、废弃不修；零键控（`logic_auto → OnMapSpawn → point_servercommand`）为唯一生产通道** | 裁定40（三通道失败结案）：`D:\L4D2_Work\_r517\reports\r517_c32_p02_engine_receipt_v3.md` L1、L6；`reports\r517_progress_report_20261213.md` L141（40-3）、L142–L145；裁定41（废弃 + 零键控唯一）：`reports\r517_learning_ledger.md` L7；实证 `D:\L4D2_Work\_r517\reports\r517_p0_bypass_run.json` L18–L24、L26–L31；`D:\L4D2_Work\_r517\reports\r517_p0_bypass_prep.md` L135–L147 | `hard_gates_每图.NO_MOBS`（criteria.json L22，引擎二次序列化通道） |
+| 2026-12-13 | 并行活跃线 4（`reports\r517_criteria.json.bak_r517_line3_20261213_142043` L63；`reports\r517_progress_report_20261213.md` L26） | 活跃线 6（六线并行扩容后按裁定41 回写） | 裁定37（六线并行扩容执行结果）：`reports\r517_overnight_handoff.md` L197；裁定41 回写 `reports\r517_criteria.json` L94；旧值 `reports\r517_criteria.json.bak_r517_line3_20261213_142043` L63、`reports\r517_progress_report_20261213.md` L26 | `并行上限.活跃线`（criteria.json L94，=6） |
+| 2026-12-13 | 空网后沿生成后导航清理链（`nav_trouble_report orphan → nav_delete → nav_analyze → nav_save`）批量删孤立区推进（裁定29 方向，handoff L158） | **按事故处理**：先从 `.nav.bak-20261213-132311` 恢复并回读 areas/主连通/字节；`nav_save` 前加防呆；先做「删1存1读回」最小闭环；根因未明前清理链不接主链、不写标准工序 | 裁定33：`reports\r517_overnight_handoff.md` L183；回执 `reports\r517_c32_decision33_p0_receipt.md` L7–L15（P0.1 恢复）、L17–L20（P0.3 防呆守卫）；台账 `reports\r517_learning_ledger.md` L6 | `navgen.nav_save_防呆`（criteria.json L12） |

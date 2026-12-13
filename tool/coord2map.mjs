@@ -60,6 +60,10 @@ import { addUrbanUpgrade } from "./lib/urban_upgrade.mjs";
 import { addSubwayUpgrade } from "./lib/subway_upgrade.mjs";
 import { addStreetGreenery } from "./lib/street_greenery.mjs";
 import { addMaze } from "./lib/maze.mjs";
+// 【R-P2b 编辑点 1/3】地形层唯一实现（台地高度场 + 坡度带）；主流程只调用，不内联逻辑
+import { reliefField, addRelief, RELIEF_TYPES, U_PER_M as RELIEF_U_PER_M } from "./lib/relief.mjs";
+// 【R-P3 裁定13】路网与路面口径：合成路网几何/双辙/中缝草/切角/过渡带（relief off 分支）
+import { ROUTE_DEFAULTS, ROUTE_MATS, buildSyntheticRoads, emitSegment, emitChamferJunction } from "./lib/route_network.mjs";
 import { removeDegenerateSolids, removeLeakedSubwayProps, removeHugeSlabs, renumberAreaportals, removeAreaportals } from "./lib/vmfclean.mjs";
 import { collectSkyboxFiles } from "./lib/skybox_pack.mjs";
 import { ZONES, SPEC, zoneSpec } from "./lib/level-spec.mjs";
@@ -225,6 +229,8 @@ const opt = {
   polygon: args.polygon ? String(args.polygon) : null,
   polygonHeight: num(args["polygon-height"], 12),
   offline: args.offline ? String(args.offline) : null,
+  // 【R-P2b 编辑点 2/3】地形层档位开关：off（默认，行为与旧版完全一致）/ terraced / canyon / settlement
+  relief: str(args.relief, "off"),
   compile: !!args.compile,
   game: str(args.game, "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"),
   // 【R507b 实验】可选 VVIS++ 路径；为空时仍用 Valve 原版 vvis，默认不改变质量口径。
@@ -245,6 +251,13 @@ const opt = {
   laneOn: !flag(args["no-lane-marks"], true),           // 车道虚线（第23批：默认关，避免 t-junction 超限；--lane-marks 开）
   buildingDetail: !flag(args["no-building-detail"], false), // 建筑雨棚/空调
   roadHeight: num(args["road-height"], 2),           // 道路面高出地面的 units
+  // —— R-P3/R-P4 路网与路面口径（2026-12-12 裁定13，区间与依据见 lib/route_network.mjs）——
+  // 四字段：route_width_u 主干路宽 / rut_width_u 单辙宽 / median_grass_u 中缝草带宽 /
+  // corner_radius_u 切角参考半径；均可被 --route-* 覆盖，默认取区间中段。
+  routeWidthU: num(args["route-width-u"], ROUTE_DEFAULTS.routeWidthU),          // 主干 192–256u，默认中段 216
+  routeRutU: num(args["route-rut-u"], ROUTE_DEFAULTS.rutWidthU),               // 单辙 40–56u，默认中段 48
+  routeMedianGrassU: num(args["route-median-grass-u"], ROUTE_DEFAULTS.medianGrassU), // 中缝草 24–48u，默认中段 36
+  routeCornerRadiusU: num(args["route-corner-radius-u"], ROUTE_DEFAULTS.cornerRadiusU), // 切角半径（几何切角，数值不验）默认 168
   greenHeight: num(args["green-height"], 1.5),
   waterAxis: num(args["water-height"], 3),
 
@@ -440,6 +453,31 @@ const opt = {
   clouds: flag(args["clouds"], false),   // 第33批：动态云层（实验性，--clouds 开启）
   verbose: !!args.verbose,
 };
+// 【R517 编辑点 4/7】确定性随机流：**同 seed 必同图**是本生成器的硬性不变量。
+// 任何随机调用必须走 rngFor(tag)，禁止裸用全局随机函数（不得不随机的入口须标 [R517 已替换]）。
+// 每个调用点用**自己的 tag** 派生独立流：rngFor(tag) = mulberry32(base ^ hashTag(tag))，
+// 各流互不共享 —— 以后新增一个调用点，已有点的序列不会整图位移。
+const _rngBase = (() => {
+  if (opt.seed !== null) return (opt.seed | 0) >>> 0;
+  // 未给 --seed 时按位置参数派生（同地点同参数仍可复现）；--random? / --random-seed 另行取种
+  const key = `${opt.center || ""}|${opt.bbox || ""}|${opt.radius}|${opt.shape}|${opt.name}`;
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+})();
+const _rngTagHash = (tag) => {
+  let h = 2166136261 >>> 0;
+  const s = String(tag);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+};
+const _rngStreams = new Map();
+function rngFor(tag) {
+  const k = String(tag);
+  let r = _rngStreams.get(k);
+  if (!r) { r = mulberry32((_rngBase ^ _rngTagHash(k)) >>> 0); _rngStreams.set(k, r); }
+  return r;
+}
 // 【2026-11-24】海岛默认走位移面：楔形体在 4~8m 网格上会留下梯田侧壁，
 // 位移面能把山脊、冲沟、海岬坡脚做成连续曲面；其他图仍默认楔形体。
 if (opt.island && args["terrain-mode"] === undefined) opt.terrainMode = "disp";
@@ -471,7 +509,7 @@ let randomInfo = null;
 if (args.random) {
   const seed = args.seed !== undefined
     ? (Number(args.seed) | 0)
-    : (args["random-seed"] !== undefined ? (Number(args["random-seed"]) | 0) : Math.floor(Math.random() * 1e9));
+    : (args["random-seed"] !== undefined ? (Number(args["random-seed"]) | 0) : Math.abs((Date.now() ^ Math.imul(process.pid, 2654435761)) % 1000000000)); // [R517 已替换] 纯 --random 取种，走时钟+pid，不参与确定性路径
   const idx = Math.abs(Math.floor(Math.sin(seed + 1) * 100000)) % RANDOM_CITIES.length;
   const city = RANDOM_CITIES[idx];
   const suffix = String(seed).slice(-4);
@@ -554,7 +592,7 @@ const pickFrom = (cat, fallback = []) => {
   const raw = (ASSET && ASSET.index && ASSET.index[cat]) ? ASSET.index[cat] : fallback;
   // 过滤只能用于 prop_physics 的碎片模型（*_chunk*），否则 vbsp 会删实体并刷错误
   const arr = raw.filter((m) => !/_chunk/i.test(m));
-  return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+  return arr.length ? arr[Math.floor(rngFor("asset.pickFrom")() * arr.length) % arr.length] : null; // [R517 已替换]
 };
 // 多样化抽模型：同一模型占比 ≤ maxShare（默认 30%），按计数动态限制
 function diversePick(pool, counts, rng, maxShare = 0.3) {
@@ -949,6 +987,89 @@ if (opt.webTextures && hasWeb) {
   const inTerrainCell = (x0, y0, x1, y1) =>
     terrainRegion.some(([a, b, c, d]) => x1 >= a && x0 <= c && y1 >= b && y0 <= d);
 
+  // —— 【裁定7 接管】relief 地形层提前纯计算（此处不发任何笔刷）——
+  // 目的：建筑基座钳制 / 地面接管需要在建筑段（L7000s）之前拿到 relief 表面标高；
+  // 笔刷仍在晚装配块（L8960 附近）统一发射，保持"先落道具实体、再铺地形"的顺序口径不变。
+  let reliefCtx = null;
+  if (opt.relief && opt.relief !== "off") {
+    const _rShortM = Math.min(Math.abs(TRECT[2] - TRECT[0]), Math.abs(TRECT[3] - TRECT[1])) / RELIEF_U_PER_M;
+    const _rSeed = opt.seed !== null ? opt.seed : hashSeed(bbox);
+    const _rField = reliefField({ type: opt.relief, shortSideM: _rShortM, seed: _rSeed });
+    const _rSq = _rField.sizeU;
+    reliefCtx = {
+      field: _rField, seed: _rSeed, shortM: _rShortM,
+      ox: (TRECT[0] + TRECT[2]) / 2 - _rSq / 2,
+      oy: (TRECT[1] + TRECT[3]) / 2 - _rSq / 2,
+    };
+  }
+  // relief 表面标高查询：世界坐标 → 局部带内线性插值；优先返回可走带表面，
+  // 落在不可走带（水/林/建筑/崖壁）时回退该带标高，图外返回 null。
+  const reliefZAt = (x, y) => {
+    if (!reliefCtx) return null;
+    const lx = x - reliefCtx.ox, ly = y - reliefCtx.oy;
+    let fallback = null;
+    for (const b of reliefCtx.field.bands) {
+      if (lx < b.x0 - 2 || lx > b.x1 + 2 || ly < b.y0 - 2 || ly > b.y1 + 2) continue;
+      const t = b.axis === "x"
+        ? (b.x1 - b.x0 < 1e-6 ? 0 : (lx - b.x0) / (b.x1 - b.x0))
+        : (b.y1 - b.y0 < 1e-6 ? 0 : (ly - b.y0) / (b.y1 - b.y0));
+      const z = b.z0 + (b.z1 - b.z0) * Math.max(0, Math.min(1, t));
+      if (b.walkable) return z;
+      if (fallback === null) fallback = z;
+    }
+    return fallback;
+  };
+
+  // 【裁定7 接管·走廊连续】在 relief 可走带里找离 (x,y) 最近的表面落点（锚点接坡用）。
+  // 只认显式可走带：把世界点投影到带矩形并取带内插值 z；返回 {x,y,z,d} 或 null。
+  const reliefNearestWalkable = (x, y) => {
+    if (!reliefCtx) return null;
+    let best = null, bestD = Infinity;
+    for (const b of reliefCtx.field.bands) {
+      if (!b.walkable) continue;
+      const px = Math.max(b.x0, Math.min(b.x1, x - reliefCtx.ox));
+      const py = Math.max(b.y0, Math.min(b.y1, y - reliefCtx.oy));
+      const wx = px + reliefCtx.ox, wy = py + reliefCtx.oy;
+      const d = Math.hypot(wx - x, wy - y);
+      if (d < bestD) {
+        const t = b.axis === "x"
+          ? (b.x1 - b.x0 < 1e-6 ? 0 : (px - b.x0) / (b.x1 - b.x0))
+          : (b.y1 - b.y0 < 1e-6 ? 0 : (py - b.y0) / (b.y1 - b.y0));
+        const z = b.z0 + (b.z1 - b.z0) * Math.max(0, Math.min(1, t));
+        best = { x: wx, y: wy, z, d };
+        bestD = d;
+      }
+    }
+    return best;
+  };
+
+  // 【裁定7 接管·走廊连续】断口接坡：从锚点 A 铺一条 ≤30°、宽 400u 的可走窄坡道到可走带 T。
+  // 水平距离不足时沿 A→T 方向外推到恰好 30°（tan30°≈0.5774），绝不靠 >40° 坡硬接；
+  // 顶面用可走水泥，侧壁/底用陡面/nodraw，wedgeQuad 自动拆两块凸笔刷。
+  const emitReliefRamp = (doc, ax, ay, az, tx, ty, tz) => {
+    let dx = tx - ax, dy = ty - ay;
+    let L = Math.hypot(dx, dy);
+    if (L < 8) return false; // 几乎同点，无需接坡
+    const dz = tz - az;
+    const ux = dx / L, uy = dy / L;
+    // 坡度校验：不足 30° 所需水平距离就外推 T，使坡角恰好压到 30° 以内
+    const needL = Math.abs(dz) / Math.tan(30 * Math.PI / 180);
+    if (L < needL) {
+      L = needL;
+      tx = ax + ux * L; ty = ay + uy * L;
+    }
+    const px = -uy, py = ux; // 水平法向（宽向）
+    const halfW = 200;       // 半宽 200 → 全宽 400u，满足 ≥400u 通道要求
+    const A1 = { x: ax + px * halfW, y: ay + py * halfW, z: az };
+    const A2 = { x: ax - px * halfW, y: ay - py * halfW, z: az };
+    const T1 = { x: tx + px * halfW, y: ty + py * halfW, z: tz };
+    const T2 = { x: tx - px * halfW, y: ty - py * halfW, z: tz };
+    const baseZ = Math.min(az, tz) - 320;
+    const mats = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+    if (!doc.wedgeQuad([A1, T1, T2, A2], baseZ, mats)) doc.wedgeQuad([A1, T1, T2, A2], baseZ, mats);
+    return true;
+  };
+
   // —— 真实高程（DEM）—— 后续建筑/道路/树木都按它落地
   // 起点→终点的高低差：沿路线方向整体抬升（路线模式下生效）
   let tilt = null;
@@ -1246,7 +1367,7 @@ if (opt.webTextures && hasWeb) {
       }
       log(`天空盒：${_sky}（清晨预设固定）`);
     } else if (_autoSky && _skyPool.length) {
-      _sky = _skyPool[Math.floor(Math.random() * _skyPool.length)].name;
+      _sky = _skyPool[Math.floor(rngFor("sky.pool")() * _skyPool.length) % _skyPool.length].name; // [R517 已替换]
       if (!_checkSky(_sky)) { log(`⚠ 天空盒 ${_sky} 材质不全（<12），回退官方`); _sky = "sky_l4d_c1_1_hdr"; }
       const _where = _cat === "auto" && _timePool.length
         ? `时段 ${_timeForSky}${opt.timeOfDay === "auto" ? "（自动）" : ""}`
@@ -1297,9 +1418,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
 
   // —— 天气 / 时段（在几何生成之前定下来，雪天要换地面材质）——
   const wSeed = opt.weatherSeed === null ? masterSeed : opt.weatherSeed;
+  // R-P1（2026-12-12）：地图短边（米）= 经纬度范围换算的 X/Y 跨度较小者，
+  // 传给 decideWeather，雾按短边比例推导（缺省回退旧固定值，向后兼容）。
+  const _wLatC = (bbox.minLat + bbox.maxLat) / 2;
+  const _wSpanLatM = (bbox.maxLat - bbox.minLat) * 110540;
+  const _wSpanLonM = (bbox.maxLon - bbox.minLon) * 111320 * Math.cos((_wLatC * Math.PI) / 180);
+  const shortSideM = Math.min(_wSpanLatM, _wSpanLonM);
   const wx = decideWeather({
     weather: opt.weather, time: opt.timeOfDay, seed: wSeed,
     rng: mulberry32(wSeed),
+    shortSideM,
   });
   log(`天气：${wx.weatherLabel}（${wx.weather}） · 时段：${wx.timeLabel}（${wx.time}）`
     + `${opt.weather === "auto" || opt.timeOfDay === "auto" ? ` · 抽签种子 ${wSeed}` : ""}`);
@@ -1307,20 +1435,26 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
   // 太阳压低到 30°，影子拉长；雾从 900 拉到 2600，近景不再糊一层灰；
   // 雾色从冷蓝灰改成暖灰，太阳色偏金，和麦田的黄色呼应。
   if (opt.farm && wx.time === "day") {
-    wx.pitch = "-8";
+    // R-P1（2026-12-12）：删除原农场图雾硬覆盖（旧 fogStart/fogEnd 固定值），
+    // 雾尺度统一由 weather.mjs 按短边比例推导，此处只保留美术微调。
+    // R-P1b（2026-12-12）：俯角从 -8 收到 -14。依据 G-LIGHT 官方日档俯角中位 -15，
+    // 取 -14 落在 schema sky.sun_pitch_deg [-30,-10] 内，且属 clear 日档应处的高角段
+    // （-8 比 -10 上限还平，已被 schema 判在区间外）。
+    wx.pitch = "-14";
     wx.fog = "210 190 165";
-    wx.fogStart = 3200;
-    wx.fogEnd = 14000;
     wx.sunColor = [255, 195, 140];
     wx.sunSize = 20;
   }
   // 【2026-11-24】海岛白天统一成“海风晴天”：太阳压低到 30°，海面有长反光；
   // 雾从城市灰蓝改成偏青的海雾，远处礁石/海蚀柱有层次，不会糊成一片白。
   if (opt.island && wx.time === "day") {
-    wx.pitch = "-30";
+    // R-P1（2026-12-12）：删除原海岛图雾硬覆盖（旧 fogStart/fogEnd 固定值），
+    // 雾尺度统一由 weather.mjs 按短边比例推导，此处只保留美术微调。
+    // R-P1b（2026-12-12）：俯角从 -30 抬到 -18。依据 G-LIGHT 官方日档中位 -15、最陡 -30：
+    // -30 只在雨/阴/夜档允许，clear 日档用 -30 与"晴天高角"自相矛盾；
+    // 取 -18 既在 schema [-30,-10] 内，也落在晴/阴 [-20,-10] 的美术期望段。
+    wx.pitch = "-18";
     wx.fog = "176 202 214";
-    wx.fogStart = 3000;
-    wx.fogEnd = 12000;
     wx.sunColor = [255, 214, 166];
     wx.sunSize = 16;
   }
@@ -1499,7 +1633,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     }    const bcx = usePoly.reduce((s, p) => s + p[0], 0) / usePoly.length;
     const bcy = usePoly.reduce((s, p) => s + p[1], 0) / usePoly.length;
     // 楼基取 footprint 内最高地形（问题3）：坡地上楼内地板/楼梯不再埋进土里。
-    const _baseHs = [H(bcx, bcy), ...usePoly.map((p) => H(p[0], p[1]))];
+    // 【裁定7 接管·R1】relief 开启时把 relief 表面标高并入基座采样，楼体钳到 relief 面。
+    let _baseHs = [H(bcx, bcy), ...usePoly.map((p) => H(p[0], p[1]))];
+    if (reliefCtx) {
+      const _rh = [[bcx, bcy], ...usePoly].map(([qx, qy]) => reliefZAt(qx, qy)).filter(v => v !== null && v !== undefined);
+      if (_rh.length) _baseHs = _baseHs.concat(_rh);
+    }
     const _hMin = Math.round(Math.min(..._baseHs)) - 16;
     const bBase = Math.round(Math.max(..._baseHs)) + 2;
     const isStation = b.tags.railway === "station" || b.tags.public_transport === "station" || b.tags.station === "subway" || b.tags.amenity === "bus_station";
@@ -2499,7 +2638,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         // 雨棚：贴在商铺上方，向外伸出 ~1.3 m
         if (len > u(6)) {
           const w = Math.min(len - u(1), u(9));
-          const s = Math.random() * (len - w);
+          const s = rngFor("detail.awning")() * (len - w); // [R517 已替换]
           const p0x = A[0] + ux * s, p0y = A[1] + uy * s;
           const p1x = p0x + ux * w, p1y = p0y + uy * w;
           const out = u(1.3), th = u(0.25);
@@ -2515,9 +2654,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         // 空调外机：随机 1~2 台挂在立面上
         const acCount = len > u(8) ? 2 : 1;
         for (let k = 0; k < acCount; k++) {
-          const s = u(1) + Math.random() * Math.max(u(1), len - u(2));
+          const s = u(1) + rngFor("detail.acAlong")() * Math.max(u(1), len - u(2)); // [R517 已替换]
           const px = A[0] + ux * s, py = A[1] + uy * s;
-          const zc = bBase + gh + Math.random() * Math.max(u(2), bodyTop - bBase - gh - u(1));
+          const zc = bBase + gh + rngFor("detail.acHeight")() * Math.max(u(2), bodyTop - bBase - gh - u(1)); // [R517 已替换]
           const hw = u(0.35), hd = u(0.55), hh = u(0.4);
           const bx = [
             { x: px - ux * hw, y: py - uy * hw, z: zc - hh },
@@ -2666,6 +2805,59 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         roadWidthBySeg.set(`${a[0]},${a[1]}|${b[0]},${b[1]}`, wUnits);
       }
     }
+  }
+
+  // —— R-P3 裁定13（2026-12-12）：--no-osm 合成模式 scene.roads 为空，
+  // 原有 OSM 道路循环画不出任何可度量段；这里补一套确定性合成路网（主干/窄巷/桥面），
+  // 实现双辙+中缝草、切角路口、两侧过渡带，并把 route 四字段落进 VMF 注记实体，
+  // 供核验脚本从 VMF 直接量取。relief 保持 off，本块不碰地形。
+  if (opt.roads && scene.roads.length === 0) {
+    const routeD = {
+      ...ROUTE_DEFAULTS,
+      routeWidthU: opt.routeWidthU,
+      rutWidthU: opt.routeRutU,
+      medianGrassU: opt.routeMedianGrassU,
+      cornerRadiusU: opt.routeCornerRadiusU,
+    };
+    const half = Math.min(RECT[2], RECT[3]) * 0.8; // 留 20% 边距，路网不贴框边
+    const routeGraph = buildSyntheticRoads(rng, half, routeD);
+    for (const seg of routeGraph.segments) {
+      emitSegment(doc, seg, {
+        H,
+        lift: opt.roadHeight,
+        mat: ROUTE_MATS,
+        shoulderU: routeD.shoulderU,
+        rutWidthU: routeD.rutWidthU,
+        medianGrassU: routeD.medianGrassU,
+      });
+      collectedRoads.push([seg.a, seg.b]);
+      roadWidthBySeg.set(`${seg.a[0]},${seg.a[1]}|${seg.b[0]},${seg.b[1]}`, seg.widthU);
+      stats.roadSegs++;
+      stats.roadLen += Math.hypot(seg.b[0] - seg.a[0], seg.b[1] - seg.a[1]) / UNITS_PER_METER / opt.scale;
+    }
+    for (const j of routeGraph.junctions) {
+      emitChamferJunction(doc, j, routeGraph.segments, {
+        H, lift: opt.roadHeight, mat: ROUTE_MATS, cornerRadiusU: routeD.cornerRadiusU,
+      });
+    }
+    // 注记实体：route 四字段 + 段表（供 R-P5 批量校验/核验脚本解析）
+    doc.entity("info_target", {
+      targetname: "r_p3_route_note",
+      origin: "0 0 0",
+      route_width_u: String(routeD.routeWidthU),
+      route_rut_u: String(routeD.rutWidthU),
+      route_median_grass_u: String(routeD.medianGrassU),
+      route_corner_radius_u: String(routeD.cornerRadiusU),
+      seg_count: String(routeGraph.segments.length),
+      primary_count: String(routeGraph.segments.filter((s) => s.cls === "primary").length),
+      alley_count: String(routeGraph.segments.filter((s) => s.cls === "alley").length),
+      bridge_count: String(routeGraph.segments.filter((s) => s.cls === "bridge").length),
+      junction_count: String(routeGraph.junctions.length),
+      // 段表：id:cls:widthU;id:cls:widthU;...
+      seg_table: routeGraph.segments.map((s) => `${s.id}:${s.cls}:${s.widthU}`).join(";"),
+      junction_table: routeGraph.junctions.map((j) => `${j.id}:${j.cls}:${j.link.join("+")}`).join(";"),
+    });
+    log(`R-P3 合成路网：段 ${routeGraph.segments.length}（主干 ${routeGraph.segments.filter((s) => s.cls === "primary").length} / 窄巷 ${routeGraph.segments.filter((s) => s.cls === "alley").length} / 桥面 ${routeGraph.segments.filter((s) => s.cls === "bridge").length}），切角路口 ${routeGraph.junctions.length}`);
   }
 
   prog(66, "生成绿地与水面");
@@ -3216,7 +3408,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       // 城市地面改用游戏自带的灰色人行道 blend 材质，和沥青带对比才对。
       : ((opt.metro || opt.maze) ? opt.materialGrass : "concrete/blend_sidewalk_01")));
     // 【2026-11-24】位移面不能挂在 func_detail 上（vbsp 直接报错），只有楔形体走 detail。
-    if (!useDisp) doc.beginDetail();
+    // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射，detail 段也不开。
+    if (!useDisp && !reliefCtx) doc.beginDetail();
     // 【2026-11-24】海岛/石山地面分层：陡坡露岩、极陡处石壁、低海拔海岸铺沙。
     // 只在 island/mountain 地形启用，平原/城市图保持原来的单一铺装，避免把草坪切成杂色格子。
     const _rockSkin = (opt.island || opt._terrainStylePick === "mountain") ? {
@@ -3231,7 +3424,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
       rockSlope: 0.42,
       cliffSlope: 1.30,
     } : {};
-    const brushes = useDisp
+    // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射（可走地面由 relief 坡度带承担），
+    // 建筑足迹内的承台由建筑段自身地板盒发出，此处只发 reliefCtx 为空的普通图。
+    const brushes = reliefCtx ? 0 : (useDisp
       // 【2026-11-24】位移面四侧壁用 nodraw：相邻格顶面已经连续，侧壁只会变成
       // 一格一格的暗线；隐藏侧壁后山坡才是整片连续的。
       ? heights.buildDisp(doc, { top: _terrTop, side: (opt.island || opt._terrainStylePick === "mountain") ? "coord2map/rock_cliff" : "TOOLS/TOOLSNODRAW" }, {
@@ -3258,10 +3453,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
           texScale: 0.55,
         })
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
-      : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, { maskCell: inTerrainCell });
-    stats.terrainDetail = useDisp ? 0 : doc.endDetail();
+      : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, { maskCell: inTerrainCell }));
+    stats.terrainDetail = reliefCtx ? 0 : (useDisp ? 0 : doc.endDetail());
     stats.terrainBrushes = brushes;
-    stats.terrainRelief = heights.maxElev - heights.minElev;
+    stats.terrainRelief = reliefCtx ? 0 : (heights.maxElev - heights.minElev);
     // 底板：把整个包围盒在 −320..−256 封一层，防止地形边缘与墙之间有缝导致 leaked
     if (opt.route) {
       doc.box(gx0, gy0, -320, gx1, gy1, -256, {
@@ -4896,7 +5091,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     const cand = [start[0] - (dx / L) * 320, start[1] - (dy / L) * 320];
     startRoomCenter = inRegion(cand) ? cand : [start[0], start[1]];
   }
-  const startZ = H(startRoomCenter[0], startRoomCenter[1]) + 32;
+  // 【裁定7 接管·走廊连续】relief 开启时出生点钳到 relief 表面标高，不再用 DEM H()；
+  // 避免出生点悬空在 relief 板下方（DEM 721 vs relief 基线 1024 的高差会让 navgen 无种子）。
+  // 若落点不在可走带（图外/落在水林建崖），就近吸到可走带，并用 ≤30°/宽400u 窄坡道接回原锚点。
+  let _spawnRz = reliefCtx ? reliefZAt(startRoomCenter[0], startRoomCenter[1]) : null;
+  const _spawnNw = reliefCtx ? reliefNearestWalkable(startRoomCenter[0], startRoomCenter[1]) : null;
+  let _spawnDoorDir = null; // shed() 回填开门方向（y-/y+/x+/x-），供出生点接坡朝门外出坡
+  if (reliefCtx && _spawnNw && Math.hypot(_spawnNw.x - startRoomCenter[0], _spawnNw.y - startRoomCenter[1]) > 4) {
+    const _anchorZ = (_spawnRz !== null && _spawnRz !== undefined ? _spawnRz : H(startRoomCenter[0], startRoomCenter[1]));
+    emitReliefRamp(doc, startRoomCenter[0], startRoomCenter[1], _anchorZ, _spawnNw.x, _spawnNw.y, _spawnNw.z);
+    startRoomCenter = [_spawnNw.x, _spawnNw.y];
+    _spawnRz = _spawnNw.z;
+  }
+  const startZ = (_spawnRz !== null && _spawnRz !== undefined ? _spawnRz : H(startRoomCenter[0], startRoomCenter[1])) + 32;
   // 出生朝向 = 第一目标（routePts[1]）方向，玩家一出生就面向路线推进方向（第12批 P0-1）
   const _firstGoal = routePts && routePts.length > 1 ? routePts[1] : [cx, cy];
   const _spawnYaw = (Math.atan2(_firstGoal[1] - startRoomCenter[1], _firstGoal[0] - startRoomCenter[0]) * 180) / Math.PI;
@@ -5011,7 +5218,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     fogstart: String(wx.fogStart), fogend: String(wx.fogEnd),
     // 2026-11-22：远裁从 fogend+2000 收紧到 fogend+1000；仍大于雾终，不会在雾未收口时硬切
     // 【R438】nearz 与 fogenable2 引擎不解析；fogstart 已在上面按 wx.fogStart 写好，删除死键。
-    fogmaxdensity: String(wx.fogDensity ?? 1), farz: String(wx.fogEnd + 1000),
+    fogmaxdensity: String(wx.fogDensity ?? 1), farz: String(wx.farz), // R-P1：farz 改用 weather.mjs 派生值（fog_end×1.5 封顶）
     fogenable: "1",
   });
 
@@ -5697,6 +5904,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     const occAt = (x, y, pad) => obstacles.some(([x0, y0, x1, y1]) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad);
     // 在 footprint 内采样取最低地形 —— 安全屋绝不悬空、也不半截埋进坡里
     const groundMin = (cx0, cy0, hx, hy) => {
+      // 【裁定7 接管·走廊连续】relief 开启时优先取 relief 表面最低标高，安全屋地板才不会悬空在 DEM 上；
+      // 采样点全部落在图外（无 relief 命中）时回退 DEM H()。
+      if (reliefCtx) {
+        const rs = [];
+        for (const dx of [-hx, 0, hx]) for (const dy of [-hy, 0, hy]) {
+          const v = reliefZAt(cx0 + dx, cy0 + dy);
+          if (v !== null && v !== undefined) rs.push(v);
+        }
+        if (rs.length) return Math.min(...rs);
+      }
       let m = H(cx0, cy0);
       for (const dx of [-hx, 0, hx]) for (const dy of [-hy, 0, hy]) m = Math.min(m, H(cx0 + dx, cy0 + dy));
       return m;
@@ -5797,6 +6014,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         }
         if (score < bestScore) { bestScore = score; best = d; }
       }
+      _spawnDoorDir = best.k; // 记录开门方向供出生点接坡定向（屋外）
 
       const wallY0 = (x0, y0, x1, y1) => doc.box(x0, y0, z0, x1, y1, z1, m);
       // 三面实墙
@@ -5876,8 +6094,76 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
           targetname: "checkpoint_landmark",
           origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 4)}`,
         });
+        // 【P2第1步】CHECKPOINT 打位唯一来源：引擎 PostCustomAnalysis 只按类名扫描
+        // info_changelevel，取其 WorldSpaceAABB 经 ForAllAreasOverlappingExtent 与区做重叠判定后
+        // 由 CheckpointSetter 打 SPAWN_CHECKPOINT（terrornav.cpp:4857-4862；CheckpointSetter 4535）。
+        // 注意：这条链路用的是 Extent::IsOverlapping（nav.h:214-219），X/Y/Z 三轴同时判定，
+        // 不是 nav_area.cpp:1952 那个只看 XY 的重载。点实体的 AABB 退化为 origin 单点，其 Z 必须
+        // 落进区 GetExtent 的 z 带内；旧 landmark 用 z0+4（埋在地板下 20u），Z 不重叠 → 打不上位。
+        // 故 info_changelevel 抬高到地板顶面 z0+24（nav 行走面），与室内地板盒顶面齐平；
+        // targetname 沿用 checkpoint_landmark 习惯，不改救援区实体。
+        doc.entity("info_changelevel", {
+          targetname: "checkpoint_landmark",
+          origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 24)}`,
+        });
+        // 【裁定31 live】CHECKPOINT 打位：照官方 c1m4_atrium 的 navattr_scavenge_checkpoint
+        // 实测 spawnflags=2048(0x800) 抄。func_nav_attribute_region 是带体积 brush 实体，
+        // 包住安全屋地面，体积门 regionExtent.IsOverlapping + ClipRayToEntity startsolid
+        // （terrornav.cpp:6117-6124），绕开 info_changelevel 点 AABB 不相交的问题。
+        doc.brushEntity("func_nav_attribute_region", {
+          targetname: "attr_checkpoint_room",
+          spawnflags: "2048",
+        }, [sx - half, sy - half, z0, sx + half, sy + half, z0 + 24], "TOOLS/TOOLSNODRAW");
+        // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
+        doc.brushEntity("func_nav_attribute_region", {
+          targetname: "attr_nomobs_room",
+          spawnflags: "8192",
+        }, [sx - half, sy - half, z0, sx + half, sy + half, z0 + 24], "TOOLS/TOOLSNODRAW");
+        // 【裁定47 系统修复】checkpoint 门三件：铰链 origin 落门洞侧缘铰链脚（不再放房间中心）
+        // + 官方字段集（spawnflags 8192 / distance 90 / hardware 1 / speed 200 /
+        // disableshadows 1 / rendercolor / axis）+ func_detail 门套刷。
+        // 官方参照：c1m1_hotel checkpoint_entrance origin 1832 4618 1236.37、
+        // axis 同值、angles 0 180 0、spawnflags 8192、distance 90、hardware 1、speed 200。
+        let _hx, _hy, _doorYaw;
+        if (best.k === "y-") {          // 南墙洞口：铰链在西垛，门板朝 +X 扫
+          _hx = sx - doorW / 2; _hy = sy - half + th / 2; _doorYaw = 0;
+        } else if (best.k === "y+") {   // 北墙洞口：铰链在东垛，门板朝 -X 扫
+          _hx = sx + doorW / 2; _hy = sy + half - th + th / 2; _doorYaw = 180;
+        } else if (best.k === "x-") {  // 西墙洞口：铰链在南垛，门板朝 +Y 扫
+          _hx = sx - half + th / 2; _hy = sy - doorW / 2; _doorYaw = 90;
+        } else {                        // x+ 东墙洞口：铰链在北垛，门板朝 -Y 扫
+          _hx = sx + half - th + th / 2; _hy = sy + doorW / 2; _doorYaw = 270;
+        }
+        // 门套刷（func_detail）：两垛 reveals + 门楣 trim，按洞口净尺寸贴墙，不留缝
+        doc.beginDetail();
+        if (best.k === "y-" || best.k === "y+") {
+          const _wy = best.k === "y-" ? sy - half : sy + half - th;
+          doc.box(_hx - 4, _wy, z0, _hx, _wy + th, z1 - 64, m);             // 西垛 reveal
+          doc.box(_hx + doorW, _wy, z0, _hx + doorW + 4, _wy + th, z1 - 64, m); // 东垛 reveal
+          doc.box(_hx, _wy, z1 - 64, _hx + doorW, _wy + th, z1 - 60, m);    // 门楣 trim
+        } else {
+          const _wx = best.k === "x-" ? sx - half : sx + half - th;
+          doc.box(_wx, _hy - 4, z0, _wx + th, _hy, z1 - 64, m);             // 南垛 reveal
+          doc.box(_wx, _hy + doorW, z0, _wx + th, _hy + doorW + 4, z1 - 64, m); // 北垛 reveal
+          doc.box(_wx, _hy, z1 - 64, _wx + th, _hy + doorW, z1 - 60, m);    // 门楣 trim
+        }
+        doc.endDetail();
+        doc.entity("prop_door_rotating_checkpoint", {
+          model: "models/props_doors/checkpoint_door_-02.mdl",
+          origin: `${r2(_hx)} ${r2(_hy)} ${r2(z0)}`,
+          angles: `0 ${_doorYaw} 0`,
+          targetname: "checkpoint_entrance",
+          spawnflags: "8192",
+          distance: "90",
+          hardware: "1",
+          skin: "0",
+          speed: "200",
+          disableshadows: "1",
+          rendercolor: "255 255 255",
+          axis: `${r2(_hx)} ${r2(_hy)} ${r2(z0)},${r2(_hx)} ${r2(_hy)} ${r2(z0)}`,
+        });
         stats.checkpointDoors = (stats.checkpointDoors || 0) + 1;
-        stats.doorRecords.push({ kind: "checkpoint", ox: _dcx, oy: _dcy, width: doorW, hinge: "center", spawnflags: 8192 });
+        stats.doorRecords.push({ kind: "checkpoint", ox: _hx, oy: _hy, width: doorW, hinge: "edge", spawnflags: 8192 });
       }
       shelterSpots.push([sx, sy]);
       // 单人模式：不生成队友出生点
@@ -5930,6 +6216,34 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
 
     // 起点安全屋（压到建筑里就不建：宁可露天开局，也不要出生点被楼包住）
     shed(startRoomCenter[0], startRoomCenter[1]); // 第59批：出生点必须有封闭安全屋，不再因附近建筑跳过
+    // 【裁定17插入·出生点岛接坡】安全屋垫平地板顶面(groundMin+24 ≈1300)比 relief 最近可走带
+    // (≈1280)高约20u，且二者 XY 几乎重合，旧 emitReliefRamp 因 L<8 直接 return，留下一块
+    // navgen 跨不过的孤立台阶（NAV 区157/8区 z1300 岛，出生点实体孤立）。
+    // 按裁定7 emitReliefRamp 口径补一条 ≤30°、宽400u 的实体下坡桥：从屋缘地板顶面斜降到可走带面；
+    // 禁 ≥40° 斜面、禁 playerclip 假装连通。只加实体可走几何，不动贴图/光照/实体摆放。
+    if (reliefCtx && _spawnNw) {
+      const _floorTop = groundMin(startRoomCenter[0], startRoomCenter[1], 200, 200) + 20; // 屋地板顶面 = z0+24=(groundMin-4)+24
+      // 开门方向单位向量（shed 回填 _spawnDoorDir）：接坡必须穿敞开的门出屋，
+      // 不能沿实墙走（旧版朝西撞在南墙内侧，navgen 跨不出屋）。
+      let _ux = -1, _uy = 0;
+      if (_spawnDoorDir === "y-")      { _ux = 0;  _uy = -1; }
+      else if (_spawnDoorDir === "y+"){ _ux = 0;  _uy = 1; }
+      else if (_spawnDoorDir === "x+"){ _ux = 1;  _uy = 0; }
+      else if (_spawnDoorDir === "x-"){ _ux = -1; _uy = 0; }
+      else { // 无开门记录：退到指向最近可走带，再缺省朝西
+        const _dx = _spawnNw.x - startRoomCenter[0], _dy = _spawnNw.y - startRoomCenter[1];
+        const _l = Math.hypot(_dx, _dy);
+        if (_l >= 8) { _ux = _dx / _l; _uy = _dy / _l; }
+      }
+      // A=屋内地坪朝门退150u(az=地板顶面1300)，T=门外可走带面(tz=带标高1280)，穿门出坡
+      const _bAx = startRoomCenter[0] + _ux * 150;
+      const _bAy = startRoomCenter[1] + _uy * 150;
+      const _bTx = startRoomCenter[0] + _ux * 260;
+      const _bTy = startRoomCenter[1] + _uy * 260;
+      emitReliefRamp(doc, _bAx, _bAy, _floorTop, _bTx, _bTy, _spawnNw.z);
+      console.error(`[BRIDGE-SPAWN] door=${_spawnDoorDir} A=(${_bAx.toFixed(1)},${_bAy.toFixed(1)},${_floorTop.toFixed(1)}) T=(${_bTx.toFixed(1)},${_bTy.toFixed(1)},${_spawnNw.z.toFixed(1)})`);
+    }
+
     // 可选迷宫：DFS 保证入口到出口必有路
     if (opt.maze) {
       const _mspot = findFreeSpot(startRoomCenter[0] - 1700, startRoomCenter[1] + 1200, obstacles) || [startRoomCenter[0] - 1700, startRoomCenter[1] + 1200];
@@ -6949,6 +7263,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
         const hh = H(qx, qy);
         gMin = Math.min(gMin, hh);
         gMax = Math.max(gMax, hh);
+      }
+      // 【裁定7 接管·R1 地形先于建筑】relief 开启时：建筑基座钳到 relief 表面标高，
+      // 不再取 DEM H()，避免楼体悬浮在 relief 带上方或被坡面戳穿；图外（无 relief 命中）回退 H()。
+      if (reliefCtx) {
+        const _rz = [[bx, by], [bx - w / 2, by - d / 2], [bx + w / 2, by - d / 2], [bx - w / 2, by + d / 2], [bx + w / 2, by + d / 2]]
+          .map(([qx, qy]) => reliefZAt(qx, qy))
+          .filter(v => v !== null && v !== undefined);
+        if (_rz.length) {
+          gMin = Math.min(..._rz);
+          gMax = Math.max(..._rz);
+        }
       }
       const gz = Math.ceil(gMax) + 4;   // 室内地面：平整，且高于地块内任何地形
       // 【11-20 修正 41】楼高原先写死 208 + rng()*3*32（≈5~8 m，两层仓库），
@@ -8278,6 +8603,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     }
   }
 
+  // 【R-P2b 编辑点 3/3】地形层装配已后移到「写文件之前」（见下面 `let vmfText = doc.toString();` 前的一段）。
+  // 原因：地形层刷体会进入下游道具的占位/避让判据，先铺地形会成批删掉其后生成的道具点实体（实测 38 个 prop_static 消失）。
+  // 顺序口径（用户 2026-12-12 裁定）：先落道具/实体 → 再铺地形 → 最后写文件。
+
   prog(93, "写出 VMF 文件");
   // 10.5) 相机：斜上方俯视，Hammer++ 打开即可看到全貌（而不是盯着地面）
   if (!flag(args["no-camera"], false)) {
@@ -8848,6 +9177,50 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng)
     log(`长椅回灌：${_placed} 张（请求 ${opt.extraBenches}）`);
   }
 
+  // 【R-P2b 编辑点 3/3b】地形层装配（后移到此）：全部道具/实体已落位，铺地形不会改变任何落点判据。
+  if (opt.relief && opt.relief !== "off") {
+    if (!RELIEF_TYPES.includes(opt.relief)) {
+      throw new Error(`未知 --relief 档位：${opt.relief}（可选 off / ${RELIEF_TYPES.join(" / ")}）`);
+    }
+    // 【裁定7 接管】优先复用提前纯计算的 reliefCtx（同一 field/seed，基座钳制与发射同源，避免二次随机分叉）；
+    // 仅当提前块未建（理论上不会发生）时在此回退现算。
+    const _rShortM = reliefCtx ? reliefCtx.shortM : Math.min(Math.abs(gx1 - gx0), Math.abs(gy1 - gy0)) / RELIEF_U_PER_M; // site 短边（米）
+    const _rSeed = opt.seed !== null ? opt.seed : hashSeed(bbox);                          // 与主种子同源：同参必复现
+    const _rField = reliefCtx ? reliefCtx.field : reliefField({ type: opt.relief, shortSideM: _rShortM, seed: _rSeed });
+    const _rSq = _rField.sizeU;                                                            // 地形层正方形边长（u）
+    const _rOx = reliefCtx ? reliefCtx.ox : (gx0 + gx1) / 2 - _rSq / 2;
+    const _rOy = reliefCtx ? reliefCtx.oy : (gy0 + gy1) / 2 - _rSq / 2;                     // 居中平移
+    const _rOut = addRelief(doc, { field: _rField, ox: _rOx, oy: _rOy });
+    stats.relief = {
+      type: opt.relief, seed: _rSeed, shortSideM: _rShortM,
+      bands: _rField.stats.bands, bandsWalk: _rField.stats.bandsWalkable, bandsSteep: _rField.stats.bandsUnwalkable,
+      zSpanM: _rField.stats.zSpanM, solids: _rOut.solids, seedPoints: _rOut.entities,
+    };
+    log(`地形层（${opt.relief}）：短边 ${_rShortM.toFixed(1)} m / 坡度带 ${_rField.stats.bands} 条（可走 ${_rField.stats.bandsWalkable}、≥40° ${_rField.stats.bandsUnwalkable}）/ Z 跨度 ${_rField.stats.zSpanM.toFixed(2)} m / 笔刷 ${_rOut.solids} + 种子点 ${_rOut.entities}`);
+
+    // 【R517 A 类封顶】孤立屋顶（块 z_max > 40 m）不生成 nav：用 func_playerclip 封顶，
+    // 而不是把屋顶掰成 ≥40° 斜顶（改斜顶会破坏建筑观感）。清单来自 35 块诊断 CSV。
+    // 阶段数据：只对 terraced 生效，canyon/settlement 后面按各自的 CSV 另出一份。
+    if (opt.relief === "terraced") {
+      try {
+        const _capFile = join(dirname(fileURLToPath(import.meta.url)), "lib", "r517_roofcaps.json");
+        const _capData = JSON.parse(readFileSync(_capFile, "utf8"));
+        let _caps = 0;
+        for (const c of _capData.caps) {
+          // 出界的先按场地包围盒裁掉——宁可少封一点，也不往世界外面发笔刷
+          if (c.x1 <= gx0 || c.x0 >= gx1 || c.y1 <= gy0 || c.y0 >= gy1) continue;
+          const bx0 = Math.max(c.x0, gx0), bx1 = Math.min(c.x1, gx1);
+          const by0 = Math.max(c.y0, gy0), by1 = Math.min(c.y1, gy1);
+          doc.brushEntityMulti("func_playerclip", {}, [[bx0, by0, c.z0, bx1, by1, c.z1]], "TOOLS/TOOLSPLAYERCLIP");
+          _caps++;
+        }
+        stats.roofCaps = _caps;
+        log(`A 类屋顶封顶：${_caps} 块 func_playerclip 板（清单 ${_capData.caps.length} 条）`);
+      } catch (e) {
+        log(`A 类封顶清单读取失败：${e.message}（本张跳过封顶）`);
+      }
+    }
+  }
   let vmfText = doc.toString();
   // 【2026-11-24 海岛·静态阴影】L4D2 在本机把部分 prop_static（花盆/大树/车辆）的
   // 阴影投成一块 4.5m 的方块，草地上看起来像地形黑洞。海岛的静态道具统一关阴影，

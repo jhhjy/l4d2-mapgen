@@ -34,6 +34,85 @@ const OUTDIR = join(MATROOT, PREFIX);
 // ---------------------------------------------------------------- 纹理定义（全可平铺）
 // 每个函数返回 (u,v) → [r,g,b]（0-255）
 const TEX = {
+  // —— R475 四类补齐材质（布/湿甲板/黄黑警示/锈蚀金属）——
+  // 织物（客舱软包墙）：经纬交叉的细密纹路 + 织点高光 + 轻微污渍，避免「一张纯色板」
+  fabric_cloth(u, v) {
+    // 经纬两个方向的周期不同 → 出织布感，而不是棋盘格
+    const wx = fract(u * 48) < 0.5 ? 1 : 0.82;
+    const wy = fract(v * 40) < 0.5 ? 1 : 0.86;
+    const weave = (wx + wy) * 0.5;
+    const n = fbm(u, v, 10, 3, 471);     // 大尺度污渍/褪色
+    const fine = fbm(u * 8, v * 8, 24, 2, 472); // 纤维起毛
+    // 深橄榄灰的舱内织物色，亮度压在 70~110，避免抢戏
+    const base = 66 + n * 26 + fine * 10;
+    const r = base * 0.98 * weave;
+    const g = base * 1.02 * weave;
+    const b = base * 0.92 * weave;
+    return [r, g, b];
+  },
+  // 湿甲板（露天木质铺板被海水打湿）：深色木纹 + 水膜反光斑（靠 VMT 的 phong/envmap 出力）
+  // 【R492】重写：上一版只抬亮度，木纹是「沿 v 的一条条通缝 + 拉长噪声」，
+  //   提亮后容易读成「浅灰水泥板」。这一版从结构上做木：
+  //   ① 板缝错缝（每块板的端缝位置按板号错开），像真甲板那样一块压一块；
+  //   ② 每块板自带 ±12% 的深浅差（同一种木头也有色差）；
+  //   ③ 木纹沿板长方向拉得更长、对比更强，提亮后仍能看出是木纤维；
+  //   ④ 底色抬到 50、并把暖色比例拉开（0.64/0.545/0.455），抬亮同时不丢木色。
+  deck_wet(u, v) {
+    const PIECE = 10;                          // 沿 v 铺 10 块板
+    const pIdx = Math.floor(v * PIECE);        // 板号
+    const pv = fract(v * PIECE);               // 板内纵向位置 0..1
+    // ① 错缝：每块板沿 u 方向平移一个伪随机量，端缝就不会连成一条直线
+    const shift = hash2(pIdx * 7.3, 3.1, 483);
+    const pu = fract(u * 3 + shift);           // 每块板沿 u 有 3 段
+    const endSeam = pu < 0.012;                // 板端缝（短、只在板内）
+    const longSeam = pv < 0.035;               // 板与板之间的长缝
+    const seam = longSeam ? 0.30 : (endSeam ? 0.40 : 1.0);
+    // ② 每块板的深浅差：同一片甲板不可能一个色
+    const tone = 0.88 + hash2(pIdx * 3.7, 11.2, 484) * 0.24;
+    // ③ 木纹：沿 u 拉得很长（×34），纵向只铺 22 层，出「长纤维」而不是麻点
+    const grain = fbm(u * 34, v * 22, 16, 3, 481);
+    // 水膜：低频斑块，决定哪里更亮（配合 $phong 出湿光）
+    const wet = fbm(u, v, 6, 4, 482);
+    const wetMask = wet > 0.52 ? 1.0 : 0.72;   // 【R491】干斑下限 0.62→0.72（甲板整体抬约 8%，不丢湿光对比）
+    const base = (50 + grain * 38) * seam * tone;   // 【R492】41→50，并乘上每块板的 tone
+    // ④ 暖色比例拉开：抬亮后仍读作「湿柚木」，不往灰走
+    const r = base * 0.64 * wetMask;
+    const g = base * 0.545 * wetMask;
+    const b = base * 0.455 * wetMask;
+    return [r, g, b];
+  },
+  // 黄黑警示涂装（45° 斜条，边缘啃咬 + 划痕），用于舱口围沿与舷梯端头
+  hazard_stripe(u, v) {
+    // 45° 斜条：用 (u+v) 的周期，条宽取 1/6
+    const t = fract((u + v) * 6);
+    const yellow = t < 0.5;
+    const wear = fbm(u, v, 20, 3, 491);      // 磨损：噪声高处在漆面上留金属底色
+    const scratch = fbm(u * 12, v * 12, 40, 2, 492);
+    if (yellow) {
+      // 工业黄：偏暖的 214,168,38，磨损处掉到灰金属
+      const k = wear > 0.62 ? 0.72 : 1.0;
+      return [214 * k - scratch * 10, 168 * k - scratch * 8, 38 * k + scratch * 6];
+    }
+    // 黑条：#121212，带一点灰反光，别做成纯黑（纯黑在 lightmap 里是死区）
+    const k = 18 + wear * 22;
+    return [k, k * 1.02, k * 1.08];
+  },
+  // 锈蚀金属（货舱舱壁）：灰钢底 + 橙锈斑 + 起皮坑，锈色只占 40% 面积避免整面发橙
+  rust_metal(u, v) {
+    // 竖向钢板接缝
+    const seam = fract(u * 6) < 0.02 ? 0.4 : 1.0;
+    const plate = fbm(u, v, 14, 3, 501);     // 钢板本身的明暗
+    const rust = fbm(u * 2, v * 2, 8, 5, 502); // 大块锈斑
+    const pit = fbm(u * 10, v * 10, 30, 2, 503); // 锈坑颗粒
+    const steel = (72 + plate * 40) * seam;
+    if (rust > 0.56) {
+      // 锈色：偏橙褐，亮度随 pit 起伏
+      const k = 0.75 + pit * 0.5;
+      return [(96 + rust * 60) * k, (58 + rust * 30) * k, (34 + rust * 16) * k];
+    }
+    return [steel * 0.94, steel * 0.97, steel * 1.02];
+  },
+
   // 中式建筑瓷砖外墙（米白瓷砖 + 灰缝 + 雨痕）
   facade_tile(u, v) {
     const tile = 1 / 8;
@@ -335,6 +414,23 @@ const SURFPROP = {
   facade_office_night: "concrete", facade_brick_night: "brick", facade_glass_night: "glass",
   barn_red: "wood", barn_white: "wood", farm_road: "dirt",
   barn_roof: "concrete", barn_door: "wood", farm_rut: "dirt",
+  // 【R475】四类补齐材质的脚步声/弹痕面属性（都用 L4D2 已有的 surfaceprop 名，避免未知告警）
+  fabric_cloth: "carpet", deck_wet: "metal", hazard_stripe: "metal", rust_metal: "metal",
+};
+
+// 【R475】需要额外着色键的材质：湿甲板要 phong 高光 + env_cubemap 反射，
+// 否则「湿」只能靠贴图明暗假装，站着不动看不出水膜。
+// 注意 $envmap env_cubemap 取的是运行时 buildcubemaps 烤进 BSP 的反射球，
+// 没有烤过时会退回天空盒——观感是「亮一点」而不是全黑，属于安全失败。
+const VMT_EXTRA = {
+  deck_wet: `
+    "$phong" "1"
+    "$phongexponent" "9"
+    "$phongboost" "1.6"
+    "$phongfresnelranges" "[0 0.42 1]"
+    "$envmap" "env_cubemap"
+    "$envmapcontrast" "0.8"
+    "$envmaptint" "[0.72 0.76 0.82]"`,
 };
 
 // 【修正 120】农场土路不再用自绘的平纹贴图：
@@ -360,10 +456,12 @@ function vmt(name) {
   // 有覆盖项时用官方贴图 + 染色，否则用本工程自绘的 coord2map/<name>
   const tex = ov ? ov.tex : `${PREFIX}/${name}`;
   const c2 = ov && ov.color2 ? `\n    "$color2" "${ov.color2}"` : "";
+  // 【R475】湿甲板等需要额外着色键的材质，把 EXTRA 块拼进去（默认空）
+  const extra = VMT_EXTRA[name] || "";
   return `"LightmappedGeneric"
 {
     "$basetexture" "${tex}"
-    "$surfaceprop" "${sp}"${c2}
+    "$surfaceprop" "${sp}"${c2}${extra}
     "$bumpmap" ""
 }
 `;

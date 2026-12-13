@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+  L4D2MapGenConsole.csproj —— C# WinForms 桌面控制台工程文件
+  ============================================================================
+  本工程是旧 PowerShell 界面 tool\mapgen-gui.ps1 的 C# 重构版。
+  职责边界（重要）：
+    · 本控制台只做：选类型/填参数、启动构建进程、滚动显示日志、解析进度、停止进程树；
+    · 真正的地图生成、vbsp/vvis/vrad、NAV、VPK 打包仍由仓库原有 PowerShell 脚本完成，
+      本工程不修改、不复写任何地图生成脚本。
+  目标框架：net8.0-windows（WinForms）。本机若无 .NET 8 SDK 无法直接 build，
+  编译方法见同目录 README.md。
+  ============================================================================
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 输出为 Windows 窗体程序（不弹控制台黑窗） -->
+    <OutputType>WinExe</OutputType>
+    <!-- 桌面窗体目标框架：Windows 桌面运行时；与本机 D:\L4D2_Work\dotnet 下的
+         Microsoft.WindowsDesktop.App 8.0.x 运行时对应 -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- 启用 WinForms（SDK 风格工程的开关） -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- 可空引用类型检查开着，帮我们漏掉空判断 -->
+    <Nullable>enable</Nullable>
+    <!-- 启用隐式 using，少写一堆 System 引用 -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>L4D2MapGenConsole</RootNamespace>
+    <AssemblyName>L4D2MapGenConsole</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>L4D2 MapGen Console</Product>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <!-- 单文件发布不在本仓库范围（交付为 GitHub 源码，不做便携包） -->
+  </PropertyGroup>
+
+</Project>

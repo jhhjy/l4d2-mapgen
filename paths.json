@@ -1,0 +1,7 @@
+{
+  "repo_root": ".",
+  "reports_bin_root": "D:\\L4D2_Work\\repo_heavy\\reports",
+  "maps_root": "D:\\L4D2_Work\\repo_heavy\\maps",
+  "created_at": "2026-12-14T03:55:21+08:00",
+  "rule": "仓库内 reports/ 只放文本（md/json）；地图产物与重件只在 maps_root / reports_bin_root；禁止再建 junction 造成同一路径双物理位置"
+}

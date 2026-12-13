@@ -2026,7 +2026,11 @@ else:
         (CX,              Y0 + int(W * 0.50)),   # 中庭中心，路过顺手拿
     ]
 for _gi, (_gx, _gy) in enumerate(_GASCAN_SPOTS):
-    vmf.create_ent("weapon_gascan", origin=f"{int(_gx)} {int(_gy)} 16", angles="0 0 0")
+    # R516 修复：weapon_gascan 是 CPhysicsProp 派生体，必须显式给 model，
+    # 否则 CBaseProp::Precache 会退回 models/error.mdl 并在 Spawn 里被 UTIL_Remove 掉，
+    # 玩家进迷宫后根本看不到油桶（quest_gascan 玩法直接失效）。
+    vmf.create_ent("weapon_gascan", origin=f"{int(_gx)} {int(_gy)} 16", angles="0 0 0",
+                   model="models/props_junk/gascan001a.mdl")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
                _light="255 245 225 420", _distance="900")
 vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {Y0 + W + 380} 4",

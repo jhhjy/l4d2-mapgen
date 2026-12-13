@@ -15,7 +15,10 @@
 # =====================================================================
 
 param(
-    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro')]
+    # 【R474 追加】原白名单只有五类；cruise（邮轮）与 skyisle（天空岛）由
+    # gen_cruise.mjs / gen_skyisle.mjs 独立生成，同样需要「只打包不重编」这条路，
+    # 否则每打一次包都要重跑 nav（单图约 400s）。这里只放开类型枚举，不改打包逻辑。
+    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro', 'cruise', 'skyisle')]
     [string]$Type = 'wheat',
 
     # 战役基名，不含 _c1/_c2/_c3 后缀。
@@ -163,6 +166,9 @@ $typeTitle = switch ($Type) {
     'highrise' { '高楼：三关战役' }
     'metro'    { '地铁：三关战役' }
     'maze'     { '迷宫：三关战役' }
+    # 【R474 追加】邮轮与天空岛两个独立生成线的战役标题
+    'cruise'   { '邮轮：三关战役' }
+    'skyisle'  { '天空岛：三关战役' }
 }
 $levelTitles = switch ($Type) {
     'island'   { @('海岸登陆', '丛林推进', '高地撤离') }
@@ -170,6 +176,9 @@ $levelTitles = switch ($Type) {
     'highrise' { @('街区入口', '楼群推进', '天台终局') }
     'metro'    { @('站台入口', '隧道推进', '控制室终局') }
     'maze'     { @('城市迷宫', '洞窟迷宫', '机械核心') }
+    # 【R474 追加】邮轮三层甲板 / 天空岛三层台地的关卡名
+    'cruise'   { @('下甲板货舱', '散步甲板', '舰桥终局') }
+    'skyisle'  { @('外围草坡', '第二层台地', '神殿台地终局') }
 }
 
 $blocks = @()

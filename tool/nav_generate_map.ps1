@@ -61,6 +61,14 @@ param(
     # 只是白跑一整轮「启动游戏 + nav_generate」（实测单遍约 400 s，15 图累计 ≈ 100 分钟）。
     # 默认关：R338 记录过「只补 NAV 头 bsp_size 导致进图卡死」，那条结论与本次实测冲突，
     # 在没做「单遍 NAV 进游戏实拍 + BOT 可走」验证之前，不允许悄悄改变现有流程。
+    # 【R517 复测，2026-12-12】在 R-P2a 三张裸探针图上复核 R498 的结论，逐 lump 实测如下：
+    #   relief_canyon 302,520 B → 引擎改写后 1,838,756 B（+1,536,236 B ≈ +1.465 MB），其中
+    #   PAKFILE +1,489,389 B、LEAF_AMBIENT_INDEX(_HDR) 0 → 2,928 B、LEAF_AMBIENT_LIGHTING(_HDR)
+    #   0 → 20,496 B（合计 +46,848 B，因为探针图**没跑 vrad**，环境光 lump 原本是空的，被引擎填上），
+    #   几何/实体/刷体等 lump 一个字节没变；改写版尾部以 ZIP 条目 `prps` 开头，即增量集中在文件末尾的 pakfile。
+    #   第二遍 navgen 实测 DELTA=0（稳定在改写后体积），NAV 头 bspSize 天然等于改写后体积，nav_header_patched=none。
+    #   结论：R338 的「首跑改写 BSP + 约 +1.49 MB」成立；R498 的「增量全在 PAKFILE」在跑过 vrad 的图上成立，
+    #   未跑 vrad 的裸图上还要额外加上 LEAF_AMBIENT_* 那 46,848 B。
     [switch]$SkipPass2IfGeometrySame,
     # 【R338】保留游戏 maps\ 下的 loose BSP/NAV（默认会清理）。
     # 为什么默认清：navgen 必须把 BSP 复制进游戏 maps\ 才能跑，
@@ -94,7 +102,22 @@ param(
     # 用途是给「NAV 已存在、只欠验收」的图批量补体检，单张省掉 ~110 s 的重算与重载。
     [switch]$TroubleOnly,
     # 体检证据落盘目录，空 = 工程 reports\
-    [string]$TroubleOutDir = ''
+    [string]$TroubleOutDir = '',
+    # 【裁定29 第2步】nav_max_view_distance 对照实验档：>=0 时在生成前显式设置该 cvar。
+    # 帮助（selftest console.log:155）："Maximum range for precomputed nav mesh visibility
+    # (0 = default 1500 units)"。-1 = 不设置，沿用引擎默认。本参数只改这一个变量，不动其它。
+    [int]$NavMaxViewDistance = -1,
+    # 【裁定29 第5步】孤立区清理可行性：给一个每行一个区 id 的清单文件时，F7 不跑生成，
+    # 改为 nav_edit 1 → nav_clear_selected_set → 逐个 nav_add_to_selected_set_by_id →
+    # nav_delete（源码 nav_edit.cpp:1240 批量删选中集）→ nav_analyze → nav_save。
+    [string]$OrphanIdsFile = '',
+    # 【裁定31-4】孤立区清理固定后处理默认开启；-SkipOrphan 可关掉。
+    # 固定工序：nav_generate+nav_save 后，离线 BFS 从刚存的 NAV 挑出主分量之外的孤立区，
+    # 生成逐行 exec cfg（nav_clear_selected_set → nav_add_to_selected_set_by_id×N → nav_delete →
+    # nav_analyze → nav_save），再 nav_load 回读断言区数下降。
+    # 死坑（必须逐行 cfg exec，禁止塞单条 bind）：N 条 add-by_id 塞进单条 bind 会被控制台
+    # 命令缓冲截断成 Unknown command 碎片，必须把每条命令各占一行写进 cfg 再 exec。
+    [switch]$SkipOrphan
 )
 
 $ErrorActionPreference = 'Stop'
@@ -399,14 +422,14 @@ if ((Test-Path -LiteralPath $ProjNav) -and $Force) {
 
 # 装 BSP、删旧 NAV、删旧 console.log（保证本轮 console 是干净的）
 Copy-Item -LiteralPath $ProjBsp -Destination $GameBsp -Force
-if ($TroubleOnly) {
-    # 只体检：NAV 必须留着（被删就没得体检），且要用工程侧那份已验收的制品，
-    # 保证「体检的就是将来打包进 VPK 的那份 NAV」
+if ($TroubleOnly -or $OrphanIdsFile) {
+    # 只体检 / 第5步孤立清理：NAV 必须留着（删了就没网格可供选中删除），
+    # 用工程侧那份已验收的基线 NAV 装进 game maps，供 F7 清理链加载。
     if (Test-Path -LiteralPath $ProjNav) {
         Copy-Item -LiteralPath $ProjNav -Destination $GameNav -Force
         "NAV_INSTALLED_FOR_PROBE=$GameNav" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } else {
-        throw ("TroubleOnly 需要工程侧已有 NAV：{0}" -f $ProjNav)
+        throw ("需要工程侧已有 NAV（基线网格）：{0}" -f $ProjNav)
     }
 } else {
     Remove-Item -LiteralPath $GameNav -Force -ErrorAction SilentlyContinue
@@ -456,11 +479,57 @@ try {
     # Steam 同时截一张图，三关共 27 个文件污染截图库。F7 无全局占用，且先 unbind 清干净。
     # R511 探针：cfg 到底有没有被 +exec 读到。日志里看不到这行 echo，
     # 就说明问题在「cfg 没执行」，而不是「键没打进去」。
+    # 【裁定29 第1步】完整 nav_generate 链路：
+    #   1) nav_quicksave 0：源码 nav_mesh.cpp:38 该 cvar 在 TERROR 构建默认=1，
+    #      会跳过 sniper spot / hiding spot 等耗时分析阶段；这里显式置 0，做完整烘焙。
+    #   2) nav_generate（完整 GENERATE_FULL，区别于 nav_generate_incremental 的
+    #      GENERATE_INCREMENTAL + nav_quicksave=1 快速保存）；完整生成在状态机末尾
+    #      自带 FIND_HIDING_SPOTS→...→PostCustomAnalysis（terrornav.cpp:4855 扫描
+    #      info_changelevel 实体打 SPAWN_CHECKPOINT 位），无需另发 nav_analyze。
+    #   3) nav_save 落盘。两遍对齐机制（R338/R498）在本脚本末尾，不在此改动。
+    # 【裁定31-1】nav_max_view_distance=2000 立即采纳为默认（不再等复判）。
+    # 依据 P1 三档实验（6000/4000/2000，每档两遍，仅改此 cvar）：2000 vs 6000 体积 -29.92%、
+    # 区数不变(2960)、主连通 0 点变化(2903=98.0743%)、耗时 -46%(147.9s→79.9s)；
+    # 六份原始 JSON 见 reports\navgen_navmaxview_{6000,4000,2000}_pass{1,2}.json。
+    # 该 cvar 在生成阶段读取，必须在 nav_generate 前设好；显式 -NavMaxViewDistance 可覆盖默认。
+    $effectiveView = if ($NavMaxViewDistance -ge 0) { $NavMaxViewDistance } else { 2000 }
+    $viewPart = "nav_max_view_distance $effectiveView;"
+    ("NAV_MAX_VIEW_DISTANCE=$effectiveView") | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    $bindCmd = 'echo NAVGEN285_KEY;sv_cheats 1;nav_quicksave 0;' + $viewPart + 'nav_generate;nav_save;echo NAVGEN285_DONE'
+    # 【裁定29 第5步】孤立区清理：F7 改为 exec 一个「每行一条命令」的清理 cfg。
+    # 教训：57 条 add-by_id 塞进单条 bind 会被控制台命令缓冲截断（Unknown command 碎片），
+    # 必须走 cfg 文件逐行读取。$OrphanIdsFile 此处即清理 cfg 路径（含 nav_edit/clear/
+    # add_by_id×N/nav_delete/nav_analyze/nav_save）。
+    # 【裁定31-4】孤立区清理：默认开启，-SkipOrphan 关闭。
+    # 固定工序：nav_generate+nav_save 后，离线 BFS 从刚存 NAV 挑主分量之外孤立区，
+    # 逐行 exec cfg（nav_clear_selected_set → nav_add_to_selected_set_by_id×N → nav_delete →
+    # nav_analyze → nav_save），再 nav_load 回读断言区数下降。
+    # 死坑：N 条 add-by_id 塞单条 bind 会被命令缓冲截断成 Unknown command 碎片，必须逐行 cfg exec。
+    if ($SkipOrphan) {
+        "ORPHAN_SKIPPED=1(-SkipOrphan)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    } elseif ($OrphanIdsFile -and (Test-Path -LiteralPath $OrphanIdsFile)) {
+        # 外部给定 id 清单 cfg（旧行为，保留）
+        $cleanName = 'orphan_clean.cfg'
+        Copy-Item -LiteralPath $OrphanIdsFile -Destination (Join-Path $Game ('cfg\' + $cleanName)) -Force
+        $bindCmd = 'echo NAVGEN285_KEY;sv_cheats 1;exec ' + $cleanName + ';echo ORPHAN_CLEAN_DONE'
+        ("ORPHAN_MODE=1 external_cfg={0}" -f $cleanName) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    } else {
+        # 自动模式：用离线 BFS（r517_orphan_ids.py）从刚存的游戏 NAV 生成逐行清理 cfg 并链式 exec
+        $cleanName = 'orphan_clean.cfg'
+        $orphanPy = Join-Path $PSScriptRoot 'r517_orphan_ids.py'
+        $orphanGenCfg = Join-Path $env:TEMP $cleanName
+        if ((Test-Path -LiteralPath $orphanPy) -and (Test-Path -LiteralPath $ProjNav)) {
+            & python $orphanPy $ProjNav --cfg $orphanGenCfg | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+            Copy-Item -LiteralPath $orphanGenCfg -Destination (Join-Path $Game ('cfg\' + $cleanName)) -Force
+            $bindCmd = 'echo NAVGEN285_KEY;sv_cheats 1;nav_quicksave 0;' + $viewPart + 'nav_generate;nav_save;exec ' + $cleanName + ';echo ORPHAN_CLEAN_DONE'
+            "ORPHAN_MODE=auto_gen_cfg=$cleanName" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        }
+    }
     $cfgLines = @(
-        '// navgen285 临时 cfg —— 由 tool/nav_generate_map.ps1 生成，跑完即删',
+        '// navgen285 临时 cfg —— 由 tool/nav_generate_map.ps1 生成，跑完即删（裁定29 完整烘焙）',
         'echo NAVGEN285_CFG_EXEC',
         'unbind F7',
-        'bind F7 "echo NAVGEN285_KEY;sv_cheats 1;nav_generate;nav_save;echo NAVGEN285_DONE"'
+        ('bind F7 "' + $bindCmd + '"')
     )
     if ($DoTrouble) {
         # 【R504】体检组只绑 F5：F6/F8/F9-F12 与 Steam 截图、相机热键有历史冲突，F5 干净。
@@ -516,8 +585,14 @@ try {
     )
     if ($ExecCfg) { ("EXECCFG={0}" -f $ExecCfg) | Out-File -LiteralPath $OutLog -Append -Encoding utf8 }
     if ($NavCmdline -and -not $TroubleOnly) {
-        # 命令行直发：+map 完成加载后，引擎按顺序执行这三条，不需要键盘
-        $launchArgs += @('+sv_cheats', '1', '+nav_generate', '+nav_save')
+        # 命令行直发：+map 完成加载后，引擎按顺序执行，不需要键盘。
+        # 【裁定29】+nav_quicksave 0 先置完整烘焙（源码默认 1 会跳分析阶段），
+        # 再完整 nav_generate，最后 nav_save；与内联 F7 链保持一致。
+        $cmdline = @('+sv_cheats', '1', '+nav_quicksave', '0')
+        # 【裁定31-1】默认带 nav_max_view_distance 2000（P1三档实验采纳），显式参数可覆盖
+        $cmdline += @('+nav_max_view_distance', "$effectiveView")
+        $cmdline += @('+nav_generate', '+nav_save')
+        $launchArgs += $cmdline
         "NAVCMDLINE=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     }
     $gameProc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList $launchArgs `
@@ -784,6 +859,51 @@ if ($navOk) {
         $headerPatch = ("{0}->{1}" -f $hdr.BspSize, $bspAfter)
         "NAV_HEADER_PATCHED=$headerPatch" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     }
+
+    # ---------- 【裁定33 P0.3】落盘防呆：拒绝把空网/错杀网写进工程 ----------
+    # 事故背景：本次曾把 3.7 MB 的网写成 42 B（areas=0 空头），靠备份救回，不再靠运气。
+    # nav_save 回写工程前必须双条件过闸，任一不满足就拒绝落盘并报错退出（非 0 退出），
+    # 绝不静默写空网：
+    #   条件1 刚存的 NAV 区数 > 0（拦截 42 B 空头 / areas=0）；
+    #   条件2 刚存区数 >= 保存前区数 − 本次选中数（清理只许删选中的孤立区，不得误杀主分量）。
+    # 实现：用 nav_count_areas.py 只读区数；基线区数取尚未被覆盖的工程侧 $ProjNav，
+    #       选中数取本次实际使用的清理 cfg 里 nav_add_to_selected_set_by_id 的行数。
+    $guardPy = Join-Path $PSScriptRoot 'nav_count_areas.py'
+    $afterAreas = [int](& python $guardPy $GameNav)
+
+    # 本次选中数：外部给定 cfg（$OrphanIdsFile）优先，否则用 auto 生成的 $orphanGenCfg
+    $selCount = 0
+    $cfgUsed = $null
+    if ($OrphanIdsFile -and (Test-Path -LiteralPath $OrphanIdsFile)) {
+        $cfgUsed = $OrphanIdsFile
+    } elseif ($orphanGenCfg -and (Test-Path -LiteralPath $orphanGenCfg)) {
+        $cfgUsed = $orphanGenCfg
+    }
+    if ($cfgUsed) {
+        # 锚定命令行起点（^\s*），排除头注释里提到该命令的说明行，避免选中数多计 1
+        $selCount = @(Select-String -LiteralPath $cfgUsed -Pattern '^\s*nav_add_to_selected_set_by_id').Count
+    }
+
+    # 保存前区数：探针/清理模式下 $ProjNav 仍是待清理基线（尚未被覆盖），先读出；
+    # 首遍新生成无基线时 $preAreas=$null，此时只做「>0」硬闸，不做减法比对。
+    $preAreas = $null
+    if (Test-Path -LiteralPath $ProjNav) {
+        $preAreas = [int](& python $guardPy $ProjNav)
+    }
+    $guardMin = if ($null -ne $preAreas) { $preAreas - $selCount } else { 0 }
+
+    "NAV_GUARD after=$afterAreas pre=$preAreas sel=$selCount floor=$guardMin" |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
+    if (-not ($afterAreas -gt 0) -or ($afterAreas -lt $guardMin)) {
+        # 拒绝落盘：不覆盖工程 NAV，记明确日志后抛错非 0 退出，绝不静默通过
+        "NAV_SAVE_GUARD_REJECT after=$afterAreas pre=$preAreas sel=$selCount floor=$guardMin" |
+            Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        throw ("【P0.3 落盘防呆】拒绝写盘：刚存区数 after={0}，要求 >0 且 >= 保存前 {1} − 本次选中 {2} = {3}。" +
+               "已拒绝覆盖工程 NAV，避免把空网/错杀网落盘。" -f $afterAreas, $preAreas, $selCount, $guardMin)
+    }
+    "NAV_SAVE_GUARD_PASS after=$afterAreas pre=$preAreas sel=$selCount" |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
 
     # BSP 可能被 nav_generate 改过，必须回写工程，否则工程/游戏哈希不一致
     Copy-Item -LiteralPath $GameBsp -Destination $ProjBsp -Force

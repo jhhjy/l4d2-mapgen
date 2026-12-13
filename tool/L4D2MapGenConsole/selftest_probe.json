@@ -1,0 +1,94 @@
+{
+  "tool": "L4D2MapGenConsole",
+  "mode": "selftest",
+  "exePath": "C:\\Users\\<user>\\Documents\\agent-workspace\\default-workspace\\tool\\L4D2MapGenConsole\\bin\\net48\\L4D2MapGenConsole.exe",
+  "workingDirectory": "C:\\Users\\<user>\\Documents\\agent-workspace\\default-workspace\\tool\\L4D2MapGenConsole",
+  "repoRoot": "C:\\Users\\<user>\\Documents\\agent-workspace\\default-workspace",
+  "scripts": {
+    "batchScript": "tool\\build_all_15maps.ps1",
+    "batchScriptExists": true,
+    "singleScript": "tool\\build_type_campaign.ps1",
+    "singleScriptExists": true
+  },
+  "mapTypes": [
+    {
+      "key": "island",
+      "label": "海岛（island）",
+      "levels": ["all15_island_c1", "all15_island_c2", "all15_island_c3"]
+    },
+    {
+      "key": "wheat",
+      "label": "麦田（wheat）",
+      "levels": ["all15_wheat_c1", "all15_wheat_c2", "all15_wheat_c3"]
+    },
+    {
+      "key": "maze",
+      "label": "迷宫（maze）",
+      "levels": ["all15_maze_c1", "all15_maze_c2", "all15_maze_c3"]
+    },
+    {
+      "key": "highrise",
+      "label": "高楼（highrise）",
+      "levels": ["all15_highrise_c1", "all15_highrise_c2", "all15_highrise_c3"]
+    },
+    {
+      "key": "metro",
+      "label": "地铁（metro）",
+      "levels": ["all15_metro_c1", "all15_metro_c2", "all15_metro_c3"]
+    },
+    {
+      "key": "bridge",
+      "label": "大桥（bridge）",
+      "levels": ["all15_bridge_c1", "all15_bridge_c2", "all15_bridge_c3"]
+    }
+  ],
+  "weatherOptions": [
+    { "label": "自动抽签（auto）", "id": "auto" },
+    { "label": "晴天（clear）", "id": "clear" },
+    { "label": "阴天（overcast）", "id": "overcast" },
+    { "label": "小雨（rain）", "id": "rain" },
+    { "label": "雷暴大雨（storm）", "id": "storm" },
+    { "label": "雪天（snow）", "id": "snow" }
+  ],
+  "timeOptions": [
+    { "label": "自动抽签（auto）", "id": "auto" },
+    { "label": "白天（day）", "id": "day" },
+    { "label": "黄昏（dusk）", "id": "dusk" },
+    { "label": "夜晚（night）", "id": "night" },
+    { "label": "清晨（predawn）", "id": "predawn" }
+  ],
+  "defaults": {
+    "center": "22.8170,108.3665",
+    "outRoot": "D:\\L4D2_Work\\ALL15_gen"
+  },
+  "parameterTable": [
+    { "field": "BatchMode", "type": "Boolean", "default": "False" },
+    { "field": "Radius", "type": "Int32", "default": "0" },
+    { "field": "SelectedTypes", "type": "List`1", "default": "System.Collections.Generic.List`1[System.String]" },
+    { "field": "OutRoot", "type": "String", "default": "" },
+    { "field": "Tag", "type": "String", "default": "" },
+    { "field": "ManifestPath", "type": "String", "default": "" },
+    { "field": "BatchNoCompile", "type": "Boolean", "default": "False" },
+    { "field": "BatchReuseArtifacts", "type": "Boolean", "default": "False" },
+    { "field": "BatchNavGenerate", "type": "Boolean", "default": "True" },
+    { "field": "BatchNavReuse", "type": "Boolean", "default": "False" },
+    { "field": "BatchSkipUnchanged", "type": "Boolean", "default": "False" },
+    { "field": "BatchElevatorLenient", "type": "Boolean", "default": "False" },
+    { "field": "Type", "type": "String", "default": "" },
+    { "field": "Name", "type": "String", "default": "" },
+    { "field": "Center", "type": "String", "default": "22.8170,108.3665" },
+    { "field": "OutDir", "type": "String", "default": "" },
+    { "field": "Compile", "type": "Boolean", "default": "True" },
+    { "field": "Package", "type": "Boolean", "default": "False" },
+    { "field": "Install", "type": "Boolean", "default": "False" },
+    { "field": "SingleReuseArtifacts", "type": "Boolean", "default": "False" },
+    { "field": "SingleNoCompile", "type": "Boolean", "default": "False" },
+    { "field": "Force", "type": "Boolean", "default": "False" },
+    { "field": "SingleNavGenerate", "type": "Boolean", "default": "False" },
+    { "field": "SingleNavReuse", "type": "Boolean", "default": "False" },
+    { "field": "Weather", "type": "String", "default": "auto" },
+    { "field": "TimeOfDay", "type": "String", "default": "auto" },
+    { "field": "SingleSkipUnchanged", "type": "Boolean", "default": "False" },
+    { "field": "SingleElevatorLenient", "type": "Boolean", "default": "False" }
+  ]
+}

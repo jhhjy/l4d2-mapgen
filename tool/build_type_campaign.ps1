@@ -23,7 +23,7 @@
 param(
     # 【R355】新增 cruise（邮轮）/ skyisle（天空岛）两类：走各自的独立生成器
     # tool\gen_cruise.mjs / tool\gen_skyisle.mjs，不经过 coord2map。
-    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro', 'cruise', 'skyisle')]
+    [ValidateSet('island', 'wheat', 'maze', 'highrise', 'metro', 'bridge', 'cruise', 'skyisle')]
     [string]$Type = 'highrise',
 
     [string]$Name = '',
@@ -162,6 +162,49 @@ function Invoke-EnsureEnvSun([string]$Path) {
     foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
 }
 
+# ---------------------------------------------------------------------
+# 【R516 定案】game lump 偏移闸门（maze_c2 一进图 Sys_Error 的真凶就是这里）
+# 事故链：bsp_ldr_to_hdr.mjs 的 HDR 补齐会按 lump 编号重排整个 BSP，lump 表 offset
+#   重算了，但 lump 35（game lump：静态道具 prps/prpd）条目内部的 fileofs 绝对偏移
+#   没跟着回填 → 引擎按旧偏移读静态道具模型名，实际读到 lightmap 字节，
+#   模型名解析成空串 → CModelLoader::FindModel: NULL name → Sys_Error 弹框。
+#   15/15 图当时全中招，错位量 60 万～190 万字节（每图不同）。
+# 闸门策略：只要做过任何「可能重排 lump」的动作，就立刻校验；不 consistent 直接抛错，
+#   让这一类判失败，绝不把坏 BSP 打进 VPK/装进游戏。
+# ---------------------------------------------------------------------
+$GamelumpCheck = Join-Path $Tool 'fix_bsp_gamelump_offsets.py'
+
+function Assert-GameLumpOffsets {
+    param(
+        [Parameter(Mandatory = $true)][string]$Bsp,
+        [string]$Label = ''
+    )
+    if (-not (Test-Path -LiteralPath $GamelumpCheck)) {
+        throw ("缺少 game lump 校验工具：{0}" -f $GamelumpCheck)
+    }
+    # 解释器：这个脚本只用 struct/pathlib，任何真实 Python 都行；
+    # PATH 上的 python 常是应用商店别名桩，所以优先 py.exe -3。
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if (Test-Path -LiteralPath 'C:\Windows\py.exe') {
+            $lines = @(& 'C:\Windows\py.exe' -3 $GamelumpCheck --check $Bsp 2>&1 | ForEach-Object { [string]$_ })
+        } else {
+            $lines = @(& python $GamelumpCheck --check $Bsp 2>&1 | ForEach-Object { [string]$_ })
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    $hit = @($lines | Where-Object { $_ -match 'GAMELUMP_CHECK' } | Select-Object -First 1)
+    $okLine = ($hit.Count -gt 0) -and ($hit[0] -match 'consistent=True')
+    if ($code -ne 0 -or -not $okLine) {
+        $detail = (@($hit) + @($lines) | Where-Object { $_ }) -join ' | '
+        throw ("game lump 偏移不一致（HDR 重排后未回填，进图必崩）：{0} {1}`n  实际输出：{2}" -f $Bsp, $Label, $detail)
+    }
+    if ($hit.Count -gt 0) { Write-Host ("  game lump 闸门 OK  {0}" -f $hit[0].Trim()) -ForegroundColor DarkGray }
+}
+
 # 【R507 提速】vrad 的 LDR 与 HDR 两档在现役 15 图里逐字节相同：
 #   -fast -both 等于把同一份光照算两遍；先跑 -fast -LDR 只算一遍，
 #   再用 tool/bsp_ldr_to_hdr.mjs 把 HDR 块用 LDR 块补齐，成品与 -both 逐字节一致。
@@ -176,6 +219,8 @@ function Invoke-VradFast([string]$Bsp, [string]$Label) {
         Write-Host ("  HDR 有独立数据，回退 vrad -both：{0}" -f $Label) -ForegroundColor Yellow
         Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Quiet | Out-Null
     }
+    # 【R516】--ensure 会重排 lump，必须立刻校验 game lump 偏移是否已回填
+    Assert-GameLumpOffsets -Bsp $Bsp -Label $Label
 }
 
 # ---------------------------------------------------------------------
@@ -189,7 +234,14 @@ function Invoke-VradFast([string]$Bsp, [string]$Label) {
 #   材质目录动辄几十 MB，逐个读内容太慢；路径+大小+mtime 足以发现改了/删了/加了文件。
 #   这是 R509 报告里点名的缺口——只认 VMF 会漏掉「VMF 没变但材质换了」的静默错误。
 function Get-BuildFingerprint([string]$VmfPath) {
+    # 【R517 用户拍板】seed 必须进缓存键。
+    # 生成器在产出 VMF 时把本次种子写进同名 `<地图>.seed.txt`；这里把它拼进指纹，
+    # 于是"换了种子但 VMF 字节恰好相同"（布局参数相同、只有调度顺序变）也不会误命中缓存。
+    # 旧产物没有 .seed.txt 时按 'noseed' 处理——指纹必然与旧 sidecar 不同，会重编一次，属预期。
+    $seedPath = [IO.Path]::ChangeExtension($VmfPath, '.seed.txt')
+    $seedTag = if (Test-Path -LiteralPath $seedPath) { ((Get-Content -LiteralPath $seedPath -Raw) -replace '\s+', '').Trim() } else { 'noseed' }
     $vmfSha = (Get-FileHash -LiteralPath $VmfPath -Algorithm SHA256).Hash
+    $vmfSha = ('{0}-seed{1}' -f $vmfSha, $seedTag)
     $assetsDir = Join-Path (Split-Path -Parent $VmfPath) (([IO.Path]::GetFileNameWithoutExtension($VmfPath)) + '.assets')
     if (-not (Test-Path -LiteralPath $assetsDir)) { return $vmfSha }
     $lines = @(Get-ChildItem -LiteralPath $assetsDir -Recurse -File -ErrorAction SilentlyContinue |
@@ -357,6 +409,9 @@ $SafeRadius = switch ($Type) {
     'wheat'    { 75 }
     'metro'    { 80 }
     'maze'     { 110 }  # 迷宫不吃 radius，这里只用于中心点偏移
+    # 【R517 第 6 类】桥类自带固定坐标系（桥轴 +X、总长 8704/9216/9216 units），
+    # radius 只参与中心点偏移，取 80 与其它类型同量级。
+    'bridge'   { 80 }
     # 邮轮/天空岛自带固定坐标系（船体 5,120 units、浮岛 4,800 units），
     # radius 只参与中心点偏移计算，取 80 保持与其它类型同量级即可。
     'cruise'   { 80 }
@@ -420,6 +475,7 @@ $TypeArgs = switch ($Type) {
         @('--metro', '--no-terrain', '--default-levels', '1', '--preset', 'predawn')
     }
     'maze' { @() } # 迷宫单独走 Python，不走 coord2map
+    'bridge' { @() } # 桥类同样单独走 Python（make_bridge_alone.py），不吃 coord2map 地形参数
 }
 
 # 【R426 M2-15】按关卡追加的生成器参数：同类型里只有个别关过曝时才用，表里没有的关保持原样。
@@ -586,6 +642,103 @@ if ($Type -eq 'maze') {
             if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 未生成：$bsp" }
             $bspSize = (Get-Item -LiteralPath $bsp).Length
             if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
+        }
+
+        $Results += [pscustomobject]@{
+            Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+            Vmf = (Get-Item -LiteralPath $vmf).Length; Bsp = $bspSize
+            Vpk = 0; Status = if ($bspSize -gt 0) { 'OK' } elseif ($Compile -or $Package) { 'BSP_FAIL' } else { 'VMF_ONLY' }
+        }
+    }
+} elseif ($Type -eq 'bridge') {
+    # -----------------------------------------------------------------
+    # 【R517 第 6 类】桥类分支：make_bridge_alone.py 自带三关几何递进
+    #   c1 引桥+桥头堡 / c2 主跨+桥塔+检修通道+侧风 / c3 断桥缺口+残骸+撤离
+    # 与迷宫分支同构：Python 生成 VMF（含 route/shots/seed/brushes 台账），
+    # 归一化后走统一编译入口；桥类不吃 coord2map 那套地形参数。
+    # 编译后必须过世界包围盒闸门：bar() 之类的细杆笔刷一旦绕向写错，
+    # vbsp 会把 worldmodel 包围盒算成 ±99999，进图直接
+    # "Host_EndGame: Map coordinate extents are too large!!"（R517 已踩两次）。
+    # -----------------------------------------------------------------
+    $py = Join-Path $Tool 'make_bridge_alone.py'
+    if (-not (Test-Path -LiteralPath $py)) { throw "找不到桥类生成器：$py" }
+    $pyInfo = Resolve-PythonWithSrctools
+    $pyExe = $pyInfo.Exe
+    $pyPre = @($pyInfo.Pre)
+    Write-Host ("  桥类生成器 Python：{0} {1}" -f $pyExe, ($pyPre -join ' ')) -ForegroundColor DarkGray
+
+    for ($i = 0; $i -lt $Levels.Count; $i++) {
+        $L = $Levels[$i]
+        $pct = [int](($i / 3.0) * 90 + 5)
+        if ($ReuseArtifacts) {
+            $rBsp = Join-Path $Out ($L.Name + '.bsp')
+            if (-not (Test-Path -LiteralPath $rBsp)) { throw ("复用模式缺少 BSP：{0}（先不加 -ReuseArtifacts 跑一次 -Compile）" -f $rBsp) }
+            $rBspBytes = (Get-Item -LiteralPath $rBsp).Length
+            $rVmf = Join-Path $Out ($L.Name + '.vmf')
+            $rVmfSize = if (Test-Path -LiteralPath $rVmf) { (Get-Item -LiteralPath $rVmf).Length } else { 0 }
+            $Results += [pscustomobject]@{
+                Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next
+                Vmf = $rVmfSize; Bsp = $rBspBytes; Vpk = 0; Status = 'REUSED'
+            }
+            Write-Host ("  复用 BSP = {0:N0} B" -f $rBspBytes) -ForegroundColor Green
+            continue
+        }
+        Write-Prog $pct ("第 {0}/3 关：{1}（桥类/c{2}）" -f ($i + 1), $L.Name, ($i + 1))
+        $vmf = Join-Path $Out ($L.Name + '.vmf')
+        if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw "$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）" }
+        if ((Test-Path -LiteralPath $vmf) -and $Force) {
+            Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
+        }
+
+        $start = Get-Date
+        $argv = @($py, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out)
+        Push-Location $Tool
+        try {
+            $pyRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + $argv)
+            if ($pyRes.Code -ne 0) { throw "桥类生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
+        } finally { Pop-Location }
+        if (-not (Test-Path -LiteralPath $vmf)) { throw "桥类 VMF 未生成：$vmf" }
+
+        # 非末关：把出口的 changelevel 指向下一关（生成器按 --next 写，这里兜底校验）
+        if ($L.Next -ne '') {
+            $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
+            if ($raw -notmatch ('changelevel ' + [regex]::Escape($L.Next))) {
+                $raw = $raw -replace 'changelevel credits', ('changelevel ' + $L.Next)
+                Set-Content -LiteralPath $vmf -Value $raw -Encoding utf8 -NoNewline
+            }
+        }
+
+        Invoke-VmfNormalize $vmf
+
+        $bspSize = 0
+        if ($Compile -or $Package) {
+            $bsp = Join-Path $Out ($L.Name + '.bsp')
+            Write-Prog ([int](($i / 3.0) * 90 + 35)) ("编译 {0}（vbsp → vvis → vrad）" -f $L.Name)
+            $cachedAll = Invoke-StageCompileCached $vmf $bsp $L.Name
+            if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 未生成：$bsp" }
+            $bspSize = (Get-Item -LiteralPath $bsp).Length
+            if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
+
+            # 【R517】世界包围盒闸门：±99999 就是"有非法笔刷把 worldmodel 算爆"
+            $extentTool = Join-Path $Tool 'r517_bsp_extent_check.py'
+            if (Test-Path -LiteralPath $extentTool) {
+                $extRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($extentTool, $bsp)) -Capture
+                $extOut = ($extRes.Out | Out-String)
+                Write-Host ("  " + ($extOut.Trim() -replace "`r`n", "`r`n  ")) -ForegroundColor DarkGray
+                if ($extRes.Code -ne 0 -or $extOut -notmatch 'EXTENT_CHECK consistent=True') {
+                    throw "世界包围盒闸门未通过：$bsp（vbsp 可能算出 ±99999，进图会 Host_EndGame）"
+                }
+            }
+            # 【R517】实体模型审计：weapon_gascan 之类空 model 会让引擎 FindModel(NULL name) 崩图
+            $entTool = Join-Path $Tool 'bsp_ent_model_audit.py'
+            if (Test-Path -LiteralPath $entTool) {
+                $entRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($entTool, $bsp)) -Capture
+                $entOut = ($entRes.Out | Out-String)
+                if ($entOut -match 'missing_model=(\d+)') {
+                    $miss = [int]$Matches[1]
+                    if ($miss -gt 0) { throw "实体模型审计未通过：$bsp（missing_model=$miss）" }
+                }
+            }
         }
 
         $Results += [pscustomobject]@{
@@ -943,6 +1096,7 @@ if ($Package) {
         'highrise' { '高楼：三关战役' }
         'metro'    { '地铁：三关战役' }
         'maze'     { '迷宫：三关战役' }
+        'bridge'   { '大桥：三关战役' }
         'cruise'   { '邮轮：三关战役' }
         'skyisle'  { '天空岛：三关战役' }
     }
@@ -952,6 +1106,8 @@ if ($Package) {
         'highrise' { @('街区入口', '楼群推进', '天台终局') }
         'metro'    { @('站台入口', '隧道推进', '控制室终局') }
         'maze'     { @('城市迷宫', '洞窟迷宫', '机械核心') }
+        # 【R517】桥类三关递进：引桥+桥头堡 / 主跨+桥塔+检修通道+侧风 / 断桥缺口+残骸+撤离
+        'bridge'   { @('引桥与桥头堡', '主跨与桥塔', '断桥突围') }
         'cruise'   { @('船尾登船', '中段舱厅', '船首舰桥') }
         'skyisle'  { @('外环台地', '阶梯花园', '空中神殿') }
     }

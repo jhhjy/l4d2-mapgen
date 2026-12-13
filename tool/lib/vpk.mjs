@@ -224,7 +224,10 @@ export function readEntry(vpk, entry, onChunk) {
     const relLayout = vpk.entries.some((x) => x.archiveIndex === 0x7fff && x.len > 0 && x.off < dataBase);
     let dataStart = entry.archiveIndex === 0x7fff && relLayout ? dataBase + entry.off : entry.off;
     if (entry.archiveIndex !== 0x7fff) {
-      const vol = vpk.path.replace(/\.vpk$/i, "") + "_" + String(entry.archiveIndex).padStart(3, "0") + ".vpk";
+      // 【R487 修正】分卷文件名是 pak01_011.vpk，而不是 pak01_dir_011.vpk：
+      //   原来的写法只去掉了 ".vpk"，没去掉 "_dir" 后缀，导致读任何跨分卷条目都报
+      //   「指向缺失分卷 pak01_dir_011.vpk」。这里连同 _dir 一起剥掉。
+      const vol = vpk.path.replace(/_dir\.vpk$/i, "").replace(/\.vpk$/i, "") + "_" + String(entry.archiveIndex).padStart(3, "0") + ".vpk";
       if (!fs.existsSync(vol)) throw new Error(entry.name + " 指向缺失分卷 " + path.basename(vol));
       dataFd = fs.openSync(vol, "r");
       dataStart = entry.off;

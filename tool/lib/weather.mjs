@@ -21,24 +21,64 @@ export const WEATHER_TABLE = [
   { id: "snow", p: 0.001, label: "雪天" },
 ];
 
-/** 时段权重 */
+/** 时段权重（R-P1 2026-12-12：四档合计 1.00，predawn 由 p=0 改为非零参与抽签） */
 export const TIME_TABLE = [
-  { id: "day", p: 0.7, label: "白天" },
-  { id: "dusk", p: 0.15, label: "黄昏" },
-  { id: "night", p: 0.15, label: "夜晚" },
-  // predawn 不参与自动抽签（p=0），只在 GUI/命令行手动选“清晨”时使用，
-  // 避免旧地图的自动天气分布被新预设悄悄改变。
-  { id: "predawn", p: 0, label: "清晨" },
+  { id: "day", p: 0.65, label: "白天" },
+  { id: "dusk", p: 0.14, label: "黄昏" },
+  { id: "night", p: 0.11, label: "夜晚" },
+  // R-P1：predawn 旧为 p=0（永不抽签），现改为 0.10 参与自动抽签；
+  // 理由：其雾尺度最接近官方基线，旧注释“避免旧图分布被悄悄改变”已由短边比例口径取代。
+  { id: "predawn", p: 0.10, label: "清晨" },
 ];
+
+// R-P1（2026-12-12）单位口径：Source 1 u = 1 inch = 0.0254 m，1 m = 39.3700787 u
+const UPM = 39.3700787;
+
+/**
+ * R-P1 按地图短边（米）推导雾尺度（2026-12-12；R-P1b 2026-12-12 取消 farz 封顶）：
+ *   fog_end_m   = clamp(0.45 × shortSideM, 45, 150)
+ *   fog_start_m = 0.25 × fog_end_m
+ *   farz_m      = 1.5 × fog_end_m   // 硬公式，不设"旧档封顶"（原 15 行从未触发，留常量反而解释不清）
+ * 短边缺省（非有限正数）时返回 null，由 decideWeather 回退旧固定值（向后兼容）。
+ */
+function deriveFogByShortSide(shortSideM) {
+  if (!Number.isFinite(shortSideM) || shortSideM <= 0) return null;
+  const fogEndM = Math.min(150, Math.max(45, 0.45 * shortSideM));
+  const fogStartM = 0.25 * fogEndM;
+  const farzM = fogEndM * 1.5;
+  return {
+    fogEndM, fogStartM, farzM,
+    fogEndU: Math.round(fogEndM * UPM),
+    fogStartU: Math.round(fogStartM * UPM),
+    farzU: Math.round(farzM * UPM),
+  };
+}
+
+// R-P1c（2026-12-12）档位雾距乘子：只作用于"按短边派生"的雾终，不碰 deriveFogByShortSide 的纯函数签名。
+// 来源（reports\r517_official_light_ratio.csv 的 regime 分组，脚本 tool\_r517_p1b_mul.py）：
+//   day      P50 63.50m（n=7）→ 1.000（基准）
+//   dusk     P50 57.15m（n=6）→ 0.900（语料反解，≥3 图，可用；与回退值 0.80 不同，按语料）
+//   night    P50 76.20m（n=11，四档里样本最厚）→ 1.200（裁定 2026-12-12 采信语料；夜图雾距比日图更长）
+//            风险：夜档雾色 24 30 46 偏暗，深雾可能把远景压成纯黑——T 阶段必须加夜景机位验证；
+//            确认过暗时只调雾色亮度，不许回退乘子。
+//   predawn  语料无该档样本（n=0）→ 0.550 为回退值，未由语料验证（104.12×0.55≈57m 量级）
+const TIER_FOG_MUL = {
+  day: 1.0,
+  dusk: 0.90,
+  night: 1.2,
+  predawn: 0.55,
+};
 
 /** 各时段的基准光照（RGB + 亮度，Source 的 light 值是 "R G B 亮度"） */
 const TIME_BASE = {
   day: {
     label: "白天", pitch: "-50",
-    sky: [255, 248, 232], skyBright: 600,
-    amb: [130, 140, 155], ambBright: 260,
-    fog: [176, 196, 214], fogStart: 900, fogEnd: 14000,
-    sun: true, sunColor: [255, 252, 238], sunSize: 12,
+    // R-P1（2026-12-12）日档光照：抬主光、压环境光，key:fill 向官方中位 22.95 收敛；
+    // 主光 R-B=85（偏暖，落在官方 +60~100 区间）；fogStart/fogEnd 旧固定值仅作缺省回退。
+    sky: [255, 222, 170], skyBright: 600,
+    amb: [130, 140, 155], ambBright: 76,
+    fog: [130, 117, 107], fogStart: 900, fogEnd: 14000,
+    sun: true, sunColor: [255, 222, 170], sunSize: 12,
   },
   dusk: {
     label: "黄昏", pitch: "-18",
@@ -99,8 +139,11 @@ function pick(table, r) {
  *   rng        () => [0,1)  —— 决定自动抽签结果
  *   weather    auto | clear | overcast | rain | storm | snow
  *   time       auto | day | dusk | night | predawn（兼容旧的 preset: day/dusk/overcast）
+ *   shortSideM 可选（R-P1 2026-12-12）：地图包围盒 X/Y 较小者（米）。
+ *              传入后雾按短边比例推导；缺省（旧调用点不传）回退 TIME_BASE 旧固定值，
+ *              函数签名与旧调用完全向后兼容。
  */
-export function decideWeather({ weather = "auto", time = "auto", seed = null, rng } = {}) {
+export function decideWeather({ weather = "auto", time = "auto", seed = null, rng, shortSideM } = {}) {
   const R = typeof rng === "function" ? rng : Math.random;
 
   const wAuto = !weather || weather === "auto";
@@ -114,8 +157,32 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
   const light = fmt4(mul(base.sky, mod.light), base.skyBright * mod.light);
   const ambient = fmt4(mul(base.amb, mod.amb), base.ambBright * Math.min(1.6, mod.amb));
   const fogRGB = add(mul(base.fog, mod.light * 0.6 + 0.4), mod.fogTint).map((c) => Math.max(16, c));
-  const fogEnd = Math.round(base.fogEnd * mod.fogEnd);
-  const fogStart = Math.round(base.fogStart * mod.fogStartMul);
+
+  // R-P1：传入短边（米）时按短边比例推雾；缺省回退旧固定 fogStart/fogEnd（向后兼容）
+  const derived = deriveFogByShortSide(shortSideM);
+  // R-P1c：乘子只在派生路径内施加，且 order 写死为
+  //   derive 内 clamp[45,150] → ×档位系数 → 20 m 硬下限 → ×天气修正 → farz=1.5×最终雾终
+  const tierMul = TIER_FOG_MUL[tPick.id] ?? 1.0;
+  let fogEndM = null;
+  let fogStartM = null;
+  let farzM = null;
+  if (derived) {
+    fogEndM = Math.max(20, derived.fogEndM * tierMul);            // 档位系数 + 20m 硬下限（只守雾终）
+    fogStartM = 0.25 * fogEndM;                                    // 雾起＝雾终 1/4（不加 20m 下限，否则 day 档会改数）
+    fogEndM = Math.max(20, fogEndM * mod.fogEnd);                  // 天气修正（雨雪缩雾），再守 20m
+    fogStartM = fogStartM * mod.fogStartMul;
+    if (fogStartM >= fogEndM) fogStartM = fogEndM * 0.9;           // 极端档位下不许雾起 ≥ 雾终
+    farzM = fogEndM * 1.5;                                        // farz 跟"最终雾终"，不是乘前的值
+  }
+  // 雾终/雾起（u）：派生值走上面的新链路；旧调用点仍按原口径
+  const fogEnd = derived
+    ? Math.round(fogEndM * UPM)
+    : Math.round(base.fogEnd * mod.fogEnd);
+  const fogStart = derived
+    ? Math.round(fogStartM * UPM)
+    : Math.round(base.fogStart * mod.fogStartMul);
+  // farz（u）：派生值＝1.5×最终雾终（含天气修正）；旧调用点沿用旧 fogEnd+1000 口径
+  const farz = derived ? Math.round(farzM * UPM) : Math.round(base.fogEnd + 1000);
 
   return {
     weather: wPick.id, weatherLabel: mod.label,
@@ -123,7 +190,14 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
     auto: wAuto || tAuto, seed,
     light, ambient, pitch: base.pitch,
     fog: `${fogRGB[0]} ${fogRGB[1]} ${fogRGB[2]}`,
-    fogStart: Math.max(64, fogStart), fogEnd: Math.max(2600, fogEnd),
+    // 旧下限（fogStart≥64u / fogEnd≥2600u）只保护旧固定值；R-P1 派生值按真实米制写回，不再顶高
+    fogStart: derived ? fogStart : Math.max(64, fogStart),
+    fogEnd: derived ? fogEnd : Math.max(2600, fogEnd),
+    // R-P1 米制雾尺度（派生时给出最终值，含档位乘子与天气修正；缺省回退时为 null）
+    fog_start_m: derived ? fogStartM : null,
+    fog_end_m: derived ? fogEndM : null,
+    farz_m: derived ? farzM : null,
+    farz,
     // 雾密度：默认 1.0；predawn 用 0.95，和七图最终 BSP 的 env_fog_controller 保持一致。
     fogDensity: base.fogDensity ?? 1.0,
     sun: base.sun, sunColor: base.sunColor, sunSize: base.sunSize,

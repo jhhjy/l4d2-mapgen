@@ -66,3 +66,22 @@ desktop.ini
 /tool/r2[0-9][0-9]*
 # 下划线开头的临时/草稿脚本（357 个）：工具链不引用，公开仓库不收。
 /tool/_*
+
+# ===== 八、R526 真源收口：双路径消除与产物隔离 =====
+# reports/ 只收文本（md + 两份判据 json）；重件（png/bsp/nav/vmf）留在 paths.json 的
+# reports_bin_root，不进仓库。地图产物一律写 maps_root，仓库内不再有 maps 的 link。
+!/reports/
+/reports/**/*.png
+/reports/**/*.jpg
+/reports/**/*.bsp
+/reports/**/*.nav
+/reports/**/*.vmf
+# 生成物与旁路备份：生成的 vmt/vtf 与旧 .bak 快照不入库（历史由 git 承载）
+/tool/generated/
+*.bak_r517*
+*.bak_r517_night*
+/tool/.gui-state.json
+/tool/selftest_probe.json
+# 顶层新增的版本与路径指针必须入库
+!/TOOL_VERSION
+!/paths.json

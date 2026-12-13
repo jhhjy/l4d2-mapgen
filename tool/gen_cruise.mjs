@@ -38,6 +38,8 @@ const LEVEL = Math.max(1, Math.min(3, Number(arg("--level", "1")) | 0));
 const NAME = arg("--name", `all15_cruise_r354full_c${LEVEL}`);
 const NEXT = arg("--next", "");
 const OUTDIR = resolve(arg("--out", join("D:\\L4D2_Work\\ALL15_gen", "cruise")));
+// R494：vrad 质量档（fast | final）。默认 fast，保持历史对比基线不变。
+const LIGHTQ = (arg("--lightq", "fast") || "fast").toLowerCase();
 const OUT = join(OUTDIR, NAME + ".vmf");
 
 // ---------------- 尺寸常量（全部 16 的倍数） ----------------
@@ -52,29 +54,75 @@ const Z_D2 = 416;                     // 三层甲板面
 const Z_D3 = 640;                     // 露天甲板面（boat deck）
 const Z_ROOF = 880;                   // 舰桥顶
 const T = 16;                         // 常规板厚
-const SKY_TOP = 3000, SKY_HALF = 4000, SEA_Z = -96;
+// 【R491 试验】SKY_HALF 4000 → 9000：把天空盒墙推远，同时让海面铺到 9000，
+//   使「水的几何边缘」在高机位下接近视平线，从根上消掉那条「远岸」横带。
+//   注：天空盒纹理的投影尺度会随之变化，必须实拍确认天空没变形，不 OK 就退回 4000。
+const SKY_TOP = 3000, SKY_HALF = 9000, SEA_Z = -96;
 
 // 材质（全部在现有 15 图里实际用过，确定存在）
+// 【R474 审美批】原来只有 8 个可见族，hullDark 一个人扛了楼梯侧帮/甲板侧面/舱壁/烟囱/
+//   舷墙/管路——材质种 11–12、Top5 占比 96.2–97.6%，观感维度被这一条拖死。
+//   这里按「船体 / 甲板 / 舱壁 / 天花 / 点缀」五族拆开，每族 2–3 个变体；
+//   新族名全部来自 reports\r412_material_vocab.json（15 图已编译验证过的 stock 材质），
+//   不引入任何新 VMT，因此不需要新增材质包，只需重新编译。
 const MAT = {
-  hull: "metal/metalwall003a",
-  hullDark: "metal/metal_corrugated03a",
-  deck: "wood/wood_dock_pylon_01",
-  floor: "concrete/blacktop_ext_02",
-  holdFloor: "concrete/concrete_floor_01",
-  wall: "plaster/plaster_ext_03",
-  wallAlt: "metal/metal_corrugated04a",
-  ceil: "metal/ceiling_white01",
+  // —— 船体族（按高度分带：下层波纹板压暗、上层平板金属提亮）——
+  // 【R489 A/B 结论】hull 换成 metalwall074a 后，上层建筑（同一材质）在逆光面读成褐灰色，
+  //   白船变脏船，撤回 metalwall003a；hullBelly 换 metal_corrugated04a（更亮的细波纹白板），
+  //   让水线以下的船壳从「脏灰」变回「白船底」。
+  // 【R490】换成自造 coord2map/hull_plate（1024×512 白漆钢板：8 条水平钢板缝 + 2 道对接焊缝
+  //   + 水线锈污），见 tool/r490_mats.mjs。stock 金属是竖向条纹墙板，铺 6,640 单位长必读成水泥/木板。
+  hull: "coord2map/hull_plate",            // 上层船体（Z_D2 以上）
+  hullBelly: "coord2map/hull_plate",       // 下层船体（Z_D2 以下）
+  hullDark: "metal/metal_corrugated03a",   // 楼梯侧帮 / 舷墙 / 烟囱 / 管路
+  // —— 甲板族（三层各不同，避免「整船一个地面」）——
+  // 【R475】露天木甲板换自绘「湿甲板」：贴图是本工程程序化生成的 coord2map/deck_wet，
+  //   自带 $phong 高光 + $envmap env_cubemap 反射（见 tool/gen-textures.mjs 的 VMT_EXTRA），
+  //   站着不动也能看到水膜反光的横向亮带，而不是一张干燥木纹。
+  deck: "coord2map/deck_wet",              // 露天甲板木铺板（湿面，带反射）
+  deckWalk: "metal/metalfloor001a",        // 露天甲板中段服务走道（金属防滑板）
+  floorCabin: "concrete/blend_sidewalk_01",// 二层客舱层地面
+  floorPromenade: "concrete/concrete_floor_01", // 三层散步层地面
+  floor: "concrete/blacktop_ext_02",       // 保留：备用沥青面
+  holdFloor: "concrete/concrete_floor_01", // 货舱主地面
+  floorPatch: "concrete/concrete_ext_08",  // 货舱地面补丁带（打破一大片同色）
+  // —— 舱壁族（货舱湿区 / 走廊 / 客舱 / 大楼梯厅 四级）——
+  wall: "coord2map/fabric_cloth",          // 【R475】客舱隔墙改织物软包（原粉刷白），舱内不再是「白盒子」
+  wallCorridor: "concrete/cinderwall02",   // 走廊与公共区（煤渣砖墙，粗粝）
+  wallHold: "coord2map/rust_metal",         // 【R475】货舱舱壁改自绘锈蚀金属（灰钢底 + 橙锈斑），原湿污混凝土
+  wallAlt: "metal/metal_corrugated04a",    // 餐厅侧金属板
+  wallHall: "metal/metalwall074a",         // 大楼梯厅围壁（竖纹金属，反光更强）
+  // —— 天花族 ——
+  ceil: "metal/ceiling_white01",           // 客舱/餐厅白顶
+  ceilHold: "metal/ceiling_grey01",        // 货舱天花（灰顶，压暗）
+  // —— 点缀族（只做小面积焦点，不参与大面积铺装）——
+  accentRed: "coord2map/barn_red",         // 烟囱红环带 / 视觉焦点
+  hazard: "coord2map/hazard_stripe",        // 【R475】舱口围沿/舷梯端头改自绘黄黑警示条（45° 斜条带磨损）
+  glass: "glass/urban_glass_03",           // 舰桥窗带
+  // —— 工具材质 ——
   sky: "TOOLS/TOOLSSKYBOX",
   nodraw: "TOOLS/TOOLSNODRAW",
   trigger: "TOOLS/TOOLSTRIGGER",
-  water: "coord2map/ocean_flat",
+  water: "coord2map/ocean_deep",
+  seaHaze: "coord2map/sea_haze",   // 【R487】已停用（材质已撤，USE_SEA_HAZE=false）
+  seaGrad: "coord2map/sea_gradient", // 【R490】海天地平渐变墙（Unlit，4×256 竖版渐变）
+
 };
 
 // R358：换成自制海面白昼天空盒。SEA_SKY_NAME 特意取 16 字符，
 // 与原来的 sky_l4d_c1_2_hdr 等长 → BSP 实体块长度不变 → 已生成的 NAV 头 offset12 仍成立。
-const doc = new VmfDoc({ skyname: SEA_SKY_NAME, mapName: NAME });
+// 【R480 结论】自制天空盒在 HDR 下解码失真：贴图是 BGR888，但 sky 着色器按 HDR 方式取样，
+// 实拍是「整片灰白 + 地平线纯白」，与色标（198/212/224）完全对不上。官方天空盒有现成的
+// HDR 六面（含云、霞光、太阳光晕），直接把 skyname 换回官方白天天空即可，且 16 字符等长，
+// BSP 实体块长度不变（NAV 头 offset12 记录的 BSP 长度仍成立）。
+const SKY_NAME = "sky_l4d_c1_2_hdr";
+const doc = new VmfDoc({ skyname: SKY_NAME, mapName: NAME });
 const box = (x0, y0, z0, x1, y1, z1, mats) => doc.box(snap(x0), snap(y0), snap(z0), snap(x1), snap(y1), snap(z1), mats);
 const WALL = (m = MAT.wall) => ({ top: m, side: m, bottom: m });
+// 【R489】船壳专用：把贴图 U/V 对调 90°。金属墙板的条纹默认沿竖直方向，铺到船壳这种
+//   6000 单位长的水平大面上就成了「一根根竖条」，实拍被读成水泥墙/木板。对调后条纹水平，
+//   正面读作钢板列（strake），是现实中船壳最显眼的特征。只改贴图方向，笔刷数不变。
+const WALLH = (m = MAT.hull) => ({ top: m, side: m, bottom: m, uv: 0.75 });
 
 // =====================================================================
 // 0) 天空盒房间 + 海面
@@ -86,7 +134,54 @@ box(-SKY_HALF - T, -SKY_HALF, -1600, -SKY_HALF, SKY_HALF, SKY_TOP, { top: MAT.sk
 box(SKY_HALF, -SKY_HALF, -1600, SKY_HALF + T, SKY_HALF, SKY_TOP, { top: MAT.sky, side: MAT.sky, bottom: MAT.sky });
 box(-SKY_HALF, -SKY_HALF, -1600 - T, SKY_HALF, SKY_HALF, -1600, { top: MAT.nodraw, side: MAT.nodraw, bottom: MAT.nodraw });
 // 海面：实体板（玩家踩不到，纯观感）。顶面 −96 刚好淹过龙骨底 −192。
-box(-3600, -3600, SEA_Z - 16, 3600, 3600, SEA_Z, { top: MAT.water, side: MAT.water, bottom: MAT.nodraw });
+// 【R487 海天线】原来只铺到 ±3600，而天空盒墙内表面在 ±4000：S2 机位（y=−1500 朝 −y）
+//   看到的是「水的几何边缘」在 2100 单位处硬切，后面还露着一条 400 单位的天空盒墙，
+//   所以海天线不是一条地平线，而是一条板子边缘的剪影，像素采样亮度差达 120 级。
+//   铺到 ±4000（与墙内表面齐平、不穿墙）后，水面直接接到天空盒墙脚，边缘被推到 2500 单位，
+//   且不再有「墙底漏出」的那一段。
+const SEA_HALF = 9000;   // 【R491 试验】4000 → 9000，与 SKY_HALF 同步推远
+const USE_SEA_HAZE = false;   // 【R489】雾带面片停用（材质已撤，见下方注释）
+box(-SEA_HALF, -SEA_HALF, SEA_Z - 16, SEA_HALF, SEA_HALF, SEA_Z, { top: MAT.water, side: MAT.water, bottom: MAT.nodraw });
+
+// 【R490 M1 海天线·几何法】R489 已证明两条材质/雾的路都不通：
+//   env_fog_controller 不作用 Water（跳变 61→72）、Water 自带 $fogenable 是整片洗色（近水也变 165 灰）。
+//   这里换几何：在水缘内侧 3904~3920 立一圈 370 单位高的 UnlitGeneric 渐变墙，
+//   贴图 coord2map/sea_gradient 的下沿取「贴着地平线的水色 (61,104,108)」、上沿取「贴着地平线的
+//   天色 (176,165,140)」，中间按实拍曲线插值 → 原来 61 级的刀切被摊成 370 单位（约 40~50 px）的过渡。
+//   为什么放 3904 而不是 4000：不能穿进天空盒墙内表面（±4000），留 80 单位余量防 z-fighting。
+//   uv：贴图 256 px 高、墙高 370 → 比例 370/256=1.445，正好把整条渐变铺满一次，不重复。
+const USE_SEA_GRAD = false;  // 【R491e 试验】关掉渐变墙，让水直接接天空盒
+if (USE_SEA_GRAD) {
+  const GRAD_Z0 = SEA_Z - 14, GRAD_Z1 = SEA_Z + 356;       // 下沿比水面低 14，防缝隙露天空盒（r490f 试过 140：远岸淡了但跳变 13.2→25.4，退回 356）
+  // uv 语义实测：scale = 每 texel 多少单位 → 一张 256px 贴图铺 256*uv 单位。
+  // 可见带高 452（水线 -96 到墙顶 356），所以 uv=452/256=1.766，一张贴图正好铺满一次。
+  const GRAD_UV = (GRAD_Z1 - GRAD_Z0 + 14) / 256;
+  // v 偏移：让「贴图第 0 行（水色）」落在水线 SEA_Z=−96 上 → 偏移 = 96/uv ≈ 54.4 texel。
+  //   正负号在 VMF 里的约定不确定，所以南/北两墙一次用 +/− 两个值做判别试验（S2 看南、S6 看北）。
+  const GRAD_VSH = (0 - GRAD_Z0) / GRAD_UV;
+  const GRS = { top: MAT.nodraw, side: MAT.seaGrad, bottom: MAT.nodraw, uv: GRAD_UV, vshift: +GRAD_VSH };  // 四面统一（实测 + 号对齐水线）  // 四面统一（实测 + 号对齐水线）
+  
+  const R0 = SEA_HALF - 96, R1 = SEA_HALF - 80;
+  box(-R1, -R1, GRAD_Z0, R1, -R0, GRAD_Z1, GRS);             // 南（+
+  box(-R1, R0, GRAD_Z0, R1, R1, GRAD_Z1, GRS);                // 北（+（r490c 实测：− 号会露一条硬边，+ 号才是对齐的）
+  box(-R1, -R0, GRAD_Z0, -R0, R0, GRAD_Z1, GRS);              // 西（+
+  box(R0, -R0, GRAD_Z0, R1, R0, GRAD_Z1, GRS);                // 东（+
+}
+
+// 【R487 海天雾带 → R489 停用】
+//   4 面渐变半透明面片挡在 3600~4000 那圈，R487 三次实拍（particle_noisesphere / effects/blood）
+//   都没形成想要过渡带；R488 又把探针材质清掉，留下的一圈 func_brush 直接变成粉紫棋盘。
+//   这里整段停用，等真正有可用的半透明载体再恢复（保留常量，便于回滚）。
+const HAZE_Z0 = SEA_Z - 60, HAZE_Z1 = SEA_Z + 280;
+const HAZE_UV = 1 / (HAZE_Z1 - HAZE_Z0);
+if (USE_SEA_HAZE) {
+  doc.brushEntityMulti("func_brush", {}, [
+    [-3608, -3608, HAZE_Z0, -3600, 3600, HAZE_Z1],
+    [3600, -3608, HAZE_Z0, 3608, 3600, HAZE_Z1],
+    [-3608, -3608, HAZE_Z0, 3600, -3600, HAZE_Z1],
+    [-3608, 3600, HAZE_Z0, 3600, 3608, HAZE_Z1],
+  ], MAT.seaHaze, null, HAZE_UV);
+}
 
 // =====================================================================
 // 1) 船壳：龙骨底 / 两舷 / 首尾端壁
@@ -98,10 +193,17 @@ box(-3600, -3600, SEA_Z - 16, 3600, 3600, SEA_Z, { top: MAT.water, side: MAT.wat
 //   桌椅、货箱看着像浮在白底上（R361 在 cruise c2 实拍发现）。
 //   MAT.holdFloor 这个常量当初就定义了却一直没人用，说明本意就是要铺混凝土地面。
 box(L0, -W, ZBOT, L1, W, Z_HOLD, { top: MAT.holdFloor, side: MAT.hullDark, bottom: MAT.hullDark });
-box(L0, -W, ZBOT, L1, -W + 24, Z_D3, WALL(MAT.hull));
-box(L0, W - 24, ZBOT, L1, W, Z_D3, WALL(MAT.hull));
-box(L0, -W, ZBOT, L0 + 24, W, Z_D3, WALL(MAT.hull));
-box(L1 - 24, -W, ZBOT, L1, W, Z_D3, WALL(MAT.hull));
+// 【R474 审美批】两舷与首尾端壁按 z = Z_D2 分上下两带：下带（货舱段）用波纹板
+//   吃更多阴影把舱内压暗，上带（客舱以上）用平板金属接天光。同一船壳出现两种金属，
+//   是「材质语言」最省事的一步——不新增几何体积，只是把整块墙拆成上下两块。
+box(L0, -W, ZBOT, L1, -W + 24, Z_D2, WALLH(MAT.hullBelly));
+box(L0, W - 24, ZBOT, L1, W, Z_D2, WALLH(MAT.hullBelly));
+box(L0, -W, Z_D2, L1, -W + 24, Z_D3, WALLH(MAT.hull));
+box(L0, W - 24, Z_D2, L1, W, Z_D3, WALLH(MAT.hull));
+box(L0, -W, ZBOT, L0 + 24, W, Z_D2, WALLH(MAT.hullBelly));
+box(L1 - 24, -W, ZBOT, L1, W, Z_D2, WALLH(MAT.hullBelly));
+box(L0, -W, Z_D2, L0 + 24, W, Z_D3, WALLH(MAT.hull));
+box(L1 - 24, -W, Z_D2, L1, W, Z_D3, WALLH(MAT.hull));
 
 // =====================================================================
 // 2) 甲板板：整层铺满，只在楼梯口留洞
@@ -135,8 +237,10 @@ const HOLES = {
 // 【R362 修正】三层甲板的底面原本是 MAT.nodraw —— 从下层舱室抬头能直接看穿整条船、
 //   看到天空，等于舱室没有天花板（c2 餐厅实拍里头顶是一片蓝）。底面是「下层房间的天花」，
 //   必须给可见材质；`ceil`（金属白顶）与舰桥顶底面已在用的材质一致。
-slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D1, [HOLES.d1], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.ceil });
-slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D2, [HOLES.d2], { top: MAT.floor, side: MAT.hullDark, bottom: MAT.ceil });
+// 【R474 审美批】三层甲板各给不同地面与天花：二层客舱走浅色人行道砖、三层散步层用
+//   混凝土、货舱天花从白顶换成灰顶（原先三块板共用 floor/ceil 两个材质，是 Top5 偏高的主因）。
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D1, [HOLES.d1], { top: MAT.floorCabin, side: MAT.hullDark, bottom: MAT.ceilHold });
+slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D2, [HOLES.d2], { top: MAT.floorPromenade, side: MAT.hullDark, bottom: MAT.ceil });
 // 露天甲板：顶面木铺板；船尾另开一个下行口（出生点在甲板上，先下到二层，再向前推进）
 const D3_HOLES = [HOLES.d3];
 const STERN_HATCH = [-2320, -1860, -320, 320];
@@ -146,27 +250,38 @@ slabHoles(L0 + 24, L1 - 24, -W + 24, W - 24, Z_D3, D3_HOLES, { top: MAT.deck, si
 if (LEVEL === 1) {
   doc.beginDetail();
   const [hx0, hx1, hy0, hy1] = STERN_HATCH;
-  box(hx0 - 16, hy0 - 16, Z_D3, hx1 + 16, hy0, Z_D3 + 32, WALL(MAT.hullDark));
-  box(hx0 - 16, hy1, Z_D3, hx1 + 16, hy1 + 16, Z_D3 + 32, WALL(MAT.hullDark));
-  box(hx0 - 16, hy0, Z_D3, hx0, hy1, Z_D3 + 32, WALL(MAT.hullDark));
-  box(hx1, hy0, Z_D3, hx1 + 16, hy1, Z_D3 + 32, WALL(MAT.hullDark));
+  box(hx0 - 16, hy0 - 16, Z_D3, hx1 + 16, hy0, Z_D3 + 32, WALL(MAT.hazard));
+  box(hx0 - 16, hy1, Z_D3, hx1 + 16, hy1 + 16, Z_D3 + 32, WALL(MAT.hazard));
+  box(hx0 - 16, hy0, Z_D3, hx0, hy1, Z_D3 + 32, WALL(MAT.hazard));
+  box(hx1, hy0, Z_D3, hx1 + 16, hy1, Z_D3 + 32, WALL(MAT.hazard));
   doc.endDetail();
 }
 
 // 舷墙（装饰，不承担密封）
+// 【R493】舷墙扶手系统重做：R492 人眼机位实拍暴露「一排白细杆 = 一堆白棍子」。
+//   三个改动：
+//   ① 立柱间距 128 → 96（密一倍半），柱身收窄到 12u，材质统一深钢（rust_metal）——
+//      白柱是「白棍感」的主因，深柱反而把白舷墙衬出层次；
+//   ② 扶手由 8×12 的扁条改成 12×16 的方管，换深色，并在下方 88 高处补一道细中横杆；
+//   ③ 舷墙顶面压一条外挑 8u 的深色压顶，给出横向的暗缝——原来舷墙顶是纯白一条线。
 doc.beginDetail();
-// 舷墙只做 48 高，再立一排栏杆柱，中间留缝——这样玩家站在甲板能直接看到海
-box(L0 + 24, -W + 24, Z_D3, L1 - 24, -W + 88, Z_D3 + 48, WALL(MAT.hullDark));
-box(L0 + 24, W - 88, Z_D3, L1 - 24, W - 24, Z_D3 + 48, WALL(MAT.hullDark));
-box(L0 + 24, -W + 88, Z_D3, L0 + 88, W - 88, Z_D3 + 48, WALL(MAT.hullDark));
-box(L1 - 88, -W + 88, Z_D3, L1 - 24, W - 88, Z_D3 + 48, WALL(MAT.hullDark));
-for (let x = L0 + 96; x < L1 - 96; x += 128) {
-  box(x - 8, -W + 56, Z_D3 + 48, x + 8, -W + 72, Z_D3 + 136, WALL(MAT.hullDark));
-  box(x - 8, W - 72, Z_D3 + 48, x + 8, W - 56, Z_D3 + 136, WALL(MAT.hullDark));
+box(L0 + 24, -W + 24, Z_D3, L1 - 24, -W + 88, Z_D3 + 48, WALL(MAT.wallAlt));
+box(L0 + 24, W - 88, Z_D3, L1 - 24, W - 24, Z_D3 + 48, WALL(MAT.wallAlt));
+box(L0 + 24, -W + 88, Z_D3, L0 + 88, W - 88, Z_D3 + 48, WALL(MAT.wallAlt));
+box(L1 - 88, -W + 88, Z_D3, L1 - 24, W - 88, Z_D3 + 48, WALL(MAT.wallAlt));
+for (let x = L0 + 96; x < L1 - 96; x += 96) {
+  // 立柱统一深钢：不再按三档轮换，避免与扶手、压顶抢同一处颜色
+  box(x - 6, -W + 56, Z_D3 + 48, x + 6, -W + 72, Z_D3 + 128, WALL(MAT.wallHold));
+  box(x - 6, W - 72, Z_D3 + 48, x + 6, W - 56, Z_D3 + 128, WALL(MAT.wallHold));
 }
-// 顶部扶手一条
-box(L0 + 96, -W + 60, Z_D3 + 128, L1 - 96, -W + 68, Z_D3 + 140, WALL(MAT.deck));
-box(L0 + 96, W - 68, Z_D3 + 128, L1 - 96, W - 60, Z_D3 + 140, WALL(MAT.deck));
+// 扶手方管（12×16）+ 中横杆（8×8）：两道横线让栏杆有「上密下疏」的真实比例
+box(L0 + 96, -W + 58, Z_D3 + 128, L1 - 96, -W + 70, Z_D3 + 144, WALL(MAT.wallHold));
+box(L0 + 96, W - 70, Z_D3 + 128, L1 - 96, W - 58, Z_D3 + 144, WALL(MAT.wallHold));
+box(L0 + 96, -W + 60, Z_D3 + 84, L1 - 96, -W + 68, Z_D3 + 92, WALL(MAT.wallHold));
+box(L0 + 96, W - 68, Z_D3 + 84, L1 - 96, W - 60, Z_D3 + 92, WALL(MAT.wallHold));
+// 舷墙压顶：沿两侧长边，外挑到 -W+16..-W+96，给出横向暗缝
+box(L0 + 24, -W + 16, Z_D3 + 48, L1 - 24, -W + 96, Z_D3 + 58, WALL(MAT.wallHold));
+box(L0 + 24, W - 96, Z_D3 + 48, L1 - 24, W - 16, Z_D3 + 58, WALL(MAT.wallHold));
 doc.endDetail();
 
 
@@ -182,7 +297,10 @@ function stairs(xStart, y, z0, z1, width, dir = 1) {
     const x = xStart + dir * i * tread;
     const xa = dir > 0 ? x : x - tread;
     const xb = dir > 0 ? x + tread : x;
-    box(xa, y - width / 2, z0, xb, y + width / 2, z0 + (i + 1) * 16, WALL(MAT.hullDark));
+    // 【R474 审美批】踏板换金属防滑板（metalfloor001a）：既写实（船舱楼梯就是钢板），
+    //   也把原来吃在 hullDark 上的 ~300 个面分散出去，Top5 占比随之下降。
+    //   逐级与波纹板交替，读起来像「钢板+花纹板」混铺，不是一段纯色梯。
+    box(xa, y - width / 2, z0, xb, y + width / 2, z0 + (i + 1) * 16, WALL(i % 2 ? MAT.deckWalk : MAT.hullBelly));
   }
   doc.endDetail();
 }
@@ -252,38 +370,38 @@ function wallY(y, x0, x1, z0, z1, doors = [], m = MAT.wall) {
 
 // ---- c1：船尾（货舱 + 客舱 + 散步甲板） ----
 if (LEVEL === 1) {
-  // 货舱横隔舱（留两处通行口）
-  wallX(-1600, -W + 24, W - 24, Z_HOLD, Z_D1, [[-480, -320], [320, 480]], MAT.hullDark);
-  // 客舱区纵舱壁（中央走廊 128 宽，door 开间按纵深给）
-  wallY(-64, -160, 2400, Z_D1, Z_D2, [[-120, 0], [320, 440], [900, 1020]], MAT.wall);
-  wallY(64, -160, 2400, Z_D1, Z_D2, [[160, 280], [600, 720], [1400, 1520]], MAT.wall);
-  // 客舱横舱壁：两侧各若干间
+  // 货舱横隔舱（留两处通行口）—— R474：货舱段换湿污混凝土，和走廊的煤渣砖墙分开
+  wallX(-1600, -W + 24, W - 24, Z_HOLD, Z_D1, [[-480, -320], [320, 480]], MAT.wallHold);
+  // 客舱区纵舱壁（中央走廊 128 宽，door 开间按纵深给）—— R474：走廊两道换煤渣砖
+  wallY(-64, -160, 2400, Z_D1, Z_D2, [[-120, 0], [320, 440], [900, 1020]], MAT.wallCorridor);
+  wallY(64, -160, 2400, Z_D1, Z_D2, [[160, 280], [600, 720], [1400, 1520]], MAT.wallCorridor);
+  // 客舱横舱壁：两侧各若干间（R474：左舷客舱保留粉刷白，右舷换煤渣砖，一间间读得出边界）
   for (const x of [-160, 240, 640, 1040, 1440, 1840]) {
     wallX(x, -W + 24, -64, Z_D1, Z_D2, [[-592, -464]], MAT.wall);
-    wallX(x, 80, W - 24, Z_D1, Z_D2, [[464, 592]], MAT.wall);
+    wallX(x, 80, W - 24, Z_D1, Z_D2, [[464, 592]], MAT.wallCorridor);
   }
 }
 
 // ---- c2：中段（餐厅 + 头等舱走廊 + 大楼梯厅） ----
 if (LEVEL === 2) {
-  // 餐厅后壁（留中央大门洞）
-  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-240, 240]], MAT.hullDark);
+  // 餐厅后壁（留中央大门洞）—— R474：餐厅后壁也是货舱隔舱，同用湿污混凝土
+  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-240, 240]], MAT.wallHold);
   // 餐厅两侧纵向隔断（把大厅收成 2/3 宽，剩下一段走道）
   wallY(-560, -2400, -900, Z_HOLD, Z_D1, [[-2200, -2080], [-1500, -1380]], MAT.wallAlt);
   wallY(560, -2400, -900, Z_HOLD, Z_D1, [[-2000, -1880]], MAT.wallAlt);
-  // 头等舱走廊纵舱壁
-  wallY(-96, -1200, 700, Z_D1, Z_D2, [[-800, -680], [-200, -80], [300, 420]], MAT.wall);
-  wallY(96, -1200, 700, Z_D1, Z_D2, [[-500, -380], [0, 120]], MAT.wall);
-  // 大楼梯厅围壁（三层）
-  wallX(-200, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96]], MAT.wallAlt);
-  wallX(700, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96], [400, 520]], MAT.wallAlt);
+  // 头等舱走廊纵舱壁 —— R474：换煤渣砖，和餐厅金属板拉开对比
+  wallY(-96, -1200, 700, Z_D1, Z_D2, [[-800, -680], [-200, -80], [300, 420]], MAT.wallCorridor);
+  wallY(96, -1200, 700, Z_D1, Z_D2, [[-500, -380], [0, 120]], MAT.wallCorridor);
+  // 大楼梯厅围壁（三层）—— R474：换竖纹金属，楼梯口成为这一关的高光面
+  wallX(-200, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96]], MAT.wallHall);
+  wallX(700, -W + 24, W - 24, Z_D2, Z_D3, [[-96, 96], [400, 520]], MAT.wallHall);
 }
 
 // ---- c3：船首（货舱通道 + 舰桥） ----
 if (LEVEL === 3) {
-  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-320, 320]], MAT.hullDark);
-  // 二层到三层的通道隔墙
-  wallY(-64, -160, 2400, Z_D1, Z_D2, [[200, 320], [800, 920]], MAT.wall);
+  wallX(-900, -W + 24, W - 24, Z_HOLD, Z_D1, [[-320, 320]], MAT.wallHold);
+  // 二层到三层的通道隔墙 —— R474：一舷煤渣砖、一舷粉刷白，走廊两侧不再是一整片同色
+  wallY(-64, -160, 2400, Z_D1, Z_D2, [[200, 320], [800, 920]], MAT.wallCorridor);
   wallY(64, -160, 2400, Z_D1, Z_D2, [[400, 520], [1200, 1320]], MAT.wall);
 }
 
@@ -291,30 +409,354 @@ if (LEVEL === 3) {
 // 5) 舰桥（只有 c3：露天甲板上再抬一层 640..880）
 // =====================================================================
 if (LEVEL === 3) {
+  // 【R474 审美批】舰桥是整条船的「远景剪影锚点」（weenie）：
+  //   ① 顶从 880 抬到 920，四壁同步长高（不抬壁只抬顶会留 40u 缝、直接漏天空盒）；
+  //   ② 两侧围壁外加一条 720–800 的玻璃窗带（8u 薄板贴外墙，进 func_detail，不影响 NAV）；
+  //   ③ 屋顶向两舷外挑 80u 做「驾驶台两翼」，远看能读出扁平的桥楼轮廓，不是一根方柱。
+  const ZBR = Z_ROOF + 40;                      // 920 舰桥顶
   // 舰桥四壁（前壁留两扇窗洞，实际用门洞形式做乘员通道）
-  wallX(0, -W + 24, W - 24, Z_D3, Z_ROOF, [[-96, 96]], MAT.hullDark);
-  wallX(640, -W + 24, W - 24, Z_D3, Z_ROOF, [[-96, 96]], MAT.hullDark);
-  wallY(-320, 0, 640, Z_D3, Z_ROOF, [[200, 400]], MAT.hullDark);
-  wallY(320, 0, 640, Z_D3, Z_ROOF, [[200, 400]], MAT.hullDark);
-  box(-16, -W + 24, Z_ROOF, 656, W - 24, Z_ROOF + T, { top: MAT.hull, side: MAT.hull, bottom: MAT.ceil });
+  // R474：前后两壁一深一亮（前壁仍是 hullDark，后壁换 wallAlt），桥楼不只是个灰盒子
+  wallX(0, -W + 24, W - 24, Z_D3, ZBR, [[-96, 96]], MAT.hullDark);
+  wallX(640, -W + 24, W - 24, Z_D3, ZBR, [[-96, 96]], MAT.wallAlt);
+  wallY(-320, 0, 640, Z_D3, ZBR, [[200, 400]], MAT.hullDark);
+  wallY(320, 0, 640, Z_D3, ZBR, [[200, 400]], MAT.hullDark);
+  doc.beginDetail();
+  // 玻璃窗带：左舷贴在 −320 墙的外侧（墙占 −320..−304），右舷贴在 336 之外
+  box(0, -328, Z_D3 + 80, 640, -320, Z_D3 + 160, { top: MAT.glass, side: MAT.glass, bottom: MAT.glass });
+  box(0, 336, Z_D3 + 80, 640, 344, Z_D3 + 160, { top: MAT.glass, side: MAT.glass, bottom: MAT.glass });
+  doc.endDetail();
+  // 屋顶整体外挑：x −96..736、y ±400，形成桥楼两翼的扁平剪影
+  box(-96, -400, ZBR, 736, 400, ZBR + T, { top: MAT.hull, side: MAT.hullDark, bottom: MAT.ceil });
 }
 
 // =====================================================================
 // 6) 烟囱（4 座八角柱，露天甲板之上的视觉锚点）
 // =====================================================================
+// 【R474 审美批】烟囱群是全图最远的剪影（露天甲板到海平线约 16,000u 可见）：
+//   半径 96 → 120、顶 1200 → 1280，并在 900–960 套一圈红漆环带。
+//   尺寸判定用的是「可见距离 ≤ 10×高度」这条经验：烟囱高度 640u，16000u 视距下靠
+//   不是靠细节而是靠**轮廓比例**被认出，所以做粗 24u、做高 80u、加一条高饱和色带。
 doc.beginDetail();
-for (const x of (LEVEL === 3 ? [-1800, -1040] : [-1600, -800, 0, 800])) {
+const STACK_R = 120;                 // 烟囱半径（原 96）
+const STACK_TOP = Z_ROOF + 400;      // 烟囱顶 1280（原 Z_ROOF+320=1200）
+// 【R491】烟囱 x 位置收成一处常量。R489/R490 时这里、7g 天窗跳过、8) 道具跳过各写了一份，
+//   c3 用 [-1800,-1040] 两根全落在船尾一侧，上层建筑读成「一边重」。
+//   本轮 c3 改成三根 [-1600,-800,800]，跨过中线分布；c1/c2 仍四根。
+const STACK_X_ALL = LEVEL === 3 ? [-1600, -800, 800] : [-1600, -800, 0, 800];
+for (const x of STACK_X_ALL) {
   const poly = [];
+  const band = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    poly.push([Math.round((x + Math.cos(a) * 96) / 8) * 8, Math.round((Math.sin(a) * 96) / 8) * 8]);
+    poly.push([Math.round((x + Math.cos(a) * STACK_R) / 8) * 8, Math.round((Math.sin(a) * STACK_R) / 8) * 8]);
+    // 红环带比烟囱宽 4u，避免和烟囱侧面共面造成 z-fighting
+    band.push([Math.round((x + Math.cos(a) * (STACK_R + 4)) / 8) * 8, Math.round((Math.sin(a) * (STACK_R + 4)) / 8) * 8]);
   }
-  doc.prism(poly, Z_D3, Z_ROOF + 320, { top: MAT.hullDark, side: MAT.hullDark, bottom: MAT.hullDark });
+  doc.prism(poly, Z_D3, STACK_TOP, { top: MAT.hullDark, side: MAT.hullDark, bottom: MAT.hullDark });
+  // 红漆环带：只承担「一条横向色带」的视觉功能，整船的高饱和暖色控制在这一处
+  doc.prism(band, 900, 960, { top: MAT.accentRed, side: MAT.accentRed, bottom: MAT.accentRed });
+  // 【R493】顶部黑环 + 罩沿：R492 的人眼机位实拍暴露「四根等径亮白圆柱 = 四个大铁罐」。
+  //   真邮轮的烟囱顶部一定是深色（积碳 + 排气口），所以：
+  //   ① 最上 64u 套一段深钢（rust_metal，暗且带锈，正好是烟熏火燎的样子）；
+  //   ② 再压一圈外扩 16u、厚 20u 的罩沿，轮廓上多一个台阶，远看不再是四根光柱；
+  //   ③ 罩顶面是深色圆盘，俯视时读作「封口」，不再露亮白顶。
+  const capA = [];   // 黑环（比烟囱粗 8u）
+  const capB = [];   // 罩沿（比烟囱粗 16u）
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    capA.push([Math.round((x + Math.cos(a) * (STACK_R + 8)) / 8) * 8, Math.round((Math.sin(a) * (STACK_R + 8)) / 8) * 8]);
+    capB.push([Math.round((x + Math.cos(a) * (STACK_R + 16)) / 8) * 8, Math.round((Math.sin(a) * (STACK_R + 16)) / 8) * 8]);
+  }
+  doc.prism(capA, STACK_TOP - 64, STACK_TOP + 4, { top: MAT.wallHold, side: MAT.wallHold, bottom: MAT.wallHold });
+  doc.prism(capB, STACK_TOP - 8, STACK_TOP + 20, { top: MAT.wallHold, side: MAT.wallHold, bottom: MAT.wallHold });
+  // 【R491】烟囱顶汽笛组 + 侧挂蒸汽管：剪影多三根细竖线和一根折管，
+  //   远看不改比例、近看有机械感；白色汽笛是深色烟囱顶上唯一的亮点。
+  for (const dx of [-56, -28, 0]) {
+    box(x + dx - 6, -14, STACK_TOP, x + dx + 6, 14, STACK_TOP + 72, WALL(MAT.ceil));
+  }
+  // 【R493】罩顶两根深色排气短管：把「一整块深色圆盘」打散，俯视也有结构
+  box(x + 30, -22, STACK_TOP + 20, x + 62, 10, STACK_TOP + 56, WALL(MAT.hullDark));
+  box(x - 62, -10, STACK_TOP + 20, x - 30, 22, STACK_TOP + 48, WALL(MAT.hullDark));
+  box(x + 62, -10, 980, x + 78, 10, STACK_TOP - 40, WALL(MAT.hullDark));
+  box(x + 62, -10, STACK_TOP - 56, x + 104, 10, STACK_TOP - 40, WALL(MAT.hullDark));
 }
 doc.endDetail();
 
 // =====================================================================
-// 7) 道具（模型全部在现有 15 图里验证过存在）
+// 7) R488 外部补强：加长首尾 + 分层上层建筑 + 舷侧窗带 + 救生艇
+// =====================================================================
+// 【R488 用户诉求】「船太过简陋了。可以更大，更有细节，结构更复杂一点」。
+//   实拍（D:\L4D2_Work\shots\r487_final\frames\S3_aerial.png）暴露三处问题：
+//   ① 首尾都是直角切断的方块，远看像驳船不像邮轮；
+//   ② 舷侧从水线到甲板是一整片带横纹的白墙，一个窗都没有，读不出「客船」；
+//   ③ 露天甲板以上只有 4 根烟囱，没有上层建筑层次，剪影单薄。
+//   本节只加「外部可见体量」，全部 world 刷体、不进 func_detail：
+//   内部 5,120 长的舱室、楼梯洞、楼梯走线、NAV 全部不动，避免再破一次 NAV offset。
+//   首尾各外扩约 600~800u（总长 5,120 → 6,640），排水体不加深，吃水线仍是 −96。
+const BOW_TIP = 3400;      // 船首尖端 x（原 2560，外扩 840）
+const STERN_TIP = -3240;   // 船尾横梁 x（原 −2560，外扩 680）
+
+/**
+ * 把多边形点序统一成「逆时针」。
+ * R488b 踩过的坑：手写 prism 多边形时 +y 舷那条写成了顺时针，
+ * 面法线全部朝内，VBSP 报 `Brush 1733: no visible sides on brush`，
+ * 游戏端表现为 `Host_EndGame: Map coordinate extents are too large!!`（不是坐标真超界）。
+ * 所以本节所有 prism 一律过一遍 ccw()，从根上断掉这个复发路径。
+ */
+function ccw(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return a > 0 ? pts : pts.slice().reverse();
+}
+
+doc.beginDetail();
+
+// ---- 7a) 船首：锥形艏部 + 艏楼舷墙 + 锚 + 艏旗杆 ----
+// 用 prism 做平面收窄：底宽 ±768，收到 3400 处一个点，避免一节节的台阶感。
+const BOW_PLAN = ccw([
+  [L1, -W], [3300, -470], [BOW_TIP, 0], [3300, 470], [L1, W],
+]);
+doc.prism(BOW_PLAN, ZBOT, Z_D2, { top: MAT.hullBelly, side: MAT.hullBelly, bottom: MAT.hullDark });
+doc.prism(BOW_PLAN, Z_D2, Z_D3, { top: MAT.deck, side: MAT.hull, bottom: MAT.hullBelly });
+// 艏楼舷墙：沿两条斜边各贴一条 64 高的薄板（薄板用 prism，才能跟着斜边走）
+doc.prism(ccw([[L1, -W - 6], [3300, -476], [3300, -460], [L1, -W + 6]]), Z_D3, Z_D3 + 64, { top: MAT.hullDark, side: MAT.hullDark, bottom: MAT.hullDark });
+doc.prism(ccw([[L1, W - 6], [3300, 460], [3300, 476], [L1, W + 6]]), Z_D3, Z_D3 + 64, { top: MAT.hullDark, side: MAT.hullDark, bottom: MAT.hullDark });
+// 锚：两舷各一块深色「锚舱板」+ 一个外凸锚体（远看是船头那两个黑点，剪影不再是一条光板）
+for (const s of [-1, 1]) {
+  box(2760, s * (W + 6), 320, 2960, s * W, 480, WALL(MAT.hullDark));
+  box(2800, s * (W + 14), 352, 2864, s * (W + 30), 440, WALL(MAT.accentRed));
+}
+// 艏旗杆：细柱 + 一根横杆（船头多一根竖线，俯视图里能读出「船首」）
+box(3180, -16, Z_D3, 3212, 16, Z_D3 + 260, WALL(MAT.ceil));
+box(3180, -110, Z_D3 + 210, 3212, 110, Z_D3 + 224, WALL(MAT.ceil));
+
+// ---- 7b) 船尾：方形横梁 + 外挑平台 + 尾泳池 ----
+box(STERN_TIP, -640, ZBOT, L0, 640, Z_D2, { top: MAT.hullBelly, side: MAT.hullBelly, bottom: MAT.hullDark });
+box(STERN_TIP, -640, Z_D2, L0, 640, Z_D3, { top: MAT.deck, side: MAT.hull, bottom: MAT.hullBelly });
+// 尾封板（比船体再凸 16，远看能读出一条竖向收口线，不是一块平贴的墙）
+box(STERN_TIP - 16, -640, -128, STERN_TIP, 640, Z_D3, { top: MAT.hullDark, side: MAT.accentRed, bottom: MAT.hullDark });
+// 尾泳池：一圈 48 高的池沿 + 池底水面（水面用海面同款 Water 材质，反光一致）
+const POOL = [-3120, -2700, -300, 300];
+box(POOL[0] - 24, POOL[2] - 24, Z_D3, POOL[1] + 24, POOL[2], Z_D3 + 48, WALL(MAT.deckWalk));
+box(POOL[0] - 24, POOL[3], Z_D3, POOL[1] + 24, POOL[3] + 24, Z_D3 + 48, WALL(MAT.deckWalk));
+box(POOL[0] - 24, POOL[2], Z_D3, POOL[0], POOL[3], Z_D3 + 48, WALL(MAT.deckWalk));
+box(POOL[1], POOL[2], Z_D3, POOL[1] + 24, POOL[3], Z_D3 + 48, WALL(MAT.deckWalk));
+box(POOL[0], POOL[2], Z_D3 - 8, POOL[1], POOL[3], Z_D3 - 4, { top: MAT.water, side: MAT.water, bottom: MAT.nodraw });
+// 尾泳池栏杆：沿池沿外缘一根根立柱 + 一条白色横杆，远看是一圈细线，近看有结构
+for (let x = POOL[0] - 24; x <= POOL[1] + 24; x += 96) {
+  box(x - 4, POOL[2] - 28, Z_D3 + 48, x + 4, POOL[2] - 20, Z_D3 + 112, WALL(MAT.ceil));
+  box(x - 4, POOL[3] + 20, Z_D3 + 48, x + 4, POOL[3] + 28, Z_D3 + 112, WALL(MAT.ceil));
+}
+box(POOL[0] - 28, POOL[2] - 28, Z_D3 + 104, POOL[1] + 28, POOL[2] - 20, Z_D3 + 114, WALL(MAT.ceil));
+box(POOL[0] - 28, POOL[3] + 20, Z_D3 + 104, POOL[1] + 28, POOL[3] + 28, Z_D3 + 114, WALL(MAT.ceil));
+// 尾跳板（swim platform）+ 船名牌：船尾不再是光板一块
+box(STERN_TIP - 72, -360, 528, STERN_TIP, 360, 560, { top: MAT.deckWalk, side: MAT.hullDark, bottom: MAT.hullDark });
+box(STERN_TIP - 16, -220, 470, STERN_TIP - 8, 220, 510, WALL(MAT.ceil));
+
+// ---- 7c) 艏部直升机甲板：深色圆角方台 + 白色 H ----
+box(2680, -280, Z_D3, 3160, 280, Z_D3 + 12, { top: MAT.deckWalk, side: MAT.hullDark, bottom: MAT.hullDark });
+box(2860, -200, Z_D3 + 12, 2980, -160, Z_D3 + 16, WALL(MAT.ceil));
+box(2860, 160, Z_D3 + 12, 2980, 200, Z_D3 + 16, WALL(MAT.ceil));
+box(2888, -160, Z_D3 + 12, 2952, 160, Z_D3 + 16, WALL(MAT.ceil));
+
+// ---- 7d) 舷侧细节：水线漆带 + 两排真舷窗 + 上层长窗带 + 甲板阴影线 ----
+// 要点（R488c 的教训）：玻璃带原来用 glass/urban_glass_03，这类 5u 薄板上一片透明，
+//   实拍完全看不出窗，等于白加。本轮全部改成「白色窗框 + 深色金属窗芯」，
+//   靠明暗对比在几十米外也能读出舷窗节奏。
+for (const s of [-1, 1]) {
+  // ① 水线漆带（红）：−104..−56，水线 −96 正好从中穿过，远看有吃水线可读
+  box(L0, s * (W + 6), -104, L1, s * W, -56, WALL(MAT.accentRed));
+  // ② 主舷窗排：白框 72×56、窗芯 48×40，间距 192（全长 5,120 → 每舷 26 个）
+  //    外凸量压到 4~5u：R488d 那版凸 6~9u，掠角实拍读成「一排白色铆钉」而不是窗子
+  for (let x = L0 + 96; x <= L1 - 96; x += 192) {
+    box(x - 36, s * (W + 4), 164, x + 36, s * W, 220, WALL(MAT.ceil));
+    box(x - 24, s * (W + 5), 172, x + 24, s * W, 212, WALL(MAT.hullDark));
+  }
+  // ③ 第二排舷窗（错位 96、抬高 128）：侧面不再是一串平行横线，而有交错节奏
+  for (let x = L0 + 192; x <= L1 - 96; x += 192) {
+    box(x - 36, s * (W + 4), 292, x + 36, s * W, 348, WALL(MAT.ceil));
+    box(x - 24, s * (W + 5), 300, x + 24, s * W, 340, WALL(MAT.hullDark));
+  }
+  // ④ 上层散步长窗带：白底 464..568 + 深色窗芯 472..560 + 每 160 一根白梃
+  box(L0, s * (W + 6), 464, L1, s * W, 568, WALL(MAT.ceil));
+  box(L0, s * (W + 9), 472, L1, s * W, 560, WALL(MAT.hullDark));
+  for (let x = L0 + 80; x <= L1 - 80; x += 160) {
+    box(x - 8, s * (W + 11), 468, x + 8, s * W, 564, WALL(MAT.ceil));
+  }
+  // ⑤ 甲板边阴影带：把甲板线压硬，甲板与船壳之间不再糊成一片
+  box(L0, s * (W + 4), 616, L1, s * W, 640, WALL(MAT.hullDark));
+}
+
+// ---- 7e) 上层建筑：三级退台 + 三面窗带 + 桥翼 + 桅杆/雷达（剪影复杂度主力）----
+// 放在船首半段 x 1700..2500：这段在 c1/c2/c3 都是空甲板（三关楼梯洞最远到 1660），
+// 不压任何楼梯口。三级退台每级收 180，远看是标准邮轮阶梯轮廓。
+const DECKHOUSE = [1700, 2500];
+box(DECKHOUSE[0], -560, Z_D3, DECKHOUSE[1], 560, Z_D3 + 220, { top: MAT.deck, side: MAT.hull, bottom: MAT.hullDark });
+box(DECKHOUSE[0] + 140, -380, Z_D3 + 220, DECKHOUSE[1] - 140, 380, Z_D3 + 380, { top: MAT.deck, side: MAT.hull, bottom: MAT.hullDark });
+box(DECKHOUSE[0] + 260, -240, Z_D3 + 380, DECKHOUSE[1] - 260, 240, Z_D3 + 500, { top: MAT.deckWalk, side: MAT.hull, bottom: MAT.hullDark });
+
+/**
+ * 给某一级上层建筑「贴一圈窗带」：前脸（+x）+ 两舷，共三面。
+ * xa/xb = 该级 x 跨度，halfY = 该级半宽（正数），z0/z1 = 窗芯上下沿，step = 竖梃间距。
+ * 全部贴在外表面之外（不切墙体），因此不动 BSP 内部结构，也不影响 NAV。
+ */
+function bandWindows(xa, xb, halfY, z0, z1, step) {
+  const zb = z0 - 4, zt = z1 + 4;                       // 白框比窗芯上下各多 4
+  // 前脸
+  box(xb, -halfY + 24, zb, xb + 6, halfY - 24, zt, WALL(MAT.ceil));
+  box(xb + 6, -halfY + 40, z0, xb + 9, halfY - 40, z1, WALL(MAT.hullDark));
+  for (let y = -halfY + 64; y <= halfY - 64; y += step) {
+    box(xb + 6, y - 8, zb, xb + 11, y + 8, zt, WALL(MAT.ceil));
+  }
+  // 两舷
+  for (const s of [-1, 1]) {
+    box(xa + 24, s * halfY, zb, xb - 24, s * (halfY + 6), zt, WALL(MAT.ceil));
+    box(xa + 40, s * (halfY + 6), z0, xb - 40, s * (halfY + 9), z1, WALL(MAT.hullDark));
+    for (let x = xa + 64; x <= xb - 64; x += step) {
+      box(x - 8, s * (halfY + 6), zb, x + 8, s * (halfY + 11), zt, WALL(MAT.ceil));
+    }
+  }
+}
+bandWindows(DECKHOUSE[0], DECKHOUSE[1], 560, Z_D3 + 90, Z_D3 + 170, 128);   // 一级：长窗带
+bandWindows(DECKHOUSE[0] + 140, DECKHOUSE[1] - 140, 380, Z_D3 + 270, Z_D3 + 340, 96);
+bandWindows(DECKHOUSE[0] + 260, DECKHOUSE[1] - 260, 240, Z_D3 + 410, Z_D3 + 470, 80);
+
+// 桥翼：二级两舷外挑平台 + 外侧栏杆柱，把「一堵墙」的横平线打断
+for (const s of [-1, 1]) {
+  box(2280, s * 380, Z_D3 + 380, 2400, s * 560, Z_D3 + 392, { top: MAT.deckWalk, side: MAT.hullDark, bottom: MAT.hullDark });
+  for (let y = 400; y <= 552; y += 48) {
+    box(2392, s * y, Z_D3 + 392, 2400, s * (y + 8), Z_D3 + 452, WALL(MAT.ceil));
+  }
+}
+// 桅杆 + 横杆 + 两个雷达鼓 + 白色圆顶：剪影不再止于方盒子
+box(2060, -16, Z_D3 + 500, 2092, 16, Z_D3 + 720, WALL(MAT.hullDark));
+box(2040, -180, Z_D3 + 620, 2112, 180, Z_D3 + 632, WALL(MAT.hullDark));
+box(2040, -150, Z_D3 + 640, 2104, -110, Z_D3 + 664, WALL(MAT.ceil));
+box(2040, 110, Z_D3 + 640, 2104, 150, Z_D3 + 664, WALL(MAT.ceil));
+box(2016, -40, Z_D3 + 500, 2072, 40, Z_D3 + 540, WALL(MAT.ceil));
+
+// ---- 7f) 救生艇：两舷各两条（加大到 720×208，含白顶篷与吊架）----
+// 位置避开烟囱（−1600/−800/0/800），放在 −2160 与 −1200，落在「客舱段」外舷。
+for (const bx of [-2160, -1200]) {
+  for (const s of [-1, 1]) {
+    const yc = s * 900;                    // 艇中线挂在外舷 132u（舷 768 + 艇半宽 104 + 28 缝）
+    // 艇壳：白壳 + 红罩（R488f 实拍里整艇是深红方块，远看像甲板上的集装箱，本轮换色）
+    // 两端收窄更强：艏端收到 ±24 的半宽，才读得出「船形」而不是长方形
+    doc.prism(ccw([
+      [bx, yc - 96], [bx + 88, yc - 104], [bx + 600, yc - 104], [bx + 672, yc - 60],
+      [bx + 720, yc - 24], [bx + 720, yc + 24], [bx + 672, yc + 60], [bx + 600, yc + 104],
+      [bx + 88, yc + 104], [bx, yc + 96],
+    ]), 600, 696, { top: MAT.ceil, side: MAT.ceil, bottom: MAT.hullDark });
+    // 红顶篷：两端各收 40，盖在艇壳上，靠颜色在舷边打一串橙红色点
+    doc.prism(ccw([
+      [bx + 40, yc - 72], [bx + 120, yc - 80], [bx + 592, yc - 80], [bx + 648, yc - 36],
+      [bx + 664, yc], [bx + 648, yc + 36], [bx + 592, yc + 80], [bx + 120, yc + 80],
+      [bx + 40, yc + 72],
+    ]), 696, 752, { top: MAT.accentRed, side: MAT.accentRed, bottom: MAT.hullDark });
+    // 吊架（每艇两根）：立柱在甲板上 → 外挑横臂 → 一条短拉索垂到艇顶
+    for (const dx of [96, 624]) {
+      box(bx + dx - 12, s * W, Z_D3, bx + dx + 12, s * (W + 40), Z_D3 + 150, WALL(MAT.hullDark));
+      box(bx + dx - 12, s * (W + 40), Z_D3 + 138, bx + dx + 12, s * (W + 190), Z_D3 + 150, WALL(MAT.hullDark));
+      box(bx + dx - 4, s * (W + 150), Z_D3 + 112, bx + dx + 4, s * (W + 158), Z_D3 + 138, WALL(MAT.hullDark));
+    }
+  }
+}
+
+// ---- 7g) 露天甲板杂物带：天窗组 + 通风筒 + 缆桩 ----
+// 目的：把空甲板从「停车场」变成「船上」。全部落在舷侧两条带
+// （y 470..600 / y −600..−470）与外侧档（y 620..700），中线留给走位，
+// 也不压任何楼梯洞（三关楼梯洞都在 y ±320 内、x 680..1660）。
+for (let x = -2300; x <= 1500; x += 320) {
+  for (const s of [-1, 1]) {
+    box(x, s * 470, Z_D3, x + 136, s * 600, Z_D3 + 40, WALL(MAT.hullDark));        // 天窗基座
+    box(x + 12, s * 482, Z_D3 + 40, x + 124, s * 588, Z_D3 + 52, WALL(MAT.ceil));   // 天窗亮顶
+  }
+}
+// 通风筒：两舷外侧档各 4 个（弯头用「筒身 + 顶帽」两段近似）
+for (const s of [-1, 1]) {
+  for (const x of [-2280, -1700, -560, 20]) {
+    box(x, s * 620, Z_D3, x + 56, s * 700, Z_D3 + 120, WALL(MAT.hull));
+    box(x - 8, s * 604, Z_D3 + 120, x + 64, s * 716, Z_D3 + 140, WALL(MAT.hullDark));
+  }
+}
+// 缆桩：沿甲板内缘每 256 一个，给甲板边一条细密的「钉」状节奏
+for (let x = -2300; x <= 1500; x += 256) {
+  for (const s of [-1, 1]) {
+    box(x - 10, s * 728, Z_D3, x + 10, s * 752, Z_D3 + 28, WALL(MAT.hullDark));
+  }
+}
+
+// ---- 7h) 舷侧阳台挑檐 + 球鼻艏 ----
+// 挑檐：两道水平薄板 + 每 192 一块竖隔板。远看不改轮廓，近看能在船壳上切出两道深影，
+// 是「客船」和「货船」的分界线；全部贴在外表面外 24u，不动船壳本体。
+for (const s of [-1, 1]) {
+  for (const z of [240, 404]) {
+    box(L0 + 64, s * (W + 24), z, L1 - 64, s * W, z + 8, WALL(MAT.ceil));
+    for (let x = L0 + 128; x <= L1 - 128; x += 192) {
+      box(x - 4, s * (W + 24), z + 8, x + 4, s * W, z + 56, WALL(MAT.hullDark));
+    }
+  }
+}
+// 球鼻艏：水线下向前鼓出一小段，俯拍时船头不再是刀切一样的尖角
+doc.prism(ccw([[3400, -48], [3520, -28], [3560, 0], [3520, 28], [3400, 48]]), ZBOT + 64, SEA_Z + 24,
+  { top: MAT.hullBelly, side: MAT.hullBelly, bottom: MAT.hullDark });
+
+// ---- 7i)【R491】舷梯 + 锚链 + 尾旗杆：把「像船」推到「像邮轮」的三处硬细节 ----
+// 全部贴在外表面之外或立在甲板上，不切船壳本体，不压走位与楼梯洞，不影响 NAV。
+// ① 左舷舷梯（accommodation ladder）：甲板外挑平台 → 斜梯 → 水线上方登乘平台。
+//    这是邮轮最容易被识别的一件「非对称」细节：一侧挂下来一条通到水面的梯子。
+{
+  const sx = -2440;                       // 舷梯站位（船尾客舱段，避开救生艇 -2160/-1200）
+  const yIn = -(W + 6), yOut = -(W + 56);
+  // 甲板外挑平台
+  box(sx - 96, yOut, Z_D3 - 12, sx + 96, yIn, Z_D3 + 4, { top: MAT.deckWalk, side: MAT.hullDark, bottom: MAT.hullDark });
+  // 平台栏杆：三根立柱 + 上/中两道横杆
+  for (const px of [sx - 92, sx, sx + 92]) {
+    box(px - 5, yOut, Z_D3 + 4, px + 5, yOut + 12, Z_D3 + 112, WALL(MAT.ceil));
+  }
+  box(sx - 97, yOut, Z_D3 + 104, sx + 97, yOut + 12, Z_D3 + 112, WALL(MAT.ceil));
+  box(sx - 97, yOut, Z_D3 + 48, sx + 97, yOut + 12, Z_D3 + 54, WALL(MAT.ceil));
+  // 斜梯：12 级，每级降 32、前进 28；踏板 + 踢面
+  for (let i = 0; i < 12; i++) {
+    const z = Z_D3 - 20 - i * 32;
+    const x = sx - 40 + i * 28;
+    box(x, yOut + 4, z, x + 28, yOut + 52, z + 8, WALL(MAT.deckWalk));
+    box(x, yOut + 4, z - 34, x + 6, yOut + 52, z, WALL(MAT.hullDark));
+  }
+  // 梯身外侧扶手立柱（每两级一根，读成一条斜向的栏杆）
+  for (let i = 0; i < 12; i += 2) {
+    const z = Z_D3 - 20 - i * 32;
+    const x = sx - 36 + i * 28;
+    box(x, yOut + 52, z, x + 6, yOut + 60, z + 96, WALL(MAT.ceil));
+  }
+  // 下端登乘平台（水线上方，外挑一块 + 外侧挡板）
+  box(sx + 292, yOut, 212, sx + 412, yIn, 224, { top: MAT.deckWalk, side: MAT.hullDark, bottom: MAT.hullDark });
+  box(sx + 296, yOut - 12, 224, sx + 408, yOut, 388, WALL(MAT.hullDark));
+}
+// ② 锚链筒口 + 外露锚链：船头两侧各一块筒口 + 贴着舷面的几节链环
+for (const s of [-1, 1]) {
+  box(2848, s * (W + 6), 486, 2912, s * W, 524, WALL(MAT.hullDark));           // 筒口（黑方块）
+  // 【R491 实拍修正】第一版是一串 12×20 的方块，r491a 的 S5 里整根读成「白色浮桶」
+  //   （像素差异区 x 882–906 / y 470–666）。这里改成 6 宽、紧贴舷面 2~10 的细链节，
+  //   只留 5 节、左右交错 4u，远看是一条深色链痕，不会再变成柱子。
+  for (let i = 0; i < 5; i++) {
+    const z = 500 + i * 24;
+    const ya = s * (W + 2 + (i % 2) * 4), yb = s * (W + 10);
+    box(2872, Math.min(ya, yb), z, 2878, Math.max(ya, yb), z + 12, WALL(MAT.hullDark));
+  }
+}
+// ③ 船尾旗杆：一根竖杆 + 一根斜桁，俯拍时船尾多一条竖线（与艏旗杆对称收两头）
+box(-3208, -12, Z_D3, -3184, 12, Z_D3 + 300, WALL(MAT.ceil));
+box(-3240, -9, Z_D3 + 236, -3184, 9, Z_D3 + 250, WALL(MAT.ceil));
+
+doc.endDetail();
+
+// =====================================================================
+// 8) 道具（模型全部在现有 15 图里验证过存在）
 // =====================================================================
 const prop = (model, x, y, z, yaw = 0) => doc.entity("prop_static", {
   origin: `${snap(x)} ${snap(y)} ${snap(z)}`, angles: `0 ${yaw} 0`, model, solid: "6",
@@ -388,11 +830,18 @@ if (LEVEL === 3) {
   prop("models/props_interiors/desk_metal.mdl", 320, -100, Z_D3, 0);
   prop("models/props_interiors/file_cabinet1_group.mdl", 480, 200, Z_D3, 0);
   prop("models/props_equipment/light_floodlight.mdl", 560, -420, Z_D3, 0);
-  // 救生艇：挂在舷边，让「邮轮」这件事一眼可读
-  for (const x of [-1500, -900, 1200, 1700, 2200]) {
-    prop("models/props_urban/boat002.mdl", x, -560, Z_D3 + 64, 90);
-    prop("models/props_urban/boat002.mdl", x, 560, Z_D3 + 64, 270);
-  }
+}
+
+// 【R474 审美批】救生艇排：三关都挂两舷（c3 原来只有一组），间距 800 统一。
+//   y 压到 ±600（舷墙内壁在 ±744，艇身横放约 ±100，不会插进船壳）；
+//   z = Z_D3+48 与舷墙同高，远看是一排连续的白色艇体，读到「邮轮」这件事。
+//   烟囱与舰桥占地段自动跳过（规则与 7b 一致，只是这里先行定义局部判定）。
+const nearStackLite = (x, list) => list.some((sx) => Math.abs(x - sx) < 200);
+for (let x = L0 + 640; x <= L1 - 640; x += 640) {
+  if (nearStackLite(x, STACK_X_ALL)) continue;
+  if (LEVEL === 3 && x > -160 && x < 800) continue;   // 舰桥段留空，别挂在桥楼窗下
+  prop("models/props_urban/boat002.mdl", x, -600, Z_D3 + 48, 90);
+  prop("models/props_urban/boat002.mdl", x, 600, Z_D3 + 48, 270);
 }
 
 // 通用：舷侧消防管与梯子
@@ -417,7 +866,7 @@ for (let x = L0 + 400; x < L1 - 400; x += 800) {
 //      露天甲板 z=640 的舷侧（内壁在 ±744，压到 ±660 以内）、舰桥地面；
 //   ③ 烟囱（半径 96 的八棱柱）与舰桥围壁附近留 200u 余量，程序里显式跳过。
 const nearStack = (x, list) => list.some((sx) => Math.abs(x - sx) < 200);
-const STACK_X = LEVEL === 3 ? [-1800, -1040] : [-1600, -800, 0, 800];
+const STACK_X = STACK_X_ALL;   // 【R491】与 6) 烟囱共用同一份位置表，避免再出现「两处数组不一致」
 
 // 货舱：托盘 + 塑料箱 + 舷侧轮胎（c1/c2 才有货舱段）
 if (LEVEL !== 3) {
@@ -433,15 +882,22 @@ if (LEVEL !== 3) {
 }
 
 // 露天甲板：空调机组 + 观景绿植（三关都加；舰桥占地段与烟囱附近自动跳过）
+// 【R493】给每台空调机组压一圈深色基座（10u 高的围沿）：R492 人眼机位里
+//   这些机组是一排纯白方块，像纸盒；围沿一压，底部有暗缝、顶上有明暗分层，
+//   读起来才是「装在甲板上的设备」而不是「摆在那里的白盒子」。
+doc.beginDetail();
 for (let x = L0 + 400; x <= L1 - 400; x += 480) {
   if (nearStack(x, STACK_X)) continue;
   if (LEVEL === 3 && x > -260 && x < 900) continue;   // 舰桥 x∈[0,640]，前后各留余量
+  box(x - 64, -724, Z_D3, x + 64, -596, Z_D3 + 10, WALL(MAT.wallHold));
+  box(x - 64, 596, Z_D3, x + 64, 724, Z_D3 + 10, WALL(MAT.wallHold));
   prop("models/props_urban/air_conditioner001.mdl", x, -660, Z_D3, 0);
   prop("models/props_urban/air_conditioner001.mdl", x, 660, Z_D3, 180);
   // 绿植走 520 一线，与舷侧机组错开，避免两排挤在一起
   prop("models/props_foliage/mall_bigleaves_plant01.mdl", x + 160, -520, Z_D3, (x * 3) % 360);
   prop("models/props_foliage/mall_bigleaves_plant02.mdl", x + 160, 520, Z_D3, (x * 5) % 360);
 }
+doc.endDetail();
 
 // 舰桥（c3）：驾驶台工位补齐——桌面、座椅、文件柜、角落绿植
 if (LEVEL === 3) {
@@ -457,33 +913,137 @@ if (LEVEL === 3) {
 // =====================================================================
 // 8) 灯光与氛围
 // =====================================================================
+// 【R474 审美批】光照与氛围重排——三件事：
+//   ① 主光压到低角度（pitch −38 → −24）：同样的亮度，阴影更长、甲板有斜向光带，
+//      这是「亮处吸引、暗处劝退」最便宜的做法（不增光源、只改一道角度）。
+//   ② 冷暖分区：货舱/走廊冷灰（150 158 166）、客舱暖白（255 226 190）、餐厅钨丝
+//      （255 214 170）、楼梯厅冷青（190 210 225）、舰桥冷白（230 238 245）。
+//      冷=远离/危险/底层，暖=安全/人多/前进方向，玩家不用看 UI 也能读。
+//   ③ 亮部/暗部拉开：货舱灯压到 180（暗），楼梯口与出口维持 300（亮），主辅比约 3:1。
 doc.entity("light_environment", {
   origin: `0 0 ${SKY_TOP - 96}`,
-  angles: "0 0 0", pitch: "-38",
-  _light: "255 246 226 620", _ambient: "120 132 148 240",
+  angles: "0 0 0", pitch: "-24",
+  // 【R475 亮度定标】基尺子实测（D:\L4D2_Work\shots\r475_before，1280×720）：
+  //   c1 出生点平均亮度 122.9、c2 只有 57.3、c3 112.0，全部低于目标带 140–170。
+  //   提亮只动「环境光 + 太阳亮度」两个数，不加灯、不加几何：
+  //   环境光 138 146 156/240 → 176 184 192/320（阴影面整体抬 50 个单位亮度）
+  //   太阳 620 → 760（直接照到的面提亮一档，暗部不受影响，对比度不被抹平）
+  // 【R495 对比度】R494 已证明 vrad 质量档不是瓶颈（-final -bounce 2 与 -fast 的甲板读数只差
+  //   2.6 级，见 reports\r494_lightq_final.md）。真正把画面压平的是「环境光 : 太阳」配比——
+  //   320 : 760 ≈ 2.4:1，阴影面被环境光抬到和受光面差不多，船体所有朝向看起来一样亮。
+  //   这里只动配比（320 → 210，≈3.8:1），色相不动；阴影会先暗下去，形状才立起来。
+  // 【R497 定版候选】R496 只压环境光（320→210）确实把体积感做出来了，但整体跟着变暗：
+  //   S3 甲板 57.6→52.3、S1 甲板 91.1→78.0。用户抱怨的是「甲板偏黑」，所以不能只压暗部，
+  //   必须同时把太阳抬上去：环境 210→250（仍比原来 320 低，阴影保持住），
+  //   太阳 800→1050（受光面回到甚至超过原亮度）。配比 1050:250 ≈ 4.2:1。
+  _light: "255 242 216 1050", _ambient: "176 184 192 250",
   _lightHDR: "-1 -1 -1 1", _lightscaleHDR: "1",
 });
+// 【R495 可见太阳：失败，已停用】按源码 game\server\sun.cpp 的键名写了 env_sun
+//   （use_angles/pitch/angle/size/overlaysize/overlaycolor），连续两次 navgen 都卡在
+//   「等不到 Map:」102 秒超时——env_sun 默认 precache 的 sprites/light_glow02_add_noz
+//   在本机是已知坏件（R48x 已记过「sprites/light_glow02 做不通」）。要太阳盘得先确认
+//   一个真实存在的 sprite 材质，属于下一轮独立实验，不跟本轮光照配比混在一起。
+
 doc.entity("env_fog_controller", {
   origin: `0 0 1200`,
-  fogcolor: "186 205 220", fogcolor2: "186 205 220", fogdir: "1 0 0",
-  fogstart: "1200", fogend: "16000", fogmaxdensity: "0.9",
+  // 【R480】fogcolor 186/205/220 在 HDR 里被提亮到接近纯白，地平线一整条白幕，
+  // 这正是「曝光糟糕」的另一半原因。改成中性偏冷的灰蓝，并让雾起得更早、最大浓度更低：
+  // 远处海面被一层薄雾收住，反而比「纯色蓝布一直铺到天边」更像海。
+  // 【R489 M3 结论：这条路不通，参数已回滚】把 fogend 收到 5200、density 提到 0.85 后实拍（r489b/d）：
+  //   海天线跳变 61→72 级，完全没变——env_fog_controller 的雾根本不作用于 Water 着色器；
+  //   反而把 4 km 外的船尾糊成一片白（S4 机位），会直接伤害船体细节这条主线。
+  //   同理 Water 材质自带的 $fogenable 也试了：它是「整片水一起洗成雾色」而不是距离渐变
+  //   （fogstart 2600 时连 400 单位处的近水也变成 165 级灰），关掉。两者都记进 r489 报告。
+  fogcolor: "148 158 170", fogcolor2: "148 158 170", fogdir: "1 0 0",
+  fogstart: "1500", fogend: "14000", fogmaxdensity: "0.7",
   // 【R438】nearz/fogenable2 引擎不解析，删除；fogstart 已在上方写好。
   farz: "16000", fogenable: "1",
 });
 
-function lampline(xs, y = 0, z = Z_HOLD + 64) {
+// ---------------------------------------------------------------- 后期链（R475）
+// 三件事，全部是「实体 + 参数」，不加任何几何体量（笔刷数不变，玩法/性能分不受影响）：
+//   ① 曝光区间用 env_tonemap_controller 钉死：auto exposure 不再随镜头扫过亮面而上下漂，
+//      暗舱里走进甲板不会「先黑后白」。区间按关卡给（c1 暗舱窄、c3 舰桥宽）。
+//   ② color_correction 用官方 32³ .raw LUT 做分关卡色彩脚本（暖→冷）：
+//      c1 货舱 cc_c1_main（偏暖琥珀）→ c2 cc_c2_main（中性夜景）→ c3 cc_c3_morning（偏冷晨光）。
+//      LUT 是引擎自带资产（98,304 B / 32³ RGB），不是自造格式；缺文件时引擎只告警不崩。
+//   ③ env_cubemap：甲板与舰桥各放一个，给 deck_wet 的 $envmap 提供反射球。
+//      注意：反射要跑 buildcubemaps 才写进 BSP，没跑时退回天空盒（亮一点，不会全黑）。
+const EXPOSURE = LEVEL === 1 ? ["0.55", "1.40", "0.90"]   // c1：天空占画面 1/3，上限再收到 1.40 压过曝
+  : LEVEL === 2 ? ["0.75", "2.90", "0.85"]                  // c2：实测曝光几乎没生效，这回给到 2.9 试一次
+    : ["0.55", "1.55", "0.85"];                              // c3：139.0/9.90% 已达标，保持不动
+// 【R480 修正】原来只写 "correction/cc_c1_main"，引擎日志一直报
+// CColorCorrectionSystem: Missing 'correction/cc_c1_main'——因为它按
+// "materials/<filename>" 去找，而 .raw 后缀也要自带。改成完整相对路径后
+// 才能命中 materials\correction\cc_c1_main.raw（本机实测 98,304 B / 32³ RGB）。
+const LUT = LEVEL === 1 ? "materials/correction/cc_c1_main.raw"
+  : LEVEL === 2 ? "materials/correction/cc_c2_main.raw"
+    : "materials/correction/cc_c3_morning.raw";
+
+doc.entity("env_tonemap_controller", {
+  targetname: "map_tonemap", origin: `0 0 ${Z_D3 + 160}`, spawnflags: "1",
+});
+// 输出连线用 VmfDoc 的第三参数（数组形式 [输出名, 目标, 输入, 参数, 延迟, 次数]），
+// 不能塞进 kv —— 那样只会写出一条 "connections" "[object Object]"。
+doc.entity("logic_auto", {
+  origin: `0 0 ${Z_D3 + 160}`,
+}, [
+  ["OnMapSpawn", "map_tonemap", "SetAutoExposureMin", EXPOSURE[0], "0", "-1"],
+  ["OnMapSpawn", "map_tonemap", "SetAutoExposureMax", EXPOSURE[1], "0", "-1"],
+  ["OnMapSpawn", "map_tonemap", "SetTonemapRate", EXPOSURE[2], "0", "-1"],
+  // 高光裁剪比例：0.5% 的像素允许打到纯白，避免整片天空被算成过曝
+  ["OnMapSpawn", "map_tonemap", "SetTonemapPercentBrightPixels", "0.5", "0", "-1"],
+]);
+doc.entity("color_correction", {
+  origin: `-2200 0 ${Z_D3 + 160}`,
+  filename: LUT, minfalloff: "0", maxfalloff: "0", fadein: "0", fadeout: "0",
+  spawnflags: "1",
+});
+// 反射球：甲板中部与舰桥前各一个，半径覆盖玩家常走区域
+doc.entity("env_cubemap", { origin: `-2200 0 ${Z_D3 + 96}`, cubemapsize: "128" });
+doc.entity("env_cubemap", { origin: `${LEVEL === 3 ? 240 : 1400} 0 ${Z_D3 + 96}`, cubemapsize: "128" });
+// 【R479】海面平色定性的关键：vbsp 在没有 water_lod_control 时会自建默认值，
+// 默认 cheap water 起始距离很短（约 1000–1500 单位），于是 1.2km 以外的海面全部退化成'廉价水'纯色面，
+// 波浪/反射都不再计算——这正是「海面像一块蓝布」的直接原因。这里把廉价水推到海面尺寸之外。
+doc.entity("water_lod_control", {
+  origin: "0 0 ",
+  cheapwaterstartdistance: "12000",
+  cheapwaterenddistance: "20000",
+});
+
+// 灯带：xs 灯位、y/z 所处标高、color/bright 决定色温与亮度、step 是灯间距（默认 256）
+function lampline(xs, y = 0, z = Z_HOLD + 64, color = "255 226 190", bright = 260, step = 256) {
   for (const x of xs) {
     doc.entity("light", {
       origin: `${snap(x)} ${snap(y)} ${snap(z)}`,
-      _light: "255 226 190 260", _distance: "420",
+      _light: `${color} ${bright}`,
+      _distance: step === 256 ? "480" : "600",
+      // 【R475】非线性衰减：_fifty_percent_distance 一旦非零就覆盖 CLQ 三项，
+      // 亮度在 260u 处降到 50%、620u 处落到 1/256 基本消失 → 地面上形成一个个光池，
+      // 舱内因此有「亮-暗-亮」的节奏，比单纯加灯更能出层次（且不加任何几何）。
+      _fifty_percent_distance: "260",
+      _zero_percent_distance: "620",
       _lightHDR: "-1 -1 -1 1", style: "0",
     });
   }
 }
-lampline([-2300, -1800, -1300, -900, -500], 0, Z_HOLD + 64);
-lampline([-200, 200, 600, 1000, 1400, 1800, 2200], 0, Z_D1 + 64);
-lampline([400, 900, 1400, 1900, 2400], -200, Z_D2 + 64);
-if (LEVEL === 3) lampline([100, 300, 500], 0, Z_D3 + 64);
+// 货舱段（c1 货舱 / c2 餐厅）：c2 餐厅用钨丝暖光，c1 货舱保持冷灰但不再压到看不见
+// 【R475 第二轮定标】c2 出生点实测只有 57.3/60.8（基尺子），主因是货舱灯太暗：
+//   180→240、280→380，只改亮度数值，灯位数与位置不动。
+lampline([-2300, -1800, -1300, -900, -500], 0, Z_HOLD + 64,
+  LEVEL === 2 ? "255 214 170" : "150 158 166",
+  LEVEL === 2 ? 380 : 240);
+// 二层客舱/头等舱：c1 暖白、c2 奶白、c3 冷灰（c3 这段是通往舰桥的通道，压低视线预期）
+lampline([-200, 200, 600, 1000, 1400, 1800, 2200], 0, Z_D1 + 64,
+  LEVEL === 1 ? "255 226 190" : LEVEL === 2 ? "250 232 200" : "150 158 166",
+  LEVEL === 3 ? 260 : 320);
+// 三层散步层：冷青，和上层的暖光分层
+lampline([400, 900, 1400, 1900, 2400], -200, Z_D2 + 64, "190 210 225", 240, 300);
+// 露天甲板：冷天光补光（不是主光，主光来自 light_environment）
+lampline([-2100, -1300, -500, 300, 1100, 1900], 0, Z_D3 + 96, "200 220 245", 220, 300);
+// c3 舰桥：冷白高亮，作为「出口段」的亮度峰值
+if (LEVEL === 3) lampline([120, 360, 560], 0, Z_D3 + 120, "230 238 245", 300);
 
 // =====================================================================
 // 9) 出生点、物资、换关触发
@@ -504,7 +1064,26 @@ doc.entity("info_landmark", {
 for (const dy of [-64, 0, 64]) {
   doc.entity("info_survivor_position", { origin: `${snap(spawn[0] + 64)} ${snap(spawn[1] + dy)} ${snap(spawn[2])}`, angles: "0 90 0" });
 }
-doc.entity("info_director", { origin: `0 0 ${Z_D3 + 96}`, angles: "0 0 0" });
+// 【R475 声音/节奏】info_director 必须带 targetname "director"：
+//   Director 的 PanicEvent 是「对 director 实体打输入」，没有 targetname 时
+//   EntFire("director",...) 与 relay 的输出都会打空（R475 声音层学习的原话：
+//   工程里 vscript.mjs 已经按 "director" 这个名字发，但实体没起名）。
+doc.entity("info_director", { targetname: "director", origin: `0 0 ${Z_D3 + 96}`, angles: "0 0 0" });
+
+// 【R475 节奏】两波强制 Panic，零几何（logic_timer 是点实体，不占笔刷）：
+//   ① 上船 100s：先给一波中等压力，逼玩家离开出生大厅；
+//   ② 甲板 220s：第二波在露天甲板，配合开阔视野形成「被围在栏杆边」的压迫感。
+//   Crescendo 没有专属机制，社区通行做法就是「分段重复 Panic 直到目标解锁」；
+//   这里不挂 trigger_finale（首关不用 gauntlet），避免和换关触发互抢。
+doc.entity("logic_relay", { targetname: "director_panic", spawnflags: "0", origin: `0 0 ${Z_D3 + 96}` }, [
+  ["OnTrigger", "director", "PanicEvent", "", "0", "-1"],
+]);
+doc.entity("logic_timer", { targetname: "panic_t1", RefireTime: "100", UseRandomTime: "0", spawnflags: "1", origin: `0 0 ${Z_D3 + 128}`, StartDisabled: "0" }, [
+  ["OnTimer", "director_panic", "Trigger", "", "0", "-1"],
+]);
+doc.entity("logic_timer", { targetname: "panic_t2", RefireTime: "220", UseRandomTime: "0", spawnflags: "1", origin: `0 0 ${Z_D3 + 160}`, StartDisabled: "0" }, [
+  ["OnTimer", "director_panic", "Trigger", "", "0", "-1"],
+]);
 
 // 【R364 M1-09b】原先这把步枪放在出生点 +128/−128，实测正好压在餐厅椅子堆里
 // （noclip 贴脸拍图确认：枪点位置只有椅子，看不到枪）。改由下方 GUN_POINTS 统一放枪。
@@ -663,6 +1242,16 @@ if (has("--compile")) {
   };
   run(join(GAME, "bin", "vbsp.exe"), ["-game", gameDir, OUT], "vbsp");
   run(join(GAME, "bin", "vvis.exe"), ["-fast", "-game", gameDir, bsp], "vvis");
-  run(join(GAME, "bin", "vrad.exe"), ["-fast", "-both", "-game", GAME, bsp], "vrad");
+  // 【R494 光影主线】vrad 质量档改成可选：
+  //   fast（默认，沿用历史）：`-fast` 会关掉光线反弹（bounce）与超采样，等于只算
+  //     直接光 + 环境光，暗部全靠 _ambient 硬抬 → 画面平、材质没体积感、甲板永远灰。
+  //   final（本轮实验）：`-final -bounce 2` 打开二次反弹与高质量采样——暗部亮度来自
+  //     真实间接光（周围墙面/甲板的反射），而不是把环境光调亮，所以「亮」和「平」能分开。
+  //   代价：单关编译时间会从 ~46s 涨到数分钟，BSP 里 lightmap 数据也会变大（属预期）。
+  const radArgs = LIGHTQ === "final"
+    ? ["-final", "-bounce", "2", "-both", "-game", GAME, bsp]
+    : ["-fast", "-both", "-game", GAME, bsp];
+  console.log(`[cruise] vrad 质量档=${LIGHTQ}`);
+  run(join(GAME, "bin", "vrad.exe"), radArgs, "vrad");
   console.log("[cruise] 编译完成：" + bsp);
 }

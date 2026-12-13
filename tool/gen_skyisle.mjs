@@ -68,7 +68,8 @@ const MAT = {
   stone: "concrete/concretewall007a",
   stoneTop: "concrete/concrete_floor_01",
   white: "plaster/plaster_ext_03",
-  water: "coord2map/ocean_flat",
+  // 【R517】水面改用官方流动水材质（原来 coord2map/ocean_flat 只有 vmt 没有 vtf，进游戏是粉黑格）
+  water: "liquids/water_milltown_m2",
   sky: "TOOLS/TOOLSSKYBOX",
   nodraw: "TOOLS/TOOLSNODRAW",
   trigger: "TOOLS/TOOLSTRIGGER",
@@ -253,15 +254,51 @@ doc.endDetail();
 // =====================================================================
 // 4) 水渠 + 柱廊 + 神殿（巴比伦的「空中花园」语汇）
 // =====================================================================
-// 水渠：第二层台地四边各一条 96 宽的水槽，水面比台面低 8，槽壁 16 高
+// 【R517 根因修复】水渠原先一直没出现在图上，不是材质名写错，而是笔刷被静默丢弃：
+//   旧写法 z 从 t.z-8 到 t.z+4，经 16u 栅格吸附后两端都落到 t.z（96/192/288 全是 16 的整数倍），
+//   笔刷高度变成 0 → prism 的侧面三点共面、判不出平面 → 面数 <4 → 整个笔刷 return null。
+//   于是三关 VMF 里 coord2map/ocean_flat 的引用数都是 0（实测），水渠只剩石栏，看着"没有水"。
+//   另外 coord2map/ocean_flat 只有 vmt 没有 vtf（loose 查证），就算写进去也是粉黑格。
+// 现在改成「台面上抬起的引水槽」：槽壁 48 高、净宽 96，水体用官方 liquids 水材质 + func_water_analog。
+//   所有 z 都取 16 的整数倍（t.z+0/+16/+32/+48），吸附后高度不为 0；不做台地开槽，避免把
+//   十二边形台地切成非凸多边形（R354 已踩过 leak）。
+const CANAL_HALF = 48;   // 槽净宽的一半
+const CANAL_T = 16;      // 槽壁厚度
+const CANAL_H = 48;      // 槽壁高度（水面上方留 16 挡脚，玩家跨得过去）
+
 for (const t of [TIER[1], TIER[2]]) {
-  const rr = t.r - 160;
+  const rr = t.r - 160;   // 槽中心线半径，留在台面内侧、护栏以内
   doc.beginDetail();
   for (const s of [-1, 1]) {
-    box(-rr, s * rr - 48, t.z - 8, rr, s * rr + 48, t.z + 4, { top: MAT.water, side: MAT.stone, bottom: MAT.stone });
-    box(s * rr - 48, -rr, t.z - 8, s * rr + 48, rr, t.z + 4, { top: MAT.water, side: MAT.stone, bottom: MAT.stone });
+    for (const [ax, ay, bx, by] of [
+      // 沿 X 方向延伸的两条槽：内壁 / 外壁
+      [-rr, s * rr - CANAL_HALF - CANAL_T, rr, s * rr - CANAL_HALF],
+      [-rr, s * rr + CANAL_HALF, rr, s * rr + CANAL_HALF + CANAL_T],
+      // 沿 Y 方向延伸的两条槽：内壁 / 外壁
+      [s * rr - CANAL_HALF - CANAL_T, -rr, s * rr - CANAL_HALF, rr],
+      [s * rr + CANAL_HALF, -rr, s * rr + CANAL_HALF + CANAL_T, rr],
+    ]) {
+      box(ax, ay, t.z, bx, by, t.z + CANAL_H, WALL(MAT.stone));
+    }
   }
   doc.endDetail();
+
+  // 水体：单独走 func_water_analog（Source 里水面必须是有 Water 着色器的笔刷实体，
+  // 直接用世界笔刷贴水材质只会得到一块不透明贴图）
+  for (const s of [-1, 1]) {
+    doc.brushEntity(
+      "func_water_analog",
+      { WaveHeight: "3.0", "StartDisabled": "0", origin: `0 ${s * rr} ${t.z + 24}` },
+      [-rr, s * rr - CANAL_HALF, t.z + 16, rr, s * rr + CANAL_HALF, t.z + 32],
+      MAT.water,
+    );
+    doc.brushEntity(
+      "func_water_analog",
+      { WaveHeight: "3.0", "StartDisabled": "0", origin: `${s * rr} 0 ${t.z + 24}` },
+      [s * rr - CANAL_HALF, -rr, t.z + 16, s * rr + CANAL_HALF, rr, t.z + 32],
+      MAT.water,
+    );
+  }
 }
 
 // 柱廊：第二层台地一圈 12 根方柱（高 160），顶上压一圈横梁

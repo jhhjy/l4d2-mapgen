@@ -89,6 +89,39 @@ $results = @()
 $failed = @()
 
 # ---------------------------------------------------------------------
+# 【R516 定案】批量级 game lump 闸门
+# 背景：HDR 补齐（bsp_ldr_to_hdr.mjs --ensure）会按 lump 编号重排 BSP，lump 表的 offset
+#   重算了，但 lump 35（game lump：静态道具 prps/prpd）条目内部的 fileofs 绝对偏移没回填。
+#   引擎于是按旧偏移读静态道具模型名 → 读到 lightmap 字节 → 模型名解析成空串
+#   → CModelLoader::FindModel: NULL name → 一进图就 Sys_Error（maze_c2 就是这么挂的）。
+# 策略：每类构建完，把这一类所有 BSP 逐张 `--check`；任一张不 consistent 就把这一类判失败，
+#   并且不写成功缓存（否则坏产物会被缓存锁死，下次连重建都不做）。
+# ---------------------------------------------------------------------
+$GamelumpCheck = Join-Path $PSScriptRoot 'fix_bsp_gamelump_offsets.py'
+
+function Test-GameLumpOffsets([string]$Bsp, [string]$Label) {
+    if (-not (Test-Path -LiteralPath $GamelumpCheck)) {
+        return [pscustomobject]@{ Ok = $false; Line = ("缺少校验工具：{0}" -f $GamelumpCheck) }
+    }
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if (Test-Path -LiteralPath 'C:\Windows\py.exe') {
+            $lines = @(& 'C:\Windows\py.exe' -3 $GamelumpCheck --check $Bsp 2>&1 | ForEach-Object { [string]$_ })
+        } else {
+            $lines = @(& python $GamelumpCheck --check $Bsp 2>&1 | ForEach-Object { [string]$_ })
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    $hit = @($lines | Where-Object { $_ -match 'GAMELUMP_CHECK' } | Select-Object -First 1)
+    $ok = ($code -eq 0) -and ($hit.Count -gt 0) -and ($hit[0] -match 'consistent=True')
+    $text = if ($hit.Count -gt 0) { $hit[0].Trim() } else { (@($lines) | Where-Object { $_ }) -join ' | ' }
+    return [pscustomobject]@{ Ok = $ok; Line = $text }
+}
+
+# ---------------------------------------------------------------------
 # 【R510】类型级构建缓存：一次算清「这一类图这次要不要重建」
 # ---------------------------------------------------------------------
 # 为什么需要类型级：生成器里带随机抽签（天气/布局种子每轮不同），
@@ -196,6 +229,22 @@ foreach ($t in $Types) {
     & pwsh @argv
     $code = $LASTEXITCODE
     $sec = [int]((Get-Date) - $t0).TotalSeconds
+
+    # 【R516】game lump 闸门：这一类只要盘上有 BSP，就逐张校验静态道具偏移。
+    # 不过闸 → 把退出码改成 4，让本类判失败且不写成功缓存。
+    if ($code -eq 0 -and -not $NoCompile) {
+        $gBsp = @(Get-ChildItem $dir -Filter "${name}_c*.bsp" -File -ErrorAction SilentlyContinue)
+        $badBsp = @()
+        foreach ($b in $gBsp) {
+            $chk = Test-GameLumpOffsets $b.FullName $b.Name
+            Write-Host ("  GAMELUMP {0,-44} {1}" -f $chk.Line, $(if ($chk.Ok) { 'OK' } else { 'FAIL' })) -ForegroundColor $(if ($chk.Ok) { 'DarkGray' } else { 'Red' })
+            if (-not $chk.Ok) { $badBsp += $b.Name }
+        }
+        if ($badBsp.Count -gt 0) {
+            Write-Host ("  game lump 偏移不一致（进图必崩），本类判失败：{0}" -f ($badBsp -join ', ')) -ForegroundColor Red
+            $code = 4
+        }
+    }
 
     # 【R510】成功才写缓存：失败的那类下次仍会重建，不会把坏产物锁死
     if ($code -eq 0 -and $useCache) {

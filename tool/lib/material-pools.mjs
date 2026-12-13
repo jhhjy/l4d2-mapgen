@@ -94,7 +94,8 @@ export const MATERIAL_POOLS = {
     "models/props_downtown/atm.mdl",
     "models/props_mall/mall_kiosk.mdl",
     "models/props_fairgrounds/ticketbooth_01.mdl",
-    "models/props_collectables/striped_barricade.mdl",
+    // 【裁定14】props_collectables/striped_barricade.mdl 在挂载内容中不存在，
+    // vbsp 报 Error loading studio model；无同类可替换，按令从静态池剔除（R339 同款卫生）。
   ],
   // 6) 室内家具
   interiors: [
@@ -128,7 +129,8 @@ export const MATERIAL_POOLS = {
     "models/props_junk/cardboard_box04.mdl",
     "models/props_junk/cardboard_box05.mdl",
     "models/props_junk/cinderblock01a.mdl",
-    "models/props_junk/furnituremattress001a.mdl",
+    // 【裁定14】props_junk/furnituremattress001a.mdl 挂载内容中不存在，
+    // vbsp 报 Error loading studio model；按令剔除（R339 同款卫生）。
     "models/props_junk/wood_crate002a.mdl",
     "models/props_urban/tire001.mdl",
     "models/props_urban/oil_drum001.mdl",
@@ -145,7 +147,7 @@ export const MATERIAL_POOLS = {
   ],
   // 10) 路障
   barricades: [
-    "models/props_collectables/striped_barricade.mdl",
+    // 【裁定14】striped_barricade.mdl 不存在，按令剔除；路障保留油桶/混凝土块/消防管。
     "models/props_urban/highway_barrel001.mdl",
     "models/props_junk/cinderblock01a.mdl",
     "models/props_equipment/firepipe01.mdl",
@@ -185,7 +187,7 @@ export const MATERIAL_POOLS = {
     "models/props_mill/brickwall_broken02.mdl",
     "models/props_mill/brickwall_broken03.mdl",
     "models/props_junk/cinderblock01a.mdl",
-    "models/props_junk/furnituremattress001a.mdl",
+    // 【裁定14】furnituremattress001a.mdl 不存在，按令剔除。
   ],
   // 15) 标牌
   signs: [
@@ -194,7 +196,9 @@ export const MATERIAL_POOLS = {
     // 旧写法会让 vbsp 报 `Error loading studio model "models/props_signs/rent_sign.mdl"!`
     "models/props_street/rent_sign.mdl",
     "models/props_street/rent_sign2.mdl",
-    "models/props_signs/stopsign01.mdl",
+    // 【R-P5 裁定14】stopsign01 真实目录是 props_street，不是 props_signs；
+    // 旧写法会让 vbsp 报 `Error loading studio model "models/props_signs/stopsign01.mdl"!`
+    "models/props_street/stopsign01.mdl",
     "models/props_mill/company_sign01.mdl",
     "models/props_signs/gas_station_banner.mdl",
   ],

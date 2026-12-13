@@ -133,3 +133,14 @@ V-01..V-05 全部并入 P2/P3，不再单独插队。
 ## R513 补记（2026-12-11）
 - 首个 NAV 落地：maze_c1 211,567 B、661 区域、主连通 100%（audit JSON 在 _r513\maze_c1）。
 - 进图仍会因缺 stringtable dictionary 触发自动重生成；下一步固化字典后二次验证。
+
+## R516 收口（2026-12-11）
+- **maze_c2 一进图 Sys_Error 定案**：不是实体/NAV/dictionary，是 `bsp_ldr_to_hdr.mjs` 的 HDR 补齐重排 lump 后**没回填 lump35（game lump）内 prps/prpd 的绝对 fileofs**，引擎按旧偏移读到 lightmap 字节，静态道具模型名解析成空串 → `CModelLoader::FindModel: NULL name`。15/15 图当时全中招。
+- 修复：`bsp_ldr_to_hdr.mjs` 新增 fixGameLumpOffsets；新增 `fix_bsp_gamelump_offsets.py --check/--apply`；15 图修好落在 `_r516\build_fixed`。
+- **闸门已焊进构建**：`build_type_campaign.ps1` 在 `--ensure`/`-both` 后 `Assert-GameLumpOffsets` 直接抛错；`build_all_15maps.ps1` 每类逐张 `Test-GameLumpOffsets`，不过则退出码 4 且不写成功缓存。
+- **判定工具改版**：`r516_loadsmoke2.ps1` 用窗口标题判崩溃（Sys_Error 不写 console.log，v1 会假 PASS）。校准：未修复 c2 在 21.2s 抓到 Engine Error 判 CRASH。
+- 15 图冒烟：**15/15 OK_LOADED**（build_fixed，标题全程非 Engine Error）。
+- NAV 覆盖 1/15 → **6/15**（maze c1/c2/c3 + wheat c1/c2/c3）：全部 `dict_miss=0`、`gen=0`、NAV 未被覆盖。maze 三关 100%/1 块；wheat 三关 98.96%/95.20%/97.11% 但连通块 15/31/25 超 r494 的 ≤8，列**质量待优化**（麦田碎岛），不阻塞闭环。
+- 夹具格式两个坑：BSP 实体块不带 `entity` 关键字且必须拼在 `\0` 之前；outputs 是扁平键 + `\x1b` 分隔（写成 VMF 嵌套块会 `MapEntity_ParseAllEntities: found } when expecting {` 崩）。
+- 报告 reports/r516_gamelump_rootcause_and_smoke15.md（旧 r516_c2_findmodel_null.md 已加结案标注，仅留作反面方法记录）。
+- 下一轮：wheat 三关连通块收敛（nav 参数/几何修形）、island_c1 custom analysis 0% 根因、其余搁置清单 ①–⑥。

@@ -1,0 +1,9 @@
+{
+  "canonical": "tool/coord2map.mjs",
+  "sha256": "7e8079747d61a9c8e317333e6b60b9b6914b0a80ab943cc8324eed6904612104",
+  "role": "唯一正本（唯一生成器入口）；任何其它同名文件均为副本或存档",
+  "updated_at": "2026-12-14T03:55:21+08:00",
+  "bytes": 622900,
+  "rule": "改动必须走 git；禁止在 tool/ 下新增 coord2map.mjs.bak* 之类旁路备份，历史由 git 承载",
+  "lines": 9753
+}
