@@ -158,8 +158,50 @@ export class VmfDoc {
     const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];
     const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
     const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
+    // 【R528 裁定7】大面三件套：面积 >40,000 u² 的盒子沿长边切 2–4 块，
+    // 块间留 12u 压边条（另一材质），块内换同族材质 —— 目的不是"为过指标而切"，
+    // 而是让立面出现板缝 + 变色，视觉上本来就需要。默认关闭，由调用方开 this.splitLarge 才生效。
+    if (this.splitLarge && mats.splitEligible !== false) {
+      const area = (bx - ax) * (by - ay);
+      if (area > 40000) return this.splitBox(ax, ay, az, bx, by, bz, mats);
+    }
     const poly = [[ax, ay], [bx, ay], [bx, by], [ax, by]]; // CCW
     return this.prism(poly, az, bz, mats);
+  }
+
+  /** 大面切分器：沿长边切 n 块，块间插 12u 压边条（同族深色），块内材质按 seq 轮换 */
+  splitBox(ax, ay, az, bx, by, bz, mats) {
+    const w = bx - ax, d = by - ay;
+    const n = w >= d ? Math.min(4, Math.max(2, Math.round(w / 512))) : Math.min(4, Math.max(2, Math.round(d / 512)));
+    const long = w >= d;
+    const span = long ? w : d;
+    const trimW = 12;                                   // 压边条宽度（u），落在 8–16u 区间
+    const trimMat = mats.trim || mats.side || mats.top || "concrete/cinderwall02";
+    const step = span / n;
+    let pos = 0, out = 0;
+    for (let i = 0; i < n; i++) {
+      const a = long ? ax + pos : ay + pos;
+      const b = long ? ax + Math.min(span, pos + step) : ay + Math.min(span, pos + step);
+      // 块本体：材质在族内轮换（用 i 的奇偶决定，确定性）
+      const bodyMats = { ...mats };
+      if (mats.pool && mats.pool.length) {
+        const pick = mats.pool[i % mats.pool.length];
+        bodyMats.top = pick; bodyMats.side = pick;
+      }
+      if (long) this.prism([[a, ay], [b, ay], [b, by], [a, by]], az, bz, bodyMats);
+      else this.prism([[ax, a], [bx, a], [bx, b], [ax, b]], az, bz, bodyMats);
+      out += 1;
+      // 压边条：切成 12u 宽的窄条，材质换成对比材质，形成可见板缝
+      if (i < n - 1) {
+        const t0 = b, t1 = Math.min(span + (long ? ax : ay), b + trimW);
+        const strip = { top: trimMat, side: trimMat, bottom: trimMat, lightmap: mats.lightmap };
+        if (long) this.prism([[t0, ay], [t1, ay], [t1, by], [t0, by]], az, bz, strip);
+        else this.prism([[ax, t0], [bx, t0], [bx, t1], [ax, t1]], az, bz, strip);
+        out += 1;
+      }
+      pos += step;
+    }
+    return out;
   }
 
   /**

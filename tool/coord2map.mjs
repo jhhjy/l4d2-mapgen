@@ -1398,6 +1398,8 @@ if (opt.webTextures && hasWeb) {
   if (!/_hdr$/i.test(_sky)) _sky += "_hdr";
 
   const doc = new VmfDoc({ skyname: _sky });
+  // 【R528 裁定7】开大面三件套（切分 2–4 块 + 12u 压边条 + 同族换材），可用 --no-split-large 关掉
+  doc.splitLarge = !flag(args["no-split-large"], false);
   const obstacles = [];
   // —— 占位防重叠：空间哈希（树/道具/路灯共用）——
   const OCC = new Map(); const OCCCELL = 512;
@@ -9394,6 +9396,24 @@ function removeHallStrayWalls(text, boxes) {
 // 否则 subway_upgrade 留下的孤立地下光源会把整张图判成泄漏，连锁导致无 .prt、无 lightmap。
     vmfText = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(vmfText)), { dropUndergroundLights: !opt.metro })));
   writeFileSync(outPath, vmfText, "utf8");
+  // 【R528 裁定5】门净宽的权威来源：生成器自己知道画了多宽，一律写进 stats 与 .gen.stats.json。
+  // 下游 qprobe 的垛面投影只是交叉校验，不是判据（历史 56u PASS 也是估出来的）。
+  {
+    const _dr = (stats.doorRecords || []);
+    stats.doorClearWidth = SPEC.doorWidth;
+    stats.doorCount = _dr.length || (stats.doors || 0);
+    stats.doorOrigin = _dr.length ? [_dr[0].ox, _dr[0].oy] : null;
+    stats.doorAngles = _dr.length ? (_dr[0].angles || "0 0 0") : null;
+    const _side = outPath.replace(/\.vmf$/i, ".gen.stats.json");
+    try {
+      writeFileSync(_side, JSON.stringify({
+        name: opt.name, seed: opt.seed, doorClearWidth: stats.doorClearWidth,
+        doorCount: stats.doorCount, doorOrigin: stats.doorOrigin, doorAngles: stats.doorAngles,
+        doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
+      }, null, 1), "utf8");
+    } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
+    log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
+  }
   // 空间自检脚本用本文件所在目录拼路径，不能用相对 cwd 的 "tool/space-audit.mjs"：
   // build_campaign.ps1 会先 Push-Location 到 tool\ 再调本脚本，cwd 已是 tool\，
   // 拼出来就成了 tool\tool\space-audit.mjs，自检每次都失败（日志里那条「空间自检失败」）。

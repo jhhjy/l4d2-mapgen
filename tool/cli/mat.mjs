@@ -139,6 +139,10 @@ function computeStats(sides, index) {
   }
   let repArea = 0, repGroups = 0;
   for (const b of buckets.values()) if (b.n >= 3) { repArea += b.area; repGroups++; }
+  // 【R528 裁定7】重复块问责：把最大几组打出来（材质 / 法线 / 边长档 / 面数 / 面积）
+  const repTop = [...buckets.entries()].filter(([, b]) => b.n >= 3)
+    .sort((a, b) => b[1].area - a[1].area).slice(0, 15)
+    .map(([k, b]) => ({ key: k, faces: b.n, area_u2: Math.round(b.area), pct: +pct(b.area).toFixed(2) }));
   const missing = index && index.byName && index.byName.size
     ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).length
     : -1;
@@ -166,6 +170,7 @@ function computeStats(sides, index) {
     top3_pct: +pct(list.slice(0, 3).reduce((a, b) => a + b[1], 0)).toFixed(2),
     repeat_share_pct: +pct(repArea).toFixed(2),
     repeat_groups: repGroups,
+    repeat_top: repTop,
     missing: missingList.length,   // 【R528】缺失口径=索引未命中且不在白名单（替换表已归一）
     missing_list: missingList,
     list: list.slice(0, 10).map(([k, v]) => ({ material: k, pct: +pct(v).toFixed(2) })),

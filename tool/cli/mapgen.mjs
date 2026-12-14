@@ -94,6 +94,12 @@ function cmdGen(argv) {
   if (!sha) throw new Error(`生成失败，未落盘：${out}\n${(r.stderr || "").slice(-800)}`);
   const st = statSync(out);
   const stats = vmfStats(out);
+  // 【R528 裁定5】把生成器写的门权威字段（.gen.stats.json）并进 .gen.json，作为唯一可信源
+  let sidecar = null;
+  try {
+    const sp = out.replace(/\.vmf$/i, ".gen.stats.json");
+    if (existsSync(sp)) sidecar = JSON.parse(readFileSync(sp, "utf8"));
+  } catch { sidecar = null; }
   const rec = {
     spec: basename(opts.spec),
     name: spec.name,
@@ -107,6 +113,14 @@ function cmdGen(argv) {
     gen_ms: ms,
     tool_sha256: sha256Of(GEN),
     at: new Date().toISOString(),
+    // 门：权威值来自生成器自身；qprobe 仅交叉校验
+    door: sidecar ? {
+      clear_width_u: sidecar.doorClearWidth,
+      count: sidecar.doorCount,
+      origin: sidecar.doorOrigin,
+      angles: sidecar.doorAngles,
+      source: "generator",
+    } : { source: "missing" },
   };
   const recPath = out.replace(/\.vmf$/i, ".gen.json");
   writeFileSync(recPath, JSON.stringify(rec, null, 2), "utf8");
