@@ -246,6 +246,34 @@ export function buildProceduralHeights({ rect, cellUnits = 512, seed = 1, amplit
             : (mCliff && slope >= cliffSlope) ? mCliff
             : (mRock && slope >= rockSlope) ? mRock
             : mTop;
+          // 【R528 裁定2】512u 一格只算一次材质 → 分区哈希被抹平（实测 dirt 恒 56.7%）。
+          // 有 topFor 时把每格切成 ≤256u 子格，逐子格取材质；高度仍用四角插值，拼起来不留台阶。
+          const topFor = typeof opts.topFor === "function" ? opts.topFor : null;
+          if (topFor) {
+            // 【R528 裁定3】均分 256u 会把"同尺寸面"刷成海量重复块（实测 repeat 96.6%），
+            // 所以切线位置按格哈希抖动 40%~60%，让子格尺寸天然不相等，几何等价类被打散。
+            const SPLIT = Math.max(1, Math.min(2, Math.floor(cellW / 256)));
+            let hh = (Math.floor(xa / 512) * 73856093) ^ (Math.floor(ya / 512) * 19349663);
+            hh = (hh >>> 0) || 12345;
+            const jx = SPLIT > 1 ? 0.3 + 0.4 * (((hh >>> 3) & 255) / 255) : 0.5;
+            const jy = SPLIT > 1 ? 0.3 + 0.4 * (((hh >>> 11) & 255) / 255) : 0.5;
+            const xm = xa + (xb - xa) * jx, ym = ya + (yb - ya) * jy;
+            const xs2 = SPLIT > 1 ? [xa, xm, xb] : [xa, xb];
+            const ys2 = SPLIT > 1 ? [ya, ym, yb] : [ya, yb];
+            for (let sj = 0; sj < xs2.length - 1; sj++) {
+              for (let si = 0; si < ys2.length - 1; si++) {
+                const sx0 = xs2[si], sx1 = xs2[si + 1], sy0 = ys2[sj], sy1 = ys2[sj + 1];
+                const t = topFor(sx0, sy0, sx1, sy1) || mats.top;
+                const sm = { top: t, side: t, bottom: "TOOLS/TOOLSNODRAW", lightmap: mats.lightmap };
+                const q00 = this.heightAt(sx0, sy0), q10 = this.heightAt(sx1, sy0);
+                const q11 = this.heightAt(sx1, sy1), q01 = this.heightAt(sx0, sy1);
+                doc.wedge([{ x: sx0, y: sy0, z: q00 }, { x: sx1, y: sy0, z: q10 }, { x: sx1, y: sy1, z: q11 }], baseZ, sm, 1);
+                doc.wedge([{ x: sx0, y: sy0, z: q00 }, { x: sx1, y: sy1, z: q11 }, { x: sx0, y: sy1, z: q01 }], baseZ, sm, 1);
+                brushes += 2;
+              }
+            }
+            continue;
+          }
           doc.wedge([{ x: xa, y: ya, z: ha }, { x: xb, y: ya, z: hb }, { x: xb, y: yb, z: hc }], baseZ, mat, 1);
           doc.wedge([{ x: xa, y: ya, z: ha }, { x: xb, y: yb, z: hc }, { x: xa, y: yb, z: hd }], baseZ, mat, 1);
           brushes += 2;

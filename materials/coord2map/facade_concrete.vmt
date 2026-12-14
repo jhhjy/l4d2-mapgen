@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+    "$basetexture" "coord2map/facade_concrete"
+    "$surfaceprop" "concrete"
+    "$bumpmap" ""
+}

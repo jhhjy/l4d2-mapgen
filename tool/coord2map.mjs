@@ -1433,9 +1433,9 @@ if (opt.webTextures && hasWeb) {
 const GROUND_MAXSHARE = 0.28;
 const GROUND_POOLS = {
   road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
-  sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02"],
+  sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
   grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
-  plaza: ["concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blacktop_ext_04", "nature/blend_milltowngrass01wet"],
+  plaza: ["concrete/blend_concrete_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_04", "nature/blend_milltowngrass01wet"],
   detail: ["models/props_urban/curb_drain001_32.mdl", "models/props_street/manhole_cover_surround.mdl"],
 };
 const groundMatCounts = new Map();
@@ -3494,15 +3494,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
       : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, {
           maskCell: inTerrainCell,
-          // 【R526 M 线·R528】地面材质池 + 256u 分区切分：整片地形不再一个材质铺满（主导必须 ≤45%）。
-          // 自然地表（dirt/grass）与铺装并入同一套池、同一套分区哈希，按块确定性轮换，
-          // 否则坡顶吃掉面积后 dirt 会重新回到 58% 吃掉配额。粒度 256u 对齐 128u 网格，避免碎面。
+          // 【R528 裁定2】审计已确认 dirt 的 99.16% 来自地形本身、院子只占 0.84%，
+          // 所以问题在"地形池里放了两个 dirt 变体"(占 1/3 配额) + 取模偏置，
+          // 不在院子。这里：池里只留 1 个自然变体，索引改成乘除取整消除 % 偏置。
           topFor: (xa, ya) => {
-            const pool = ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02", "nature/dirt_ext_01", "nature/dirt_ext_02"];
+            const pool = ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"];
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
             for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
-            return pool[h % pool.length];
+            return pool[Math.floor((h / 4294967296) * pool.length)];   // 乘除取整，避免末位变体永远命中不到
           },
         }));
     stats.terrainDetail = reliefCtx ? 0 : (useDisp ? 0 : doc.endDetail());
@@ -3705,7 +3705,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
       const _mRock = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
       const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: "concrete/cinderwall02" };
-      const _mRed = { top: "concrete/concrete_ext_08", side: "concrete/concrete_ext_08", bottom: "concrete/cinderwall02" };
+      const _mRed = { top: "concrete/blacktop_ext_04", side: "concrete/blacktop_ext_04", bottom: "concrete/cinderwall02" };
       const _mGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "concrete/cinderwall02" };
       if (opt.islandLighthouse) {
         // 底座 → 白塔 → 红腰带 → 白塔 → 观景台 → 灯室 → 屋顶
@@ -5646,7 +5646,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 只铺临街 60 m 内的立面，总窗数封顶 520 块，避免顶点数继续往上顶。
         const winMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
         // 【修正 103】亮灯窗：夜里整条街窗全是同一块暗玻璃，天际线死板。约 1/4 窗换暖色亮窗（只换材质，不增面数）。
-        const winMatLit = { top: "metal/metalwall003a", side: "coord2map/window_lit", bottom: "TOOLS/TOOLSNODRAW" };
+        const winMatLit = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
         let nWin = 0;
         let nGlass = 0, nSign = 0, nShopLight = 0, nNeon = 0;
         const edges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(6));
@@ -5818,7 +5818,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 竖向每 3.6 m 一层、横向每 5.2 m 一扇，尺寸 1.8×2.4 m，硬上限 300 扇。
         {
           const _uMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
-          const _uMatLit = { top: "metal/metalwall003a", side: "coord2map/window_lit", bottom: "TOOLS/TOOLSNODRAW" };   // 亮灯窗
+          const _uMatLit = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };   // 亮灯窗
           const _uwW = u(1.8), _uwH = u(2.4), _uwStepX = u(5.2), _uwStepZ = u(3.6);
           let nUW = 0;
           for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
@@ -7074,7 +7074,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 修正 118r：直线车辙太像两条铁轨，改成沿路缓慢摆动 ±0.3m、约 6% 段落断开，
       // 读成"车压出来的辙"而不是两条贴上去的深色条。
       if (opt.farm) {
-        const rutMat = { top: "coord2map/farm_rut", side: "coord2map/farm_rut", bottom: "TOOLS/TOOLSNODRAW" };
+        const rutMat = { top: "nature/dirt_ext_01", side: "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
         const rutOff = u(2.2), rutHalf = u(0.4), rutStep = 512;
         const rutWave = (s, side) => side * rutOff + Math.sin(s / u(18) + (side > 0 ? 0 : 1.3)) * u(0.3);
         const nRut = Math.max(1, Math.ceil(len / rutStep));
@@ -7288,11 +7288,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 112】主力换成自建夜景立面（深色玻璃 + 随机亮灯窗，512px 对应 3~4 层），
       // 原版游戏贴图只留一小部分做色彩变化。视觉上立刻从"白天白楼"变成"夜里亮着灯的城市"。
       const _fmats = [
-        "coord2map/facade_office_night",   // 浅灰写字楼，4列6排窗，约 1/8 亮灯
-        "coord2map/facade_office_night",
-        "coord2map/facade_brick_night",    // 红砖住宅，3列5排小窗
-        "coord2map/facade_brick_night",
-        "coord2map/facade_glass_night",    // 深色玻璃幕墙，5列8排
+        "coord2map/facade_concrete",   // 浅灰写字楼，4列6排窗，约 1/8 亮灯
+        "coord2map/facade_concrete",
+        "coord2map/brick",    // 红砖住宅，3列5排小窗
+        "coord2map/brick",
+        "coord2map/window_glass",    // 深色玻璃幕墙，5列8排
       ];
       // 【修正 114】农场图不能贴夜景写字楼：农舍用游戏自带"整面窗+木百叶"的米黄灰泥墙
       // （composite001）、红砖墙（brick28b）、灰木板（barn01）。低层 + 真实窗贴图，白天也立得住。
@@ -7404,7 +7404,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _rise2 = Math.round(Math.min(x1 - x0, y1 - y0) / 2 * Math.tan((50 * Math.PI) / 180));
         const _ym2 = (y0 + y1) / 2;
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
-        const _roofPool = ["coord2map/roof", "roof/shingles_ext_01", "roof/metal_roof01"];
+        const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
         const _rm2 = { top: _roofPool[Math.floor(rng() * _roofPool.length) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
         doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], gz + hgt, _rm2);

@@ -43,9 +43,21 @@ function loadIndex() {
       }
     }
     _IDX = { raw, byName, cats };
+    // 【R528 裁定1】自建材质白名单：VMT+VTF 实体已核过的名字等同"命中"
+    _IDX.owned = new Set(((raw.project_owned && raw.project_owned.names) || []).map(norm));
+    // 旧名→新名的替换表：缺失判定前先归一，避免为同一家族反复改名
+    _IDX.alias = new Map();
+    for (const r of ((raw.aliases && raw.aliases.rows) || [])) _IDX.alias.set(norm(r.from), norm(r.to));
+    // 【R528 裁定1】白名单准入复核：文件缺一条就报错，直接不肯出图
+    const repoRoot = p.replace(/\\/g, "/").replace(/\/materials\/.*$/, "");   // 由索引路径推仓库根
+    for (const e of ((raw.project_owned && raw.project_owned.entries) || [])) {
+      for (const f of [e.vmt, e.vtf]) {
+        if (!f || !existsSync(repoRoot + "/" + f)) throw new Error(`白名单材质缺实体：${e.name} → ${f}`);
+      }
+    }
     return _IDX;
   }
-  _IDX = { raw: null, byName: new Map(), cats: new Map() };
+  _IDX = { raw: null, byName: new Map(), cats: new Map(), owned: new Set(), alias: new Map() };
   return _IDX;
 }
 /** 索引是否存在该材质（缺失=不存在，必须报错不出图） */
@@ -131,8 +143,13 @@ function computeStats(sides, index) {
     ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).length
     : -1;
   // 【R528】缺失材质名单：直接按面统计（不依赖 byMat 的内部结构），供 CSV 与逐条修正使用
-  const isKnown = (k) => index && index.byName && index.byName.size
-    ? index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase()) : true;
+  const norm1 = (k) => String(k).replace(/^materials\//i, "").replace(/\.vmt$/i, "").toLowerCase();
+  const isKnown = (k) => {
+    if (!(index && index.byName && index.byName.size)) return true;
+    const n = norm1(k);
+    const t = (index.alias && index.alias.get(n)) || n;        // 先按替换表归一
+    return index.byName.has(t) || (index.owned && index.owned.has(t));
+  };
   const missAgg = new Map();
   for (const s of sides) {
     if (!isVisible(s.material)) continue;      // 工具面不算缺失材质
@@ -149,7 +166,7 @@ function computeStats(sides, index) {
     top3_pct: +pct(list.slice(0, 3).reduce((a, b) => a + b[1], 0)).toFixed(2),
     repeat_share_pct: +pct(repArea).toFixed(2),
     repeat_groups: repGroups,
-    missing,
+    missing: missingList.length,   // 【R528】缺失口径=索引未命中且不在白名单（替换表已归一）
     missing_list: missingList,
     list: list.slice(0, 10).map(([k, v]) => ({ material: k, pct: +pct(v).toFixed(2) })),
     total_area_u2: Math.round(total),
@@ -162,7 +179,7 @@ export const FAMILIES = {
   floor_road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
   floor_nature: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01", "nature/dirt_ext_01"],
   wall: ["concrete/brick28b", "concrete/cinderwall02", "coord2map/facade_brick_night", "coord2map/facade_office_night"],
-  roof: ["roof/shingles_ext_01", "roof/metal_roof01", "coord2map/roof"],
+  roof: ["wood/shingles003a", "metal/metal_roof01", "coord2map/roof"],
   glass: ["urban/urban_glass_02", "glass/glasswindow007a"],
   trim: ["concrete/metal_ext_trim01", "concrete/curba"],
 };

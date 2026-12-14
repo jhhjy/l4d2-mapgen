@@ -154,9 +154,22 @@ export async function buildHeights(dem, bbox, rect, opts = {}) {
           const hAvg = (ha + hb + hc + hd) / 4;
           // 逐格材质：同格只取一种，避免"一格四色"碎成棋盘；side 跟随 top 保证边口一致
           if (topFor) {
-            const t = topFor(xa, ya, xb, yb);
-            if (t) doc.box(xa, ya, baseZ, xb, yb, hAvg, { ...m, top: t, side: t });
-            else doc.box(xa, ya, baseZ, xb, yb, hAvg, m);
+            // 【R528 裁定2】512u 大格会把分区哈希抹平（一格只算一次），
+            // 所以把每格再切成 ≤256u 的子块，逐子块取材质，才真正落到"按区域换材质"。
+            const SPLIT = Math.max(1, Math.min(4, Math.round((xb - xa) / 256)));
+            const sdx = (xb - xa) / SPLIT, sdy = (yb - ya) / SPLIT;
+            for (let sj = 0; sj < SPLIT; sj++) {
+              for (let si = 0; si < SPLIT; si++) {
+                const sx0 = xa + si * sdx, sx1 = sx0 + sdx;
+                const sy0 = ya + sj * sdy, sy1 = sy0 + sdy;
+                const t = topFor(sx0, sy0, sx1, sy1);
+                // 子块高度仍用四角均值，保证拼起来与原格等高，不留台阶
+                const sh = (this.heightAt(sx0, sy0) + this.heightAt(sx1, sy0) + this.heightAt(sx1, sy1) + this.heightAt(sx0, sy1)) / 4;
+                if (t) doc.box(sx0, sy0, baseZ, sx1, sy1, sh, { ...m, top: t, side: t });
+                else doc.box(sx0, sy0, baseZ, sx1, sy1, sh, m);
+                brushes += 1;
+              }
+            }
           } else doc.box(xa, ya, baseZ, xb, yb, hAvg, m);
           brushes += 1;
         }
