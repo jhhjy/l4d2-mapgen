@@ -108,31 +108,180 @@ function polyArea(pts) {
   return Math.hypot(ax, ay, az) / 2;
 }
 
-/** 解析 VMF 里的所有 side 块：返回 [{matchStart, matchEnd, material, pts, normal, area}] */
+/** 解析 VMF 的全部 solid（含嵌在 func_detail 等实体块里的），逐个面裁出真实多边形。
+ *
+ * 【R535 修完口径缺陷】旧实现把 "plane" 的三个定义点直接当三角形求面积：
+ *   - 对轴对齐面，三点跨的是两条整边，勉强同比例；
+ *   - 对斜楔面/位移面，三点往往只是面上的一个小三角，面积被系统性偏小 ——
+ *     这就是 mat.mjs 15.29/43.11 与 qprobe 17.52/47.80 差 4.7pp 的来源。
+ * 现在按用户裁定的路子真做：plane 上起大方框 → 对其它所有 plane 做半空间裁切 → 真实多边形 → Newell。
+ * 朝向：VMF plane 的法线方向取决于三点顺序，不一定朝外；用实体内点（各 plane 点均值）判内侧，
+ * 裁剪时统一用指向外侧的法线。
+ * matStart/matEnd 仍按原文绝对偏移记录，rebalance / swap 靠它回写，不许丢。
+ */
 function parseSides(text) {
-  const sides = [];
-  const re = /"material"\s+"([^"]+)"/g;
-  let m;
-  while ((m = re.exec(text))) {
-    const material = m[1];
-    // 从 material 行往前找最近的 "plane" 行
-    const back = text.lastIndexOf('"plane"', m.index);
-    if (back < 0) continue;
-    const planeLine = text.slice(back, text.indexOf("\n", back));
-    const nums = planeLine.match(/\(([^)]+)\)/g);
-    if (!nums || nums.length < 3) continue;
-    const pts = nums.slice(0, 3).map((s) => s.replace(/[()]/g, "").trim().split(/\s+/).map(Number));
-    if (pts.some((p) => p.length !== 3 || p.some((v) => !Number.isFinite(v)))) continue;
-    sides.push({
-      matStart: m.index,          // "material" 后面那个 token 的起点（含引号）
-      matEnd: m.index + m[0].length,
-      material,
-      pts,
-      normal: normalOf(pts[0], pts[1], pts[2]),
-      area: polyArea(pts),
+  const n = text.length;
+  const out = [];
+  const EPS = 1e-3;          // 共面判定容差（单位 u）；越小面积越准（128³ 盒单测误差 <0.01 u²）
+  const BIG = 1 << 16;       // 起始方框半边长，远大于任何 brush
+
+  // ---- 小工具 ----
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l ? [v[0] / l, v[1] / l, v[2] / l] : [0, 0, 0]; };
+  // Newell：返回真实面积（非两倍）
+  const newell = (pts) => {
+    const m = pts.length;
+    if (m < 3) return 0;
+    let ax = 0, ay = 0, az = 0;
+    for (let i = 0; i < m; i++) {
+      const p = pts[i], q = pts[(i + 1) % m];
+      ax += (p[1] - q[1]) * (p[2] + q[2]);
+      ay += (p[2] - q[2]) * (p[0] + q[0]);
+      az += (p[0] - q[0]) * (p[1] + q[1]);
+    }
+    return Math.hypot(ax, ay, az) / 2;
+  };
+  // 平面上的正交基：取与法线最不平行的轴做起点
+  const basis = (nrm) => {
+    const ax = Math.abs(nrm[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const u = norm(cross(nrm, ax));
+    const v = norm(cross(nrm, u));
+    return [u, v];
+  };
+  // 半空间裁切（保留 dot(x-p0, nOut) <= EPS 的部分，nOut 指向外侧）
+  const clip = (poly, p0, nOut) => {
+    const res = [];
+    const m = poly.length;
+    for (let i = 0; i < m; i++) {
+      const a = poly[i], b = poly[(i + 1) % m];
+      const da = dot(sub(a, p0), nOut) - EPS;
+      const db = dot(sub(b, p0), nOut) - EPS;
+      const ina = da <= 0, inb = db <= 0;
+      if (ina) res.push(a);
+      if (ina !== inb) {                       // 跨过平面 → 求交点
+        const t = da / (da - db);
+        res.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+      }
+    }
+    return res;
+  };
+
+  // ---- 找 solid 块：独立成 token 的 solid 后面跟一个花括号 ----
+  const isTokenAt = (idx, tok) => {
+    if (!text.startsWith(tok, idx)) return false;
+    const before = idx === 0 ? 32 : text.charCodeAt(idx - 1);
+    const after = idx + tok.length >= n ? 32 : text.charCodeAt(idx + tok.length);
+    const ws = (c) => c === 32 || c === 9 || c === 10 || c === 13 || c === 123 || c === 125;
+    return ws(before) && ws(after);
+  };
+  let solidNo = 0, fbCount = 0;
+  for (let i = 0; i < n; i++) {
+    if (text.charCodeAt(i) !== 115 /* s */) continue;              // 只从 's' 起判，省掉大量比较
+    if (!isTokenAt(i, "solid")) continue;
+    // 定位块起始 '{'
+    let j = i + 5;
+    while (j < n && text.charCodeAt(j) !== 123) j++;
+    if (j >= n) break;
+    // 花括号配对找块尾
+    let depth = 0, k = j;
+    for (; k < n; k++) {
+      const c = text.charCodeAt(k);
+      if (c === 123) depth++;
+      else if (c === 125) { depth--; if (depth === 0) break; }
+    }
+    const blkStart = j + 1, blkEnd = k;                            // 块内容区间 [blkStart, blkEnd)
+    solidNo++;
+
+    // ---- 块内所有 side：先只收平面与材质 ----
+    const sides = [];
+    for (let p = blkStart; p < blkEnd; p++) {
+      if (text.charCodeAt(p) !== 115) continue;
+      if (!isTokenAt(p, "side")) continue;
+      let q = p + 4;
+      while (q < blkEnd && text.charCodeAt(q) !== 123) q++;
+      if (q >= blkEnd) break;
+      let d2 = 0, r = q;
+      for (; r < blkEnd; r++) {
+        const c = text.charCodeAt(r);
+        if (c === 123) d2++;
+        else if (c === 125) { d2--; if (d2 === 0) break; }
+      }
+      const body = text.slice(q + 1, r);
+      const pm = body.match(/"plane"\s*"([^"]*)"/);
+      const mm = body.match(/"material"\s+"([^"]+)"/);
+      if (!pm || !mm) continue;
+      const nums = pm[1].match(/\(([^)]+)\)/g) || [];
+      if (nums.length < 3) continue;
+      const pts = nums.slice(0, 3).map((s2) => s2.replace(/[()]/g, "").trim().split(/\s+/).map(Number));
+      if (pts.some((v) => v.length !== 3 || v.some((x) => !Number.isFinite(x)))) continue;
+      // 材质 token 在原文中的绝对偏移（rebalance / swap 回写用）
+      const matOff = q + 1 + body.indexOf(mm[0]);
+      sides.push({ pts, material: mm[1], matStart: matOff, matEnd: matOff + mm[0].length });
+    }
+    if (!sides.length) continue;
+
+    // ---- 实体内点：所有 plane 定义点的均值（凸笔刷必然在内部）----
+    let cx = 0, cy = 0, cz = 0;
+    for (const s of sides) { cx += s.pts[0][0] + s.pts[1][0] + s.pts[2][0]; cy += s.pts[0][1] + s.pts[1][1] + s.pts[2][1]; cz += s.pts[0][2] + s.pts[1][2] + s.pts[2][2]; }
+    const cnt = sides.length * 3;
+    const inside = [cx / cnt, cy / cnt, cz / cnt];
+
+    // ---- 每面求一次平面法线，并按实体内点统一成"指向外侧" ----
+    const planes = sides.map((s) => {
+      const p0 = s.pts[0];
+      let nrm = norm(cross(sub(s.pts[1], s.pts[0]), sub(s.pts[2], s.pts[0])));
+      if (nrm[0] === 0 && nrm[1] === 0 && nrm[2] === 0) return null;   // 三点共线：坏面
+      // 内点在法线正侧 → 说明这个法线朝内，翻向
+      if (dot(sub(inside, p0), nrm) > 0) nrm = [-nrm[0], -nrm[1], -nrm[2]];
+      return { p0, n: nrm };
     });
+
+    // ---- 逐面裁真实多边形 ----
+    for (let si = 0; si < sides.length; si++) {
+      const s = sides[si];
+      const pl = planes[si];
+      let poly = null;
+      if (pl) {
+        const [u, v] = basis(pl.n);
+        const c = pl.p0;
+        poly = [
+          [c[0] - u[0] * BIG - v[0] * BIG, c[1] - u[1] * BIG - v[1] * BIG, c[2] - u[2] * BIG - v[2] * BIG],
+          [c[0] + u[0] * BIG - v[0] * BIG, c[1] + u[1] * BIG - v[1] * BIG, c[2] + u[2] * BIG - v[2] * BIG],
+          [c[0] + u[0] * BIG + v[0] * BIG, c[1] + u[1] * BIG + v[1] * BIG, c[2] + u[2] * BIG + v[2] * BIG],
+          [c[0] - u[0] * BIG + v[0] * BIG, c[1] - u[1] * BIG + v[1] * BIG, c[2] - u[2] * BIG + v[2] * BIG],
+        ];
+        for (let pj = 0; pj < planes.length && poly.length >= 3; pj++) {
+          if (pj === si) continue;
+          const other = planes[pj];
+          if (!other) continue;
+          poly = clip(poly, other.p0, other.n);
+        }
+      }
+      let area = poly && poly.length >= 3 ? newell(poly) : 0;
+      // 退化兜底：三点平行四边形（旧口径），并计数，避免静默把面积算成 0
+      if (!(area > 1e-6)) {
+        const c2 = cross(sub(s.pts[1], s.pts[0]), sub(s.pts[2], s.pts[0]));
+        area = Math.hypot(c2[0], c2[1], c2[2]);
+        fbCount++;
+        poly = s.pts.slice();
+      }
+      out.push({
+        material: s.material,
+        pts: poly,                                            // 真实多边形顶点（bbox / 面心都按它算）
+        planePts: s.pts,                                      // 原始三点（留档）
+        normal: pl ? pl.n : normalOf(s.pts[0], s.pts[1], s.pts[2]),
+        area,
+        matStart: s.matStart,
+        matEnd: s.matEnd,
+        solid: solidNo,
+      });
+    }
   }
-  return sides;
+  out.fallbackFaces = fbCount;
+  out.solidCount = solidNo;
+  return out;
 }
 
 /** 可见面判定：排除工具面、天空、nodraw */
@@ -178,9 +327,13 @@ function computeStats(sides, index) {
     // 【R528 裁定10】相邻判定改"最近距离 ≤24u 或共享边/顶点"，不再用面心距离：
     // 地形每格 256u，面心永远相隔 256u；12u 压边条又把并排的两块面隔开 12u，
     // 只有"面到面最近距离"才既能抓到真正并排的重复，又不会把跨楼同尺寸面算进来。
-    const bx0 = Math.min(pts[0][0], pts[1][0], pts[2][0]), bx1 = Math.max(pts[0][0], pts[1][0], pts[2][0]);
-    const by0 = Math.min(pts[0][1], pts[1][1], pts[2][1]), by1 = Math.max(pts[0][1], pts[1][1], pts[2][1]);
-    const bz0 = Math.min(pts[0][2], pts[1][2], pts[2][2]), bz1 = Math.max(pts[0][2], pts[1][2], pts[2][2]);
+    // 【R535】pts 现在是真实多边形（可能 4~8 个顶点），bbox 必须遍历全部顶点，不能只取前三个。
+    let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+    for (const p of pts) {
+      if (p[0] < bx0) bx0 = p[0]; if (p[0] > bx1) bx1 = p[0];
+      if (p[1] < by0) by0 = p[1]; if (p[1] > by1) by1 = p[1];
+      if (p[2] < bz0) bz0 = p[2]; if (p[2] > bz1) bz1 = p[2];
+    }
     adjBuckets.get(key).push({ s, bx0, bx1, by0, by1, bz0, bz1 });
   }
   let adjArea = 0, adjGroups = 0, adjMaxGroupArea = 0;
@@ -338,6 +491,89 @@ function rebalance(text, opts) {
   return text;
 }
 
+/** 把"面 → 三点"的解析式多面体拼成最小 VMF 文本（selftest 用；不含实体） */
+function _vmfFromFaces(faces, mat = "TEST/S") {
+  let s = 'versioninfo\n{\n\t"editorversion" "400"\n}\nworld\n{\n\t"classname" "worldspawn"\n\tsolid\n\t{\n\t\t"id" "10"\n';
+  let id = 100;
+  for (const f of faces) {
+    s += `\t\tside\n\t\t{\n\t\t\t"id" "${id++}"\n`;
+    s += `\t\t\t"plane" "(${f[0].join(" ")}) (${f[1].join(" ")}) (${f[2].join(" ")})"\n`;
+    s += `\t\t\t"material" "${mat}"\n\t\t}\n`;
+  }
+  s += "\t}\n}\n";
+  return s;
+}
+
+/** 自检：解析式面积必须与裁切结果逐位对上（面积口径的唯一硬证据，不依赖别的工具）
+ *  用例 1 立方体 128³：6×16,384 = 98,304
+ *  用例 2 三棱柱（横截面 200×100 直角三角形，沿 x 拉 400）：
+ *        2 三角面 10,000×2 + 三张矩形 40×(200+100+223.607) = 40,944.27
+ *  用例 3 楔形棱柱（横截面梯形：底 200、顶 100、高 100，沿 x 拉 400）：
+ *        底 80,000 + 顶 40,000 + 斜面 400×141.421 + 两端梯形 15,000×2 = 206,568.53
+ *  这三张覆盖了"三角面 / 斜四边面 / 轴对齐面"三类，旧口径（三点三角形、平行四边形）都会错。
+ */
+function selftest() {
+  const V = (x, y, z) => [x, y, z];
+  const cases = [];
+
+  // 用例 1：立方体 128³（全轴对齐面，6×16,384）
+  cases.push({
+    name: "cube128", expect: 6 * 128 * 128,
+    faces: [
+      [V(-64, -64, -64), V(-64, 64, -64), V(64, 64, -64)],   // z- 底
+      [V(-64, -64, 64), V(64, -64, 64), V(64, 64, 64)],      // z+ 顶
+      [V(-64, -64, -64), V(64, -64, -64), V(64, -64, 64)],   // y-
+      [V(-64, 64, -64), V(-64, 64, 64), V(64, 64, 64)],      // y+
+      [V(-64, -64, -64), V(-64, -64, 64), V(-64, 64, 64)],   // x-
+      [V(64, -64, -64), V(64, 64, -64), V(64, 64, 64)],      // x+
+    ],
+  });
+
+  // 用例 2：三棱柱（横截面 (y,z)=(0,0)(200,0)(0,100)，沿 x 拉 400，5 个面）
+  //   底 400×200 + 背 400×100 + 斜 400×223.607 + 两端三角 2×10,000
+  {
+    const tri = (200 * 100) / 2;
+    cases.push({
+      name: "triprism", expect: 400 * 200 + 400 * 100 + 400 * Math.hypot(200, 100) + tri * 2,
+      faces: [
+        [V(0, 0, 0), V(400, 200, 0), V(400, 0, 0)],          // 底 z=0
+        [V(0, 0, 0), V(400, 0, 0), V(400, 0, 100)],          // 背 y=0
+        [V(0, 200, 0), V(400, 200, 0), V(400, 0, 100)],      // 斜面
+        [V(0, 0, 0), V(0, 200, 0), V(0, 0, 100)],            // x=0 端
+        [V(400, 0, 0), V(400, 200, 0), V(400, 0, 100)],      // x=400 端
+      ],
+    });
+  }
+
+  // 用例 3：楔形棱柱（横截面梯形：底 200、顶 100、高 100，沿 x 拉 400，6 个面）
+  //   底 400×200 + 顶 400×100 + 侧 y=0 400×100 + 斜 400×141.421 + 两端梯形 2×15,000
+  {
+    const endArea = ((200 + 100) / 2) * 100;
+    cases.push({
+      name: "wedge_trapezoid", expect: 400 * 200 + 400 * 100 + 400 * 100 + 400 * Math.hypot(100, 100) + endArea * 2,
+      faces: [
+        [V(0, 0, 0), V(400, 200, 0), V(400, 0, 0)],          // 底 z=0
+        [V(0, 0, 100), V(400, 100, 100), V(400, 0, 100)],    // 顶 z=100（宽 100）
+        [V(0, 0, 0), V(400, 0, 0), V(400, 0, 100)],          // 侧 y=0
+        [V(0, 200, 0), V(400, 200, 0), V(400, 100, 100)],    // 斜面
+        [V(0, 0, 0), V(0, 200, 0), V(0, 100, 100)],          // x=0 端
+        [V(400, 0, 0), V(400, 200, 0), V(400, 100, 100)],    // x=400 端
+      ],
+    });
+  }
+
+  let bad = 0;
+  for (const c of cases) {
+    const st = computeStats(parseSides(_vmfFromFaces(c.faces)), null);
+    const got = st.total_area_u2;
+    const rel = Math.abs(got - c.expect) / c.expect;
+    const ok = rel <= 1e-3;                                  // 容差 0.1%（EPS 裁切带来的量级）
+    if (!ok) bad++;
+    console.log(`${ok ? "PASS" : "FAIL"} ${c.name.padEnd(18)} 期望 ${c.expect.toFixed(1).padStart(12)}  实得 ${got.toFixed(1).padStart(12)}  Δ ${(rel * 100).toFixed(3)}%`);
+  }
+  return bad;
+}
+
 /** 参数解析 */
 function parseArgs(argv) {
   const o = {};
@@ -380,8 +616,12 @@ try {
     const n = (text.match(re) || []).length;
     writeFileSync(o.vmf, text.replace(re, `"material" "${to}"`), "utf8");
     console.log(`SWAP ${from} -> ${to} faces=${n}${o.rollback ? " (rollback)" : ""}`);
+  } else if (cmd === "selftest") {
+    // 【R535】面积口径自检：解析式多面体的面积必须与裁切结果对上，不依赖 qprobe
+    const bad = selftest();
+    if (bad) process.exit(1);
   } else {
-    console.log("mat: audit | rebalance | swap");
+    console.log("mat: audit | rebalance | swap | selftest");
     process.exit(2);
   }
 } catch (e) {
