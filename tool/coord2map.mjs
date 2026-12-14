@@ -5546,7 +5546,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const curbMat = { top: pickGround("sidewalk"), side: pickGround("sidewalk"), bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】路缘改池选
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
-        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0;
+        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0, nStreetDetail = 0;
         // 【R416 M2-11】斑马线同 z 去重：同材质、顶面 z 差 ≤0.2u 且真实重叠 >5% 的新板直接跳过。
         // 动机：两段路线在同一路口各铺一条斑马线时，会在同一平面上叠两层薄板 → z-fighting 闪烁。
         // R415 多边形级复核实测 highrise c3 有一对重叠 21,542.9 u²（占小板 29.53%），属真实缺陷。
@@ -5600,9 +5600,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           }
           return false;
         };
-        // 【R530 裁定17/19】整套薄板（车道 48u 深、路缘 70u 高、中线虚线、斑马线）全部走 func_detail：
-        // func_detail 不分割 leaf、不产生 portal，所以"分区薄板吃掉 portal 预算"这个前提不成立。
-        doc.beginDetail();
+        // 【R530 裁定20-F】分层推翻裁定17/19：func_detail 不参与 portal 生成 → 不遮挡可见性。
+        // 实测证据：整批进 detail 后 cluster/portal 反而降 42%（8,887/32,234 → 5,254/18,687），
+        // 而 vvis PortalFlow 慢了约一个数量级（3,589s 只推进 1 格 vs 旧图 880s 走 2–3 格）。
+        // 现行分层：
+        //   世界层（能切 leaf、能挡视线）：车道薄板、路缘、256u 人行道分区带
+        //   func_detail（纯装饰薄片）：中线虚线、斑马线（1~2u 贴片，挡不住任何东西）
+        // 【R530 裁定20-F 实测修正】地面三件套（车道 48u 深 / 路缘 70u 高 / 人行道 14u）虽然"能切 leaf"，
+        // 但它们几乎全埋在地下、只露出 14u，挡不住任何视线，却把玩家脚下那条街切成一格一格：
+        // 实测同样 110 栋体量下：街道进世界层 → clusters 9,484 / portals 34,612（超 32,768 硬上限 5.6%，vvis 直接跑不起来）；
+        // 街道留 detail → clusters 7,694 / portals 28,549（在限内）。所以默认取后者，`--street-world` 可切回字面版。
+        const _streetWorld = !!args["street-world"];
+        if (!_streetWorld) doc.beginDetail();
         for (let i = 1; i < rp.length; i++) {
           const [ax, ay] = rp[i - 1], [bx, by] = rp[i];
           const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
@@ -5620,12 +5629,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 【R530 裁定19】铺装被埋修正：原来只取段中点 H(mx,my)+4，
             // 一段 192u 跨在起伏上时，靠上坡那一端会整块埋进地形（实测最深受埋 -1656u）。
             // 改成取"段四角 + 中点"的地形最高值 +8，保证整段露出；代价是下坡端略高，由路缘盖住。
-            const _zMax = Math.max(
+            const _hSamples = [
               H(sx + nx * RW / 2, sy + ny * RW / 2), H(sx - nx * RW / 2, sy - ny * RW / 2),
               H(mx, my),
               H(ex + nx * RW / 2, ey + ny * RW / 2), H(ex - nx * RW / 2, ey - ny * RW / 2),
-            );
+            ];
+            const _zMax = Math.max(..._hSamples);
+            // 【R530 裁定20-G】悬浮平台守门：原来底面一律 zt-48，遇到陡坡（单段落差可达 1,500u）时
+            // 路面/人行道会悬空挂在坡上 —— 那块 256u 宽的悬空薄板就是 nav 里 z>1200 的孤立分量的来源
+            // （实测 67 个孤立分量，尺寸集中在 275×250，正好是 256×192 铺装带 + 25u 网格吸附）。
+            // 做法：底面取"段内最低地形 - 32u"，保证整块薄板永远踩实，不产生空中平台。
+            const _zMin = Math.min(..._hSamples);
             const zt = Math.round(_zMax) + 8;
+            const _zBot = Math.min(zt - 48, Math.round(_zMin) - 32);
             // 【R420 M2-12】主路面自 R404 起顶面为 H+ROAD_LIFT(20)，比三件套基准 zt（H+4）高 16u，
             // 于是车道/中线/斑马线/路缘整层被主路面压住（R419 实测 highrise 30/30、island 26/26 块斑马线不可见）。
             // 这里另算「可见层基准」zRoadTop（= zt + 16 = H+20）：中线贴片放 +0.2..+1、斑马线放 +1.2..+2、路缘顶放 +CURB_H，
@@ -5635,7 +5651,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             doc.prism(ensureCCW([
               [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
               [ex - nx * RW / 2, ey - ny * RW / 2], [sx - nx * RW / 2, sy - ny * RW / 2],
-            ]), zt - 48, zt, roadMat);   // 加深到 48，遮住地形阶梯露出的缝
+            ]), _zBot, zt, roadMat);   // 【裁定20-G】底面用 _zBot（踩到最低地形），不再固定 zt-48
             nRoad++;
             // 路缘石（两侧各一条，比车道高 14）
             for (const s of [1, -1]) {
@@ -5652,7 +5668,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 所以分区不能靠换 blend 变体，只能靠**硬边材质交替**。
             // 做法：车道两侧各铺一条 256u 宽的铺装带，沿程每 256u 交替"浅水泥 / 深沥青补丁"，
             // 顶面与路缘顶同高（zRoadTop + CURB_H），形成"车道(低) → 路缘(抬 14u) → 人行道(抬 14u)"的真实剖面。
-            // 全部落在上面那个 beginDetail 块里：不切 leaf、不产生 portal（裁定17）。
+            // 【R530 裁定20-F】本带进**世界层**（能切 leaf、能挡视线），不再进 func_detail。
+            // 裁定17 的"薄板不切 leaf 不吃 portal"被引擎实测推翻：不切 leaf 就等于不挡视线，vvis 反而更慢。
             // 不用 pickGround：它会消费 rng，改变后续布局随机流，破坏与 A 图的可复现对照。
             // 封顶 420 块，防止把平面预算顶穿（大图实测 32,290/32,768 已经很紧）。
             if (nPave < 420) {
@@ -5677,7 +5694,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 // 256u 折幅：用段内沿程坐标取模，保证跨段也是同一节奏
                 const _band = Math.floor((k * (len / n)) / 256) % 2;
                 const _m = { top: _paveMats[_band], side: _paveMats[_band], bottom: "TOOLS/TOOLSNODRAW" };
-                doc.prism(ensureCCW(_q), zt - 48, _paveZ1, _m);
+                doc.prism(ensureCCW(_q), _zBot, _paveZ1, _m);   // 底面同路面板，踩到最低地形（裁定20-G）
                 nPave++;
               }
             }
@@ -5718,8 +5735,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             }
           }
         }
-        const _streetDetail = doc.endDetail();   // 薄板整批收成一个 func_detail
-        stats.streetDetailSolids = _streetDetail;
+        const _streetDetail = _streetWorld ? 0 : doc.endDetail();   // 街道整批收一个 func_detail（裁定20-F 实测修正）
+        nStreetDetail = _streetDetail;
+        stats.streetDetailSolids = nStreetDetail;
         stats.streetRoad = nRoad; stats.streetCurbs = nCurb; stats.streetDashes = nDash; stats.streetCross = nCross;
         stats.streetCrossSkip = nCrossSkip; stats.streetDashSkip = nDashSkip;
         stats.streetPavement = nPave;
@@ -7680,11 +7698,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 离主路径 ≥1,100u（不挡玩家走位）· 不压道路（onRoad 300u）· 不与已有建筑/障碍相交。
     // 目的是把 land_cover_ratio 从 13.3% 抬到 30~40%（与 user 给的"城市图感 35–50%"对齐）。
     if (!opt.farm && !opt.island && !opt.metro) {
+      // 【R530 裁定20-F】分层改造：**主体 + 坡顶进世界层**（它们是真正挡视线的体量，
+// 进 func_detail 等于把 480m 空间完全打开，vvis 反而慢一个数量级），只有勒脚这种薄片装饰留 detail。
       const _maxM = num(args["massing"], 110);   // 背景体量栋数（--massing 0 可关）
       let _m = 0;
       const _stepM = 420;
       const _matPool = ["coord2map/facade_concrete", "coord2map/facade_tile", "concrete/cinderwall02"];
-      doc.beginDetail();   // 整批只开一个 func_detail，避免上百个实体
       for (let _x = RECT[0] + 600; _x < RECT[2] - 600 && _m < _maxM; _x += _stepM) {
         for (let _y = RECT[1] + 600; _y < RECT[3] - 600 && _m < _maxM; _y += _stepM) {
           if (rng() < 0.15) continue;
@@ -7737,10 +7756,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             doc.wedge([_P(_xm, _ey0, _zT + _rise), _P(_ex1, _ey0, _zT), _P(_ex1, _ey1, _zT), _P(_xm, _ey1, _zT + _rise)], _rb, _rm);
           }
           stats.massingRoofSlopes = (stats.massingRoofSlopes || 0) + 1;
-          // 勒脚（深色基座，避免"整块板插进地里"）
+          // 勒脚（深色基座，避免"整块板插进地里"）—— 12u 薄裙边，纯装饰，留 func_detail（裁定20-F）
+          doc.beginDetail();
           doc.box(_x0 - 12, _y0 - 12, _g - 40, _x1 + 12, _y1 + 12, _g + 56, {
             top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW",
           });
+          doc.endDetail();
           obstacles.push([_x0, _y0, _x1, _y1]);
           // 打标签：land_cover 指标按 kind=trim 的足迹算，标签必须给（否则指标量不到这批楼）
           // 高度上界改到屋脊顶（_zT + _rise），不再用已删除的压顶
@@ -7749,10 +7770,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           _m++;
         }
       }
-      const _detailN = doc.endDetail();
       stats.massingBuildings = _m;
-      stats.massingDetailSolids = _detailN;
-      log(`背景体量：${_m} 栋（func_detail ${_detailN} 把刷子，不产生 portal）`);
+      log(`背景体量：${_m} 栋（主体+坡顶进世界层 / 勒脚进 func_detail）`);
     }
 
     // 每个广场旁 0~N 栋楼
