@@ -49,6 +49,9 @@ export class VmfDoc {
     // 否则第一把刷子/第一个实体会跟 worldspawn 撞号（历史上正是这里漏掉的）。
     this.nextId = 2;
     this.solids = [];
+    // 【裁定11/12】引擎可加载前置自检账本：每把刷子写盘时就查平面唯一性与坐标边界，
+    // 有重复平面或越界就在落盘前拒绝输出（不再等 vbsp 编译完才发现）。
+    this.audit = { dupPlanes: 0, boundsOut: 0, solids: 0, faces: 0, maxCoord: 0, badIds: [] };
     this.detailSolids = null;
     this.entities = [];
     this.opts = {
@@ -64,7 +67,60 @@ export class VmfDoc {
   id() { return String(this.nextId++); }
 
   /** 内部：把刷子放进 world 或当前的细节层（func_detail） */
-  _push(text) { (this.detailSolids || this.solids).push(text); }
+  _push(text) {
+    if (this.detailSolids || text.startsWith("\tsolid")) this._auditSolid(text);   // 每把刷子入库即自检
+    (this.detailSolids || this.solids).push(text);
+  }
+
+  /**
+   * 【裁定11/12】单把刷子的平面自检：
+   *   ① 面数 = 6（坡顶/棱柱笔刷）且法线+平面距离去重后必须等于面数，否则记 dupPlanes 并留 id；
+   *   ② 顶点坐标必须落在 ±32768u 内（引擎世界坐标上限），越界记 boundsOut。
+   * 只要任一计数非 0，coord2map 落盘前会拒绝输出并报 brush id。
+   */
+  _auditSolid(text) {
+    const a = this.audit;
+    if (!a) return;
+    a.solids += 1;
+    const idm = /"id"\s+"(\d+)"/.exec(text);
+    const id = idm ? idm[1] : "?";
+    const nPlanes = text.length;
+    void nPlanes;
+    const pts = [...text.matchAll(/\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)/g)];
+    a.faces += pts.length;
+    const keys = new Map();
+    let dup = 0;
+    for (const m of pts) {
+      const p1 = [+m[1], +m[2], +m[3]], p2 = [+m[4], +m[5], +m[6]], p3 = [+m[7], +m[8], +m[9]];
+      for (const c of [p1, p2, p3]) {
+        const mx = Math.max(Math.abs(c[0]), Math.abs(c[1]), Math.abs(c[2]));
+        if (mx > a.maxCoord) a.maxCoord = mx;
+      }
+      // 法线 = cross(p2-p1, p3-p1)；球面方向符号归一到"首个非零分量为正"，平面距离 d = n·p1
+      const u = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+      const v = [p3[0] - p1[0], p3[1] - p1[1], p3[2] - p1[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) continue;
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      const first = Math.abs(n[0]) > 1e-6 ? 0 : Math.abs(n[1]) > 1e-6 ? 1 : 2;
+      if (n[first] < 0) n = [-n[0], -n[1], -n[2]];
+      const d = n[0] * p1[0] + n[1] * p1[1] + n[2] * p1[2];
+      const key = [n[0].toFixed(3), n[1].toFixed(3), n[2].toFixed(3), (Math.round(d * 100) / 100).toFixed(2)].join("|");
+      const prev = keys.get(key);
+      if (prev) dup += 1;
+      keys.set(key, (prev || 0) + 1);
+    }
+    if (dup > 0) {
+      a.dupPlanes += dup;
+      a.badIds.push({ id, dup, faces: pts.length });
+    }
+    for (const m of pts) {
+      for (const v of [[+m[1], +m[2], +m[3]], [+m[4], +m[5], +m[6]], [+m[7], +m[8], +m[9]]]) {
+        if (Math.abs(v[0]) > 32768 || Math.abs(v[1]) > 32768 || Math.abs(v[2]) > 32768) { a.boundsOut += 1; break; }
+      }
+    }
+  }
 
   /** 开始收集"细节层"刷子（装饰、隔墙、掩体），结束时打包成一个 func_detail 实体，显著减少 BSP 面数 */
   beginDetail() { this.detailSolids = []; }
@@ -331,26 +387,324 @@ export class VmfDoc {
     const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
     const faces = [];
 
-    // 顶面：法线朝上（side 内部会按 (p1,p3,p2) 写出，故这里给逆时针三点）
-    if (pts.length === 3) {
-      faces.push(this.side([pts[0].x, pts[0].y, pts[0].z], [pts[1].x, pts[1].y, pts[1].z], [pts[2].x, pts[2].y, pts[2].z], top, smooth, lm, uv));
-    } else {
-      // 四边形：拆成两个三角形（保证平面性）
-      faces.push(this.side([pts[0].x, pts[0].y, pts[0].z], [pts[1].x, pts[1].y, pts[1].z], [pts[2].x, pts[2].y, pts[2].z], top, smooth, lm, uv));
-      faces.push(this.side([pts[0].x, pts[0].y, pts[0].z], [pts[2].x, pts[2].y, pts[2].z], [pts[3].x, pts[3].y, pts[3].z], top, 0, lm, uv));
+    // 【裁定11 定案 2026-12-14】多边形顶面必须判共面，绝不能再把平面四边形拆成两个三角形：
+    //   三角形 [0,1,2] 与 [0,2,3] 同一平面 -> vbsp 报 duplicate plane（_d3_large 实测 59 把坡顶刷 ×2 对）；
+    //   底面被三角化后两个三角形也都落在 z=baseZ 同平面 -> 再贡献一对重复面；
+    //   笔刷平面退化后包围盒解出无穷值 -> 引擎 "Map coordinate extents are too large!!"。
+    // 规则：共面多边形 = 1 顶面 + 1 底面 + N 侧（四坡板正好 6 个互不相同平面）；
+    //       不共面多边形（地形四角贴地）= 拆成两个独立三棱柱，各 5 面，不允许同笔刷内出现相同平面。
+    const _coplanar = (() => {
+      if (pts.length === 3) return true;
+      const p0 = pts[0], p1 = pts[1], p2 = pts[2];
+      const u = [p1.x - p0.x, p1.y - p0.y, p1.z - p0.z];
+      const v = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
+      const n = cross(u, v);
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) return false;
+      for (let i = 3; i < pts.length; i += 1) {
+        const w = [pts[i].x - p0.x, pts[i].y - p0.y, pts[i].z - p0.z];
+        const dist = Math.abs(n[0] * w[0] + n[1] * w[1] + n[2] * w[2]) / len;
+        if (dist >= 1.0) return false;      // 超过 1u 就算不共面（地形抖动的最小量级）
+      }
+      return true;
+    })();
+
+    if (pts.length > 3 && !_coplanar) {
+      // 不共面：按扇形拆成两个三棱柱，每个都是独立笔刷（各自平面唯一）
+      const r1 = this.wedge([pts[0], pts[1], pts[2]], baseZ, mats, smooth);
+      const r2 = this.wedge([pts[0], pts[2], pts[3]], baseZ, mats, 0);
+      return r1 || r2;
     }
 
-    // 底面：法线朝下（反向缠绕）
-    const bp = pts.map((p) => [p.x, p.y, baseZ]);
-    for (let i = 1; i < bp.length - 1; i++) {
-      faces.push(this.side(bp[0], bp[i + 1], bp[i], bottom));
+    // 【裁定11 定案 2026-12-14】所有面统一走"朝内法线"判定：
+    //   side() 的几何法线 = cross(p2-p1, p3-p1)；这里用顶点质心当内部参考点，
+    //   法线若背离质心就交换 p2/p3 翻转。斜坡笔刷的某些侧面在旧写法下会朝外
+    //   （实测 solid 5650 的 x=-2849.67 面朝 +x、屋檐面朝 -y），vbsp 就报
+    //   "bounds out of range" + 引擎 "Map coordinate extents are too large!!"。
+    const cx = pts.reduce((t, q) => t + q.x, 0) / pts.length;
+    const cy = pts.reduce((t, q) => t + q.y, 0) / pts.length;
+    const cz = (pts.reduce((t, q) => t + q.z, 0) / pts.length + baseZ) / 2;   // 顶面与底面的中间高度
+    const faceAt = (p1, p2, p3, m, sm) => {
+      const n = cross(sub(p2, p1), sub(p3, p1));
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) return null;                    // 三点共线，换点由调用方负责
+      const toIn = [cx - p1[0], cy - p1[1], cz - p1[2]];
+      const dot = n[0] * toIn[0] + n[1] * toIn[1] + n[2] * toIn[2];
+      // 用已验收的 box() 笔刷标定过：side() 写出顺序是 (p1,p3,p2)，按该顺序算出的法线是
+      // **朝外**的（box 笔刷 60/60 全成立）。所以这里 dot<0（法线背离质心=朝外）才是正确写法，
+      // dot>0 说明这把刷子整个内外翻转了 -> 交换二三参数翻转回来。
+      return dot <= 0
+        ? this.side(p1, p2, p3, m, sm, lm, uv)
+        : this.side(p1, p3, p2, m, sm, lm, uv);
+    };
+
+    // 顶面：只写一次（共面四边形的坡板不再拆三角形）
+    faces.push(faceAt([pts[0].x, pts[0].y, pts[0].z], [pts[1].x, pts[1].y, pts[1].z], [pts[2].x, pts[2].y, pts[2].z], top, smooth));
+
+    // 底面：只写一次（裁定11：底面禁止写两遍）
+    const bp = pts.map((q) => [q.x, q.y, baseZ]);
+    faces.push(faceAt(bp[0], bp[2], bp[1], bottom));
+
+    // 侧面：每条边一个面；退化的候选点依次替换，保证每个封闭面都能写出
+    for (let i = 0; i < pts.length; i += 1) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;      // 完全竖直的棱，侧面无面积
+      const A = [a.x, a.y, a.z], B = [b.x, b.y, baseZ], BT = [b.x, b.y, b.z];
+      const AB = [a.x, a.y, baseZ];
+      // 依次尝试：正常三点 -> 换第三个点(a_base) -> 屋檐边(同竖直平面内抬 1u) -> 反向屋檐
+      let f = faceAt(A, B, BT, sideM, 0);
+      if (!f) f = faceAt(A, B, AB, sideM, 0);
+      if (!f) f = faceAt(A, B, [a.x, a.y, baseZ + 1], sideM, 0);
+      if (!f) f = faceAt(BT, A, [b.x, b.y, baseZ + 1], sideM, 0);
+      faces.push(f);
     }
+
+    const kept = faces.filter(Boolean);
+    if (kept.length < 4) return null;
+    out.push(...kept);
+    out.push("\t\teditor");
+    out.push("\t\t{");
+    out.push('\t\t\t"color" "0 180 0"');
+    out.push('\t\t\t"visgroupshown" "1"');
+    out.push('\t\t\t"visgroupautoshown" "1"');
+    out.push('\t\t\t"logicalpos" "[0 0]"');
+    out.push("\t\t}");
+    out.push("\t}");
+    const text = out.join("\n");
+    this._push(text);
+    return text;
+  }
+
+  /** 轴对齐盒笔刷（内部就是矩形棱柱） */
+  box(x0, y0, z0, x1, y1, z1, mats = {}) {
+    const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];    const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
+    const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
+    // 【R528 裁定7】大面三件套：面积 >40,000 u² 的盒子沿长边切 2–4 块，
+    // 块间留 12u 压边条（另一材质），块内换同族材质 —— 目的不是"为过指标而切"，
+    // 而是让立面出现板缝 + 变色，视觉上本来就需要。默认关闭，由调用方开 this.splitLarge 才生效。
+    if (this.splitLarge && mats.splitEligible !== false) {
+      const area = (bx - ax) * (by - ay);
+      if (area > 40000) return this.splitBox(ax, ay, az, bx, by, bz, mats);
+    }
+    const poly = [[ax, ay], [bx, ay], [bx, by], [ax, by]]; // CCW
+    return this.prism(poly, az, bz, mats);
+  }
+
+  /** 大面切分器：沿长边切 n 块，块间插 12u 压边条（同族深色），块内材质按 seq 轮换 */
+  splitBox(ax, ay, az, bx, by, bz, mats) {
+    const w = bx - ax, d = by - ay;
+    const n = w >= d ? Math.min(4, Math.max(2, Math.round(w / 512))) : Math.min(4, Math.max(2, Math.round(d / 512)));
+    const long = w >= d;
+    const span = long ? w : d;
+    const trimW = 12;                                   // 压边条宽度（u），落在 8–16u 区间
+    const trimMat = mats.trim || mats.side || mats.top || "concrete/cinderwall02";
+    const step = span / n;
+    let pos = 0, out = 0;
+    for (let i = 0; i < n; i++) {
+      const a = long ? ax + pos : ay + pos;
+      const b = long ? ax + Math.min(span, pos + step) : ay + Math.min(span, pos + step);
+      // 块本体：材质在族内轮换（用 i 的奇偶决定，确定性）
+      const bodyMats = { ...mats };
+      if (mats.pool && mats.pool.length) {
+        const pick = mats.pool[i % mats.pool.length];
+        bodyMats.top = pick; bodyMats.side = pick;
+      }
+      if (long) this.prism([[a, ay], [b, ay], [b, by], [a, by]], az, bz, bodyMats);
+      else this.prism([[ax, a], [bx, a], [bx, b], [ax, b]], az, bz, bodyMats);
+      out += 1;
+      // 压边条：切成 12u 宽的窄条，材质换成对比材质，形成可见板缝
+      if (i < n - 1) {
+        const t0 = b, t1 = Math.min(span + (long ? ax : ay), b + trimW);
+        const strip = { top: trimMat, side: trimMat, bottom: trimMat, lightmap: mats.lightmap };
+        if (long) this.prism([[t0, ay], [t1, ay], [t1, by], [t0, by]], az, bz, strip);
+        else this.prism([[ax, t0], [bx, t0], [bx, t1], [ax, t1]], az, bz, strip);
+        out += 1;
+      }
+      pos += step;
+    }
+    return out;
+  }
+
+  /** 【R528 裁定10-B③】面类型标签：生成时登记（勒脚/压边/店招/窗/地面/屋顶/自然），
+   *  下游按 manifest 统计覆盖率，不再靠法线或高度反推（引擎线已证明反推会误判）。 */
+  tag(kind, box) {
+    if (!this.faceTagSink) this.faceTagSink = [];
+    this.faceTagSink.push({ kind, box: box.map((v) => Math.round(v)), building: this.currentBuilding ?? -1 });
+  }
+
+  /**
+   * 带笔刷的实体（Source 里的 brush entity），例如 func_precipitation / func_brush。
+   * 盒子外形，6 个面；材质默认 TOOLS/TOOLSNODRAW（实体笔刷不参与可见渲染）。
+   */
+  brushEntity(classname, kv = {}, box = null, material = "TOOLS/TOOLSNODRAW", outputs = null) {
+    if (!box) return null;
+    const [x0, y0, z0, x1, y1, z1] = box;
+    const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];
+    const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
+    const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
+    const P = (x, y, z) => [x, y, z];
+    const faces = [];
+    faces.push(this.side(P(ax, ay, az), P(bx, by, az), P(bx, ay, az), material)); // 底
+    faces.push(this.side(P(ax, ay, az), P(bx, ay, az), P(ax, ay, bz), material)); // y-
+    faces.push(this.side(P(bx, ay, az), P(bx, by, az), P(bx, ay, bz), material)); // x+
+    faces.push(this.side(P(bx, by, az), P(ax, by, az), P(bx, by, bz), material)); // y+
+    faces.push(this.side(P(ax, by, az), P(ax, ay, az), P(ax, by, bz), material)); // x-
+    faces.push(this.side(P(ax, ay, bz), P(bx, ay, bz), P(bx, by, bz), material)); // 顶
+
+    const out = ["entity", "{", `\t"id" "${this.id()}"`, `\t"classname" "${classname}"`];
+    for (const [k, v] of Object.entries(kv)) {
+      if (v === undefined || v === null) continue;
+      out.push(`\t"${k}" "${String(v).replace(/"/g, '\\"')}"`);
+    }
+    if (Array.isArray(outputs) && outputs.length) {
+      out.push("\tconnections", "\t{");
+      for (const o of outputs) {
+        const [name, target, input, param = "", delay = "0", times = "-1"] = o;
+        out.push(`\t\t"${name}" "${target},${input},${param},${delay},${times}"`);
+      }
+      out.push("\t}");
+    }
+    // 笔刷几何必须在 solid { } 里，否则 vbsp 不会把它挂成 brush model
+    out.push("\tsolid", "\t{", `\t\t"id" "${this.id()}"`);
+    out.push(faces.filter(Boolean).join("\n"));
+    out.push("\t}");
+    out.push("}");
+    const text = out.join("\n");
+    this.entities.push(text);
+    return text;
+  }
+
+  /**
+   * 多笔刷实体：一个 entity 里挂 N 个 solid。
+   * brushEntity() 只支持单块盒子，做载具（车身+尾梁+机翼+轮子…）必须多块，
+   * 否则每块都会变成独立实体、没法整体隐藏/移动。
+   * boxes: [[x0,y0,z0,x1,y1,z1], ...]；material 可为字符串或 {top,side,bottom}
+   */
+  brushEntityMulti(classname, kv = {}, boxes = [], material = "TOOLS/TOOLSNODRAW", outputs = null, uvScale = null) {
+    if (!Array.isArray(boxes) || boxes.length === 0) return null;
+    const matOf = (which) => {
+      if (typeof material === "string") return material;
+      return (material && material[which]) || material.side || "TOOLS/TOOLSNODRAW";
+    };
+    // 【R487 新增】uvScale：给 brush 实体逐面统一贴图缩放。
+    // 为什么需要：竖向渐变面片（海天雾带）必须让 V 正好在整段高度上走完 0→1，
+    //   默认 0.25 会让渐变每 4 单位重复一次，看上去就是一条条横纹。
+    const uv = Number.isFinite(uvScale) && uvScale > 0 ? uvScale : undefined;
+    const out = ["entity", "{", `\t"id" "${this.id()}"`, `\t"classname" "${classname}"`];
+    for (const [k, v] of Object.entries(kv)) {
+      if (v === undefined || v === null) continue;
+      out.push(`\t"${k}" "${String(v).replace(/"/g, '\\"')}"`);
+    }
+    if (Array.isArray(outputs) && outputs.length) {
+      out.push("\tconnections", "\t{");
+      for (const o of outputs) {
+        const [name, target, input, param = "", delay = "0", times = "-1"] = o;
+        out.push(`\t\t"${name}" "${target},${input},${param},${delay},${times}"`);
+      }
+      out.push("\t}");
+    }
+    const sid = this.id();
+    for (const b of boxes) {
+      const [x0, y0, z0, x1, y1, z1] = b;
+      const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];
+      const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
+      const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
+      const P = (x, y, z) => [x, y, z];
+      const f = [];
+      f.push(this.side(P(ax, ay, az), P(bx, by, az), P(bx, ay, az), matOf("bottom"), 0, null, uv)); // 底
+      f.push(this.side(P(ax, ay, az), P(bx, ay, az), P(ax, ay, bz), matOf("side"), 0, null, uv)); // y-
+      f.push(this.side(P(bx, ay, az), P(bx, by, az), P(bx, ay, bz), matOf("side"), 0, null, uv)); // x+
+      f.push(this.side(P(bx, by, az), P(ax, by, az), P(bx, by, bz), matOf("side"), 0, null, uv)); // y+
+      f.push(this.side(P(ax, by, az), P(ax, ay, az), P(ax, by, bz), matOf("side"), 0, null, uv)); // x-
+      f.push(this.side(P(ax, ay, bz), P(bx, ay, bz), P(bx, by, bz), matOf("top"), 0, null, uv)); // 顶
+      out.push("\tsolid", "\t{", `\t\t"id" "${sid}"`);
+      out.push(f.filter(Boolean).join("\n"));
+      out.push("\t}");
+    }
+    out.push("}");
+    const text = out.join("\n");
+    this.entities.push(text);
+    return text;
+  }
+
+  /**
+   * 楔形体：顶面是任意 3D 多边形（各顶点高度可不同），向下拉伸到 baseZ。
+   * 用于地形（每个三角形/四边形一块，顶面倾斜，形成起伏）。
+   *
+   * topPts: [{x,y,z}]，要求俯视（XY）为逆时针，否则自动反转。
+   */
+  wedge(topPts, baseZ, mats = {}, smooth = 0) {
+    if (!topPts || topPts.length < 3) return null;
+    const top = mats.top || "DEV/DEV_MEASUREGENERIC01B";
+    const sideM = mats.side || top;
+    const bottom = mats.bottom || "TOOLS/TOOLSNODRAW";
+    const lm = mats.lightmap;   // 修正 121：楔形顶面也要能覆盖 lightmap，否则土路仍是 32 的大格子
+    const uv = mats.uv;
+
+    // 保证俯视逆时针
+    let pts = topPts.map((p) => ({ x: p.x, y: p.y, z: p.z }));
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      area += a.x * b.y - b.x * a.y;
+    }
+    if (area < 0) pts = pts.reverse();
+
+    const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
+    const faces = [];
+
+    // 【裁定11 定案 2026-12-14】多边形顶面必须判共面，绝不能再把平面四边形拆成两个三角形：
+    //   三角形 [0,1,2] 与 [0,2,3] 同一平面 -> vbsp 报 duplicate plane（_d3_large 实测 59 把坡顶刷 ×2 对）；
+    //   底面被三角化后两个三角形也都落在 z=baseZ 同平面 -> 再贡献一对重复面；
+    //   笔刷平面退化后包围盒解出无穷值 -> 引擎 "Map coordinate extents are too large!!"。
+    // 规则：共面多边形 = 1 顶面 + 1 底面 + N 侧（四坡板正好 6 个互不相同平面）；
+    //       不共面多边形（地形四角贴地）= 拆成两个独立三棱柱，各 5 面，不允许同笔刷内出现相同平面。
+    const _coplanar = (() => {
+      if (pts.length === 3) return true;
+      const p0 = pts[0], p1 = pts[1], p2 = pts[2];
+      const u = [p1.x - p0.x, p1.y - p0.y, p1.z - p0.z];
+      const v = [p2.x - p0.x, p2.y - p0.y, p2.z - p0.z];
+      const n = cross(u, v);
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) return false;
+      for (let i = 3; i < pts.length; i += 1) {
+        const w = [pts[i].x - p0.x, pts[i].y - p0.y, pts[i].z - p0.z];
+        const dist = Math.abs(n[0] * w[0] + n[1] * w[1] + n[2] * w[2]) / len;
+        if (dist >= 1.0) return false;      // 超过 1u 就算不共面（地形抖动的最小量级）
+      }
+      return true;
+    })();
+
+    if (pts.length > 3 && !_coplanar) {
+      // 不共面：按扇形拆成两个三棱柱，每个都是独立笔刷（各自平面唯一）
+      const r1 = this.wedge([pts[0], pts[1], pts[2]], baseZ, mats, smooth);
+      const r2 = this.wedge([pts[0], pts[2], pts[3]], baseZ, mats, 0);
+      return r1 || r2;
+    }
+
+    // 顶面：只写一次（法线朝上；side 内部按 (p1,p3,p2) 写出，故这里给逆时针三点）
+    faces.push(this.side([pts[0].x, pts[0].y, pts[0].z], [pts[1].x, pts[1].y, pts[1].z], [pts[2].x, pts[2].y, pts[2].z], top, smooth, lm, uv));
+
+    // 底面：只写一次（裁定11：底面禁止写两遍）
+    const bp = pts.map((p) => [p.x, p.y, baseZ]);
+    faces.push(this.side(bp[0], bp[2], bp[1], bottom));
 
     // 侧面：每条边一个面，法线朝外（已验证的绕序：a_top, b_base, b_top）
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length];
       if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
-      faces.push(this.side([a.x, a.y, a.z], [b.x, b.y, baseZ], [b.x, b.y, b.z], sideM, 0, lm, uv));
+      // 【裁定11 补充 2026-12-14】坡板屋檐边（顶面角点本身就落在 baseZ 上）会让
+      // (a_top, b_base, b_top) 里后两点重合 -> side 判退化返回 null -> 该侧面整个丢失 ->
+      // 笔刷只剩 4 个平面、向 -y 方向不封闭 -> vbsp "bounds out of range"（实测 25 把）。
+      // 补齐策略：退化时换一组同平面但不共线的点；这个侧面是笔刷的封闭边界，必须写出。
+      // 注意：换点时只能换"第三个点"，p2 必须留在原位，否则平面法线朝向翻转 -> 笔刷内外翻转。
+      let f = this.side([a.x, a.y, a.z], [b.x, b.y, baseZ], [b.x, b.y, b.z], sideM, 0, lm, uv);
+      if (!f) f = this.side([a.x, a.y, a.z], [b.x, b.y, baseZ], [a.x, a.y, baseZ], sideM, 0, lm, uv); // a_top, b_base, a_base（同平面、不共线）
+      // 屋檐边（a、b 都在 baseZ、厚度为 0）：上面那条也拿不到第三个不共线点，
+      // 这个面是笔刷在 -y 侧的封闭边界，必须显式写出：在同一个竖直平面内取一个 z 偏移点。
+      if (!f) f = this.side([a.x, a.y, a.z], [b.x, b.y, baseZ], [a.x, a.y, baseZ + 1], sideM, 0, lm, uv);
+      if (!f) f = this.side([b.x, b.y, b.z], [a.x, a.y, baseZ], [b.x, b.y, baseZ + 1], sideM, 0, lm, uv);
+      faces.push(f);
     }
 
     const kept = faces.filter(Boolean);

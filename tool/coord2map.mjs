@@ -566,6 +566,60 @@ if (args.preset !== undefined && args["time-of-day"] === undefined) {
 }
 
 // ---------------------------------------------------------------- 工具
+/**
+ * 【裁定12 2026-12-14】引擎可加载前置自检：扫最终 VMF 文本里的每一把刷子，
+ * ①同一 brush 内平面按 (归一化法线, 平面距离) 去重后必须等于面数；
+ * ②所有坐标必须落在 ±32768u 的引擎世界上限内。
+ * 返回计数与坏 brush id 清单；计数非 0 时调用方直接拒绝输出（不再等 vbsp 编译才暴露）。
+ */
+function auditSolidPlanes(text) {
+  const res = { solids: 0, faces: 0, dupPlanes: 0, boundsOut: 0, maxCoord: 0, badIds: [] };
+  const findBlocks = (src, kw) => {
+    const out = [];
+    for (const m of src.matchAll(new RegExp(`\\b${kw}\\s*\\{`, "g"))) {
+      let i2 = m.index + m[0].length - 1, d = 0;
+      for (; i2 < src.length; i2 += 1) {
+        if (src[i2] === "{") d += 1;
+        else if (src[i2] === "}") { d -= 1; if (d === 0) { out.push([m.index, i2]); break; } }
+      }
+    }
+    return out;
+  };
+  const ptRe = /\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)/g;
+  for (const [a, b] of findBlocks(text, "solid")) {
+    const blk = text.slice(a, b + 1);
+    res.solids += 1;
+    const idm = /"id"\s+"(\d+)"/.exec(blk);
+    const id = idm ? idm[1] : "?";
+    const keys = new Map();
+    let dup = 0, faces = 0;
+    for (const m of blk.matchAll(ptRe)) {
+      faces += 1;
+      const p1 = [+m[1], +m[2], +m[3]], p2 = [+m[4], +m[5], +m[6]], p3 = [+m[7], +m[8], +m[9]];
+      for (const c of [p1, p2, p3]) {
+        const mx = Math.max(Math.abs(c[0]), Math.abs(c[1]), Math.abs(c[2]));
+        if (mx > res.maxCoord) res.maxCoord = mx;
+        if (mx > 32768) res.boundsOut += 1;      // 引擎世界坐标上限，超了必 Host_EndGame
+      }
+      const u = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+      const v = [p3[0] - p1[0], p3[1] - p1[1], p3[2] - p1[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) continue;                  // 退化面（三点共线）单独算，不参与去重
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      const f = Math.abs(n[0]) > 1e-6 ? 0 : Math.abs(n[1]) > 1e-6 ? 1 : 2;
+      if (n[f] < 0) n = [-n[0], -n[1], -n[2]];
+      const d = n[0] * p1[0] + n[1] * p1[1] + n[2] * p1[2];
+      const key = `${n[0].toFixed(3)}|${n[1].toFixed(3)}|${n[2].toFixed(3)}|${(Math.round(d * 100) / 100).toFixed(2)}`;
+      if (keys.has(key)) dup += 1;
+      keys.set(key, 1);
+    }
+    res.faces += faces;
+    if (dup > 0) { res.dupPlanes += dup; res.badIds.push({ id, dup, faces }); }
+  }
+  return res;
+}
+
 const log = (m) => console.log(`[coord2map] ${m}`);
 // 机器可读进度：GUI 解析这一行来画进度条/步骤
 const prog = (pct, msg) => console.log(`##PROG|${Math.round(pct)}|${msg}`);
@@ -7427,14 +7481,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         if (_ridgeAlongY) {
           const _rise2 = Math.round((y1 - y0) / 2 * tan2);
           const _ym2 = (y0 + y1) / 2;
-          doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], gz + hgt, _rm2);
-          doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
+          // 【裁定11 修正 2026-12-14】檐口底面必须低于檐口 24u：原来 baseZ 就等于檐口高度，
+          // 檐口处厚度为 0，笔刷退化（vbsp: bounds out of range），整图引擎加载失败。
+          const _rb1 = gz + hgt - 24;
+          doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], _rb1, _rm2);
+          doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], _rb1, _rm2);
         } else {
           // 屋脊沿 x：两块坡面朝 y± 两侧塌
           const _rise2 = Math.round((x1 - x0) / 2 * tan2);
           const _xm2 = (x0 + x1) / 2;
-          doc.wedge([_P2(x0, y0, gz + hgt), _P2(_xm2, y0, gz + hgt + _rise2), _P2(_xm2, y1, gz + hgt + _rise2), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
-          doc.wedge([_P2(_xm2, y0, gz + hgt + _rise2), _P2(x1, y0, gz + hgt), _P2(x1, y1, gz + hgt), _P2(_xm2, y1, gz + hgt + _rise2)], gz + hgt, _rm2);
+          const _rb2 = gz + hgt - 24;      // 同上：檐口底面下沉 24u，保证 6 个面都有实体厚度
+          doc.wedge([_P2(x0, y0, gz + hgt), _P2(_xm2, y0, gz + hgt + _rise2), _P2(_xm2, y1, gz + hgt + _rise2), _P2(x0, y1, gz + hgt)], _rb2, _rm2);
+          doc.wedge([_P2(_xm2, y0, gz + hgt + _rise2), _P2(x1, y0, gz + hgt), _P2(x1, y1, gz + hgt), _P2(_xm2, y1, gz + hgt + _rise2)], _rb2, _rm2);
         }
         stats.roofSlopes = (stats.roofSlopes || 0) + 1;
       } else if (!opt.farm) {
@@ -9434,6 +9492,23 @@ function removeHallStrayWalls(text, boxes) {
     // 【R316】地铁图（--metro）的地下空间是主玩法，地下光源必须保留，其余类型一律清扫：
 // 否则 subway_upgrade 留下的孤立地下光源会把整张图判成泄漏，连锁导致无 .prt、无 lightmap。
     vmfText = removeAreaportals(renumberAreaportals(removeLeakedSubwayProps(removeHugeSlabs(removeDegenerateSolids(vmfText)), { dropUndergroundLights: !opt.metro })));
+  // 【裁定12 2026-12-14】落盘前必须过"引擎可加载"自检：重复平面 / 坐标越界 任一非 0 => 拒绝输出。
+  // 历史教训：_d3_large 离线 qprobe 全 PASS、vbsp 才炸 118 条 duplicate plane + 59 条 bounds，
+  // 引擎直接 Host_EndGame。这条现在是硬闸门，不再依赖编译后回填。
+  {
+    const _sa = auditSolidPlanes(vmfText);
+    stats.brushAudit = _sa;
+    log(`BRUSH-AUDIT solids=${_sa.solids} faces=${_sa.faces} dupPlanes=${_sa.dupPlanes} boundsOut=${_sa.boundsOut} maxCoord=${Math.round(_sa.maxCoord)} portalUpper=${_sa.faces}`);
+    if (_sa.dupPlanes > 0 || _sa.boundsOut > 0 || _sa.maxCoord > 32768) {
+      const rej = outPath.replace(/\.vmf$/i, ".planes.reject.txt");
+      const lines = [`# 拒绝输出：${outPath}`, `# dupPlanes=${_sa.dupPlanes} boundsOut=${_sa.boundsOut} maxCoord=${_sa.maxCoord} faces=${_sa.faces} solids=${_sa.solids}`,
+        "brush_id\tdup_faces\tface_count", ..._sa.badIds.map((b) => `${b.id}\t${b.dup}\t${b.faces}`)];
+      try { writeFileSync(rej, lines.join("\n"), "utf8"); } catch { /* 拒写日志失败不影响判定 */ }
+      console.error(`[coord2map] BRUSH-AUDIT FAIL: dupPlanes=${_sa.dupPlanes} boundsOut=${_sa.boundsOut} maxCoord=${Math.round(_sa.maxCoord)}；已拒绝输出 VMF，坏 brush 清单 -> ${rej}`);
+      if (_sa.badIds.length) console.error("[coord2map] 坏 brush id: " + _sa.badIds.slice(0, 12).map((b) => b.id).join(", "));
+      process.exit(4);
+    }
+  }
   writeFileSync(outPath, vmfText, "utf8");
   // 【R528 裁定5】门净宽的权威来源：生成器自己知道画了多宽，一律写进 stats 与 .gen.stats.json。
   // 下游 qprobe 的垛面投影只是交叉校验，不是判据（历史 56u PASS 也是估出来的）。
@@ -9451,6 +9526,8 @@ function removeHallStrayWalls(text, boxes) {
         doorCount: stats.doorCount, doorOrigin: stats.doorOrigin, doorAngles: stats.doorAngles,
         doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
         faceTags: stats.faceTags || [],
+        brushAudit: stats.brushAudit || null,          // 【裁定12】平面唯一性/坐标边界自检计数
+        solidsTotal: stats.brushAudit ? stats.brushAudit.solids : null,
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);

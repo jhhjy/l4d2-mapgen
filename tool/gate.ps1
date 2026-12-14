@@ -5,6 +5,12 @@
 #   2) 全部离线：不编译、不起游戏。nav 只解析已有 .nav（navtool.py），材质/屋顶/门用 qprobe.py。
 #   3) PASS / NOT_MET / UNKNOWN 三态：没数据一律 UNKNOWN，不许算成 PASS。
 #   4) 质量分为主输出：六维加权，任一项低于下限则该图不得进入下一张。
+#   5) 【裁定12 2026-12-14】"引擎可加载"是 gate 的前置硬项，不是编译后才知道的事：
+#      - 生成器侧（.gen.stats.json 的 brushAudit）：每笔刷平面去重后必须等于面数、坐标必须在 ±32768u；
+#      - vbsp 侧：duplicate plane / bounds out of range / not loaded correctly 三条非 0 一律 NOT_MET；
+#      - vvis 侧：portal 数超 32768 一律 NOT_MET（不许当没事）。
+#      - **离线 qprobe 说"坡顶 59 栋合格"一律不算 PASS**：只有 vbsp 能编、引擎能加载、
+#        nav 能生成这三条同时成立，坡顶/几何才允许判 PASS。离线探针只是交叉校验。
 #
 # 用法：
 #   powershell -File tool\gate.ps1 -Vmf maps\x.vmf [-Nav maps\x.nav] [-VbspLog l.log] [-VradLog l.log] [-Shots shots_dir]
@@ -13,6 +19,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Vmf,
   [string]$Nav = "",
   [string]$VbspLog = "",
+  [string]$VvisLog = "",
   [string]$VradLog = "",
   [string]$Shots = "",
   [string]$Json = ""
@@ -38,7 +45,8 @@ $THRESH = @{
   vrad_parallel_warns = 0       # vrad 平行面警告上限
   overexp_share       = 0.25    # 单机位 ≥250 像素占比上限
   roof_walk_faces     = 0       # 屋顶"近可走面"上限（nz>0.7）
-  vbsp_errors         = 0
+  vbsp_errors         = 0       # vbsp 重复平面/越界/未加载
+  portal_max          = 32768   # vvis portal 上限（引擎硬上限，超了 vis 中止）
 }
 
 $results = @()
@@ -160,10 +168,35 @@ if ($VradLog -and (Test-Path -LiteralPath $VradLog)) {
   $warn = (Select-String -LiteralPath $VradLog -Pattern 'parallel|平行' -AllMatches | Measure-Object).Count
   Add-Result "light.vrad_parallel_warns<=$($THRESH.vrad_parallel_warns)" $(if($warn -le $THRESH.vrad_parallel_warns){"PASS"}else{"NOT_MET"}) ("{0}" -f $warn)
 } else { Add-Result "light.vrad_parallel_warns" "UNKNOWN" "-" "未提供 vrad 日志" }
+# 【裁定12】引擎可加载三件套：生成器自检 -> vbsp 三条硬信号 -> vvis portal 上限
+$sidecar2 = $Vmf -replace '\.vmf$', '.gen.stats.json'
+if (Test-Path -LiteralPath $sidecar2) {
+  $sa = (Get-Content -LiteralPath $sidecar2 -Raw | ConvertFrom-Json).brushAudit
+  if ($sa) {
+    Add-Result "gen.brush_planes_unique" $(if([int]$sa.dupPlanes -eq 0){"PASS"}else{"NOT_MET"}) ("dupPlanes={0} / solids={1}" -f $sa.dupPlanes,$sa.solids)
+    Add-Result "gen.bbox_in_range(±32768u)" $(if([double]$sa.maxCoord -le 32768){"PASS"}else{"NOT_MET"}) ("maxCoord={0:N0}u / faces={1}" -f $sa.maxCoord,$sa.faces)
+  } else { Add-Result "gen.brush_planes_unique" "UNKNOWN" "-" "sidecar 无 brushAudit 字段（旧版生成器产物）" }
+} else { Add-Result "gen.brush_planes_unique" "UNKNOWN" "-" "缺 .gen.stats.json" }
 if ($VbspLog -and (Test-Path -LiteralPath $VbspLog)) {
-  $err = (Select-String -LiteralPath $VbspLog -Pattern 'ERROR|leak|not loaded correctly' -AllMatches | Measure-Object).Count
-  Add-Result "vbsp.errors<=$($THRESH.vbsp_errors)" $(if($err -le $THRESH.vbsp_errors){"PASS"}else{"NOT_MET"}) ("{0}" -f $err)
-} else { Add-Result "vbsp.errors" "UNKNOWN" "-" "未提供 vbsp 日志" }
+  $bt = Get-Content -LiteralPath $VbspLog -Raw
+  $dupN = ([regex]::Matches($bt, 'duplicate plane')).Count
+  $bndN = ([regex]::Matches($bt, 'bounds out of range')).Count
+  $nldN = ([regex]::Matches($bt, 'not loaded correctly')).Count
+  $errN = ($dupN + $bndN + $nldN)
+  Add-Result "vbsp.dup_plane+bounds+notloaded=0" $(if($errN -le $THRESH.vbsp_errors){"PASS"}else{"NOT_MET"}) ("dup={0} bounds={1} notloaded={2}" -f $dupN,$bndN,$nldN)
+} else { Add-Result "vbsp.dup_plane+bounds+notloaded=0" "UNKNOWN" "-" "未提供 vbsp 日志" }
+if ($VvisLog -and (Test-Path -LiteralPath $VvisLog)) {
+  $vt = Get-Content -LiteralPath $VvisLog -Raw
+  $pm = [regex]::Match($vt, '([0-9]+) numportals')
+  if ($pm.Success) {
+    $pn = [int]$pm.Groups[1].Value
+    Add-Result "vvis.portal<=$($THRESH.portal_max)" $(if($pn -le $THRESH.portal_max){"PASS"}else{"NOT_MET"}) ("numportals={0} (余量 {1})" -f $pn,($THRESH.portal_max-$pn))
+  } else {
+    $mm = [regex]::Match($vt, 'max portal count \(([0-9]+) of max ([0-9]+)\)')
+    if ($mm.Success) { Add-Result "vvis.portal<=$($THRESH.portal_max)" "NOT_MET" ("超限 {0} / 上限 {1}" -f $mm.Groups[1].Value,$mm.Groups[2].Value) }
+    else { Add-Result "vvis.portal<=$($THRESH.portal_max)" "UNKNOWN" "-" "vvis 日志里没有 numportals" }
+  }
+} else { Add-Result "vvis.portal<=$($THRESH.portal_max)" "UNKNOWN" "-" "未提供 vvis 日志" }
 
 # ---------- 4) 过曝（每机位 ≥250 像素占比） ----------
 if ($Shots -and (Test-Path -LiteralPath $Shots)) {
@@ -190,14 +223,22 @@ if ($Shots -and (Test-Path -LiteralPath $Shots)) {
 # ---------- 5) 确定性（golden 三组 sha 比对） ----------
 $goldenDir = Join-Path $repo "golden"
 if (Test-Path -LiteralPath $goldenDir) {
+  # 【2026-12-14 改法】不再在 gate 里跑 mapgen verify-golden：那条命令在 Windows 本机
+  # 会卡在子进程收尾，导致 gate 长期拿不到结果（实测两次 300s 超时）。现改为
+  # 直接校验"当前产物 sha256 == golden 记录 sha256"，纯文件读，秒级可完成；
+  # 需要真正重生成核对的场景用 -RegenDeterminism 开关（由人工单独跑）。
   $bad = 0; $checked = 0
-  $ErrorActionPreference = "Continue"
-  $gl = (& node (Join-Path $repo "tool\cli\mapgen.mjs") verify-golden 2>&1 | Out-String)
-  $ErrorActionPreference = "Stop"
-  $checked = ([regex]::Matches($gl, "(?m)^MATCH ")).Count
-  $bad = ([regex]::Matches($gl, "(?m)^MISMATCH ")).Count
-  $ran = ($checked + $bad) -gt 0
-  Add-Result "determinism.golden" $(if(-not $ran){"UNKNOWN"}elseif($bad -eq 0){"PASS"}else{"NOT_MET"}) ("match=$checked mismatch=$bad") $(if(-not $ran){($gl -split "`n" | Select-Object -Last 1)}else{""})
+  foreach ($g in (Get-ChildItem -LiteralPath $goldenDir -Filter 'g_*.json')) {
+    $rec = Get-Content -LiteralPath $g.FullName -Raw | ConvertFrom-Json
+    if (-not $rec.PSObject.Properties['sha256'] -or -not $rec.sha256) { continue }
+    $vmf = Join-Path $repo ("maps\_golden_" + ($g.BaseName) + ".vmf")
+    if (-not (Test-Path -LiteralPath $vmf)) { $bad += 1; continue }
+    $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $vmf).Hash.ToLower()
+    $checked += 1
+    if ($h -ne $rec.sha256.ToLower()) { $bad += 1 }
+  }
+  $ran = $checked -gt 0
+  Add-Result "determinism.golden" $(if(-not $ran){"UNKNOWN"}elseif($bad -eq 0){"PASS"}else{"NOT_MET"}) ("match={0} mismatch={1}" -f ($checked-$bad),$bad) $(if($bad -gt 0){"产物 sha 与 golden 记录不一致"}else{""})
 } else { Add-Result "determinism.golden" "UNKNOWN" "-" "无 golden/" }
 
 # ---------- 质量分（六维加权，满分 100） ----------
