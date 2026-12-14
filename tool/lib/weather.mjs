@@ -35,17 +35,26 @@ export const TIME_TABLE = [
 const UPM = 39.3700787;
 
 /**
- * R-P1 按地图短边（米）推导雾尺度（2026-12-12；R-P1b 2026-12-12 取消 farz 封顶）：
- *   fog_end_m   = clamp(0.45 × shortSideM, 45, 150)
- *   fog_start_m = 0.25 × fog_end_m
- *   farz_m      = 1.5 × fog_end_m   // 硬公式，不设"旧档封顶"（原 15 行从未触发，留常量反而解释不清）
+ * R-P1 按地图短边（米）推导雾尺度（2026-12-12；R-P1b 2026-12-12 取消 farz 封顶；R530 裁定15 重排）：
+ *   farz_m      = 1.5 × clamp(0.45 × shortSideM, 45, 150)   // 先钉 farz，与历史逐位一致
+ *   fog_end_m   = min(0.45 × shortSideM, 0.95 × farz_m)     // 0.95 保证雾在 farz 之内收满
+ *   fog_start_m = 0.30 × fog_end_m                          // 旧 0.25 起雾太早
  * 短边缺省（非有限正数）时返回 null，由 decideWeather 回退旧固定值（向后兼容）。
  */
 function deriveFogByShortSide(shortSideM) {
   if (!Number.isFinite(shortSideM) || shortSideM <= 0) return null;
-  const fogEndM = Math.min(150, Math.max(45, 0.45 * shortSideM));
-  const fogStartM = 0.25 * fogEndM;
-  const farzM = fogEndM * 1.5;
+  // 【R530 裁定15】旧写法把雾终硬顶在 150m（`min(150, 0.45×短边)`）：
+  //   240m 图幅本来该是 216m，被掐到 150m → 图幅纵深只剩 31%，实拍 CAM_02「150m 外全是雾」。
+  // 新口径（三条，互相自洽）：
+  //   ① farz 先钉住：仍用旧的 clamp(0.45×短边, 45, 150)×1.5 算，保证三图 farz 与历史逐位一致
+  //      （small 3189 / medium 6378 / large 8858），farz 不参与"放开雾"的连锁反应；
+  //   ② 雾终 = min(0.45×短边, 0.95×farz)：0.95 这个系数保证雾一定在 farz 之内收满，
+  //      否则雾没结束就被 farz 裁掉，天边会出现"一刀切"的硬边（比糊更难接受）；
+  //   ③ 雾起 = 0.30×雾终：旧 0.25 在 240m 图幅上是 37.5m 就起雾，太早，近景也被压灰。
+  // 大图验收：farz 8858u / 雾终 8416u(213.4m) / 雾起 2525u(64.1m)。
+  const farzM = Math.min(150, Math.max(45, 0.45 * shortSideM)) * 1.5;
+  const fogEndM = Math.min(0.45 * shortSideM, 0.95 * farzM);
+  const fogStartM = 0.30 * fogEndM;
   return {
     fogEndM, fogStartM, farzM,
     fogEndU: Math.round(fogEndM * UPM),
@@ -168,11 +177,14 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
   let farzM = null;
   if (derived) {
     fogEndM = Math.max(20, derived.fogEndM * tierMul);            // 档位系数 + 20m 硬下限（只守雾终）
-    fogStartM = 0.25 * fogEndM;                                    // 雾起＝雾终 1/4（不加 20m 下限，否则 day 档会改数）
+    fogStartM = 0.30 * fogEndM;                                    // 【R530 裁定15】雾起＝雾终 0.30（旧 0.25 太早）
     fogEndM = Math.max(20, fogEndM * mod.fogEnd);                  // 天气修正（雨雪缩雾），再守 20m
     fogStartM = fogStartM * mod.fogStartMul;
     if (fogStartM >= fogEndM) fogStartM = fogEndM * 0.9;           // 极端档位下不许雾起 ≥ 雾终
-    farzM = fogEndM * 1.5;                                        // farz 跟"最终雾终"，不是乘前的值
+    // 【R530 裁定15】farz 上限钉在 derive 给出的值上：天气/档位只能让 farz 变短（雨雪缩雾），
+    //   不能因为雾终放大而把 farz 顶到 1.5×雾终（那会把 large 从 8858u 顶到 12622u，
+    //   可见性对随之回涨，与 R529 的 portal 预算结论直接冲突）。
+    farzM = Math.min(fogEndM * 1.5, derived.farzM);
   }
   // 雾终/雾起（u）：派生值走上面的新链路；旧调用点仍按原口径
   const fogEnd = derived
@@ -198,8 +210,9 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
     fog_end_m: derived ? fogEndM : null,
     farz_m: derived ? farzM : null,
     farz,
-    // 雾密度：默认 1.0；predawn 用 0.95，和七图最终 BSP 的 env_fog_controller 保持一致。
-    fogDensity: base.fogDensity ?? 1.0,
+    // 雾密度：【R530 裁定15】默认 1.0 → 0.85，让远山/天际线在雾末端透出来；
+    //   predawn（清晨）仍由档位显式给 0.95——那是"夜里雾读成黑"的另一套观感，不在本次裁定范围内。
+    fogDensity: base.fogDensity ?? 0.85,
     sun: base.sun, sunColor: base.sunColor, sunSize: base.sunSize,
     precip: mod.precip,
     night: tPick.id === "night",

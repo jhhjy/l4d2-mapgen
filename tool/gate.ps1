@@ -123,6 +123,39 @@ if (Test-Path -LiteralPath $qprobe) {
   } else { Add-Result "geometry.door_clear>=56±0.5u" "UNKNOWN" "-" "无 .gen.stats.json 且 VMF 内无 prop_door_rotating" }
 } else { Add-Result "mat.*/roof/door" "UNKNOWN" "-" "缺 qprobe.py" }
 
+# ---------- 1a2) 【R530 裁定15】雾参数自洽闸门 ----------
+# 背景：旧 weather.mjs 把雾终硬顶在 150m，240m 图幅的雾在 31% 直径处就收满，纵深全废。
+# 判据两条（互斥互补，缺一不可）：
+#   ① fog.end <= 0.95*farz —— 雾必须在 farz 之内收满，否则天边出现"一刀切"硬边界；
+#   ② fog.end >= 0.40*图幅短边 —— 雾不许把图幅纵深饿死（短边 = 2×brushAudit.maxCoord）。
+# 注意：雨/雪/阴天档位会按设计缩雾（0.68 / 0.34 / 0.22），② 在那些档位会自然 NOT_MET，
+#       那条线只对 clear/day 有约束力——跑阴雨图的 gate 请看 value 里的档位说明再判。
+$scFog = $Vmf -replace '\.vmf$', '.gen.stats.json'
+$fogTxt = Get-Content -LiteralPath $Vmf -Raw
+$mFogEnd = [regex]::Match($fogTxt, '"fogend"\s+"(\d+)"')
+$mFarz   = [regex]::Match($fogTxt, '"farz"\s+"(\d+)"')
+$mFogDen = [regex]::Match($fogTxt, '"fogmaxdensity"\s+"([\d.]+)"')
+$maxCoord = 0.0
+if (Test-Path -LiteralPath $scFog) {
+  $scFogJ = Get-Content -LiteralPath $scFog -Raw | ConvertFrom-Json
+  if ($scFogJ.PSObject.Properties['brushAudit'] -and $scFogJ.brushAudit.PSObject.Properties['maxCoord']) {
+    $maxCoord = [double]$scFogJ.brushAudit.maxCoord
+  }
+}
+if ($mFogEnd.Success -and $mFarz.Success -and $maxCoord -gt 0) {
+  $fe = [double]$mFogEnd.Groups[1].Value
+  $fz = [double]$mFarz.Groups[1].Value
+  $shortSide = 2.0 * $maxCoord
+  $rFarz = $fe / $fz
+  $rShort = $fe / $shortSide
+  Add-Result "fog.end<=0.95*farz" $(if($rFarz -le 0.95){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / farz {2:N0}u)" -f $rFarz,$fe,$fz)
+  Add-Result "fog.end>=0.40*短边" $(if($rShort -ge 0.40){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / 短边 {2:N0}u) · 雨雪阴档位会按设计变小" -f $rShort,$fe,$shortSide)
+  if ($mFogDen.Success) {
+    $fden = [double]$mFogDen.Groups[1].Value
+    Add-Result "fog.maxdensity<=0.85" $(if($fden -le 0.85){"PASS"}else{"NOT_MET"}) ("{0}" -f $fden)
+  } else { Add-Result "fog.maxdensity<=0.85" "UNKNOWN" "-" "VMF 内无 fogmaxdensity" }
+} else { Add-Result "fog.*" "UNKNOWN" "-" "缺 fogend/farz 或 brushAudit.maxCoord（先跑 coord2map 生成 sidecar）" }
+
 # ---------- 1b) 视觉三项（B①家族覆盖 / B②屋顶形态 / B③立面细节覆盖） ----------
 $vp = Join-Path $env:TEMP ("vis_" + [guid]::NewGuid().ToString("N") + ".json")
 $ErrorActionPreference = "Continue"
