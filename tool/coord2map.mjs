@@ -7704,21 +7704,48 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _g = H(_x, _y);
           const _h = (3 + Math.floor(rng() * 6)) * 160;     // 3~8 层
           const _side = _matPool[Math.floor(rng() * _matPool.length)];
-          const _shell = { top: "coord2map/roof", side: _side, bottom: "TOOLS/TOOLSNODRAW" };
-          // 主体
-          doc.box(_x0, _y0, _g - 24, _x1, _y1, _g + _h, _shell);
-          // 压顶（打断"一根到底"的光板感，成本 1 把刷子）
-          doc.box(_x0 - 8, _y0 - 8, _g + _h, _x1 + 8, _y1 + 8, _g + _h + 40, {
-            top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW",
-          });
+          // 【R530 裁定20-A】背景体量全部改坡顶，平顶一栋不留。
+          // 依据：qprobe 的 roof_flat_ratio = 面积(|nz|>0.7 的屋顶族面) / 屋顶族面总面积，
+          //   |nz|>0.7 等价于坡度 <45.57°，所以坡度必须 ≥48°（48/50/52/55 四档，nz 0.669/0.643/0.616/0.574）。
+          // 同一档也满足 nav 的"≤45° 才算可走"，屋顶不会再被 nav_generate 落成孤岛。
+          // 写法直接沿用 synthHouse（L7516–7547）已验收的 doc.wedge 双坡 + 檐口底面下沉 24u（裁定11：
+          //   底面与檐口齐平时檐口厚度为 0，笔刷退化 → vbsp bounds out of range）。
+          const _hHash = (((Math.floor(_x0 / 64) * 73856093) ^ (Math.floor(_y0 / 64) * 19349663)) >>> 0) || 20261214;
+          const _ridgeAlongY = (_hHash & 1) === 1;                        // true = 屋脊沿 y（两坡朝 ±x 塌）
+          const _pitchDeg = [48, 50, 52, 55][(_hHash >>> 5) & 3];
+          const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
+          const _rm = { top: _roofPool[(_hHash >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+          const _P = (a, b, c) => ({ x: a, y: b, z: c });
+          const _tan = Math.tan((_pitchDeg * Math.PI) / 180);
+          const _zT = _g + _h;                                            // 檐口高度（原压顶位置）
+          const _rb = _zT - 24;                                           // 檐口底面下沉 24u（裁定11）
+          const _ex0 = _x0 - 8, _ex1 = _x1 + 8, _ey0 = _y0 - 8, _ey1 = _y1 + 8;   // 外挑 8u 檐口
+          // 主体：顶面必须是 NODRAW——留 coord2map/roof 的话，平顶面本身仍会被 qprobe 算成"可走屋顶面"，
+          // 等于坡顶白做（这正是本轮 220 张 / 130.4M u² 的来源）。
+          const _shell = { top: "TOOLS/TOOLSNODRAW", side: _side, bottom: "TOOLS/TOOLSNODRAW" };
+          doc.box(_x0, _y0, _g - 24, _x1, _y1, _zT, _shell);
+          let _rise = 0;
+          if (_ridgeAlongY) {
+            _rise = Math.round(((_ey1 - _ey0) / 2) * _tan);
+            const _ym = (_ey0 + _ey1) / 2;
+            doc.wedge([_P(_ex0, _ey0, _zT), _P(_ex1, _ey0, _zT), _P(_ex1, _ym, _zT + _rise), _P(_ex0, _ym, _zT + _rise)], _rb, _rm);
+            doc.wedge([_P(_ex0, _ym, _zT + _rise), _P(_ex1, _ym, _zT + _rise), _P(_ex1, _ey1, _zT), _P(_ex0, _ey1, _zT)], _rb, _rm);
+          } else {
+            _rise = Math.round(((_ex1 - _ex0) / 2) * _tan);
+            const _xm = (_ex0 + _ex1) / 2;
+            doc.wedge([_P(_ex0, _ey0, _zT), _P(_xm, _ey0, _zT + _rise), _P(_xm, _ey1, _zT + _rise), _P(_ex0, _ey1, _zT)], _rb, _rm);
+            doc.wedge([_P(_xm, _ey0, _zT + _rise), _P(_ex1, _ey0, _zT), _P(_ex1, _ey1, _zT), _P(_xm, _ey1, _zT + _rise)], _rb, _rm);
+          }
+          stats.massingRoofSlopes = (stats.massingRoofSlopes || 0) + 1;
           // 勒脚（深色基座，避免"整块板插进地里"）
           doc.box(_x0 - 12, _y0 - 12, _g - 40, _x1 + 12, _y1 + 12, _g + 56, {
             top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW",
           });
           obstacles.push([_x0, _y0, _x1, _y1]);
           // 打标签：land_cover 指标按 kind=trim 的足迹算，标签必须给（否则指标量不到这批楼）
+          // 高度上界改到屋脊顶（_zT + _rise），不再用已删除的压顶
           doc.currentBuilding = 900 + _m;
-          doc.tag && doc.tag("trim", [_x0 - 8, _y0 - 8, _g + _h, _x1 + 8, _y1 + 8, _g + _h + 40]);
+          doc.tag && doc.tag("trim", [_ex0, _ey0, _zT, _ex1, _ey1, _zT + _rise]);
           _m++;
         }
       }
