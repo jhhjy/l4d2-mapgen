@@ -68,7 +68,11 @@ Average clusters visible: 2,984      （总 cluster 3,703）
 ## 七、未解决 / 不得当已修
 
 - 全量 PortalFlow 仍未跑通任何一张图（结构性课题，见第三节）
-- `mat.crosscheck` 4.7pp 偏差成因未定位
+- **`mat.crosscheck` 4.7pp 偏差已定位到口径缺陷（不是地图问题）**：`tool/cli/mat.mjs` 的 `parseSides()`
+  取的是 VMF `"plane"` 键的 3 个定义点，不是真实面多边形；真实面要用笔刷全部平面求交裁出来，
+  `qprobe.py` 是这么做的。所以 mat.mjs 报的是"平面定义三角形面积"，qprobe 报的是真实面面积，
+  主导材质正好落在位移斜面上，偏差被放大到 4.7pp。**门禁里这条 MISMATCH 保留不抹**。
+  彻底修法：把 `parseSides` 换成"读 brush 全部 plane → 逐面求交裁多边形"，列为 GitHub 交付前必做项。
 - 216 张实拍（36 点位 × 6 向）一张未拍
 - `make_triangles:Cannot convert` 7 条来源未定位（r531 起挂账）
 - vrad `degenerate faces 31` 未查

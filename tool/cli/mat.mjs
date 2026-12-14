@@ -75,11 +75,37 @@ function normalOf(a, b, c) {
   const len = Math.hypot(nx, ny, nz) || 1;
   return [nx / len, ny / len, nz / len];
 }
-/** 三角形面积的两倍（配合四边形近似足够比较占比） */
+/** 三角形面积的两倍（保留给旧调用，新代码用 polyArea） */
 function triArea2(a, b, c) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
   const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
   return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+}
+
+/** 多边形面积（Newell 法，返回真实面积）
+ *
+ * 【口径缺陷，已记账，未修完】调用方传进来的 pts 是 VMF 里 "plane" 键的 3 个定义点，
+ * 不是真实面多边形——真实面要靠笔刷所有平面求交裁出来（qprobe.py 是这么做的）。
+ * 所以本函数算出的是"平面定义三角形的面积"，只能当占比代理量：
+ *   - 对轴对齐笔刷，它与真实面面积大致同比例，占比可用；
+ *   - 对大面积斜面/位移面，比例会偏，实测同一张 medium 图本工具报 15.29/43.11、
+ *     qprobe 报 17.52/47.80，差 4.7pp 就出在这里。
+ * 彻底修法是把 parseSides 换成"读 brush 全部 plane → 逐面求交裁多边形"，工作量较大，
+ * 排在 GitHub 交付前必做项（见 reports/r533_first_map_medium.md 第七节）。
+ * 现阶段门禁里保留 mat.crosscheck 这条 MISMATCH 不许抹掉——它正好在提醒这件事。
+ */
+function polyArea(pts) {
+  const n = pts.length;
+  if (n < 3) return 0;
+  let ax = 0, ay = 0, az = 0;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n];
+    // Newell 累加：模长即 2 倍面积
+    ax += (p[1] - q[1]) * (p[2] + q[2]);
+    ay += (p[2] - q[2]) * (p[0] + q[0]);
+    az += (p[0] - q[0]) * (p[1] + q[1]);
+  }
+  return Math.hypot(ax, ay, az) / 2;
 }
 
 /** 解析 VMF 里的所有 side 块：返回 [{matchStart, matchEnd, material, pts, normal, area}] */
@@ -103,7 +129,7 @@ function parseSides(text) {
       material,
       pts,
       normal: normalOf(pts[0], pts[1], pts[2]),
-      area: triArea2(pts[0], pts[1], pts[2]),
+      area: polyArea(pts),
     });
   }
   return sides;
