@@ -7403,7 +7403,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 平顶 + 女儿墙会让 nav 在上面落区成孤岛（引擎实测 clip/blocker 对 nav_generate 零影响），
       // 所以必须在"生成屋顶面"这一步让面倾斜。农场图另有自己的人字顶，不重复加。
       if (!opt.farm && args["roof-pitch"] !== "off") {
-        const _rise2 = Math.round(Math.min(x1 - x0, y1 - y0) / 2 * Math.tan((50 * Math.PI) / 180));
+        // 【R528 裁定9-D】坡度按"实际半跨"算：屋脊沿 y 走，半跨就是 (y1-y0)/2；
+        // 旧写法用 min(w,d)/2 当半跨，凡 d>w 的楼实际只有 38–45°（实测 |nz| 0.70–0.79），
+        // 正好落进 nav 可走区（≤46°）→ 屋顶被走成孤岛。现在锁 50°，|nz|=0.643 < 0.695 判据线。
+        const _pitchDeg = Math.max(48, num(args["roof-pitch-deg"], 50));
+        const _rise2 = Math.round((y1 - y0) / 2 * Math.tan((_pitchDeg * Math.PI) / 180));
         const _ym2 = (y0 + y1) / 2;
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
         const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];

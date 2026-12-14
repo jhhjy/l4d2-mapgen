@@ -29,7 +29,8 @@ $THRESH = @{
   mat_dominant        = 0.45    # 单一材质可见面积占比上限
   mat_top3            = 0.75    # 前三材质合计上限
   mat_distinct_min    = 18      # 可见材质种类下限
-  repeat_share        = 0.30    # 走廊重复块占比上限
+  repeat_share        = 0.30    # 走廊重复块占比上限（邻接口径）
+  repeat_max_group    = 0.10    # 单组重复面积上限（防切碎稀释）
   door_clear_u        = 56.0    # 门净宽下限（55u 实测穿模 1.85cm，裁定 56u）
   door_clear_tol      = 0.5     # 净宽公差（±u）
   vrad_parallel_warns = 0       # vrad 平行面警告上限
@@ -59,7 +60,22 @@ if (Test-Path -LiteralPath $qprobe) {
   Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) ("{0:N2}% ({1})" -f $dom,$v.top10[0].material)
   Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $top3)
   Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if($v.distinct -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) ("{0}" -f $v.distinct)
-  Add-Result "corridor.repeat<=$($THRESH.repeat_share*100)%" $(if($rep/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $rep,$v.repeat.repeat_group_count)
+  # 【R528 裁定9-A】重复块判定改用邻接口径（repeat_adjacent），并强制给出"最大组占比"
+  # 旧口径 repeat_global 只留作历史对照（它把分散在不同楼上的同尺寸面算成一类，已证失真）。
+  $adj = -1.0; $adjMax = -1.0; $adjGroups = -1
+  $mj = Join-Path $env:TEMP ("mat_" + [guid]::NewGuid().ToString("N") + ".json")
+  $ErrorActionPreference = "Continue"
+  & node (Join-Path $PSScriptRoot "cli\mat.mjs") audit --vmf $Vmf --json $mj 2>$null | Out-Null
+  $ErrorActionPreference = "Stop"
+  if (Test-Path -LiteralPath $mj) {
+    $m = Get-Content -LiteralPath $mj -Raw | ConvertFrom-Json
+    $adj = [double]$m.repeat_adjacent_pct
+    $adjMax = [double]$m.repeat_adjacent_max_group_pct
+    $adjGroups = [int]$m.repeat_adjacent_groups
+    Remove-Item -LiteralPath $mj -Force
+  }
+  Add-Result "corridor.repeat_adjacent<=$($THRESH.repeat_share*100)%" $(if($adj -lt 0){"UNKNOWN"}elseif($adj/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $adj,$adjGroups)
+  Add-Result "corridor.repeat_max_group<=$($THRESH.repeat_max_group*100)%" $(if($adjMax -lt 0){"UNKNOWN"}elseif($adjMax/100 -le $THRESH.repeat_max_group){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $adjMax)
   # 屋顶近可走面（键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
   $rwProp = $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7']
   $rw = if ($rwProp) { [int]$rwProp.Value } else { -1 }
@@ -134,7 +150,8 @@ foreach ($r in $results) {
   switch -Regex ($r.判据) {
     "^nav.main_ratio"                { $navR = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
     "^mat.dominant"                  { $matD = if ($r.状态 -eq "PASS") { 1.0 } else { 0.5 } }
-    "^corridor.repeat"               { $rep  = if ($r.状态 -eq "PASS") { 1.0 } else { 0.4 } }
+    "^corridor.repeat_adjacent"      { $rep  = if ($r.状态 -eq "PASS") { 1.0 } else { 0.4 } }
+    "^corridor.repeat_max_group"     { if ($r.状态 -ne "PASS") { $rep = [Math]::Min($rep, 0.4) } }
     "^geometry.door_clear"           { $door = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
     "^light.vrad_parallel_warns"     { $vrad = if ($r.状态 -eq "PASS") { 1.0 } else { 0.3 } }
     "^roof.near_walkable_faces"      { $roof = if ($r.状态 -eq "PASS") { 1.0 } else { 0.2 } }

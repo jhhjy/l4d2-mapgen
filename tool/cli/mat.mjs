@@ -139,6 +139,53 @@ function computeStats(sides, index) {
   }
   let repArea = 0, repGroups = 0;
   for (const b of buckets.values()) if (b.n >= 3) { repArea += b.area; repGroups++; }
+  // 【R528 裁定9-A】邻接口径：同材质+同法线+同边长档，且面心距离 ≤64u（空间相邻）才同组；
+  // 组内 ≥4 张才记重复。旧口径(全图任意位置)保留为 repeat_global 做历史对照。
+  const adjBuckets = new Map();
+  for (const s of sides) {
+    if (!isVisible(s.material)) continue;
+    const n = s.normal.map((v) => Math.round(v * 10) / 10).join(",");
+    const edge = Math.round(Math.sqrt(s.area) / 128);
+    const key = `${s.material}|${n}|${edge}`;
+    if (!adjBuckets.has(key)) adjBuckets.set(key, []);
+    const pts = s.pts;
+    const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+    adjBuckets.get(key).push({ s, cx, cy });
+  }
+  let adjArea = 0, adjGroups = 0, adjMaxGroupArea = 0;
+  for (const [key, arr] of adjBuckets) {
+    if (arr.length < 4) continue;
+    // 单一样式内做空间聚类：按 64u 网格连边（并查集），只有聚成一簇 ≥4 张才算"看得见的重复"
+    const cell = 64;
+    const grid = new Map();
+    const gid = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    const parent = arr.map((_, i) => i);
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    arr.forEach((a, i) => {
+      const k = gid(a.cx, a.cy);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(i);
+    });
+    arr.forEach((a, i) => {
+      const gx = Math.floor(a.cx / cell), gy = Math.floor(a.cy / cell);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const lst = grid.get(`${gx + dx},${gy + dy}`) || [];
+        for (const j of lst) {
+          if (j <= i) continue;
+          if (Math.hypot(arr[j].cx - a.cx, arr[j].cy - a.cy) <= 64) parent[find(i)] = find(j);
+        }
+      }
+    });
+    const cl = new Map();
+    arr.forEach((a, i) => {
+      const r = find(i);
+      cl.set(r, (cl.get(r) || 0) + a.s.area);
+    });
+    for (const [r, area] of cl) {
+      const cnt = arr.filter((_, i) => find(i) === r).length;
+      if (cnt >= 4) { adjArea += area; adjGroups++; if (area > adjMaxGroupArea) adjMaxGroupArea = area; }
+    }
+  }
   // 【R528 裁定7】重复块问责：把最大几组打出来（材质 / 法线 / 边长档 / 面数 / 面积）
   const repTop = [...buckets.entries()].filter(([, b]) => b.n >= 3)
     .sort((a, b) => b[1].area - a[1].area).slice(0, 15)
@@ -169,6 +216,11 @@ function computeStats(sides, index) {
     dominant: list[0] ? { material: list[0][0], pct: +pct(list[0][1]).toFixed(2) } : null,
     top3_pct: +pct(list.slice(0, 3).reduce((a, b) => a + b[1], 0)).toFixed(2),
     repeat_share_pct: +pct(repArea).toFixed(2),
+    repeat_global_pct: +pct(repArea).toFixed(2),
+    repeat_global_groups: repGroups,
+    repeat_adjacent_pct: +pct(adjArea).toFixed(2),
+    repeat_adjacent_groups: adjGroups,
+    repeat_adjacent_max_group_pct: +pct(adjMaxGroupArea).toFixed(2),
     repeat_groups: repGroups,
     repeat_top: repTop,
     missing: missingList.length,   // 【R528】缺失口径=索引未命中且不在白名单（替换表已归一）
