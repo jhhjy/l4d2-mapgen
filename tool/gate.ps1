@@ -18,6 +18,7 @@
 param(
   [Parameter(Mandatory=$true)][string]$Vmf,
   [string]$Nav = "",
+  [string]$Bsp = "",          # 【裁定 2】给 light.brush_luma 用：编好的 BSP（离线读光图，不用起游戏）
   [string]$VbspLog = "",
   [string]$VvisLog = "",
   [string]$VradLog = "",
@@ -43,6 +44,11 @@ $THRESH = @{
   door_clear_u        = 56.0    # 门净宽下限（55u 实测穿模 1.85cm，裁定 56u）
   door_clear_tol      = 0.5     # 净宽公差（±u）
   vrad_parallel_warns = 0       # vrad 平行面警告上限
+  # 【裁定 2】brush 光图亮度：离线读 BSP 的 lighting lump，1 秒判"这图能不能看"。
+  # 四版实测把界分得很干净：正常版 13.6–13.8% 零 / 面均亮 117–121；
+  # 坏版（位移面版）93.9% 零 / 8.3。中间一大片空地，所以这条不会误伤。
+  lighting_zero_max   = 0.30    # LIGHTING lump 零字节占比上限
+  brush_luma_min      = 60.0    # 有光图面的平均亮度下限
   overexp_share       = 0.25    # 单机位 ≥250 像素占比上限
   # 【R535-9】新增过暗判据：单张亮度均值下限（低于即判废，允许 0 张）。
   # 依据：b1 批次 36 张里 8 张 mean 只有 4.4–24.9（6 个点位「下」向全黑 + D3_01左/D4_01左），
@@ -83,11 +89,19 @@ if (Test-Path -LiteralPath $qprobe) {
   if (Test-Path -LiteralPath $sc0) { & python $qprobe $Vmf --json $qj --stats $sc0 2>$null | Out-Null }
   else { & python $qprobe $Vmf --json $qj 2>$null | Out-Null }
   $ErrorActionPreference = "Stop"
-  $q = Get-Content -LiteralPath $qj -Raw | ConvertFrom-Json
-  Remove-Item -LiteralPath $qj -Force
-  $v = $q.materials.visible
-  $qdom = [double]$v.top10[0].area_share_pct
-  $qtop3 = 0.0; for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $qtop3 += [double]$v.top10[$i].area_share_pct }
+  # 【裁定 2 附带】qprobe 崩在畸形 VMF 上（实测 _r534_nodisp 手工剪裁版：side 里取不到 z，
+  # 报 ValueError: min() iterable argument is empty）时，不许把整个门禁跑死：
+  # 拿不到 qprobe 结果就把交叉校验判 UNKNOWN，其余判据照跑。
+  if (-not (Test-Path -LiteralPath $qj)) {
+    Add-Result "mat.crosscheck<=3pp" "UNKNOWN" "-" "qprobe 未产出结果（畸形 VMF 或 python 异常），本轮跳过交叉校验"
+    $q = $null
+  } else {
+    $q = Get-Content -LiteralPath $qj -Raw | ConvertFrom-Json
+    Remove-Item -LiteralPath $qj -Force
+  }
+  $v = if ($q) { $q.materials.visible } else { $null }
+  $qdom = if ($v) { [double]$v.top10[0].area_share_pct } else { 0.0 }
+  $qtop3 = 0.0; if ($v) { for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $qtop3 += [double]$v.top10[$i].area_share_pct } }
   # 【裁定11】材质口径统一：mat.mjs 为权威（仓库内代码、可单测），qprobe 降级为交叉校验
   $mj = Join-Path $env:TEMP ("mat_" + [guid]::NewGuid().ToString("N") + ".json")
   $ErrorActionPreference = "Continue"
@@ -97,14 +111,18 @@ if (Test-Path -LiteralPath $qprobe) {
   if (Test-Path -LiteralPath $mj) { Remove-Item -LiteralPath $mj -Force }
   $dom = if ($m) { [double]$m.list[0].pct } else { $qdom }
   $top3 = if ($m) { [double]$m.top3_pct } else { $qtop3 }
-  $dist = if ($m) { [int]$m.distinct } else { [int]$v.distinct }
-  $domName = if ($m) { $m.list[0].material } else { $v.top10[0].material }
-  Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) ("{0:N2}% ({1})" -f $dom,$domName)
-  Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $top3)
-  Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if($dist -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) ("{0}" -f $dist)
+  $dist = if ($m) { [int]$m.distinct } elseif ($v) { [int]$v.distinct } else { 0 }
+  $domName = if ($m) { $m.list[0].material } elseif ($v) { $v.top10[0].material } else { "?" }
+  $matKnown = ($m -or $q)   # 两把尺子都没结果时，材质三项必须判 UNKNOWN，不能拿 0% 冒充达标
+  Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if(-not $matKnown){"UNKNOWN"}elseif($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) $(if(-not $matKnown){"-"}else{"{0:N2}% ({1})" -f $dom,$domName})
+  Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if(-not $matKnown){"UNKNOWN"}elseif($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) $(if(-not $matKnown){"-"}else{"{0:N2}%" -f $top3})
+  Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if(-not $matKnown){"UNKNOWN"}elseif($dist -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) $(if(-not $matKnown){"-"}else{"{0}" -f $dist})
   # 两套口径交叉校验：差 >3 个百分点报 MISMATCH（不允许两套数各自过关）
-  $dd = [Math]::Abs($dom - $qdom); $dt = [Math]::Abs($top3 - $qtop3)
-  Add-Result "mat.crosscheck<=3pp" $(if([Math]::Max($dd,$dt) -le 3.0){"PASS"}else{"MISMATCH"}) ("mat.mjs {0:N2}/{1:N2} vs qprobe {2:N2}/{3:N2}" -f $dom,$top3,$qdom,$qtop3)
+  # qprobe 拿不到结果时上面已判 UNKNOWN，这里不再重复记一条
+  if ($q) {
+    $dd = [Math]::Abs($dom - $qdom); $dt = [Math]::Abs($top3 - $qtop3)
+    Add-Result "mat.crosscheck<=3pp" $(if([Math]::Max($dd,$dt) -le 3.0){"PASS"}else{"MISMATCH"}) ("mat.mjs {0:N2}/{1:N2} vs qprobe {2:N2}/{3:N2}" -f $dom,$top3,$qdom,$qtop3)
+  }
   # 【R528 裁定9-A】重复块判定改用邻接口径（repeat_adjacent），并强制给出"最大组占比"
   # 旧口径 repeat_global 只留作历史对照（它把分散在不同楼上的同尺寸面算成一类，已证失真）。
   $adj = -1.0; $adjMax = -1.0; $adjGroups = -1   # 复用上面已算好的 $m
@@ -116,13 +134,14 @@ if (Test-Path -LiteralPath $qprobe) {
   Add-Result "corridor.repeat_adjacent<=$($THRESH.repeat_share*100)%" $(if($adj -lt 0){"UNKNOWN"}elseif($adj/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $adj,$adjGroups)
   Add-Result "corridor.repeat_max_group<=$($THRESH.repeat_max_group*100)%" $(if($adjMax -lt 0){"UNKNOWN"}elseif($adjMax/100 -le $THRESH.repeat_max_group){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $adjMax)
   # 屋顶近可走面（键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
-  $rwProp = $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7']
+  # 【裁定 2 附带】qprobe 无结果（$q 为 null）时这几个键不存在，统一走 UNKNOWN，不许崩也不许假 PASS
+  $rwProp = if ($q) { $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7'] } else { $null }
   $rw = if ($rwProp) { [int]$rwProp.Value } else { -1 }
   # 【R528 裁定10-B④】屋面判据改"建筑口径"：只看屋顶族材质的面，不把地形/外圈算成屋顶
   # （旧键 near_walkable_faces_nz_gt_0.7 在起伏地形上恒定 101 面，已证失真）
-  $flatProp = $q.roof.PSObject.Properties['roof_flat_ratio']
+  $flatProp = if ($q) { $q.roof.PSObject.Properties['roof_flat_ratio'] } else { $null }
   $flat = if ($flatProp) { [double]$flatProp.Value } else { -1.0 }
-  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) ("{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2)
+  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) $(if($q){"{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2}else{"qprobe 无结果"})
   # 门净宽：以生成器 .gen.stats.json 的 doorClearWidth 为权威；qprobe 只做交叉校验
   $sidecar = $Vmf -replace '\.vmf$', '.gen.stats.json'
   $auth = $null
@@ -130,7 +149,7 @@ if (Test-Path -LiteralPath $qprobe) {
     $sc = Get-Content -LiteralPath $sidecar -Raw | ConvertFrom-Json
     if ($sc.PSObject.Properties['doorClearWidth']) { $auth = [double]$sc.doorClearWidth }
   }
-  $doors = @($q.doors)
+  $doors = if ($q) { @($q.doors) } else { @() }
   if ($auth -ne $null) {
     $minGap = if ($doors.Count -gt 0) { ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum } else { $auth }
     $diff = [Math]::Abs($minGap - $auth)
@@ -203,9 +222,11 @@ if (Test-Path -LiteralPath $sidecarT) {
     $hit = 0
     foreach ($b in $perB.Keys) { if ($perB[$b].Keys.Count -ge 2) { $hit++ } }
     $cov = if ($tot -gt 0) { $hit / $tot } else { 0 }
-    Add-Result "visual.facade_coverage>=60%" $(if($cov -ge $THRESH.facade_cov){"PASS"}else{"NOT_MET"}) ("{0:P0}（{1}/{2} 栋）" -f $cov,$hit,$tot)
-  } else { Add-Result "visual.facade_coverage>=60%" "UNKNOWN" "-" "无 faceTags" }
-} else { Add-Result "visual.facade_coverage>=60%" "UNKNOWN" "-" "无 .gen.stats.json" }
+    # 【裁定 1】降级为 informational：它只答"每栋楼有没有 ≥2 类立面面片"，属结构检查，
+    # 不承担视觉验收。亮度验收交给 shot.too_dark（实拍）与 light.brush_luma（离线 BSP 光图）。
+    Add-Result "visual.facade_coverage>=60%（INFO）" "INFO" ("{0:P0}（{1}/{2} 栋）" -f $cov,$hit,$tot) "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+  } else { Add-Result "visual.facade_coverage>=60%（INFO）" "INFO" "-" "无 faceTags（informational）" }
+} else { Add-Result "visual.facade_coverage>=60%（INFO）" "INFO" "-" "无 .gen.stats.json（informational）" }
 
 # ---------- 2) nav 四数字（复用 navtool.py，不重写解析） ----------
 if ($Nav -and (Test-Path -LiteralPath $Nav) -and (Test-Path -LiteralPath $navtool)) {
@@ -221,6 +242,73 @@ if ($VradLog -and (Test-Path -LiteralPath $VradLog)) {
   $warn = (Select-String -LiteralPath $VradLog -Pattern 'parallel|平行' -AllMatches | Measure-Object).Count
   Add-Result "light.vrad_parallel_warns<=$($THRESH.vrad_parallel_warns)" $(if($warn -le $THRESH.vrad_parallel_warns){"PASS"}else{"NOT_MET"}) ("{0}" -f $warn)
 } else { Add-Result "light.vrad_parallel_warns" "UNKNOWN" "-" "未提供 vrad 日志" }
+
+# ---------- 3b) brush 光图亮度（裁定 2：离线读 BSP，1 秒判"这图能不能看"） ----------
+# 为什么要有这条：R535 的 P0（33 栋立面纯黑）靠 216 张实拍才发现，而病根在 BSP 的光图数据里，
+# 离线就能看出来。判据：lighting lump 零字节占比 ≤30% 且 有光图面的平均亮度 ≥60。
+# 口径与 reports\r535_three_version_compare.md 第 7.2 节四版数据完全一致（含位移面在内所有带光图的面），
+# 参照值：正常 13.6–13.8% 零 / 117–121；坏（位移面版）93.9% 零 / 8.3。
+if ($Bsp -and (Test-Path -LiteralPath $Bsp)) {
+  try {
+    if (-not ("LightProbe" -as [type])) {
+      # 用 C# 内联：14,900+ 个面逐 luxel 采样，纯 PowerShell 循环要十几秒，这里毫秒级
+      Add-Type -TypeDefinition @'
+using System;
+public static class LightProbe {
+    // 返回 [零字节占比, 面数, 面均亮, 纯黑面数]；零字节占比 -1 表示没有 lightdata
+    // BSP lump 记录 16 字节：第 1 个 int=fileofs、第 2 个 int=filelen（本工程实测，见 R535 报告 7.2）
+    public static double[] Stats(byte[] d) {
+        int n = d.Length;
+        long[] ofs = new long[64]; long[] len = new long[64];
+        for (int i = 0; i < 64; i++) {
+            int o = BitConverter.ToInt32(d, 8 + i * 16 + 4);
+            int l = BitConverter.ToInt32(d, 8 + i * 16 + 8);
+            if (o > 0 && l > 0 && (long)o + l <= n) { ofs[i] = o; len[i] = l; }
+        }
+        if (len[8] == 0) return new double[] { -1, 0, 0, 0 };
+        long lo = ofs[8], ln = len[8], zeros = 0;
+        for (long k = lo; k < lo + ln; k++) if (d[k] == 0) zeros++;
+        long fo = ofs[7], fn = len[7];
+        int faces = (int)(fn / 56), lit = 0, black = 0;
+        double sum = 0;
+        for (int i = 0; i < faces; i++) {
+            int b = (int)(fo + i * 56);
+            if (d[b + 16] == 255) continue;                      // styles[0]=255 → 无光照样式
+            int lightofs = BitConverter.ToInt32(d, b + 20);
+            int sx = BitConverter.ToInt32(d, b + 36);
+            int sy = BitConverter.ToInt32(d, b + 40);
+            if (lightofs < 0) continue;
+            long cnt = (long)(sx + 1) * (sy + 1);
+            if (lightofs + cnt * 4 > ln) continue;
+            long step = Math.Max(1, cnt / 32), s = 0, used = 0;
+            for (long k = 0; k < cnt; k += step) {
+                long p = lo + lightofs + k * 4;
+                s += d[p] + d[p + 1] + d[p + 2]; used++;
+            }
+            double avg = used > 0 ? (double)s / (used * 3.0) : 0;
+            lit++; sum += avg; if (avg < 24) black++;
+        }
+        double mean = lit > 0 ? sum / lit : 0;
+        return new double[] { (double)zeros / ln, lit, mean, black };
+    }
+}
+'@
+    }
+    $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Bsp).Path)
+    $st = [LightProbe]::Stats($bytes)
+    if ($st[0] -lt 0) {
+      Add-Result "light.brush_luma" "UNKNOWN" "-" "BSP 无 lightdata lump（未跑 vrad）"
+    } else {
+      $zero = [double]$st[0]; $mean = [double]$st[2]
+      $ok = ($zero -le $THRESH.lighting_zero_max) -and ($mean -ge $THRESH.brush_luma_min)
+      Add-Result ("light.brush_luma(零<={0:P0},均亮>={1})" -f $THRESH.lighting_zero_max,$THRESH.brush_luma_min) $(if($ok){"PASS"}else{"NOT_MET"}) `
+        ("零 {0:N1}% / 面均亮 {1:N1} / {2} 面（纯黑 {3}）" -f ($zero*100),$mean,[int]$st[1],[int]$st[3]) `
+        "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+    }
+  } catch {
+    Add-Result "light.brush_luma" "UNKNOWN" "-" ("BSP 解析失败：" + $_.Exception.Message)
+  }
+} else { Add-Result "light.brush_luma" "UNKNOWN" "-" "未提供 -Bsp（离线光图判据需要编好的 BSP）" }
 # 【裁定12】引擎可加载三件套：生成器自检 -> vbsp 三条硬信号 -> vvis portal 上限
 $sidecar2 = $Vmf -replace '\.vmf$', '.gen.stats.json'
 if (Test-Path -LiteralPath $sidecar2) {
@@ -312,6 +400,8 @@ foreach ($r in $results) {
     "^corridor.repeat_max_group"     { if ($r.状态 -ne "PASS") { $rep = [Math]::Min($rep, 0.4) } }
     "^geometry.door_clear"           { $door = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
     "^light.vrad_parallel_warns"     { $vrad = if ($r.状态 -eq "PASS") { 1.0 } else { 0.3 } }
+    # 【裁定 2】brush 光图亮度并入"光照"维（只做收紧：不达标就把该维压到 0.3，不改权重）
+    "^light.brush_luma"              { if ($r.状态 -ne "PASS") { $vrad = [Math]::Min($vrad, 0.3) } }
     "^roof.near_walkable_faces"      { $roof = if ($r.状态 -eq "PASS") { 1.0 } else { 0.2 } }
   }
 }
@@ -327,12 +417,13 @@ $score = [Math]::Round(25*$navR + 20*(0.5*$matD + 0.5*$rep) + 15*$expo + 15*$doo
 # ---------- 输出 ----------
 $results | Format-Table -AutoSize | Out-String -Width 160
 "QUALITY_SCORE = $score / 100   (nav=$([Math]::Round(25*$navR)) mat=$([Math]::Round(20*(0.5*$matD+0.5*$rep))) expo=$([Math]::Round(15*$expo)) door=$([Math]::Round(15*$door)) vrad=$([Math]::Round(10*$vrad)) roof=$([Math]::Round(15*$roof)))"
-$notMet = @($results | Where-Object { $_.状态 -ne "PASS" }).Count
+$notMet = @($results | Where-Object { $_.状态 -ne "PASS" -and $_.状态 -ne "INFO" }).Count
 $nPass = @($results | Where-Object { $_.状态 -eq "PASS" }).Count
 $nNotMet = @($results | Where-Object { $_.状态 -eq "NOT_MET" }).Count
 $nUnknown = @($results | Where-Object { $_.状态 -eq "UNKNOWN" }).Count
 $nMismatch = @($results | Where-Object { $_.状态 -eq "MISMATCH" }).Count
-"NOT_MET/UNKNOWN = $notMet / $($results.Count)   (PASS $nPass / NOT_MET $nNotMet / UNKNOWN $nUnknown / MISMATCH $nMismatch)"
+$nInfo = @($results | Where-Object { $_.状态 -eq "INFO" }).Count
+"NOT_MET/UNKNOWN = $notMet / $($results.Count)   (PASS $nPass / NOT_MET $nNotMet / UNKNOWN $nUnknown / MISMATCH $nMismatch / INFO $nInfo)"
 
 # 【R535-8】质量分与计数必须落进 JSON：以前 $score 只打印到控制台，
 # 归档只留判据数组，事后无法回答"这张图当时多少分、有几条 UNKNOWN"。
@@ -342,6 +433,7 @@ if ($Json) {
     generated       = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
     vmf             = $Vmf
     nav             = $Nav
+    bsp             = $Bsp
     shots           = $Shots
     quality_score   = $score
     score_breakdown = [ordered]@{
@@ -352,7 +444,7 @@ if ($Json) {
       vrad = [Math]::Round(10*$vrad, 1)
       roof = [Math]::Round(15*$roof, 1)
     }
-    counts          = [ordered]@{ total = $results.Count; pass = $nPass; not_met = $nNotMet; unknown = $nUnknown; mismatch = $nMismatch }
+    counts          = [ordered]@{ total = $results.Count; pass = $nPass; not_met = $nNotMet; unknown = $nUnknown; mismatch = $nMismatch; info = $nInfo }
     thresholds      = $THRESH
     results         = $results
   }

@@ -107,7 +107,7 @@ python D:\L4D2_Work\_r526\qprobe\qprobe.py <vmf> --json <out> --legacy
 
 1. **两处几何修复对 nav 的净效应未隔离**：需要"楔形 + 修复"（B）也跑一次 navgen，与 A 做同地形 A/B。B 目录目前无 `.nav`。
 2. ~~`light.vrad_parallel_warns`：三版都 UNKNOWN（未跑 vrad）。~~ **已闭合**：首图喂 vrad 日志后 = 0 PASS（见 6.3）。
-3. ~~`shot.overexposed<=0.25`：三版都 UNKNOWN（无实拍截图）。~~ **已闭合**：首图 worst 3.50% PASS；新增的 `shot.too_dark` 才是未过项（11/36）。
+3. ~~`shot.overexposed<=0.25`：三版都 UNKNOWN（无实拍截图）。~~ **已闭合**：首图 worst 3.50% PASS；未过项是新增的 `shot.too_dark`（11/36）与 `light.brush_luma`（零 93.9%）。
 4. ~~`QUALITY_SCORE` 只在 `gate.ps1` 控制台输出，未写进 `gate_r535.json`。~~ **已修**：分数与四项计数已落盘（见 6.1），首图 QUALITY_SCORE = 92.5。
 5. 363 个非主 area 的分类归因见第 5 节（`_r535_navbisect\`），不混进主表。
 6. **P0 未定案**：位移面版 brush 光图几乎全空的"原因"未查清，只查清了范围与四问排除（见第 7 节）。
@@ -177,14 +177,16 @@ python D:\L4D2_Work\_r526\qprobe\qprobe.py <vmf> --json <out> --legacy
 改动前 `gate.ps1` 算完 `$score` 后只写控制台，JSON 里只有判据数组——事后无法回答"这张图当时多少分、几条 UNKNOWN"。现在 JSON 顶层变成对象：
 
 ```json
-{ "schema": "gate.ps1/2", "generated": "...", "vmf": "...", "nav": "...", "shots": "...",
-  "quality_score": 92.5,
-  "score_breakdown": { "nav": 25, "mat": 20, "expo": 8, "door": 15, "vrad": 10, "roof": 15 },
-  "counts":  { "total": 23, "pass": 22, "not_met": 1, "unknown": 0, "mismatch": 0 },
+{ "schema": "gate.ps1/2", "generated": "...", "vmf": "...", "nav": "...", "bsp": "...", "shots": "...",
+  "quality_score": 85.5,
+  "score_breakdown": { "nav": 25, "mat": 20, "expo": 8, "door": 15, "vrad": 3, "roof": 15 },
+  "counts":  { "total": 24, "pass": 21, "not_met": 2, "unknown": 0, "mismatch": 0, "info": 1 },
   "thresholds": { ... }, "results": [ ... ] }
 ```
 
 同时另存 `<名字>.results.json`（纯判据数组），老脚本按 `$g[0].'状态'` 读第一行的写法不受影响。
+
+`counts.info` 单独计 informational 行；`$notMet` 与控制台口径都排除 INFO，**INFO 不计入 NOT_MET**（裁定 1）。
 
 ### 6.2 新增 `shot.too_dark`（补判据，不是放宽）
 
@@ -195,19 +197,45 @@ python D:\L4D2_Work\_r526\qprobe\qprobe.py <vmf> --json <out> --legacy
 | 与分数关系 | 曝光维改成"过曝 + 过暗两侧都要 PASS"；任一侧 UNKNOWN → 该维 0 分，任一侧 NOT_MET → 该维打 5 折 |
 | 首图实测 | **11/36 张暗片**，最暗 `D3_d_…198.5_下` mean=4.4；楔形版 0/36 |
 
+### 6.2b 裁定 1：`visual.facade_coverage` 降级为 informational
+
+它答的是"每栋楼有没有 ≥2 类立面面片"，是结构检查，不承担视觉验收。首图 33/33 全 PASS
+而立面实际纯黑，正是这条越界的后果。现在它的状态固定为 `INFO`，仍占一行、仍打印 100%（33/33），
+但不计入 NOT_MET、也不参与加权。视觉亮度验收改由两条承担：
+
+- `shot.too_dark(mean>=40)`——实拍侧，抓单张废片；
+- `light.brush_luma(零<=30%,均亮>=60)`——离线侧，读 BSP 的 `lighting` lump，直接判"这图能不能看"。
+
+### 6.2c 裁定 2：新增 `light.brush_luma`（把 lightprobe 接进门禁）
+
+| 项 | 内容 |
+|---|---|
+| 判据 | LIGHTING lump 零字节占比 ≤30% **且** 有光图面平均亮度 ≥60 |
+| 调用 | `gate.ps1 -Bsp <编好的 bsp>`；C# 内联解析（14,900+ 面逐 luxel 采样在毫秒级），整轮门禁 14.6s |
+| 口径 | 与本节第 7.2 节四版数据完全一致（全部带光图的面，含位移面） |
+| 不误伤验证 | 首图（位移面版）NOT_MET 零 93.9% / 均亮 8.3；A 楔形版 PASS 零 13.8% / 均亮 120.6；C′ 去位移面重编 PASS 零 13.6% / 均亮 117.5 |
+| 与分数关系 | 并入"光照"维：不达标把该维压到 0.3（只收紧，不改权重） |
+
+这条的价值是**离线 1 秒判完，不必先拍 216 张**——今晚要是早半小时有它，36 张废片就不会产生。
+
 ### 6.3 封版门槛现在长什么样
 
-同一套参数（`-Vmf -Nav -VbspLog -VvisLog -VradLog -Shots -Json`）重跑首图：
+同一套参数（`-Vmf -Nav -Bsp -VbspLog -VvisLog -VradLog -Shots -Json`）重跑首图：
 
 ```
-PASS 22 / NOT_MET 1 / UNKNOWN 0 / MISMATCH 0   （共 23 条）
-QUALITY_SCORE = 92.5 / 100   (nav=25 mat=20 expo=8 door=15 vrad=10 roof=15)
+PASS 21 / NOT_MET 2 / UNKNOWN 0 / MISMATCH 0 / INFO 1   （共 24 行，其中 23 条可判定）
+QUALITY_SCORE = 85.5 / 100   (nav=25 mat=20 expo=8 door=15 vrad=3 roof=15)
 ```
 
-- **UNKNOWN = 0**：vrad 日志与实拍截图都喂进去了，`light.vrad_parallel_warns=0`、`shot.overexposed worst=3.50%` 均有结论。
+- **UNKNOWN = 0**：vrad 日志、实拍截图、BSP 都喂进去了，`light.vrad_parallel_warns=0`、`shot.overexposed worst=3.50%`、`light.brush_luma` 均有结论。
 - **MISMATCH = 0**：`mat.crosscheck` mat.mjs 13.58/38.63 vs qprobe 13.58/38.62，Δ=0.01pp。
-- **NOT_MET = 1**：就是新增的 `shot.too_dark`。这条是**真缺陷**（见第 7 节），不是口径问题；封版时它必须变成 0。
-- 楔形基线（A）同参数：PASS 21 / NOT_MET 2（`nav.main_ratio` 0.9366、`shot.overexposed` worst 42.18%），0 UNKNOWN。
+- **NOT_MET = 2**：`shot.too_dark`（11/36 张暗片）与 `light.brush_luma`（零 93.9% / 均亮 8.3）。两条说的是**同一件事的两个观测面**——光图是空的（见第 7 节），不是口径问题；封版时都必须变成 0。
+- **INFO = 1**：`visual.facade_coverage` 100%（33/33），裁定 1 降级，不计入 NOT_MET。
+- 楔形基线（A）同参数：PASS 21 / NOT_MET 2（`nav.main_ratio` 0.9366、`shot.overexposed` worst 42.18%）/ INFO 1，`light.brush_luma` PASS 零 13.8% / 均亮 120.6，0 UNKNOWN。
+
+**条数口径（裁定 4，写死）**：门禁共 **24 行 = 23 条可判定 + 1 条 informational**。以后一律这么写，
+不许再出现"22 条"这种两套口径。历史快照（如 `r533_first_map_medium.md` 里"22 条判据：19 PASS / 1 NOT_MET / 1 UNKNOWN / 1 MISMATCH"）
+是当时 22 条口径下的真实记录，**数字不改**，只加注说明。
 
 ### 6.4 `gate_run1~4.err.log` 连着四次失败的根因（记账，防再踩）
 
@@ -276,7 +304,13 @@ nature/dirt_ext_01         713 /  700 / 1.6
 1. **vrad-only 重跑**（不动 vbsp/vvis，约 25s）：`vrad -both -game <L4D2> _r534_medium\golden_medium.bsp`，再跑 `python _r535_lightscan.py <新的 bsp>`。
    - 零字节占比跌回 15% 量级 → 00:22 那份 BSP 是残缺产物，问题在编译流程被抢占，不在生成器。
    - 仍 90% 量级 → vrad 在这种位移面规模上确实点不出光，转 2。
-2. **位移面规模二分**：地形块数从 225 降到 1/4，或把位移面 `lightmapscale` 16 提到 32（与 brush 面统一），重编一次看零字节占比。只许改位移面输出参数，不许动 brush。
+2. **位移面 luxel 规模二分（VMF 已备好，未编译）**：`D:\L4D2_Work\_r526\pending\_r534_lm64\golden_medium_lm64.vmf`
+   —— 只把 225 个位移面 side 的 `lightmapscale` 从 16 改成 64（luxel 数降到约 1/16），几何/材质/光照参数/rng 全不动，
+   同目录 README 写了编译命令与三种结果各自怎么走。若 PASS，生成器就把"位移面 lightmapscale 默认 64"写成规则。
 3. 上述任一定案前，**216 张实拍不得开始**——否则拍出来立面全是黑剪影。
+
+**门禁侧已落地（裁定 1 / 2）**：`visual.facade_coverage` 降级为 informational（不再承担视觉验收）；
+新增 `light.brush_luma(零<=30%,均亮>=60)` 直接读 BSP 光图，离线秒级判定，不必先拍 216 张——
+A 楔形版 PASS（13.8% / 120.6）、C′ 去位移面 PASS（13.6% / 117.5）、C 位移面版 NOT_MET（93.9% / 8.3），三档不误伤。
 
 工具（全部只读、可复跑，已收进仓库 `tool\lightprobe\`）：`_r535_lightscan.py`（批量扫 BSP 光图黑化度）、`_r535_bsp_light.py`（按材质聚合黑面）、`_r535_vmfdiff.py`（两版材质/实体/光照键值 diff）、`_r535_skycap.py`（天空盒封顶 vs 建筑顶高）、`_r535_blackwall.py`（指定机位附近立面 solid 的材质与容器）。

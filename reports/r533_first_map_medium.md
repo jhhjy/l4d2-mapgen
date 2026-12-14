@@ -49,6 +49,8 @@ Average clusters visible: 2,984      （总 cluster 3,703）
 
 22 条判据：**19 PASS / 1 NOT_MET / 1 UNKNOWN / 1 MISMATCH**。
 
+> 口径注（2026-12-15 追加）：这是 **当年 22 条口径**下的快照，数字原样保留不改。R535-9 起门禁为 **24 行 = 23 条可判定 + 1 条 informational**（新增 `shot.too_dark`、`light.brush_luma`，`visual.facade_coverage` 降级为 INFO）。新旧条数不可直接横向比较。
+
 - 通过项包含：`roof.flat_ratio 0.00%`（0 张可走面）、`visual.facade_coverage 100%（33/33 栋）`、`geometry.door_clear 56.0u Δ=0`、雾三条全 PASS、`mat.dominant 15.29%`、`corridor.repeat_adjacent 2.39%`、`light.vrad_parallel_warns 0`、`vvis.portal 13,319`（余量 19,449）、`determinism.golden match=3`
 - `nav.main_ratio 0.9366` NOT_MET（areas 8,161 / 主连通 7,644 / 组件 60）
 - `shot.overexposed` UNKNOWN（实拍未做）
