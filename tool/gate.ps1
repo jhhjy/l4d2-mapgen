@@ -51,30 +51,39 @@ if (Test-Path -LiteralPath $qprobe) {
   $qj = Join-Path $env:TEMP ("qprobe_" + [guid]::NewGuid().ToString("N") + ".json")
   # 调外部 python 时临时放开 Stop：python 的进度条走 stderr，5.1 会把它当 NativeCommandError
   $ErrorActionPreference = "Continue"
-  & python $qprobe $Vmf --json $qj 2>$null | Out-Null
+  $sc0 = $Vmf -replace '\.vmf$', '.gen.stats.json'
+  if (Test-Path -LiteralPath $sc0) { & python $qprobe $Vmf --json $qj --stats $sc0 2>$null | Out-Null }
+  else { & python $qprobe $Vmf --json $qj 2>$null | Out-Null }
   $ErrorActionPreference = "Stop"
   $q = Get-Content -LiteralPath $qj -Raw | ConvertFrom-Json
   Remove-Item -LiteralPath $qj -Force
   $v = $q.materials.visible
-  $dom = [double]$v.top10[0].area_share_pct
-  $top3 = 0.0; for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $top3 += [double]$v.top10[$i].area_share_pct }
-  $rep = [double]$v.repeat.repeat_block_share_pct
-  Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) ("{0:N2}% ({1})" -f $dom,$v.top10[0].material)
-  Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $top3)
-  Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if($v.distinct -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) ("{0}" -f $v.distinct)
-  # 【R528 裁定9-A】重复块判定改用邻接口径（repeat_adjacent），并强制给出"最大组占比"
-  # 旧口径 repeat_global 只留作历史对照（它把分散在不同楼上的同尺寸面算成一类，已证失真）。
-  $adj = -1.0; $adjMax = -1.0; $adjGroups = -1
+  $qdom = [double]$v.top10[0].area_share_pct
+  $qtop3 = 0.0; for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $qtop3 += [double]$v.top10[$i].area_share_pct }
+  # 【裁定11】材质口径统一：mat.mjs 为权威（仓库内代码、可单测），qprobe 降级为交叉校验
   $mj = Join-Path $env:TEMP ("mat_" + [guid]::NewGuid().ToString("N") + ".json")
   $ErrorActionPreference = "Continue"
   & node (Join-Path $PSScriptRoot "cli\mat.mjs") audit --vmf $Vmf --json $mj 2>$null | Out-Null
   $ErrorActionPreference = "Stop"
-  if (Test-Path -LiteralPath $mj) {
-    $m = Get-Content -LiteralPath $mj -Raw | ConvertFrom-Json
+  $m = if (Test-Path -LiteralPath $mj) { Get-Content -LiteralPath $mj -Raw | ConvertFrom-Json } else { $null }
+  if (Test-Path -LiteralPath $mj) { Remove-Item -LiteralPath $mj -Force }
+  $dom = if ($m) { [double]$m.list[0].pct } else { $qdom }
+  $top3 = if ($m) { [double]$m.top3_pct } else { $qtop3 }
+  $dist = if ($m) { [int]$m.distinct } else { [int]$v.distinct }
+  $domName = if ($m) { $m.list[0].material } else { $v.top10[0].material }
+  Add-Result "mat.dominant<=$($THRESH.mat_dominant*100)%"  $(if($dom/100 -le $THRESH.mat_dominant){"PASS"}else{"NOT_MET"}) ("{0:N2}% ({1})" -f $dom,$domName)
+  Add-Result "mat.top3<=$($THRESH.mat_top3*100)%"          $(if($top3/100 -le $THRESH.mat_top3){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $top3)
+  Add-Result "mat.distinct>=$($THRESH.mat_distinct_min)"  $(if($dist -ge $THRESH.mat_distinct_min){"PASS"}else{"NOT_MET"}) ("{0}" -f $dist)
+  # 两套口径交叉校验：差 >3 个百分点报 MISMATCH（不允许两套数各自过关）
+  $dd = [Math]::Abs($dom - $qdom); $dt = [Math]::Abs($top3 - $qtop3)
+  Add-Result "mat.crosscheck<=3pp" $(if([Math]::Max($dd,$dt) -le 3.0){"PASS"}else{"MISMATCH"}) ("mat.mjs {0:N2}/{1:N2} vs qprobe {2:N2}/{3:N2}" -f $dom,$top3,$qdom,$qtop3)
+  # 【R528 裁定9-A】重复块判定改用邻接口径（repeat_adjacent），并强制给出"最大组占比"
+  # 旧口径 repeat_global 只留作历史对照（它把分散在不同楼上的同尺寸面算成一类，已证失真）。
+  $adj = -1.0; $adjMax = -1.0; $adjGroups = -1   # 复用上面已算好的 $m
+  if ($m) {
     $adj = [double]$m.repeat_adjacent_pct
     $adjMax = [double]$m.repeat_adjacent_max_group_pct
     $adjGroups = [int]$m.repeat_adjacent_groups
-    Remove-Item -LiteralPath $mj -Force
   }
   Add-Result "corridor.repeat_adjacent<=$($THRESH.repeat_share*100)%" $(if($adj -lt 0){"UNKNOWN"}elseif($adj/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $adj,$adjGroups)
   Add-Result "corridor.repeat_max_group<=$($THRESH.repeat_max_group*100)%" $(if($adjMax -lt 0){"UNKNOWN"}elseif($adjMax/100 -le $THRESH.repeat_max_group){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $adjMax)

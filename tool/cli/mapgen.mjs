@@ -55,7 +55,11 @@ function buildArgv(spec, seedOverride, outOverride) {
   argv.push("--out", out);
   // 离线硬开关：不抓 OSM、地形走程序化，避免网络成败改变几何（B3/B4 阻断点）
   argv.push("--no-osm");
-  argv.push("--terrain-source", spec.terrain === "dem" ? "random" : (spec.terrain || "random"));
+  // 【裁定11 定案】spec 里的 "proc" 必须映射成生成器真正认的 "random"：
+  // 旧写法把 "proc" 原样当 --terrain-source 传下去，生成器不认这个值 → 落到 OSM 城市，
+  // 实测同一 seed/半径铺装占比 51.53%（vs 正确随机地形 21.83%），差 2.4 倍就是这么来的。
+  const _tsrc = spec.terrain === "dem" || spec.terrain === "proc" ? "random" : (spec.terrain || "random");
+  argv.push("--terrain-source", _tsrc);
   // 图型开关按 spec 透传（只允许白名单，防止 spec 里塞进 --compile 之类）
   for (const flag of ["--island", "--wheat", "--highrise", "--metro", "--maze", "--bridge", "--cruise", "--skyisle"]) {
     if (spec.flags && spec.flags.includes(flag.replace(/^--/, ""))) argv.push(flag);

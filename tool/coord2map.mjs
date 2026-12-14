@@ -1996,7 +1996,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const wantInterior = opt.interior && (isStation === true || tooBig === true || isTallBuilding || hRatio < opt.interiorRatio);
     _wantInterior = wantInterior;
       if (wantInterior && areaUnits > u(18) * u(18)) {
-        const floorMats = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+        const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】地面改池选，避免整片单一材质
         doc.prism(usePoly, bBase - 12, bBase + 2, floorMats);   // 地板，盖住地形起伏
         const wt = SPEC.wallThickness, doorGap = SPEC.doorGap, inset = 28;
         const wallTop = bBase + gh - 12;
@@ -4388,7 +4388,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const SUBX = Math.round(_sp[0] + 700), SUBY = Math.round(_sp[1] + 400);
     const SH = 320;
     const SUB2 = SUBX + 1700, S2 = 240;
-    const gm = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+    const gm = { top: pickGround("plaza"), side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】地面板改池选
     doc.box(gx0, gy0, -opt.groundThickness, SUBX - SH, gy1, 0, gm);
     doc.box(SUBX + SH, gy0, -opt.groundThickness, SUB2 - S2, gy1, 0, gm);
     doc.box(SUB2 + S2, gy0, -opt.groundThickness, gx1, gy1, 0, gm);
@@ -5488,7 +5488,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       try {
         const RW = u(10), CURB_W = u(0.8), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
         const roadMat = { top: "concrete/blacktop_ext_02", side: "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
-        const curbMat = { top: "concrete/blend_sidewalk_01", side: "concrete/blend_sidewalk_01", bottom: "TOOLS/TOOLSNODRAW" };
+        const curbMat = { top: pickGround("sidewalk"), side: pickGround("sidewalk"), bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】路缘改池选
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
         let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0;
@@ -7285,7 +7285,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   if ((opt.noOsm || opt.farm) && routePts) {
     prog(91, "沿路径生成建筑与掩体");
     const wallMats = { top: opt.materialGround, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
-    const floorMats = { top: opt.materialGround, side: opt.materialGround, bottom: "TOOLS/TOOLSNODRAW" };
+    const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】地面改池选，避免整片单一材质
     const occAt2 = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
 
     const synthHouse = (bx, by, w, d, towardX, towardY) => {
