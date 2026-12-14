@@ -5546,7 +5546,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const curbMat = { top: pickGround("sidewalk"), side: pickGround("sidewalk"), bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】路缘改池选
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
-        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0, nStreetDetail = 0;
+        let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0, nStreetDetail = 0, nVerge = 0;
         // 【R416 M2-11】斑马线同 z 去重：同材质、顶面 z 差 ≤0.2u 且真实重叠 >5% 的新板直接跳过。
         // 动机：两段路线在同一路口各铺一条斑马线时，会在同一平面上叠两层薄板 → z-fighting 闪烁。
         // R415 多边形级复核实测 highrise c3 有一对重叠 21,542.9 u²（占小板 29.53%），属真实缺陷。
@@ -5672,9 +5672,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 裁定17 的"薄板不切 leaf 不吃 portal"被引擎实测推翻：不切 leaf 就等于不挡视线，vvis 反而更慢。
             // 不用 pickGround：它会消费 rng，改变后续布局随机流，破坏与 A 图的可复现对照。
             // 封顶 420 块，防止把平面预算顶穿（大图实测 32,290/32,768 已经很紧）。
+            // 人行道/路肩行顶面标高：路缘顶与铺装带同高（裁定19 剖面），路肩缓坡也以它为起点
+            const _paveZ1 = zRoadTop + CURB_H;
             if (nPave < 420) {
               const _paveMats = ["concrete/blend_concrete_01", "concrete/blacktop_ext_04"];
-              const _paveZ1 = zRoadTop + CURB_H;
               for (const s of [1, -1]) {
                 const o0 = s * (RW / 2 + CURB_W), o1 = s * (RW / 2 + CURB_W + PAVE_W);
                 // 【R530 裁定19 补】退化面守门：急转角处两侧偏移量（685u）会让四边形的内外边翻转/自交，
@@ -5697,6 +5698,46 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 doc.prism(ensureCCW(_q), _zBot, _paveZ1, _m);   // 底面同路面板，踩到最低地形（裁定20-G）
                 nPave++;
               }
+            }
+            // 【R534 裁定2-A】路肩缓坡：把街道平台接到地形上（修 424 个地形孤岛）
+            // ── 病灶实测（240m 图 nav，8,161 area）─────────────────────────────
+            // 424 个地形孤岛里 215 个在主网下方（p50 -20u）、155 个在上方，89% 的孤岛在 96u 内
+            // 就有主网 area —— 断点不是距离，而是高度：街道三件套顶面在 zRoadTop+CURB_H（≈ 当地地形 +34u），
+            // 人行道外沿之外直接跌回地形，那是一道 20~50u 的竖直崖，nav 的 step 上限只有 18u，跨不过去。
+            // 修法：人行道外沿接一段 ≤25° 的缓坡落到当地地形，给 nav 一条能走下去的路。
+            // 缓坡与街道同批进 func_detail：只吃面数，不增 leaf / portal。
+            for (const s of [1, -1]) {
+              const o1 = s * (RW / 2 + CURB_W + PAVE_W);
+              const _vx0 = sx + nx * o1, _vy0 = sy + ny * o1;
+              const _vx1 = ex + nx * o1, _vy1 = ey + ny * o1;
+              // 外沿取三点最高地形：缓坡宁可长一点也不能埋进地里
+              const _gOut = Math.max(H(_vx0, _vy0), H(_vx1, _vy1), H((_vx0 + _vx1) / 2, (_vy0 + _vy1) / 2));
+              const _dropV = _paveZ1 - Math.round(_gOut);
+              if (_dropV < 20) continue;                        // 地形已贴上来，不需要缓坡
+              // 25° 缓坡所需水平宽度，夹到 64~240u（240u 对应 112u 落差，再陡就靠建筑/挡土墙了）
+              const _bw = Math.round(Math.min(240, Math.max(64, _dropV / Math.tan((25 * Math.PI) / 180))));
+              const o2 = o1 + s * _bw;
+              const _vq = [
+                [_vx0, _vy0], [_vx1, _vy1],
+                [ex + nx * o2, ey + ny * o2], [sx + nx * o2, sy + ny * o2],
+              ];
+              // 退化/自交守门（同人行道分区带的口径）
+              let _a2v = 0;
+              for (let m = 0; m < 4; m++) {
+                const [x1, y1] = _vq[m], [x2, y2] = _vq[(m + 1) % 4];
+                _a2v += x1 * y2 - x2 * y1;
+              }
+              const _areaV = _a2v / 2;
+              if (Math.abs(_areaV) < 1000 || (s > 0 ? _areaV < 0 : _areaV > 0)) continue;
+              // 上沿 = 人行道顶、外沿 = 地形 +2，底面踩到 zBot：楔形永远踩实，不产生悬空平台
+              const _vergeMats = { top: "nature/dirt_ext_01", side: "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
+              doc.wedge([
+                { x: _vq[0][0], y: _vq[0][1], z: _paveZ1 },
+                { x: _vq[1][0], y: _vq[1][1], z: _paveZ1 },
+                { x: _vq[2][0], y: _vq[2][1], z: Math.round(_gOut) + 2 },
+                { x: _vq[3][0], y: _vq[3][1], z: Math.round(_gOut) + 2 },
+              ], _zBot, _vergeMats);
+              nVerge++;
             }
             // 中线虚线：沿路程每 320 一段、实 110（用停车线材质，沥青底+黄虚线，边界看不出来）
             const along = k * (len / n);
@@ -5741,7 +5782,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.streetRoad = nRoad; stats.streetCurbs = nCurb; stats.streetDashes = nDash; stats.streetCross = nCross;
         stats.streetCrossSkip = nCrossSkip; stats.streetDashSkip = nDashSkip;
         stats.streetPavement = nPave;
-        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 人行道分区带 ${nPave} 块（256u 折幅） / 中线 ${nDash} 段（去重 ${nDashSkip}） / 斑马线 ${nCross} 处（去重 ${nCrossSkip}）`);
+        stats.streetVerge = nVerge;   // 【R534 裁定2-A】路肩缓坡块数（诊断用）
+        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 人行道分区带 ${nPave} 块（256u 折幅） / 路肩缓坡 ${nVerge} 块 / 中线 ${nDash} 段（去重 ${nDashSkip}） / 斑马线 ${nCross} 处（去重 ${nCrossSkip}）`);
 
         // —— 临街店面：沿路线 20 m 内的立面，补玻璃橱窗 + 店招 + 暖光 ——
         // 店面必须等**合成楼**也放完（合成楼在 5300+ 行才生成），
@@ -7516,6 +7558,69 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       wallY(y0);
       wallX(x0);
       wallX(x1 - t);
+      // 【R534 裁定2-B】入口踏步：把楼内地板接到门外地面（修 85 个楼内孤岛）
+      // ── 病灶实测（240m 图 nav）─────────────────────────────────────────
+      // 85 个 IN_BUILDING 孤岛全部是"楼内地板平台"：楼板顶面 gz = footprint 最高地形 + 4（保证不埋），
+      // 而门外地面低 20~60u；门洞虽然开着，门外却没有一级台阶 —— 64/85 个孤岛比最近主网 area 高 >18u
+      // （p50 +56u，最大 +167u），nav 的 18u step 上限跨不过去，整层楼板就成了孤岛。
+      // 修法：每个门洞外补 3 级 16u 踏步（与门同宽 +24）；若最低地形仍比第三级低 16u 以上，
+      // 再接一段约 26° 的楔形缓坡落到地面 —— 踏步给视觉（门廊），缓坡给落差（坡地/街道抬升）。
+      // 只砌 3 级而不是按落差砌满：12 级版本实测把 cinderwall02 顶成最大材质（13.89%、+4,344 面），
+      // 视觉收益不值这个面数代价；缓坡一块笔刷就能覆盖同样的落差。
+      // 全部进 func_detail，不增 leaf / portal。
+      {
+        doc.beginDetail();
+        const _stoopMats = { top: "concrete/blend_concrete_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+        const _rampMats = { top: "concrete/blend_concrete_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+        const _STEP_N = 3;                       // 踏步级数（16u 一级 = 48u）
+        const _zStep = gz - 16 * _STEP_N;        // 第三级踏步顶面
+        const _gOut = Math.round(gMin);           // 门外地面基准 = footprint 最低地形
+        const _drop2 = _zStep - (_gOut + 2);      // 第三级到地面的剩余落差
+        // 门墙平行 x 轴（y0 / y1 墙）：踏步与缓坡沿 y 向外
+        const _stoopY = (wy, sg) => {
+          const _hw = doorW / 2 + 12;
+          for (let i = 0; i < _STEP_N; i++) {
+            const _zTop = gz - 16 * (i + 1);
+            const _yA = sg > 0 ? wy + i * 32 : wy - (i + 1) * 32;
+            const _yB = sg > 0 ? wy + (i + 1) * 32 : wy - i * 32;
+            doc.box(cx0 - _hw, Math.min(_yA, _yB), Math.floor(gMin) - 40, cx0 + _hw, Math.max(_yA, _yB), _zTop, _stoopMats);
+          }
+          if (_drop2 > 16) {
+            const _len = Math.round(Math.min(320, Math.max(64, _drop2 * 2)));   // 约 26° 缓坡
+            const _yIn = sg > 0 ? wy + _STEP_N * 32 : wy - _STEP_N * 32;
+            const _yOut = _yIn + sg * _len;
+            doc.wedge([
+              { x: cx0 - _hw, y: _yIn, z: _zStep }, { x: cx0 + _hw, y: _yIn, z: _zStep },
+              { x: cx0 + _hw, y: _yOut, z: _gOut + 2 }, { x: cx0 - _hw, y: _yOut, z: _gOut + 2 },
+            ], Math.floor(gMin) - 40, _rampMats);
+          }
+        };
+        // 门墙平行 y 轴（x0 / x1 墙）：踏步与缓坡沿 x 向外
+        const _stoopX = (wx, sg) => {
+          const _hw = doorW / 2 + 12;
+          for (let i = 0; i < _STEP_N; i++) {
+            const _zTop = gz - 16 * (i + 1);
+            const _xA = sg > 0 ? wx + i * 32 : wx - (i + 1) * 32;
+            const _xB = sg > 0 ? wx + (i + 1) * 32 : wx - i * 32;
+            doc.box(Math.min(_xA, _xB), cy0 - _hw, Math.floor(gMin) - 40, Math.max(_xA, _xB), cy0 + _hw, _zTop, _stoopMats);
+          }
+          if (_drop2 > 16) {
+            const _len = Math.round(Math.min(320, Math.max(64, _drop2 * 2)));
+            const _xIn = sg > 0 ? wx + _STEP_N * 32 : wx - _STEP_N * 32;
+            const _xOut = _xIn + sg * _len;
+            doc.wedge([
+              { x: _xIn, y: cy0 - _hw, z: _zStep }, { x: _xIn, y: cy0 + _hw, z: _zStep },
+              { x: _xOut, y: cy0 + _hw, z: _gOut + 2 }, { x: _xOut, y: cy0 - _hw, z: _gOut + 2 },
+            ], Math.floor(gMin) - 40, _rampMats);
+          }
+        };
+        _stoopY(y0, -1);        // y0 墙外法线 -y
+        _stoopY(y1, 1);         // y1 墙外法线 +y
+        _stoopX(x0, -1);        // x0 墙外法线 -x
+        _stoopX(x1, 1);         // x1 墙外法线 +x
+        doc.endDetail();
+        stats.entryStoops = (stats.entryStoops || 0) + 4;
+      }
       // 【修正 74】合成楼（skyscraper 全线都是合成楼）也要登记四面外立面，
       // 否则街面店招/橱窗那一步拿到 0 条边（实拍 sky26 的店面 0 面就是这个原因）。
       if (!opt.metro) {
