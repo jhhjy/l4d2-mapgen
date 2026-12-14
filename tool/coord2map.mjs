@@ -5660,13 +5660,24 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const _paveZ1 = zRoadTop + CURB_H;
               for (const s of [1, -1]) {
                 const o0 = s * (RW / 2 + CURB_W), o1 = s * (RW / 2 + CURB_W + PAVE_W);
+                // 【R530 裁定19 补】退化面守门：急转角处两侧偏移量（685u）会让四边形的内外边翻转/自交，
+                // 生成零面积笔刷 → vbsp 报 "make_triangles:Cannot convert"（实测新增 6 条）。
+                // 用鞋带公式算有向面积，绝对值过小或方向为负（自交）一律不铺这一块。
+                const _q = [
+                  [sx + nx * o0, sy + ny * o0], [ex + nx * o0, ey + ny * o0],
+                  [ex + nx * o1, ey + ny * o1], [sx + nx * o1, sy + ny * o1],
+                ];
+                let _a2 = 0;
+                for (let m = 0; m < 4; m++) {
+                  const [x1, y1] = _q[m], [x2, y2] = _q[(m + 1) % 4];
+                  _a2 += x1 * y2 - x2 * y1;
+                }
+                const _area = _a2 / 2;
+                if (Math.abs(_area) < 1000 || (s > 0 ? _area < 0 : _area > 0)) continue;
                 // 256u 折幅：用段内沿程坐标取模，保证跨段也是同一节奏
                 const _band = Math.floor((k * (len / n)) / 256) % 2;
                 const _m = { top: _paveMats[_band], side: _paveMats[_band], bottom: "TOOLS/TOOLSNODRAW" };
-                doc.prism(ensureCCW([
-                  [sx + nx * o0, sy + ny * o0], [ex + nx * o0, ey + ny * o0],
-                  [ex + nx * o1, ey + ny * o1], [sx + nx * o1, sy + ny * o1],
-                ]), zt - 48, _paveZ1, _m);
+                doc.prism(ensureCCW(_q), zt - 48, _paveZ1, _m);
                 nPave++;
               }
             }
