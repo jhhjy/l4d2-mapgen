@@ -44,6 +44,10 @@ $THRESH = @{
   door_clear_tol      = 0.5     # 净宽公差（±u）
   vrad_parallel_warns = 0       # vrad 平行面警告上限
   overexp_share       = 0.25    # 单机位 ≥250 像素占比上限
+  # 【R535-9】新增过暗判据：单张亮度均值下限（低于即判废，允许 0 张）。
+  # 依据：b1 批次 36 张里 8 张 mean 只有 4.4–24.9（6 个点位「下」向全黑 + D3_01左/D4_01左），
+  # 旧门禁只管过曝不管过暗，这半边漏洞让废片合法通过。这是补判据，不是放宽阈值。
+  dark_mean_min       = 40.0    # 单张亮度均值 < 40 判过暗
   roof_walk_faces     = 0       # 屋顶"近可走面"上限（nz>0.7）
   vbsp_errors         = 0       # vbsp 重复平面/越界/未加载
   portal_max          = 32768   # vvis portal 上限（引擎硬上限，超了 vis 中止）
@@ -52,6 +56,22 @@ $THRESH = @{
 $results = @()
 function Add-Result([string]$key, [string]$state, [string]$value, [string]$note="") {
   $script:results += [pscustomobject]@{ 判据=$key; 状态=$state; 数值=$value; 说明=$note }
+}
+
+# ---------- SHA256（纯 .NET，不依赖 Get-FileHash） ----------
+# 【R535-8 根因修复】原来这里调 Get-FileHash。它是 Microsoft.PowerShell.Utility 里的 cmdlet，
+# 在 Windows PowerShell 5.1 下靠"模块自动加载"才能用；一旦调用方把
+# $PSModuleAutoLoadingPreference 设成 'None'（很多作业调度器为了启动确定性会这么干），
+# 就会 CommandNotFoundException，而本脚本开头 $ErrorActionPreference="Stop" 会直接整份中止。
+# 实测 2026-12-15 00:29~00:35 的 gate_run1~4 四次失败里，run1/run4 就是这条；
+# 当时的绕过办法是在外面套一层 gate_run.ps1 做垫片 —— 垫片不该是正解，脚本自己不许依赖可有可无的 cmdlet。
+function Get-Sha256Hex([string]$path) {
+  $fs = [System.IO.File]::OpenRead($path)
+  try {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash($fs) } finally { $sha.Dispose() }
+  } finally { $fs.Dispose() }
+  return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
 # ---------- 1) 材质五数字（qprobe 是唯一口径） ----------
@@ -231,27 +251,34 @@ if ($VvisLog -and (Test-Path -LiteralPath $VvisLog)) {
   }
 } else { Add-Result "vvis.portal<=$($THRESH.portal_max)" "UNKNOWN" "-" "未提供 vvis 日志" }
 
-# ---------- 4) 过曝（每机位 ≥250 像素占比） ----------
+# ---------- 4) 曝光：过曝 + 过暗（两侧都要管） ----------
 if ($Shots -and (Test-Path -LiteralPath $Shots)) {
   $pngs = Get-ChildItem -LiteralPath $Shots -Filter *.png -File
   if ($pngs.Count -gt 0) {
     $worst = 0.0; $worstName = ""
+    $darkList = @()          # 【R535-9】mean 低于下限的图
+    $darkWorst = 999.0; $darkWorstName = ""
     foreach ($p in $pngs) {
-      # 用 .NET 直接读像素：只统计亮度 250 以上占比（离线、无依赖）
+      # 用 .NET 直接读像素：统计亮度 ≥250 占比，同时累加亮度均值（离线、无依赖）
       Add-Type -AssemblyName System.Drawing
       $bmp = [System.Drawing.Bitmap]::FromFile($p.FullName)
-      $w = $bmp.Width; $h = $bmp.Height; $cnt = 0; $tot = 0
+      $w = $bmp.Width; $h = $bmp.Height; $cnt = 0; $tot = 0; $sum = 0.0
       for ($y=0; $y -lt $h; $y+=8) { for ($x=0; $x -lt $w; $x+=8) {
         $c = $bmp.GetPixel($x,$y); $lum = 0.2126*$c.R + 0.7152*$c.G + 0.0722*$c.B
-        $tot++; if ($lum -ge 250) { $cnt++ }
+        $tot++; $sum += $lum; if ($lum -ge 250) { $cnt++ }
       } }
       $bmp.Dispose()
       $share = if ($tot) { $cnt / $tot } else { 0 }
       if ($share -gt $worst) { $worst = $share; $worstName = $p.Name }
+      $mean = if ($tot) { $sum / $tot } else { 0.0 }
+      if ($mean -lt $darkWorst) { $darkWorst = $mean; $darkWorstName = $p.Name }
+      if ($mean -lt $THRESH.dark_mean_min) { $darkList += ("{0} mean={1:N1}" -f $p.Name, $mean) }
     }
     Add-Result "shot.overexposed<=$($THRESH.overexp_share)" $(if($worst -le $THRESH.overexp_share){"PASS"}else{"NOT_MET"}) ("worst={0:N2}% ({1}) / {2} 张" -f ($worst*100),$worstName,$pngs.Count)
-  } else { Add-Result "shot.overexposed" "UNKNOWN" "-" "截图目录为空" }
-} else { Add-Result "shot.overexposed<=$($THRESH.overexp_share)" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）" }
+    # 【R535-9】过暗：单张 mean < dark_mean_min 判废，允许 0 张
+    Add-Result "shot.too_dark(mean>=$($THRESH.dark_mean_min))" $(if($darkList.Count -eq 0){"PASS"}else{"NOT_MET"}) ("暗片 {0}/{1} 张；最暗 {2} mean={3:N1}" -f $darkList.Count,$pngs.Count,$darkWorstName,$darkWorst) $(if($darkList.Count -gt 0){ ($darkList -join " | ") }else{""})
+  } else { Add-Result "shot.overexposed" "UNKNOWN" "-" "截图目录为空"; Add-Result "shot.too_dark" "UNKNOWN" "-" "截图目录为空" }
+} else { Add-Result "shot.overexposed<=$($THRESH.overexp_share)" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）"; Add-Result "shot.too_dark(mean>=$($THRESH.dark_mean_min))" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）" }
 
 # ---------- 5) 确定性（golden 三组 sha 比对） ----------
 $goldenDir = Join-Path $repo "golden"
@@ -266,7 +293,7 @@ if (Test-Path -LiteralPath $goldenDir) {
     if (-not $rec.PSObject.Properties['sha256'] -or -not $rec.sha256) { continue }
     $vmf = Join-Path $repo ("maps\_golden_" + ($g.BaseName) + ".vmf")
     if (-not (Test-Path -LiteralPath $vmf)) { $bad += 1; continue }
-    $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $vmf).Hash.ToLower()
+    $h = Get-Sha256Hex $vmf      # 【R535-8】不调 Get-FileHash，见上面根因说明
     $checked += 1
     if ($h -ne $rec.sha256.ToLower()) { $bad += 1 }
   }
@@ -289,13 +316,48 @@ foreach ($r in $results) {
   }
 }
 # 权重：nav 25 / 材质多样 20 / 曝光 15 / 几何净空 15 / 光照 10 / 屋顶语法 15
+# 【R535-9】曝光维度改成"过曝 + 过暗"两侧都要过：任一侧 NOT_MET 整维打折
 $overexpOk = ($results | Where-Object { $_.判据 -like "shot.overexposed*" }).状态
-$expo = if ($overexpOk -eq "PASS") { 1.0 } elseif ($overexpOk -eq "UNKNOWN") { 0.0 } else { 0.5 }
+$tooDarkOk = ($results | Where-Object { $_.判据 -like "shot.too_dark*" }).状态
+$expo = if ($overexpOk -eq "PASS" -and $tooDarkOk -eq "PASS") { 1.0 }
+        elseif ($overexpOk -eq "UNKNOWN" -or $tooDarkOk -eq "UNKNOWN") { 0.0 }
+        else { 0.5 }
 $score = [Math]::Round(25*$navR + 20*(0.5*$matD + 0.5*$rep) + 15*$expo + 15*$door + 10*$vrad + 15*$roof, 1)
 
 # ---------- 输出 ----------
 $results | Format-Table -AutoSize | Out-String -Width 160
 "QUALITY_SCORE = $score / 100   (nav=$([Math]::Round(25*$navR)) mat=$([Math]::Round(20*(0.5*$matD+0.5*$rep))) expo=$([Math]::Round(15*$expo)) door=$([Math]::Round(15*$door)) vrad=$([Math]::Round(10*$vrad)) roof=$([Math]::Round(15*$roof)))"
 $notMet = @($results | Where-Object { $_.状态 -ne "PASS" }).Count
-"NOT_MET/UNKNOWN = $notMet / $($results.Count)"
-if ($Json) { $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Json -Encoding UTF8 }
+$nPass = @($results | Where-Object { $_.状态 -eq "PASS" }).Count
+$nNotMet = @($results | Where-Object { $_.状态 -eq "NOT_MET" }).Count
+$nUnknown = @($results | Where-Object { $_.状态 -eq "UNKNOWN" }).Count
+$nMismatch = @($results | Where-Object { $_.状态 -eq "MISMATCH" }).Count
+"NOT_MET/UNKNOWN = $notMet / $($results.Count)   (PASS $nPass / NOT_MET $nNotMet / UNKNOWN $nUnknown / MISMATCH $nMismatch)"
+
+# 【R535-8】质量分与计数必须落进 JSON：以前 $score 只打印到控制台，
+# 归档只留判据数组，事后无法回答"这张图当时多少分、有几条 UNKNOWN"。
+if ($Json) {
+  $doc = [ordered]@{
+    schema          = "gate.ps1/2"
+    generated       = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+    vmf             = $Vmf
+    nav             = $Nav
+    shots           = $Shots
+    quality_score   = $score
+    score_breakdown = [ordered]@{
+      nav  = [Math]::Round(25*$navR, 1)
+      mat  = [Math]::Round(20*(0.5*$matD + 0.5*$rep), 1)
+      expo = [Math]::Round(15*$expo, 1)
+      door = [Math]::Round(15*$door, 1)
+      vrad = [Math]::Round(10*$vrad, 1)
+      roof = [Math]::Round(15*$roof, 1)
+    }
+    counts          = [ordered]@{ total = $results.Count; pass = $nPass; not_met = $nNotMet; unknown = $nUnknown; mismatch = $nMismatch }
+    thresholds      = $THRESH
+    results         = $results
+  }
+  $doc | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Json -Encoding UTF8
+  # 兼容旧读法：另存一份纯判据数组（老脚本按 $g[0].'状态' 取第一行时用这个文件）
+  $legacy = [System.IO.Path]::ChangeExtension($Json, $null).TrimEnd('.') + ".results.json"
+  $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $legacy -Encoding UTF8
+}

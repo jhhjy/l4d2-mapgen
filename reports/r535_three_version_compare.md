@@ -84,6 +84,18 @@ VMF 里 `prop_static` / `light` 有键值 `"solid" "6"`（碰撞模式），全�
 
 > 说明：C 版当时 0.00 pp 是"两个错误恰好抵消"，**不代表缺陷不存在**。修完后 C 版数字变成 13.58/38.63（真值口径），与旧值 13.24/37.64 差 0.34/0.99 pp。
 
+### 2.5 一条硬话：R535 前后的材质/重复块数字不可直接比较
+
+**R535 之前（提交 `4784ad3` 以前）所有材质与重复块数字，基于旧口径，与之后的数字不可直接比较。** 旧口径同时错在三处：mat.mjs 用三点三角形（四边形少算一半）、qprobe 用三点平行四边形（三角面多算一倍）、qprobe 把 614 处 `"solid" "6"` 实体键值当 brush 起点（多算 5,760 张面）。
+
+复现旧值的唯一方式是带 `--legacy`：
+
+```bat
+python D:\L4D2_Work\_r526\qprobe\qprobe.py <vmf> --json <out> --legacy
+```
+
+`gate.json`（归档）里的 MISMATCH 一条不改写；门禁阈值（45 / 75）一个不动。以后谁拿旧数字对新数字对不上，先确认他有没有加 `--legacy`。
+
 ## 3. nav 现状（首图 C）
 
 - `.nav`：`_r526\pending\_r534_medium\golden_medium.nav` 19,779,021 B，mtime 2026-12-15 00:16:36
@@ -94,10 +106,11 @@ VMF 里 `prop_static` / `light` 有键值 `"solid" "6"`（碰撞模式），全�
 ## 4. 缺口（未验证项，不许当已通过）
 
 1. **两处几何修复对 nav 的净效应未隔离**：需要"楔形 + 修复"（B）也跑一次 navgen，与 A 做同地形 A/B。B 目录目前无 `.nav`。
-2. `light.vrad_parallel_warns`：三版都 UNKNOWN（未跑 vrad）。
-3. `shot.overexposed<=0.25`：三版都 UNKNOWN（无实拍截图）。
-4. `QUALITY_SCORE` 只在 `gate.ps1` 控制台输出，未写进 `gate_r535.json`；本表数值取自控制台输出（A/B 53、C 78），若要长期留档应把分数落进 JSON。
+2. ~~`light.vrad_parallel_warns`：三版都 UNKNOWN（未跑 vrad）。~~ **已闭合**：首图喂 vrad 日志后 = 0 PASS（见 6.3）。
+3. ~~`shot.overexposed<=0.25`：三版都 UNKNOWN（无实拍截图）。~~ **已闭合**：首图 worst 3.50% PASS；新增的 `shot.too_dark` 才是未过项（11/36）。
+4. ~~`QUALITY_SCORE` 只在 `gate.ps1` 控制台输出，未写进 `gate_r535.json`。~~ **已修**：分数与四项计数已落盘（见 6.1），首图 QUALITY_SCORE = 92.5。
 5. 363 个非主 area 的分类归因见第 5 节（`_r535_navbisect\`），不混进主表。
+6. **P0 未定案**：位移面版 brush 光图几乎全空的"原因"未查清，只查清了范围与四问排除（见第 7 节）。
 
 ## 5. nav 二分归因（R535-②，同一脚本跑两版）
 
@@ -154,3 +167,116 @@ VMF 里 `prop_static` / `light` 有键值 `"solid" "6"`（碰撞模式），全�
 | 22 | 3 | `10287` | 438.0 | **0.0** | TIGHT |
 
 楼14 需要远超 3 级（48u）的台阶；楼24/25 在 45u 量级、3 级踏步理论够但实测仍断，须到门口实测踏步面；**楼22 的 dz=0，根本不是高差问题**（地板与自己平台齐平却仍孤立），要另查门洞/墙体。
+
+---
+
+## 6. 门禁改造（R535-8：分数落盘 + 新增过暗判据）
+
+### 6.1 `QUALITY_SCORE` 从"只打印"改成"落盘"
+
+改动前 `gate.ps1` 算完 `$score` 后只写控制台，JSON 里只有判据数组——事后无法回答"这张图当时多少分、几条 UNKNOWN"。现在 JSON 顶层变成对象：
+
+```json
+{ "schema": "gate.ps1/2", "generated": "...", "vmf": "...", "nav": "...", "shots": "...",
+  "quality_score": 92.5,
+  "score_breakdown": { "nav": 25, "mat": 20, "expo": 8, "door": 15, "vrad": 10, "roof": 15 },
+  "counts":  { "total": 23, "pass": 22, "not_met": 1, "unknown": 0, "mismatch": 0 },
+  "thresholds": { ... }, "results": [ ... ] }
+```
+
+同时另存 `<名字>.results.json`（纯判据数组），老脚本按 `$g[0].'状态'` 读第一行的写法不受影响。
+
+### 6.2 新增 `shot.too_dark`（补判据，不是放宽）
+
+| 项 | 内容 |
+|---|---|
+| 判据 | 单张截图亮度均值 `mean < 40` 判废，**允许 0 张** |
+| 实现 | `THRESH.dark_mean_min = 40.0`；读像素时顺手累加亮度均值，与 `p_any250` 同一次读图完成，无额外开销 |
+| 与分数关系 | 曝光维改成"过曝 + 过暗两侧都要 PASS"；任一侧 UNKNOWN → 该维 0 分，任一侧 NOT_MET → 该维打 5 折 |
+| 首图实测 | **11/36 张暗片**，最暗 `D3_d_…198.5_下` mean=4.4；楔形版 0/36 |
+
+### 6.3 封版门槛现在长什么样
+
+同一套参数（`-Vmf -Nav -VbspLog -VvisLog -VradLog -Shots -Json`）重跑首图：
+
+```
+PASS 22 / NOT_MET 1 / UNKNOWN 0 / MISMATCH 0   （共 23 条）
+QUALITY_SCORE = 92.5 / 100   (nav=25 mat=20 expo=8 door=15 vrad=10 roof=15)
+```
+
+- **UNKNOWN = 0**：vrad 日志与实拍截图都喂进去了，`light.vrad_parallel_warns=0`、`shot.overexposed worst=3.50%` 均有结论。
+- **MISMATCH = 0**：`mat.crosscheck` mat.mjs 13.58/38.63 vs qprobe 13.58/38.62，Δ=0.01pp。
+- **NOT_MET = 1**：就是新增的 `shot.too_dark`。这条是**真缺陷**（见第 7 节），不是口径问题；封版时它必须变成 0。
+- 楔形基线（A）同参数：PASS 21 / NOT_MET 2（`nav.main_ratio` 0.9366、`shot.overexposed` worst 42.18%），0 UNKNOWN。
+
+### 6.4 `gate_run1~4.err.log` 连着四次失败的根因（记账，防再踩）
+
+| run | 报错 | 根因 |
+|---|---|---|
+| 1 | `Get-FileHash` CommandNotFoundException | `Get-FileHash` 属 `Microsoft.PowerShell.Utility`，Windows PowerShell 5.1 在 `$PSModuleAutoLoadingPreference='None'` 时不自动加载该模块 → 命令不存在。已在 gate.ps1 内置纯 .NET `Get-Sha256Hex()` 顶替（注释写明这是垫片，正解是别关模块自动加载） |
+| 2 | gate.ps1 收到位置参数、`-VvisLog` 被当值 | wrapper 用数组 splat 透传，开关型参数被展开成位置参数 |
+| 3 | 不存在 `-LiteralPath` 参数 | wrapper 给 gate.ps1 传了它没有的参数 |
+| 4 | 同 run1 | 同 run1（wrapper 未换） |
+| 5 | 成功 | 换成显式命名参数 + `Get-Sha256Hex` |
+
+**下张图前自查三条**：① 只用显式命名参数调 gate.ps1；② 别在调 gate 的会话里关模块自动加载；③ gate.ps1 里不再出现 `Get-FileHash`。
+
+---
+
+## 7. P0 定案：立面纯黑不是立面问题，是位移面版整图 brush 光图失效
+
+### 7.1 结论
+
+**33 栋楼立面纯黑，不是材质、不是曝光、不是天空盒把楼包住，而是这一版 BSP 的 brush 光图数据基本是空的。** 立面只是最大的几块受光面，所以看起来像"整栋楼黑"。
+
+### 7.2 量化证据（读 BSP 的 lighting lump，逐面取均亮，按材质聚合）
+
+| 版 | lighting lump 零字节占比 | 有光图面数 | 均亮 <24 的"纯黑面" | 面平均亮度 |
+|---|---|---|---|---|
+| A 楔形基线 `_r533_medium` | 13.8% | 13,773 | 5.6% | 121.1 |
+| **C 位移面首图 `_r534_medium`** | **93.9%** | 14,914 | **91.2%** | **8.3** |
+| C′ 同生成器输出去掉位移面重编 `_r534_nodisp` | 13.6% | 14,892 | 8.4% | 117.9 |
+| C″ 位移面 + 改 ambient 参数 `_r534_amb` | 93.9% | 14,914 | 90.5% | 9.5 |
+
+按材质看 C 版（同一张图内全材质一起黑，不是某一种材质）：
+
+```
+concrete/cinderwall02     5358 面 / 黑 4765 / 均值 10.8
+coord2map/facade_concrete 1362 / 1315 / 3.2
+coord2map/brick            516 /  514 / 1.0
+coord2map/roof             462 /  462 / 0.2
+coord2map/window_glass     925 /  917 / 1.3
+nature/dirt_ext_01         713 /  700 / 1.6
+```
+
+实拍侧同向：A 版 36 张 mean 73.5–220.2、`p_dark` 全 0；C 版 36 张 mean 4.4–161.4、`p_dark` 中位 0.5。同机位 D1 前视分区测：A 左楼 192.6 / C 左楼 50.6，而天空 105.5→150.6、树 145.0→206.7（树是 `prop_static`，走 leaf ambient 通道，所以反而正常）——**只有 brush 面黑、道具不黑**，这是"光图通道坏了、道具通道没坏"的典型指纹。
+
+### 7.3 四问逐条回答
+
+| 问 | 结论 | 证据 |
+|---|---|---|
+| ① 立面材质是否带 `$unlit`/`VertexLitGeneric`/`%tooltexture` | **不是** | `coord2map/brick.vmt`、`facade_concrete.vmt` 都是普通 `LightmappedGeneric` + `$basetexture` + `$surfaceprop`；材质索引 24 种全命中、`missing=0`；且楔形版同材质立面正常发亮，若是材质锅 A 版也该黑 |
+| ② 立面 brush 归属 / 是否被天空盒包住 | **不是** | 两版 D1 机位 1,600u 内的立面 solid 全是 `func_detail`、材质名逐字相同（`concrete/cinderwall02` + `coord2map/facade_concrete`）；`toolsskybox` 封顶 z=4,412，全图立面最高 z=980、屋顶最高 1,693 —— **没有一栋楼捅出天空盒**；无 `.lin` 泄漏文件，vbsp 日志无 leak |
+| ③ `env_tonemap_controller` 是否把暗部压死 | **不是** | 两版 `env_tonemap_controller`/`light_environment`/`env_sun`/`shadow_control` 键值逐字相同（仅 origin z 差 4.2u：1,115.69 vs 1,119.89）；更关键的是 **lightmap 数据本身就是零**，曝光曲线改不了数据；1:21 的 `_r534_amb` 专门改光照参数重编，仍是 93.9% 零 / 90.5% 黑面 |
+| ④ 同材质同光照下楔形版立面有没有光 | **有** | 同机位 `D1_f`：楔形版立面均亮 129.6、实拍可见砖纹/玻璃/瓦；位移面版 10.8、实拍纯黑只余白窗块。`_r534_nodisp`（同生成器输出，仅去掉位移面）重编后光图恢复正常（13.6% / 8.4% / 117.9）→ **唯一变量是位移面地形** |
+
+### 7.4 判断边界（不许当已定案的部分）
+
+已证：**位移面版 BSP 的 brush 光图几乎全空，且只在带位移面时出现。**
+未证：**为什么**。已排除材质、曝光参数、天空盒包裹、泄漏、`lightofs` 分配（三版 `lightofs` 零重复占用、最大重叠 1）。
+
+可疑点（有数据未证实，属假设不属结论）：
+
+- 位移面吃掉 90% 光图预算：`disp_lmsamples = 1,664,100`（225 个 `dispinfo`，占 `lightdata 7,415,880` 约 90%），位移面 `lightmapscale=16`、其余 brush 面统一 32。vrad 只用 55s 跑完（A 版 46s 且要点 13,773 个面），用时与"点完 166 万个位移面 luxel"不相称。
+- `dispinfo` 本体结构正常：225 块、`power=3`、normals/distances 皆 9 列、vbsp 报 `disp_verts 18,225 / disp_tris 28,800` 自洽，无 lightmap 相关告警。
+- 道具通道（leaf ambient 79% 非零、均值 168.8）与光图通道分离，是"病灶在光图"最有力的旁证。
+
+### 7.5 下一步（要编译口，交引擎线；主代理不占编译口）
+
+1. **vrad-only 重跑**（不动 vbsp/vvis，约 25s）：`vrad -both -game <L4D2> _r534_medium\golden_medium.bsp`，再跑 `python _r535_lightscan.py <新的 bsp>`。
+   - 零字节占比跌回 15% 量级 → 00:22 那份 BSP 是残缺产物，问题在编译流程被抢占，不在生成器。
+   - 仍 90% 量级 → vrad 在这种位移面规模上确实点不出光，转 2。
+2. **位移面规模二分**：地形块数从 225 降到 1/4，或把位移面 `lightmapscale` 16 提到 32（与 brush 面统一），重编一次看零字节占比。只许改位移面输出参数，不许动 brush。
+3. 上述任一定案前，**216 张实拍不得开始**——否则拍出来立面全是黑剪影。
+
+工具（全部只读、可复跑，已收进仓库 `tool\lightprobe\`）：`_r535_lightscan.py`（批量扫 BSP 光图黑化度）、`_r535_bsp_light.py`（按材质聚合黑面）、`_r535_vmfdiff.py`（两版材质/实体/光照键值 diff）、`_r535_skycap.py`（天空盒封顶 vs 建筑顶高）、`_r535_blackwall.py`（指定机位附近立面 solid 的材质与容器）。
