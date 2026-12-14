@@ -1,0 +1,12 @@
+{
+  "name": "g_large",
+  "seed": 1003,
+  "sha256": "ab58e773cfc9433b9d676c26676833ead9452677a141147c3494f6376a090fdb",
+  "bytes": 9321108,
+  "solids": 4592,
+  "entities": 2673,
+  "gen_ms": 10913,
+  "tool_sha256": "263a4422dee0afefaeedcb40da81bd1d6d956b9a129498f70a5abbb8986622f0",
+  "spec": "g_large.json",
+  "note": "R526 L3+M 后基线：门 56u / 屋顶坡 / 地面变体池 生效 / 2026-12-14 坡顶补面后重基线"
+}

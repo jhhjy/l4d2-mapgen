@@ -1,0 +1,15 @@
+{
+  "name": "g_small",
+  "seed": 1001,
+  "geometry": {
+    "center": [
+      22.817,
+      108.3665
+    ],
+    "radiusM": 60
+  },
+  "terrain": "proc",
+  "flags": [],
+  "note": "golden 基线：60m 半径，离线合成模式（no-osm + 程序化地形）",
+  "terrainMode": "disp"
+}
