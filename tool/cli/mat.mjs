@@ -16,9 +16,14 @@
 
 import { readFileSync, writeFileSync, existsSync, copyFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// 仓库根（与 cwd 无关：脚本可能从任意目录被调用，索引必须按仓库根定位）
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** 材质索引的候选路径（仓库内唯一一份，来自 mats_scan.py 的扫描结果） */
-const INDEX_PATHS = ["materials/materials_index.json", "materials_index.json"];
+const INDEX_PATHS = [join(ROOT, "materials", "materials_index.json"), "materials_index.json"];
 /** 读材质索引：真实索引结构为 {coverage, rules, categories:{ground:{count,candidates:[{name,...}]}}} */
 let _IDX = null;
 function loadIndex() {
@@ -122,12 +127,12 @@ function computeStats(sides, index) {
   }
   let repArea = 0, repGroups = 0;
   for (const b of buckets.values()) if (b.n >= 3) { repArea += b.area; repGroups++; }
-  const missing = index
-    ? [...byMat.keys()].filter((k) => {
-        const rec = index.materials ? index.materials[k] : index[k];
-        return !rec || rec.exists === false;
-      }).length
+  const missing = index && index.byName && index.byName.size
+    ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).length
     : -1;
+  const missingList = index && index.byName && index.byName.size
+    ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).slice(0, 12)
+    : [];
   return {
     distinct: byMat.size,
     dominant: list[0] ? { material: list[0][0], pct: +pct(list[0][1]).toFixed(2) } : null,

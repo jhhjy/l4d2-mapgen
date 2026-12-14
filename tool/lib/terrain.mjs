@@ -139,6 +139,8 @@ export async function buildHeights(dem, bbox, rect, opts = {}) {
       const mask = typeof opts.mask === "function" ? opts.mask : null;
       const maskCell = typeof opts.maskCell === "function" ? opts.maskCell : null;
       const m = { top: mats.top, side: mats.side || mats.top, bottom: "TOOLS/TOOLSNODRAW", lightmap: mats.lightmap };
+      // 【R526 M 线】逐格材质：整片地形不许一个材质铺满，按格（≥256u）确定性取池中变体
+      const topFor = typeof opts.topFor === "function" ? opts.topFor : null;
       let brushes = 0;
       for (let j = 0; j < ny - 1; j++) {
         for (let i = 0; i < nx - 1; i++) {
@@ -150,7 +152,12 @@ export async function buildHeights(dem, bbox, rect, opts = {}) {
           const hc = this.heightAt(xb, yb), hd = this.heightAt(xa, yb);
           // 第63批：平顶盒子代替楔形三角，消除异常三角面/黑色尖刺
           const hAvg = (ha + hb + hc + hd) / 4;
-          doc.box(xa, ya, baseZ, xb, yb, hAvg, m);
+          // 逐格材质：同格只取一种，避免"一格四色"碎成棋盘；side 跟随 top 保证边口一致
+          if (topFor) {
+            const t = topFor(xa, ya, xb, yb);
+            if (t) doc.box(xa, ya, baseZ, xb, yb, hAvg, { ...m, top: t, side: t });
+            else doc.box(xa, ya, baseZ, xb, yb, hAvg, m);
+          } else doc.box(xa, ya, baseZ, xb, yb, hAvg, m);
           brushes += 1;
         }
       }

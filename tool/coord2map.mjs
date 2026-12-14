@@ -2515,7 +2515,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 【R526 L3 屋顶规则层：不可行走】低层建筑改 50° 双坡顶（落在 46–60° 区间）。
     // 依据 navtool/ROOF_RULE.md：nav 采样只认面的坡度与实体体积，clip/blocker 对 nav_generate 零影响，
     // 所以必须在"生成屋顶面"这一步让面倾斜，而不是事后贴刷。高差 ≥96u 的平顶高差法留给高层。
-    if (args["roof-pitch"] !== "off" && totalH <= u(24)) {
+    if (args["roof-pitch"] !== "off") {
       const [_rx0, _ry0, _rx1, _ry1] = bboxOfPoly(usePoly);
       const _halfD = Math.max(32, Math.min(_rx1 - _rx0, _ry1 - _ry0) / 2);
       const _rise = Math.round(_halfD * Math.tan((50 * Math.PI) / 180));   // 50° 坡度
@@ -3492,7 +3492,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           texScale: 0.55,
         })
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
-      : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, { maskCell: inTerrainCell }));
+      : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, {
+          maskCell: inTerrainCell,
+          // 【R526 M 线】地面材质池 + 512u 分区切分：整片地形不再一个材质铺满（主导必须 ≤45%）。
+          // 只取同一视觉家族（灰色铺装）内的变体，避免硬切出棋盘色块。
+          topFor: (xa, ya) => {
+            const pool = ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02"];
+            const tile = `${Math.floor(xa / 512)},${Math.floor(ya / 512)}`;
+            let h = 2166136261 >>> 0;
+            for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+            return pool[h % pool.length];
+          },
+        }));
     stats.terrainDetail = reliefCtx ? 0 : (useDisp ? 0 : doc.endDetail());
     stats.terrainBrushes = brushes;
     stats.terrainRelief = reliefCtx ? 0 : (heights.maxElev - heights.minElev);
@@ -9420,6 +9431,8 @@ function removeHallStrayWalls(text, boxes) {
   const hammerExe = join(opt.game, "bin", "hammerplusplus.exe");
   console.log("");
   console.log(`📄 VMF 已生成（可直接用 Hammer++ 打开）：${outPath}`);
+  // 【R526 L3 诊断】屋顶规则命中率：roofSlopes 走了坡顶的楼数 / flatRoofFaces 仍平顶的楼数
+  console.log(`屋顶规则      : 坡顶 ${stats.roofSlopes || 0} 栋 / 平顶 ${(stats.buildings || 0) - (stats.roofSlopes || 0)} 栋（roof-pitch=${args["roof-pitch"] ?? "auto"}）`);
   if (existsSync(hammerExe)) console.log(`   Hammer++：${hammerExe}`);
   else console.log("   ⚠ 没找到 hammerplusplus.exe，请按 --game 指定游戏目录");
   if (opt.openHammer) {
