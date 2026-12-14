@@ -3494,11 +3494,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
       : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, {
           maskCell: inTerrainCell,
-          // 【R526 M 线】地面材质池 + 512u 分区切分：整片地形不再一个材质铺满（主导必须 ≤45%）。
-          // 只取同一视觉家族（灰色铺装）内的变体，避免硬切出棋盘色块。
+          // 【R526 M 线·R528】地面材质池 + 256u 分区切分：整片地形不再一个材质铺满（主导必须 ≤45%）。
+          // 自然地表（dirt/grass）与铺装并入同一套池、同一套分区哈希，按块确定性轮换，
+          // 否则坡顶吃掉面积后 dirt 会重新回到 58% 吃掉配额。粒度 256u 对齐 128u 网格，避免碎面。
           topFor: (xa, ya) => {
-            const pool = ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02"];
-            const tile = `${Math.floor(xa / 512)},${Math.floor(ya / 512)}`;
+            const pool = ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/concrete_ext_08", "concrete/blend_blacktop_02", "nature/dirt_ext_01", "nature/dirt_ext_02"];
+            const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
             for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
             return pool[h % pool.length];
@@ -7396,6 +7397,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           { ax: x1, ay: y0, bx: x1, by: y1, L: y1 - y0, nx: 1, ny: 0, ..._fb, isDoor: false },
         );
       }
+      // 【R526 L3 屋顶规则层】合成楼（城市/摩天楼的全部楼都是这条路径）屋顶改 50° 双坡：
+      // 平顶 + 女儿墙会让 nav 在上面落区成孤岛（引擎实测 clip/blocker 对 nav_generate 零影响），
+      // 所以必须在"生成屋顶面"这一步让面倾斜。农场图另有自己的人字顶，不重复加。
+      if (!opt.farm && args["roof-pitch"] !== "off") {
+        const _rise2 = Math.round(Math.min(x1 - x0, y1 - y0) / 2 * Math.tan((50 * Math.PI) / 180));
+        const _ym2 = (y0 + y1) / 2;
+        // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
+        const _roofPool = ["coord2map/roof", "roof/shingles_ext_01", "roof/metal_roof01"];
+        const _rm2 = { top: _roofPool[Math.floor(rng() * _roofPool.length) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+        const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
+        doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], gz + hgt, _rm2);
+        doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
+        stats.roofSlopes = (stats.roofSlopes || 0) + 1;
+      } else if (!opt.farm) {
+        stats.flatRoofFaces = (stats.flatRoofFaces || 0) + 1;   // 仍平顶的楼数（诊断用）
+      }
       // ——「不像砖块」的三件套：女儿墙 / 角部壁柱 / 楼层腰线 ——
       // 之前楼一加高就成了 38m 的光板砖块（实拍 sky2_a_top 就是这么个东西），
       // 缺少高层建筑最基本的檐口与竖向构件。这里全部塞进 func_detail，不占世界笔刷。
@@ -7493,8 +7510,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (onRoad(_gx, _gy, 155)) continue;   // 道路避让 260→155：楼可以贴着街边站，别把半边城让成空地
           // 出生点净空：楼压到出生点上玩家会卡在墙里（实拍 sky8_b_street 就是贴着墙角）
           if (Math.hypot(_gx - routePts[0][0], _gy - routePts[0][1]) < 900) continue;
-          const _w = 760 + Math.floor(rng() * 4) * 148;   // 19~30 m 街区尺度（原 7.6~14 m 太小）
-          const _d = 760 + Math.floor(rng() * 4) * 148;
+          const _w = (760 + Math.floor(rng() * 4) * 148) * (0.875 + rng() * 0.25);   // 19~30 m + ±12.5% 抖动（治重复块）
+          const _d = (760 + Math.floor(rng() * 4) * 148) * (0.875 + rng() * 0.25);
           if (occAt2(_gx, _gy, Math.max(_w, _d) * 0.55)) continue;
           synthHouse(_gx, _gy, _w, _d, 0, 0);
           _infill++;

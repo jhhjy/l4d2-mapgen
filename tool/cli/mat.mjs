@@ -130,9 +130,19 @@ function computeStats(sides, index) {
   const missing = index && index.byName && index.byName.size
     ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).length
     : -1;
-  const missingList = index && index.byName && index.byName.size
-    ? [...byMat.keys()].filter((k) => !index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase())).slice(0, 12)
-    : [];
+  // 【R528】缺失材质名单：直接按面统计（不依赖 byMat 的内部结构），供 CSV 与逐条修正使用
+  const isKnown = (k) => index && index.byName && index.byName.size
+    ? index.byName.has(String(k).replace(/^materials\//i, "").toLowerCase()) : true;
+  const missAgg = new Map();
+  for (const s of sides) {
+    if (!isVisible(s.material)) continue;      // 工具面不算缺失材质
+    if (isKnown(s.material)) continue;
+    const a = missAgg.get(s.material) || { material: s.material, sides: 0, area_u2: 0 };
+    a.sides += 1; a.area_u2 += Number(s.area) || 0;
+    missAgg.set(s.material, a);
+  }
+  const missingList = [...missAgg.values()].sort((a, b) => b.sides - a.sides)
+    .map((r) => ({ ...r, area_u2: Math.round(r.area_u2) }));
   return {
     distinct: byMat.size,
     dominant: list[0] ? { material: list[0][0], pct: +pct(list[0][1]).toFixed(2) } : null,
@@ -140,6 +150,7 @@ function computeStats(sides, index) {
     repeat_share_pct: +pct(repArea).toFixed(2),
     repeat_groups: repGroups,
     missing,
+    missing_list: missingList,
     list: list.slice(0, 10).map(([k, v]) => ({ material: k, pct: +pct(v).toFixed(2) })),
     total_area_u2: Math.round(total),
   };
@@ -238,6 +249,12 @@ try {
     const st = computeStats(parseSides(text), loadIndex());
     console.log(JSON.stringify(st, null, 2));
     if (o.json) writeFileSync(o.json, JSON.stringify(st, null, 2), "utf8");
+    // 【R528】缺失材质名单落 CSV：名字、出现次数、面积；供逐条改到索引命中项
+    if (o.csv) {
+      const lines = ["material,sides,area_u2"];
+      for (const r of st.missing_list || []) lines.push(`${r.material},${r.sides},${r.area_u2}`);
+      writeFileSync(o.csv, lines.join("\n"), "utf8");
+    }
   } else if (cmd === "rebalance") {
     const text = readFileSync(o.vmf, "utf8");
     if (!existsSync(`${o.vmf}.orig`)) copyFileSync(o.vmf, `${o.vmf}.orig`);   // 留原始件，支持回滚
