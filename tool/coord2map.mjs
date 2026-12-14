@@ -7403,18 +7403,32 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 平顶 + 女儿墙会让 nav 在上面落区成孤岛（引擎实测 clip/blocker 对 nav_generate 零影响），
       // 所以必须在"生成屋顶面"这一步让面倾斜。农场图另有自己的人字顶，不重复加。
       if (!opt.farm && args["roof-pitch"] !== "off") {
-        // 【R528 裁定9-D】坡度按"实际半跨"算：屋脊沿 y 走，半跨就是 (y1-y0)/2；
+        // 【R528 裁定9-D】坡度按"实际半跨"算：屋脊沿陡的那一轴走，半跨必须是真正的半宽；
         // 旧写法用 min(w,d)/2 当半跨，凡 d>w 的楼实际只有 38–45°（实测 |nz| 0.70–0.79），
-        // 正好落进 nav 可走区（≤46°）→ 屋顶被走成孤岛。现在锁 50°，|nz|=0.643 < 0.695 判据线。
-        const _pitchDeg = Math.max(48, num(args["roof-pitch-deg"], 50));
-        const _rise2 = Math.round((y1 - y0) / 2 * Math.tan((_pitchDeg * Math.PI) / 180));
-        const _ym2 = (y0 + y1) / 2;
+        // 正好落进 nav 可走区（≤46°）→ 屋顶被走成孤岛。现在按半跨算，且 ≥48°。
+        // 【R528 裁定10-B②】再加"形态变化"：屋脊方向按楼位哈希二选一（x/y），坡度取 48/50/52/55，
+        // 否则全城所有屋顶同朝向同坡度，剪影一模一样——这是视觉价值判据要治的东西。
+        let _h = (Math.floor(x0 / 64) * 73856093) ^ (Math.floor(y0 / 64) * 19349663);
+        _h = (_h >>> 0) || 20261214;
+        const _ridgeAlongY = (_h & 1) === 1;                       // true=屋脊沿 y（双坡朝 x 两侧塌）
+        const _pitchDeg = [48, 50, 52, 55][(_h >>> 5) & 3];
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
         const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-        const _rm2 = { top: _roofPool[Math.floor(rng() * _roofPool.length) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+        const _rm2 = { top: _roofPool[(_h >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
-        doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], gz + hgt, _rm2);
-        doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
+        const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);
+        if (_ridgeAlongY) {
+          const _rise2 = Math.round((y1 - y0) / 2 * tan2);
+          const _ym2 = (y0 + y1) / 2;
+          doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], gz + hgt, _rm2);
+          doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
+        } else {
+          // 屋脊沿 x：两块坡面朝 y± 两侧塌
+          const _rise2 = Math.round((x1 - x0) / 2 * tan2);
+          const _xm2 = (x0 + x1) / 2;
+          doc.wedge([_P2(x0, y0, gz + hgt), _P2(_xm2, y0, gz + hgt + _rise2), _P2(_xm2, y1, gz + hgt + _rise2), _P2(x0, y1, gz + hgt)], gz + hgt, _rm2);
+          doc.wedge([_P2(_xm2, y0, gz + hgt + _rise2), _P2(x1, y0, gz + hgt), _P2(x1, y1, gz + hgt), _P2(_xm2, y1, gz + hgt + _rise2)], gz + hgt, _rm2);
+        }
         stats.roofSlopes = (stats.roofSlopes || 0) + 1;
       } else if (!opt.farm) {
         stats.flatRoofFaces = (stats.flatRoofFaces || 0) + 1;   // 仍平顶的楼数（诊断用）

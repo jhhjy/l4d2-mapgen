@@ -149,30 +149,40 @@ function computeStats(sides, index) {
     const key = `${s.material}|${n}|${edge}`;
     if (!adjBuckets.has(key)) adjBuckets.set(key, []);
     const pts = s.pts;
-    const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
-    adjBuckets.get(key).push({ s, cx, cy });
+    // 【R528 裁定10】相邻判定改"最近距离 ≤24u 或共享边/顶点"，不再用面心距离：
+    // 地形每格 256u，面心永远相隔 256u；12u 压边条又把并排的两块面隔开 12u，
+    // 只有"面到面最近距离"才既能抓到真正并排的重复，又不会把跨楼同尺寸面算进来。
+    const bx0 = Math.min(pts[0][0], pts[1][0], pts[2][0]), bx1 = Math.max(pts[0][0], pts[1][0], pts[2][0]);
+    const by0 = Math.min(pts[0][1], pts[1][1], pts[2][1]), by1 = Math.max(pts[0][1], pts[1][1], pts[2][1]);
+    const bz0 = Math.min(pts[0][2], pts[1][2], pts[2][2]), bz1 = Math.max(pts[0][2], pts[1][2], pts[2][2]);
+    adjBuckets.get(key).push({ s, bx0, bx1, by0, by1, bz0, bz1 });
   }
   let adjArea = 0, adjGroups = 0, adjMaxGroupArea = 0;
+  // 两块轴的最近距离（AABB 近似；共边/共点时为 0）
+  const bboxGap = (a, b) => {
+    const dx = Math.max(0, a.bx0 - b.bx1, b.bx0 - a.bx1);
+    const dy = Math.max(0, a.by0 - b.by1, b.by0 - a.by1);
+    const dz = Math.max(0, a.bz0 - b.bz1, b.bz0 - a.bz1);
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  };
   for (const [key, arr] of adjBuckets) {
     if (arr.length < 4) continue;
-    // 单一样式内做空间聚类：按 64u 网格连边（并查集），只有聚成一簇 ≥4 张才算"看得见的重复"
-    const cell = 64;
+    const cell = 128;                                   // 桶格；邻域查 3×3×3，足以覆盖 24u 半径
     const grid = new Map();
-    const gid = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
     const parent = arr.map((_, i) => i);
     const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
     arr.forEach((a, i) => {
-      const k = gid(a.cx, a.cy);
+      const k = `${Math.floor(a.bx0 / cell)},${Math.floor(a.by0 / cell)},${Math.floor(a.bz0 / cell)}`;
       if (!grid.has(k)) grid.set(k, []);
       grid.get(k).push(i);
     });
     arr.forEach((a, i) => {
-      const gx = Math.floor(a.cx / cell), gy = Math.floor(a.cy / cell);
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-        const lst = grid.get(`${gx + dx},${gy + dy}`) || [];
+      const gx = Math.floor(a.bx0 / cell), gy = Math.floor(a.by0 / cell), gz = Math.floor(a.bz0 / cell);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const lst = grid.get(`${gx + dx},${gy + dy},${gz + dz}`) || [];
         for (const j of lst) {
           if (j <= i) continue;
-          if (Math.hypot(arr[j].cx - a.cx, arr[j].cy - a.cy) <= 64) parent[find(i)] = find(j);
+          if (bboxGap(a, arr[j]) <= 24) parent[find(i)] = find(j);
         }
       }
     });
