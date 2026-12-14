@@ -155,8 +155,7 @@ export class VmfDoc {
 
   /** 轴对齐盒笔刷（内部就是矩形棱柱） */
   box(x0, y0, z0, x1, y1, z1, mats = {}) {
-    const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];
-    const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
+    const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];    const [ay, by] = y0 <= y1 ? [y0, y1] : [y1, y0];
     const [az, bz] = z0 <= z1 ? [z0, z1] : [z1, z0];
     // 【R528 裁定7】大面三件套：面积 >40,000 u² 的盒子沿长边切 2–4 块，
     // 块间留 12u 压边条（另一材质），块内换同族材质 —— 目的不是"为过指标而切"，
@@ -202,6 +201,13 @@ export class VmfDoc {
       pos += step;
     }
     return out;
+  }
+
+  /** 【R528 裁定10-B③】面类型标签：生成时登记（勒脚/压边/店招/窗/地面/屋顶/自然），
+   *  下游按 manifest 统计覆盖率，不再靠法线或高度反推（引擎线已证明反推会误判）。 */
+  tag(kind, box) {
+    if (!this.faceTagSink) this.faceTagSink = [];
+    this.faceTagSink.push({ kind, box: box.map((v) => Math.round(v)), building: this.currentBuilding ?? -1 });
   }
 
   /**

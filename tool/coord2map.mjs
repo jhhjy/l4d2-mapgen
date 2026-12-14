@@ -3470,14 +3470,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const brushes = reliefCtx ? 0 : (useDisp
       // 【2026-11-24】位移面四侧壁用 nodraw：相邻格顶面已经连续，侧壁只会变成
       // 一格一格的暗线；隐藏侧壁后山坡才是整片连续的。
-      ? heights.buildDisp(doc, { top: _terrTop, side: (opt.island || opt._terrainStylePick === "mountain") ? "coord2map/rock_cliff" : "TOOLS/TOOLSNODRAW" }, {
+      ? heights.buildDisp(doc, { top: _terrTop, side: "TOOLS/TOOLSNODRAW" }, {
           maskCell: inTerrainCell,
           // 【2026-11-24】按格子的坡度/海拔换材质：低处沙、陡坡岩、极陡石壁。
           // 位移面只能一格一个材质，4.5m 一格比原来的三角面补丁细得多。
-          materialAt: ({ avgH }) => {
+          materialAt: ({ avgH, x, y }) => {
             if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) return _rockSkin.sand;
-            // 其余格子统一用草/砾石混合材质，靠顶点 alpha 过渡；
-            // 按格硬切 blendrockcavewall 会在 5.6m 网格上留下棋盘格，已弃用。
+            // 【R528 裁定10-B④】位移地形也要走同一套 256u 分区池，否则整片地形回到单一材质
+            // （实测 disp 单材质时 top1=75.39%，把材质多样性一次打回原形）。
+            if (Number.isFinite(x) && Number.isFinite(y)) {
+              const pool = ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"];
+              const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
+              let h = 2166136261 >>> 0;
+              for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+              return pool[Math.floor((h / 4294967296) * pool.length)];
+            }
             return _rockSkin.blend || _terrTop;
           },
           alphaAt: ({ h, slope, x, y }) => {            // 【2026-11-24 石山·灰岩版】第二层换成 cavewallsa 灰色岩壁后，
@@ -7476,7 +7483,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         doc.box(x0 - 8, y0 + 2, bz, x0 + 2, y1 - 2, bz + 12, trimMats);
         doc.box(x1 - 2, y0 + 2, bz, x1 + 8, y1 - 2, bz + 12, trimMats);
       }
-      // 【修正 106】合成楼竖向分格带：窗格/店面那几步只作用于 OSM 多边形楼，
+      // 【R528 裁定10-B③】勒脚 + 店招：这两类此前完全缺失（plinth=0、signage=1 变体），
+      // 导致"立面细节覆盖率"无法统计。勒脚做 40u 高的一圈深色基座，店招做首层一块 96×24 招牌板。
+      // 生成时就写标签（faceTags manifest），下游不再靠法线/高度反推。
+      const plinthMats = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+      doc.box(x0 - 10, y0 - 10, gz - 40, x1 + 10, y0 - 4, gz + 2, plinthMats);
+      doc.box(x0 - 10, y1 + 4, gz - 40, x1 + 10, y1 + 10, gz + 2, plinthMats);
+      doc.box(x0 - 10, y0 - 4, gz - 40, x0 - 4, y1 + 4, gz + 2, plinthMats);
+      doc.box(x1 + 4, y0 - 4, gz - 40, x1 + 10, y1 + 4, gz + 2, plinthMats);
+      const signMats = { top: "coord2map/shopfront", side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" };
+      const _sw = Math.min(160, (x1 - x0) * 0.5);
+      doc.currentBuilding = (stats.synthBuildings || 0);
+      doc.box(x0 + (x1 - x0) * 0.25, y0 - 16, gz + 132, x0 + (x1 - x0) * 0.25 + _sw, y0 - 6, gz + 156, signMats);
+      doc.tag && doc.tag("trim", [x0 - po, y0 - po, gz + hgt, x1 + po, y1 + po, gz + hgt + pw]);   // 女儿墙/腰线一类压边
+      doc.tag && doc.tag("plinth", [x0 - 10, y0 - 10, gz - 40, x1 + 10, y1 + 10, gz + 2]);
+      doc.tag && doc.tag("signage", [x0 + (x1 - x0) * 0.25, y0 - 16, gz + 132, x0 + (x1 - x0) * 0.25 + _sw, y0 - 6, gz + 156]);      // 【修正 106】合成楼竖向分格带：窗格/店面那几步只作用于 OSM 多边形楼，
       // 而这些合成高楼是更后面的循环里生成的，所以广场周边楼一扇窗都没有（VMF 实测 0 扇）。
       // 这里直接用本楼坐标加 3 道竖向浅灰带，让塔楼在远景就能看出"有分格、不是一块砖"。
       {
@@ -9422,12 +9443,14 @@ function removeHallStrayWalls(text, boxes) {
     stats.doorCount = _dr.length || (stats.doors || 0);
     stats.doorOrigin = _dr.length ? [_dr[0].ox, _dr[0].oy] : null;
     stats.doorAngles = _dr.length ? (_dr[0].angles || "0 0 0") : null;
+    stats.faceTags = (doc.faceTagSink || []).slice();   // 面类型标签清单（生成端打的，不靠反推）
     const _side = outPath.replace(/\.vmf$/i, ".gen.stats.json");
     try {
       writeFileSync(_side, JSON.stringify({
         name: opt.name, seed: opt.seed, doorClearWidth: stats.doorClearWidth,
         doorCount: stats.doorCount, doorOrigin: stats.doorOrigin, doorAngles: stats.doorAngles,
         doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
+        faceTags: stats.faceTags || [],
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);

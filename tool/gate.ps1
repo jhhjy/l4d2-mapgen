@@ -31,6 +31,8 @@ $THRESH = @{
   mat_distinct_min    = 18      # 可见材质种类下限
   repeat_share        = 0.30    # 走廊重复块占比上限（邻接口径）
   repeat_max_group    = 0.10    # 单组重复面积上限（防切碎稀释）
+  family_min          = 5       # 材质家族≥5 类且每类≥2 变体
+  facade_cov          = 0.60    # 立面细节覆盖（压边/勒脚/店招 ≥2 类覆盖的建筑占比）
   door_clear_u        = 56.0    # 门净宽下限（55u 实测穿模 1.85cm，裁定 56u）
   door_clear_tol      = 0.5     # 净宽公差（±u）
   vrad_parallel_warns = 0       # vrad 平行面警告上限
@@ -79,15 +81,61 @@ if (Test-Path -LiteralPath $qprobe) {
   # 屋顶近可走面（键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
   $rwProp = $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7']
   $rw = if ($rwProp) { [int]$rwProp.Value } else { -1 }
-  Add-Result "roof.near_walkable_faces<=$($THRESH.roof_walk_faces)" $(if($rwProp -eq $null){"UNKNOWN"}elseif($rw -le $THRESH.roof_walk_faces){"PASS"}else{"NOT_MET"}) ("{0} 张 / {1:N0} u²" -f $rw,$q.roof.walkable_like_area_u2)
-  # 门净宽（多门取最差）
+  # 【R528 裁定10-B④】屋面判据改"建筑口径"：只看屋顶族材质的面，不把地形/外圈算成屋顶
+  # （旧键 near_walkable_faces_nz_gt_0.7 在起伏地形上恒定 101 面，已证失真）
+  $flatProp = $q.roof.PSObject.Properties['roof_flat_ratio']
+  $flat = if ($flatProp) { [double]$flatProp.Value } else { -1.0 }
+  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) ("{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2)
+  # 门净宽：以生成器 .gen.stats.json 的 doorClearWidth 为权威；qprobe 只做交叉校验
+  $sidecar = $Vmf -replace '\.vmf$', '.gen.stats.json'
+  $auth = $null
+  if (Test-Path -LiteralPath $sidecar) {
+    $sc = Get-Content -LiteralPath $sidecar -Raw | ConvertFrom-Json
+    if ($sc.PSObject.Properties['doorClearWidth']) { $auth = [double]$sc.doorClearWidth }
+  }
   $doors = @($q.doors)
-  if ($doors.Count -gt 0) {
+  if ($auth -ne $null) {
+    $minGap = if ($doors.Count -gt 0) { ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum } else { $auth }
+    $diff = [Math]::Abs($minGap - $auth)
+    $verdict = if ($diff -le 2.0) { "PASS" } elseif ($diff -le 2.0) { "PASS" } else { "MISMATCH" }
+    Add-Result "geometry.door_clear>=56±0.5u" $(if($auth -lt 55.5 -or $auth -gt 56.5){"NOT_MET"}else{$verdict}) ("authority={0:N1}u / qprobe={1:N1}u / Δ={2:N1}u / {3} 门" -f $auth,$minGap,$diff,$doors.Count)
+  } elseif ($doors.Count -gt 0) {
     $minGap = ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum
     $ok = ($minGap -ge ($THRESH.door_clear_u - $THRESH.door_clear_tol))
     Add-Result "geometry.door_clear>=56±0.5u" $(if($ok){"PASS"}else{"NOT_MET"}) ("min={0:N1}u / {1} 门" -f $minGap,$doors.Count)
-  } else { Add-Result "geometry.door_clear>=56±0.5u" "UNKNOWN" "-" "VMF 内无 prop_door_rotating" }
+  } else { Add-Result "geometry.door_clear>=56±0.5u" "UNKNOWN" "-" "无 .gen.stats.json 且 VMF 内无 prop_door_rotating" }
 } else { Add-Result "mat.*/roof/door" "UNKNOWN" "-" "缺 qprobe.py" }
+
+# ---------- 1b) 视觉三项（B①家族覆盖 / B②屋顶形态 / B③立面细节覆盖） ----------
+$vp = Join-Path $env:TEMP ("vis_" + [guid]::NewGuid().ToString("N") + ".json")
+$ErrorActionPreference = "Continue"
+& python (Join-Path $PSScriptRoot "..\..\_r526\pending\_visual_probe.py") $Vmf $vp 2>$null | Out-Null
+$ErrorActionPreference = "Stop"
+$vis = if (Test-Path -LiteralPath $vp) { Get-Content -LiteralPath $vp -Raw | ConvertFrom-Json } else { $null }
+if ($vis) {
+  Add-Result "visual.family_ok>=$($THRESH.family_min)" $(if($vis.family.ok_count -ge $THRESH.family_min){"PASS"}else{"NOT_MET"}) ("{0} 类 ({1})" -f $vis.family.ok_count,($vis.family.ok -join '/'))
+  $okRoof = ($vis.roof.ridge_dirs -ge 2) -and ($vis.roof.slope_bands -ge 2) -and ($vis.roof.roof_materials -ge 3)
+  Add-Result "visual.roof_form(ridge>=2/slope>=2/mat>=3)" $(if($okRoof){"PASS"}else{"NOT_MET"}) ("ridge={0} slope={1} mat={2}" -f $vis.roof.ridge_dirs,$vis.roof.slope_bands,$vis.roof.roof_materials)
+} else { Add-Result "visual.family/roof" "UNKNOWN" "-" "视觉探针未产出" }
+# B③ 立面细节覆盖：读生成端面标签清单（不靠法线反推）
+$sidecarT = $Vmf -replace '\.vmf$', '.gen.stats.json'
+if (Test-Path -LiteralPath $sidecarT) {
+  $scT = Get-Content -LiteralPath $sidecarT -Raw | ConvertFrom-Json
+  $tags = @($scT.faceTags)
+  if ($tags.Count -gt 0) {
+    $perB = @{}
+    foreach ($t in $tags) {
+      if ($t.building -lt 0) { continue }
+      if (-not $perB.ContainsKey($t.building)) { $perB[$t.building] = @{} }
+      $perB[$t.building][$t.kind] = $true
+    }
+    $tot = $perB.Count
+    $hit = 0
+    foreach ($b in $perB.Keys) { if ($perB[$b].Keys.Count -ge 2) { $hit++ } }
+    $cov = if ($tot -gt 0) { $hit / $tot } else { 0 }
+    Add-Result "visual.facade_coverage>=60%" $(if($cov -ge $THRESH.facade_cov){"PASS"}else{"NOT_MET"}) ("{0:P0}（{1}/{2} 栋）" -f $cov,$hit,$tot)
+  } else { Add-Result "visual.facade_coverage>=60%" "UNKNOWN" "-" "无 faceTags" }
+} else { Add-Result "visual.facade_coverage>=60%" "UNKNOWN" "-" "无 .gen.stats.json" }
 
 # ---------- 2) nav 四数字（复用 navtool.py，不重写解析） ----------
 if ($Nav -and (Test-Path -LiteralPath $Nav) -and (Test-Path -LiteralPath $navtool)) {

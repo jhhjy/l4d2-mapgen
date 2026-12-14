@@ -61,6 +61,8 @@ function buildArgv(spec, seedOverride, outOverride) {
     if (spec.flags && spec.flags.includes(flag.replace(/^--/, ""))) argv.push(flag);
   }
   if (spec.weather) argv.push("--weather", String(spec.weather));
+  // 【R528 裁定10-B④】地形构造白名单透传：disp = 位移面（官方做法），wedges = 楔形铺砖
+  if (spec.terrainMode === "disp" || spec.terrainMode === "wedges") argv.push("--terrain-mode", spec.terrainMode);
   if (spec.timeOfDay) argv.push("--time-of-day", String(spec.timeOfDay));
   // 流隔离自检开关：置 MAPGEN_SELFTEST=1 时额外消费一条"新流"，产物 sha 不允许变化
   if (process.env.MAPGEN_SELFTEST === "1") argv.push("--selftest-stream");
