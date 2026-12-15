@@ -107,3 +107,39 @@ def cast(BR, cells, cell, o, d, tmax=20000.0):
     idx = np.where(ok)[0]
     best = idx[np.argmin(TN[idx])]
     return float(TN[best]), int(arr[best]), int(np.argmax(tn[best]))
+
+
+# ---------------------------------------------------------------------------
+# 天空盒剔除版：项目里第三次踩同一个坑，统一收在这里
+#   第 1 次 日照遮蔽统计没剔 toolsskybox → 向上射线永远撞罩子，日照占比恒 0
+#   第 2 次 lit_frac 分母没剔 toolsskybox → 全天空帧恒判 0
+#   第 3 次 灯落点射线没剔 toolsskybox → 126 盏灯落在天空盒顶面外 20u，整图 leak
+# 凡是"射线找落点/找遮挡"的地方，都必须走 cast_ex()，不要直接用 cast()。
+# ---------------------------------------------------------------------------
+SKIP_MATS = ("Tools/toolsskybox", "tools/toolsskybox", "TOOLS/TOOLSSKYBOX")
+
+
+def cast_ex(brushes, BR, cells, cell, o, d, tmax=20000.0, skip=SKIP_MATS, max_hits=16):
+    """跳过天空盒的射线求交。
+
+    返回 (t, brush_id, face_idx, mat) 或 None。
+    命中材质在 skip 里就沿射线继续往里找，直到找到真实几何或用完 max_hits。
+    """
+    o0 = np.asarray(o, float)
+    d = np.asarray(d, float)
+    t0 = 0.0
+    for _ in range(max_hits):
+        oo = o0 + d * (t0 + (0.5 if t0 > 0 else 0.0))
+        r = cast(BR, cells, cell, oo, d, tmax - t0)
+        if r is None:
+            return None
+        t, bid, fidx = r
+        tt = t0 + t
+        try:
+            mat = brushes[bid]["faces"][fidx]["mat"]
+        except Exception:
+            mat = ""
+        if mat not in skip:
+            return tt, bid, fidx, mat
+        t0 = tt
+    return None
