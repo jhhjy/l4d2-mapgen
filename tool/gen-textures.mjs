@@ -125,11 +125,28 @@ const TEX = {
     return [base, base * 0.985, base * 0.95];
   },
   // 水泥墙（灰 + 竖向雨痕）
+  // 灰泥墙（R541-1 重做：压 albedo，专治"被太阳打穿的浅墙"）
+  // 【为什么改】旧版 b = 150 + n*34 - streak*34，实测 mean 159.34、std 9.75 —— 又亮又平，
+  //   在 `_light` 450 的直射下整面削顶（实拍 D1_01_右 33%、D1_01_下 37% 过曝）。
+  //   全局压光会把 D3_01_前 从 51.4 压到 ~34（踩 mean<40 红线），所以只能切 albedo。
+  // 【目标】mean 118±5、std ≥ 20：靠"补丁块"（硬边）+ 雨痕 + 底噪三档拉开直方图，
+  //   而不是把整张图整体调暗（整体调暗只会让 std 一起变小）。
   facade_concrete(u, v) {
-    const n = fbm(u, v, 24, 4, 31);
-    const streak = clamp01((fbm(u * 6, v * 0.2, 12, 3, 41) - 0.4) * 2.4);
-    const b = 150 + n * 34 - streak * 34;
-    return [b * 1.0, b * 1.0, b * 0.995];
+    // ① 大尺度斑驳（有机形状，非网格）：用低倍频 fbm 拉开明暗
+    const n1 = fbm(u * 1.5, v * 1.5, 8, 3, 31);
+    let b = 131 + (n1 - 0.5) * 70;
+    // ② 补丁/脱落斑：噪声阈值切出来的**不规则形状**（轴线对齐的格子会看出拼块感，已弃用）
+    const p = fbm(u * 2.2, v * 2.2, 10, 2, 61);
+    if (p > 0.55) b -= 58;
+    // ③ 竖向雨痕（返碱/水渍），越往下越淡
+    const streak = clamp01((fbm(u * 9, v * 0.35, 12, 3, 41) - 0.45) * 2.6);
+    b -= streak * 38;
+    // ④ 底部积尘（慢变），把直方图再拉开一档
+    b -= clamp01((v - 0.55) / 0.45) * 22;
+    // ⑤ 细颗粒
+    b += (hash2(Math.floor(u * SIZE), Math.floor(v * SIZE), 1307) - 0.5) * 18;
+    b = Math.max(56, Math.min(176, b));
+    return [b * 1.0, b * 1.0, b * 0.99];
   },
   // 旧灰泥墙（暖灰 + 脱落斑块）
   facade_plaster(u, v) {
@@ -193,7 +210,7 @@ const TEX = {
   // 【结构】错缝（奇偶行半片错开）+ 每片瓦亮度独立抖动 70–95 + 瓦缝压暗 + 行间 2–3px 硬阴影，
   //   目标是全图 std 落在 25–35（旧版 4.5），平均亮度仍 75–90。
   roof(u, v) {
-    const ROWS = 16, COLS = 16;
+    const ROWS = 32, COLS = 32;
     const rv = v * ROWS;
     const row = Math.floor(rv);
     const fy = rv - row;                       // 行内纵向位置 0..1
@@ -208,8 +225,8 @@ const TEX = {
     b *= 0.86 + hash2(row, 7, 1302) * 0.28;
 
     // 瓦缝：左右各 1.5px 压暗；行间上缘 2.5px 硬阴影（模拟上一层瓦压边）
-    const px = 1 / 32;                          // 一片瓦 = 32px（512/16）
-    const seam = 1.5 * px, shadow = 2.5 * px;
+    const px = 1 / 16;                          // 一片瓦 = 16px（512/32）
+    const seam = 0.8 * px, shadow = 1.4 * px;
     if (fx < seam || fx > 1 - seam) b *= 0.42;
     if (fy < shadow) b *= 0.36;
 
@@ -567,6 +584,8 @@ function main() {
 }
 
 main();
+
+
 
 
 
