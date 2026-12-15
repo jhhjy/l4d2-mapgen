@@ -16,6 +16,7 @@ import sys
 import numpy as np
 
 FMT_BGR888 = 3
+FMT_BGRA8888 = 12          # window_glass / shopfront 用的是这个（4 字节/px，BGRA 顺序）
 
 
 def decode(path):
@@ -25,15 +26,16 @@ def decode(path):
         w, h = struct.unpack_from("<HH", d, 16)
         fmt = struct.unpack_from("<I", d, 52)[0]
         mips = d[56]
-        if fmt != FMT_BGR888:
-            raise SystemExit(f"非 BGR888 格式（{fmt}），本脚本未覆盖")
-        # 数据自最小 mip 到最大 mip；最大 mip = w*h*3，位于末尾
-        n = w * h * 3
+        bpp = {FMT_BGR888: 3, FMT_BGRA8888: 4}.get(fmt)
+        if bpp is None:
+            raise SystemExit(f"未覆盖的 VTF 格式（{fmt}），本脚本只处理 BGR888 / BGRA8888")
+        # 数据自最小 mip 到最大 mip；最大 mip 位于末尾
+        n = w * h * bpp
         raw = d[-n:]
-        arr = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
+        arr = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, bpp)
         arr = arr[::-1]                      # 自下而上 → 自上而下
-        rgb = arr[:, :, ::-1].astype(np.float32)   # BGR → RGB
-        return rgb, w, h, f"VTF7.4 BGR888 {w}×{h} mips={mips}"
+        rgb = arr[:, :, 2::-1].astype(np.float32)   # BGR(A) → RGB（前 3 通道反过来）
+        return rgb, w, h, f"VTF7.4 {'BGR888' if bpp == 3 else 'BGRA8888'} {w}×{h} mips={mips}"
     # 畸形件：103 字节头 + 单级 RGBA 256×256
     px = np.frombuffer(d[103:103 + 256 * 256 * 4], dtype=np.uint8).reshape(256, 256, 4)
     return px[:, :, :3].astype(np.float32), 256, 256, "旧畸形件 103B头 + 256² RGBA"

@@ -66,7 +66,20 @@ R535 起的报告里把 `coord2map/` 这 5 个 VTF 记成"103 字节头 + 单级
 - 它们是**标准 VTF 7.4 头**，`brick / roof / facade_concrete` 是 **BGR888（格式 3）**，带完整 mip 链；
   `roof.vtf.old` 头里 width/height = 256×256、format = 3、mips = 9，字节数与 `256²×3 + mip` 完全吻合。
 - 所以"srtctools 报 `Missing main image resource!`"是**那个库的问题**，不是文件畸形。
-- 附带发现：`window_glass / shopfront` 是 **BGRA8888（格式 12）**，用 BGR888 分支解不了 —— 这大概也是
-  srctools 在它们身上报 `'Frame' object has no attribute 'size'` 的原因。
-- 亮度数值影响很小（`brick` 真值 117.75 vs 我此前用的 120.1；`facade_concrete` 159.34 vs 159.3），
-  材质分配的结论不变，但记录要改正。
+- `window_glass / shopfront` 又是另一种：**512×512 DXT1（格式 13）、headerSize 96**，由 vtex 编译过。
+  为此补了 DXT1 解码脚本 `tool/lightprobe/vtf_dxt1.py`。
+
+### 五个 coord2map 贴图的真实亮度（按 VTF 头正确解析后）
+
+| 贴图 | 规格 | mean | 我此前引用的值 | 结论 |
+|---|---|---|---|---|
+| `roof`（旧） | 256 BGR888 | **78.51** | 78.3 | 基本一致 |
+| `roof`（新） | 512 BGR888 | **84.62** | — | 本次重做 |
+| `brick` | 256 BGR888 | **117.75** | 120.1 | 差 2%，不影响分配 |
+| `facade_concrete` | 256 BGR888 | **159.34** | 159.3 | 一致 |
+| `shopfront` | 512 DXT1 | **50.15** | 165.3 | **差 3 倍，此前完全错** |
+| `window_glass` | 512 DXT1 | **15.68** | 72.5 | **差 4.6 倍，此前完全错** |
+
+后两个是 DXT1，R535 那套"按偏移 103 当 RGBA 读"对它们毫无意义，所以 165.3 / 72.5 两个数作废。
+方向性影响：`shopfront` 其实很暗（50），**不会**在实拍里呈现为浅色底商带；
+`window_glass` 极暗（15.7），这解释了左栋窗洞为什么是黑的。材质分配（brick / facade）不受影响。
