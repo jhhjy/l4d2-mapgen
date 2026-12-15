@@ -184,12 +184,44 @@ const TEX = {
     const b = 44 + n * 22;
     return [r, g, b];
   },
-  // 屋顶（沥青卷材/瓦）
+  // 屋顶瓦（R540-1 重做）
+  // 【为什么重做】旧版只是 `fract(v*16) < 0.5` 的明暗横条：实测 mean 78.2、全图 std 4.5、
+  //   行均值 std 3.87 / 列均值 std 0.29、自相关首峰 12px —— 那是一张接近纯色的横纹板，
+  //   在实拍里呈现为"瓦楞纸"。铺得再密（改 scale）也只是细一点的瓦楞纸，所以改贴图本身。
+  // 【尺度】512px 铺满一块图 = 512 / 0.8(scale) = 640u ≈ 6.4m；取 16 排行 → 每排 40u ≈ 0.4m，
+  //   每行 16 片 → 每片 40u ≈ 0.4m，符合常见屋瓦的真实尺度（一排 0.4–0.5m）。
+  // 【结构】错缝（奇偶行半片错开）+ 每片瓦亮度独立抖动 70–95 + 瓦缝压暗 + 行间 2–3px 硬阴影，
+  //   目标是全图 std 落在 25–35（旧版 4.5），平均亮度仍 75–90。
   roof(u, v) {
-    const rows = fract(v * 16) < 0.5;
-    const n = fbm(u, v, 14, 3, 131);
-    const b = (rows ? 74 : 66) + n * 20;
-    return [b * 1.02, b * 0.99, b * 0.96];
+    const ROWS = 16, COLS = 16;
+    const rv = v * ROWS;
+    const row = Math.floor(rv);
+    const fy = rv - row;                       // 行内纵向位置 0..1
+    const stagger = (row & 1) ? 0.5 : 0;       // 奇偶行错开半片 = 错缝
+    const ru = u * COLS + stagger;
+    const col = Math.floor(ru);
+    const fx = ru - col;                       // 行内横向位置 0..1
+
+    // 每片瓦的独立亮度：70–95（哈希驱动，随图确定，不引入随机性）
+    let b = 70 + hash2(col, row, 1301) * 25;
+    // 每排整体的轻微明暗差，避免整幅图过于平整
+    b *= 0.86 + hash2(row, 7, 1302) * 0.28;
+
+    // 瓦缝：左右各 1.5px 压暗；行间上缘 2.5px 硬阴影（模拟上一层瓦压边）
+    const px = 1 / 32;                          // 一片瓦 = 32px（512/16）
+    const seam = 1.5 * px, shadow = 2.5 * px;
+    if (fx < seam || fx > 1 - seam) b *= 0.42;
+    if (fy < shadow) b *= 0.36;
+
+    // 颗粒 + 斑驳：把对比度抬到目标区间（瓦面不是纯色）
+    const grain = (hash2(Math.floor(u * SIZE), Math.floor(v * SIZE), 1307) - 0.5) * 26;
+    const mott = fbm(u * 4, v * 4, 14, 3, 1311);
+    b += grain + (mott - 0.5) * 32;
+    // 压完阴影整体会偏暗，抬回目标均值区间（mean 要留在 75–90）
+    b = b * 1.18;
+    b = Math.max(30, Math.min(128, b));
+    // 暖灰瓦色（略偏暖，和 brick 的黄砖区分开）
+    return [b * 1.03, b * 0.99, b * 0.93];
   },
   // 车道标线（白漆，带磨损）
   lane_mark(u, v) {
@@ -535,5 +567,7 @@ function main() {
 }
 
 main();
+
+
 
 
