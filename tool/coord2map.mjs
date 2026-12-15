@@ -680,6 +680,28 @@ function diversePick(pool, counts, rng, maxShare = 0.3) {
   counts.set(best, (counts.get(best) || 0) + 1);
   return best;
 }
+/**
+ * 【R562 顺手活】门洞四垛面坐标（生成端权威值，写进 .gen.stats.json 的 doors[].doorFaces）。
+ * 目的：15 图批量时 gate 能直接校验「声明宽 == 洞宽」且「垛面处确有实心 brush」，不必再从几何反推。
+ * 口径与生成器画墙时挖洞的坐标完全一致（安全屋外墙：y± 墙洞宽沿 x、x± 墙洞宽沿 y）。
+ * 返回的四个值一律升序；width_axis 标明门宽落在哪个轴上（gate 按此选对做差的那一对）。
+ */
+function doorHoleFaces(k, hx, hy, th, doorW) {
+  // 口径 = 门套 reveal brush 的实际落位：洞口从铰链垛面起算 doorW 宽，另一个方向就是墙厚带（铰链在墙厚中点）
+  if (k === "y-" || k === "y+") {                       // 南北墙：洞口宽沿 x，墙厚沿 y
+    return { x_lo: hx, x_hi: hx + doorW, y_lo: hy - th / 2, y_hi: hy + th / 2, width_axis: "x" };
+  }
+  return { x_lo: hx - th / 2, x_hi: hx + th / 2, y_lo: hy, y_hi: hy + doorW, width_axis: "y" };  // 东西墙：宽沿 y
+}
+/** 救援房门是"填满墙洞的 brush 门"，洞宽以房间中心对称，故单独按墙洞口径算四个面 */
+function doorGapFaces(k, sx, sy, half, th, doorW) {
+  if (k === "y-" || k === "y+") {
+    const wy = k === "y-" ? sy - half : sy + half;      // 墙外皮
+    return { x_lo: sx - doorW / 2, x_hi: sx + doorW / 2, y_lo: wy, y_hi: wy + th, width_axis: "x" };
+  }
+  const wx = k === "x-" ? sx - half : sx + half;
+  return { x_lo: wx, x_hi: wx + th, y_lo: sy - doorW / 2, y_hi: sy + doorW / 2, width_axis: "y" };
+}
 const stats = { doorRecords: [], stairRecords: [], buildings: 0, exact: 0, hull: 0, bbox: 0, skipped: 0, totalArea: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, maxZ: 0, roads: 0, roadSegs: 0, greens: 0, waters: 0, trees: 0, lamps: 0, roadLen: 0 };
 // 第52批：按官方图道具标签库整理的房间套组（床+床头柜+台灯，沙发+茶几+电视…）
 const ROOM_SETS = {
@@ -1988,7 +2010,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   angles: `0 ${yaw.toFixed(1)} 0`, spawnflags: "1280", speed: "100", distance: String(Math.round(doorW)), wait: "3",
 }, ensureCCW([lp0, lp1, [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]]), bBase + 1, bBase + doorH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
               stats.entryDoors = (stats.entryDoors || 0) + 1;
-              stats.doorRecords.push({ kind: "entry", ox: lp0[0], oy: lp0[1], width: doorW, hinge: "lp0", spawnflags: 8192 });
+              stats.doorRecords.push({ kind: "entry", ox: lp0[0], oy: lp0[1], width: doorW, hinge: "lp0", spawnflags: 8192,
+                // 【R562】entry 门是独立门板 prism（没在墙上挖洞），doorFaces 取它自身四角的平面包围盒
+                doorFaces: (() => {
+                  const q = [[lp0[0], lp0[1]], [lp1[0], lp1[1]], [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]];
+                  const qx = q.map(p => p[0]), qy = q.map(p => p[1]);
+                  return { x_lo: Math.min(...qx), x_hi: Math.max(...qx), y_lo: Math.min(...qy), y_hi: Math.max(...qy), width_axis: "x" };
+                })() });
               const _dpi = String((stats.doorRecords.length) % 12 + 1).padStart(2, "0");
               const _dpm = `coord2map/door_plate_${_dpi}`;
               doc.box(lp0[0] - 32, lp0[1] - 3, bBase + 176, lp0[0] + 32, lp0[1] + 3, bBase + 208, { top: _dpm, side: _dpm, bottom: _dpm });
@@ -6387,7 +6415,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           axis: `${r2(_hx)} ${r2(_hy)} ${r2(z0)},${r2(_hx)} ${r2(_hy)} ${r2(z0)}`,
         });
         stats.checkpointDoors = (stats.checkpointDoors || 0) + 1;
-        stats.doorRecords.push({ kind: "checkpoint", ox: _hx, oy: _hy, width: doorW, hinge: "edge", spawnflags: 8192 });
+        stats.doorRecords.push({ kind: "checkpoint", ox: _hx, oy: _hy, width: doorW, hinge: "edge", spawnflags: 8192,
+          // 【R562】四垛面坐标（取门套 reveal 刷的实际落位：洞口自铰链垛面起算 doorW）
+          doorFaces: doorHoleFaces(best.k, _hx, _hy, th, doorW) });
       }
       shelterSpots.push([sx, sy]);
       // 单人模式：不生成队友出生点
@@ -6396,7 +6426,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // —— 救援房间（救援关）：旋转门 + 3 个 info_survivor_rescue ——
       if (isRescue) {
         stats.rescueRooms = (stats.rescueRooms || 0) + 1;
-        stats.doorRecords.push({ kind: "rescue", ox: sx, oy: sy, width: doorW, hinge: "edge", spawnflags: 256 });
+        stats.doorRecords.push({ kind: "rescue", ox: sx, oy: sy, width: doorW, hinge: "edge", spawnflags: 256,
+          // 【R562】救援房门是填满墙洞的 brush 门，洞宽以房间中心对称 → 按墙洞口径取四个面
+          doorFaces: doorGapFaces(best.k, sx, sy, half, th, doorW) });
         stats.rescueSurvivorSpawns = 0;
         // 门的位置：根据 doorEdge 方向取外墙中点
         const doorAt = best.k === "y-" ? [sx, sy - half]
