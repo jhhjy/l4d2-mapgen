@@ -856,3 +856,80 @@ N/A     = skip_share ≥ 0.95（pin8 下 10 张，全"上"向）
 ### R547-4 判为合格：UV 分布
 
 全图除 brick 外均为 0.25 默认值，`facade_concrete` 另有 1,160 面 0.5 为已知项（R546-4）。1.0 仅 brick 一家，回退面干净。
+
+---
+
+## R557 pin11 两处致命缺陷与 pin12 救场（2026-12-15 20:37，主代理自查）
+
+设计线 19:57 交付的 `pin11`（= pin10c，791 盏灯）**不可编译**，两个独立缺陷叠加。设计线在 20:31 写了 README + READY_TO_COMPILE，20:32 自己起编一次，vbsp 过、vvis 0 秒失败。主代理在"准备让引擎线开编"的回读环节查出**第一处缺陷**，在其日志里查出**第二处缺陷**。
+
+### 缺陷一：791 盏灯被嵌进最后一个实体内部
+
+`id 31829`（D3 正上方那盏 `255 245 225 90 / _distance 380` 补灯）**缺一个收尾 `}`**，随后的 791 个 `entity { }` 全部嵌进它内部。
+
+```
+	"_distance" "380"
+entity            ← 此处少一个 "}"
+{
+	"classname" "light"
+```
+
+**为什么"花括号配平"挡不住**：文件末尾是 `... "spawnflags" "0"\n}\n}`，第二个 `}` 正好把 31829 关掉，`{` 与 `}` 各 37,073，完全配平。**配平 ≠ 嵌套正确。**
+
+实测证据：按顶层实体解析，`pin11` 实体数 **1,338**——与 `pin8` 一模一样；顶层 `light` 只有 **158** 个（149 原灯 + 9 盏 D3 补灯），而正则应含 949 个。差的 791 个全在嵌套里。
+
+同一缺陷存在于 `pin10`、`pin10c`，二者均未编译过，一并作废。
+
+**修法两步，缺一不可**：
+1. 补 `31829` 的 `}`（原偏移 7,754,250）
+2. **删掉文件末尾那个多余的 `}`**（原偏移 7,883,777）——补第 1 步后，末尾这个就从"关闭 31829"变成"多出来的"
+
+脚本：`_r526\verify\fix_nested_entities.py` → `pin11fix`（7,883,778 B，sha `4360b25e...620 71e1d`）
+
+### 缺陷二：126 盏灯落在天空盒外面，整图 leak
+
+```
+**** leaked ****
+Entity light (-5060.41 -4432.41 4435.89) leaked!
+→ .prt 不生成
+→ vvis 0 秒失败：LoadPortals: couldn't read *.prt
+```
+
+**全图包围盒**（所有 plane 点求 min/max）：min `(-5108.4, -5108.4, -416.0)`、max `(5309.7, 5228.4, 4415.9)`。`4415.9` 即天空盒顶面。
+
+**791 盏新灯里 126 盏 z = 4435.89 = 4415.9 + 20**。z 分布：min −140.0 / p50 1152.9 / p95 4435.9 / max 4435.9。
+
+**根因**：新灯落点用"从高空向下打射线找地面"，射线先撞到 `Tools/toolskybox` 顶面，于是把灯放在天空盒顶面上方 20u。**这是项目里第三次踩"射线没剔 toolsskybox"**：第 1 次日照遮蔽统计、第 2 次 `lit_frac` 分母、第 3 次灯落点。**要求设计线在公共射线函数里一次改掉。**
+
+**修法**：剔除世界包围盒外的 light 实体。脚本 `_r526\verify\filter_outside_lights.py` → `pin12`。
+
+### pin12 交付与实测
+
+```
+vmf     D:\L4D2_Work\_r526\pending\_r534_wedge_wall_pin11fix\golden_medium_wall_pin12.vmf
+size    7,862,972 B
+sha256  904c44a92dc18a35c18d4a69921c4046428f50435934b356a78d0a940ab690bc
+实体    2003（2129 − 126）  light 823  light_spot 42  花括号配平 OK
+几何    solid 1,736 / side 面 10,152 —— 与 pin8 完全一致
+非光源 classname 差异 0 项
+```
+
+主代理亲自跑 vbsp + vvis：
+
+```
+vbsp rc=0   无 leaked、无 FindPortalSide
+vvis rc=0   13 秒
+prt         clusters=3646  portals=13154
+            Average clusters visible 3169   visdatasize 3,251,480（压缩自 3,325,152）
+vrad        16109 faces / 29 degenerate / 867 direct lights / 136,822 patches
+```
+
+### 口径影响记账
+
+**有效新灯从 791 降到 665。** `face_coverage.json` / `face_coverage_near2k.json` 是按 791 盏算的几何覆盖，**不能当 pin12 的最终覆盖值**，等 pin12 实拍数据回来后重算。
+
+### 写进纪律的三条
+
+1. **生成器交付 VMF 必须硬断言**：顶层实体数 = 母本 + 新增；`light` 顶层数对得上；**solid 数 / side 面数 / 非光源 classname 直方图 必须与母本全等**。后三条是判断"这次是否真的只动了灯"的判据。
+2. **起编前 leak 预检**：vbsp 日志出现 `leaked` 就停，别往下跑 vvis。`LoadPortals couldn't read .prt` 与 `leaked` 必须连起来读。
+3. **所有射线求交统一剔除 `Tools/toolskybox`**，并加兜底：实体 origin 必须落在全图 AABB 内。
