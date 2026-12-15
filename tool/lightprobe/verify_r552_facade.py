@@ -62,24 +62,28 @@ def boxes_from_vmf(txt):
             lo = [min(v) for v in vals]
             hi = [max(v) for v in vals]
             if all(hi[k] - lo[k] > 1e-6 for k in range(3)):
-                out.append(lo + hi)
+                # 输出必须是**按轴交错**的 [xmin,xmax,ymin,ymax,zmin,zmax]，与 bbox_of_sides 同布局
+                out.append([lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]])
     return np.array(out, dtype=float)
 
 
 def ray_hit(B, P, D):
-    """滑块法：返回沿 D 的最近正向命中距离（无命中 → inf）"""
+    """滑块法：返回沿 D 的最近正向命中距离（无命中 → inf）
+
+    注意：B 的列序是 [xmin,xmax,ymin,ymax,zmin,zmax]（按轴交错），
+    必须拆成 lo=B[:,0::2] / hi=B[:,1::2]，不能切 [:,0:3] / [:,3:6]。
+    """
+    lo, hi = B[:, 0::2], B[:, 1::2]
     with np.errstate(divide="ignore", invalid="ignore"):
         inv = 1.0 / np.where(np.abs(D) < 1e-12, 1e-12, D)
-        t0 = (B[:, 0:3] - P) * inv
-        t1 = (B[:, 3:6] - P) * inv
-        tmin = np.nanmin(np.stack([t0, t1]), axis=0)
-        tmax = np.nanmax(np.stack([t0, t1]), axis=0)
-        tn = np.max(tmin, axis=1)
-        tf = np.min(tmax, axis=1)
-    ok = (tf >= np.maximum(tn, 0.0)) & (tn > 1e-6)
+        t0 = (lo - P) * inv
+        t1 = (hi - P) * inv
+        tmin = np.minimum(t0, t1).max(axis=1)
+        tmax = np.maximum(t0, t1).min(axis=1)
+    ok = (tmax >= np.maximum(tmin, 0.0)) & (tmin > 1e-6)
     if not ok.any():
         return float("inf")
-    return float(tn[ok].min())
+    return float(tmin[ok].min())
 
 
 def main():
