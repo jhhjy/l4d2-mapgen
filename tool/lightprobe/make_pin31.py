@@ -158,7 +158,8 @@ side = {
         {"kind": "rescue", "ox": 4609.715330197558, "oy": 4528.376691671036,
          "width": 56, "hinge": "edge", "spawnflags": 256},
     ],
-    "roofSlopes": 33,
+    "roofSlopes": None,
+    "faceTags": [],
     "brushAudit": au,
     "solidsTotal": au['solids'],
     "_provenance": {
