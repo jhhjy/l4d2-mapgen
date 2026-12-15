@@ -9,7 +9,7 @@ sys.path.insert(0, r"D:\L4D2_Work\repo\tool\lightprobe")
 import qprobe as Q
 from _vtf_io import lum
 
-VMF = r"D:\L4D2_Work\_r526\pending\_r534_wedge_wall_pin35\golden_medium_wall_pin35.vmf"
+VMF = sys.argv[1] if len(sys.argv) > 1 else r"D:\L4D2_Work\_r526\pending\_r534_wedge_wall_pin39\golden_medium_wall_pin39.vmf"
 raw = open(VMF, "rb").read().decode("utf-8", "replace").lstrip("\ufeff")
 AX = re.compile(r'"(u|v)axis"\s*"\[([^\]]+)\]\s*([-\d.eE+]+)"')
 MAT = re.compile(r'"material"\s*"([^"]*)"')
