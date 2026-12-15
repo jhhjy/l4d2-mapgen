@@ -329,3 +329,60 @@ pin34 带 216 全量的那次门禁（口径已统一）作对照：**PASS 21 / 
 - `gate.ps1` 的 `-Shots` 加 `-Recurse`，否则分批子目录会被漏掉（21:xx 之前的写法只看顶层）。
 - 引擎线 `shoot` 侧每站打印的 inline 亮度不可信（与 all250 口径差 3~5 倍），判读一律走 `eval216.py` / `score_all.py`。
 - HDR 不是问题：单独 `vrad -hdr` 与 `-both` 产物字节数一位不差（22,043,708），日志 `hdr faces 16,109/65,536 (24.6%)`、`HDR lightdata 4,867,804`，`_lightscaleHDR` 确实生效。
+
+---
+
+## 十五、pin37 的 216 判读：暗与爆全过，整组差 0.56
+
+03:20 收齐 216/216（`pin37_216\b1..b5`），`score_all.py` 重算：
+
+| 指标 | 值 | 判据 | 结论 |
+|---|---|---|---|
+| 整组 mean | **99.44** | 100–160 | **FAIL（差 0.56）** |
+| 中位 / min / max | 99.95 / **41.71** / 185.05 | — | — |
+| 单张 mean < 40 | **0 张** | ≤0 | PASS（最暗 41.71）|
+| 单张过曝 > 25% | **0 张** | ≤0 | PASS |
+
+掉下来的原因可以算清：pin34（100.01）→ pin37（99.44）差 −0.57，而两次之间只删了 D3_05 四盏灯，
+那 3 帧从 ~185 回到 ~107，缺口 ≈ 3×78 ÷ 216 ≈ 1.08，被 D6_02 的补光抵回约 0.5 —— 账对得上。
+**结论：不放宽阈值，改为抬最暗处。**
+
+用 `station_png.py` 按坐标把 216 张聚成 36 台，最暗 4 台：
+
+| 机位 | 均值 | 最暗帧 |
+|---|---|---|
+| (2525, -812.5, 486) | 58.60 | 42.97 |
+| (-4425, -1062.5, 253) | 59.80 | 46.82 |
+| (-4512.5, 1750, 303) | 61.97 | 45.69 |
+| (2787.5, -2175, 439) | 63.62 | **41.71**（全批最暗）|
+
+---
+
+## 十六、pin41 → pin43：灯光收口与观感合体
+
+**pin41**（只动灯，几何一位未改）：`_lightscaleHDR` 1.15 → **1.25**（`tune_lightscale.py`），
+并给最暗 4 台各补 2 盏（320 / 550 / fifty 300，机位两侧 ±90u、比机位低 30u 做贴墙掠射，共 8 盏）。
+vmf 7,772,467 B / light 247 / bsp 22,048,324 B，vrad `parallelLines 0`、`degenerateFaces 29`。
+
+**pin43 = pin41 + R562**（`merge_r562.py`，把设计线的三处改动从 pin37 重放到 pin41）：
+玻璃 696 面 `window_glass_lit → window_glass_lit2`、屋面 284 面 `roof → roof_shingle`、
+这 284 面的 u/v 轴 scale 0.8 → 0.375（共 568 条）。断言全过：solid 4544 / side 25848 不变、
+逐行 diff **1548 行**（== 696+284+568）、vmf **7,776,571 B**（+4,104 B）、bsp 22,048,364 B。
+sidecar 用 pin39 带 `doorFaces` 的 2,348 B 版。
+
+pin43 静态门禁（nav 复用 pin35 的 `.gen.nav`，几何同源）：
+
+```
+nav.main_ratio>=0.95       PASS 0.9642 (areas 10564 / comps 54)
+mat.dominant<=45%          PASS 15.12% (nature/dirt_ext_01)
+mat.top3<=75%              PASS 42.09%    mat.distinct>=18 PASS 22
+geometry.door_clear        PASS 56.0u / Δ0.0 / 3 门
+roof.flat_ratio<=5%        PASS 0.00%（0 张可走面 / 29,329,776 u²）
+light.vrad_parallel_warns  PASS 0
+light.brush_luma           PASS 零 17.1% / 面均亮 123.8 / 15,372 面
+shot.overexposed / too_dark UNKNOWN（等 216）
+QUALITY_SCORE = 85 / 100   (nav=25 mat=20 expo=0 door=15 vrad=10 roof=15)
+PASS 21 / NOT_MET 0 / UNKNOWN 2 / INFO 1
+```
+
+跟随的 216：`pin43_216\b1..b5`，03:38 起跑（`tool\run_216_pin43.ps1`）。
