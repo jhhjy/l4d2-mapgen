@@ -380,6 +380,59 @@ tonemap_global,SetTonemapPercentBrightPixels,5
 
 ---
 
+## R548 裁定（2026-12-15 16:45，主代理）：撤回 R546 误判 + 射线反查工具 + 色调映射实验
+
+### R548-0 撤回 R546：`_light` 117 是点光源，不是日光
+
+按 `classname` 重新归属 `_r534_wedge_wall_pin4b\golden_medium_wall_pin4b.vmf`（348,335 行）：
+
+| classname | 个数 | `_light` | 首行 |
+|---|---|---|---|
+| `light` | 149 | `255 240 210 117` | 130,904 |
+| `light_spot` | 42 | `255 240 210 117` | 339,812 |
+| `light_environment` | 1 | **`255 222 170 220`** | 208,212 |
+
+R546 用的是"文件里第一个 `_light`"取值，取到了点光源。**pin4 与 pin4b 的日光一直是 220、暖色从未改动。**"只有指令 43%""擅改光色"两条**撤回**，R546-1/R546-2 的依据不成立（R546-3 的 pin4b 交付清单仍有效）。
+
+**教训**：VMF 里同名 key 分属不同实体，**取值必须先按 `classname` 分组**，不能取首个匹配。
+
+### R548-1 新工具：射线反查（不再靠肉眼猜材质）
+
+`D:\L4D2_Work\_r526\verify\raycast_hist.ps1` — 读 VMF 全部 brush 平面、用平面点质心定内侧面、AABB 粗筛、逐面半空间裁切求交，按"**先入面**"确定命中的可见面及其材质；从机位按 `GridW×GridH` 网格发射光线，统计各材质像素占比与中位距离。
+
+**D1_01（-1037.5, -1862.5, 567）三向结果**（32×18 = 576 条）：
+
+| 朝向 | 第一 | 第二 | 第三 |
+|---|---|---|---|
+| yaw 0 | `coord2map/facade_concrete` **31.4%**（中位 1084u） | `concrete/blend_sidewalk_01` 13.2% | `glass/urban_glass_03` 11.5% |
+| yaw 90 | `Tools/toolsskybox` 25.2% | `concrete/blend_sidewalk_01` 19.6% | `coord2map/facade_concrete` 13.4% |
+| yaw 270 | `Tools/toolsskybox` 25.7% | `concrete/blend_sidewalk_01` 22.4% | `coord2map/roof` 11.8% |
+
+**"占满屏的白墙 = `coord2map/facade_concrete`" 由几何独立证实**（31.4%，1084u），与此前"2200u 内按面积累加第一名"互为印证。
+
+**实现坑两条**：① PowerShell **变量名大小写不敏感**，网格参数 `$NX` 与平面法线 `$nx` 是同一个变量，被覆写成 1，导致"取樣 1x0 = 0 條"；改名 `GridW/GridH` + 法线 `vnx/vny/vnz` 解决。② 判断可见面必须用**入面**（`dot(n,dir) < 0` 且 t 最大者），用出面会取到 brush 背面材质。
+
+### R548-2 关键矛盾：两个乘数各砍四分之一，乘积掉 1%
+
+- 日光 300 → 220（−27%）：`D1_01右` `p_any250` **30.55% → 30.07%**，mean **187.8 → 185.2**
+- 灰泥 albedo 159 → 117（−26%，pin2）：同一面墙几乎不动
+
+**若为线性响应，两者相乘应掉约 45%。实测 1%。** 唯一自洽解释：**光图 luxel 是 HDR 过曝值，渲染阶段被色调映射压回 200–255 区间**，只要仍在压缩区，降低入射或 albedo 都不改变输出——**前四轮调参实际是在与色调映射对抗**。
+
+### R548-3 实验：`pin5_nomap`（只拆色调映射，不改任何光照参数）
+
+`pin5_nomap` = pin4b 原样，仅从 `logic_auto` 发往 `tonemap_global` 的输出中**删除**
+- `SetTonemapPercentBrightPixels 5`
+- `SetTonemapRate 0.25`
+
+**保留** `SetAutoExposureMin 1` / `SetAutoExposureMax 1`（曝光锁死不得解除）。
+
+**只拍 D1_01 六向 6 张**，核对一个数：`D1_01右` 的 `p_any250` 与 mean。
+- 掉到 25% 以下 → 色调映射即元凶，后续按"先锁映射再调光"重排
+- 基本不动 → 白墙材质与假设不符，转"纯黑材质证伪"实验
+
+---
+
 ## R547 视觉缺陷清单（2026-12-15 15:55，主代理逐张看图）
 
 逐张看过 `pin3_24` 的 D1_01 六向（前 / 下 / 上 + 已有的右）。除 R545 巨砖外，两条新缺陷 + 两条判为合格：
