@@ -170,3 +170,162 @@ bsp 22,043,708 B（vbsp/vvis/vrad 全 rc=0，无 leak、无 duplicate plane、`p
 2. `D2_08` 那条 200u 窄巷天井只 +6：要么把巷顶 NODRAW 再抬高（开侧天窗），要么按设计改成“实墙夹道 + 高处小窗”，需要单独一轮。
 3. `D2_03 前 26.87` 与 `D6_02 下 38.17` 是结构性黑，补顶灯无效，需要按“看出去是什么”改（`probe_view_mats.py` 已备）。
 4. 观感三联对比图（pin25 糊 / pin27 UV / pin28 天井）已按同机位导出到 `shots_v6\_look_compare\`。
+
+---
+
+## 九、pin32 → pin34：把"爆图"从总量问题改成单盏问题
+
+pin30 的 8 盏灯把整组拉进判据带，但同时暴露了两个新的过曝点。pin32 加到 12 盏后逐向读数：
+
+| 机位向 | pin30 | pin32（12 盏） | 判读 |
+|---|---|---|---|
+| D2_08 后 | 177.90 / 12.3% | 167 / 3.1% | 四盏 255→170，过曝压回 3.1%，但仍偏高 |
+| D3_05 右 | 107.44 / 0.0% | **175 / 14.6%** | 补 4 盏 255 反而把玻璃巷打成白墙（玻璃自发光 + 灯 + lightscale 叠加）|
+| D3_05 整台 | 86.3 | 131 | 亮度目标达成，代价是右向过曝 |
+| D6_02 下 | 38.38 | 39.23 | 顶灯对地面俯视无效，差 0.77 |
+
+pin34 的处置（灯总数 84 / 补光 13 盏）：
+
+- D2_08 四盏 170 → **150**；
+- D3_05 四盏 255 → **170**；
+- D6_02 在 (4450, -3937.5, 450.4) 加一盏 **低位灯 200 / 距离 500**，专门照地面俯视（顶灯 570.4 那盏照不到脚下）。
+
+**判据随之改**：`光照判据.数量杠杆_R561` 把补光灯上限 80 → **90**，因为 71→79→83 盏对 D1 六向只动 +0.2~+1.0，而 pin13 的 453 盏把 D1_下 打到 230.0 / 34.84%。爆不爆取决于**单盏亮度 × 离墙距离 × 巷道宽度**，不是总数。
+
+---
+
+## 十、门净宽 40u 定因（已定案，两张门都是 56.00u）
+
+gate 首次真正跑通时唯一的 NOT_MET 是 `geometry.door_clear`（40.0u / 2 门）。逐面核对后确认**是量错方向，不是几何错**：
+
+- `qprobe.py` 403-437 行取 `rad = radians(yaw-90)` 当"右手方向"。本生成器的门在这个约定下量到的是门洞**穿透方向（墙厚方向）**，不是宽度方向；
+- 它的 `gap = |pos 最小>=+8| + |neg 最大<=-8|` 是"内法线投影"，把墙背面、`trigger_once` 不可见触发体、门前一块 z 71..89 的地面片都当成了门垛；
+- D1 那扇：左内面 `x=-1070.76`（#573 的 +X 面）、右内面 `x=-1014.76`（#574 的 -X 面）→ **56.00u**；D2 那扇同样 56.00u，40 / 104 都是污染值。
+
+处置两条：
+
+1. gate 保持"`.gen.stats.json` 的 doorClearWidth 为权威、qprobe 只做交叉校验"（pin31/pin34：authority 56.0 / qprobe 56.0 / Δ0.0 / 3 门 → PASS）；
+2. 删掉门口那笔 12u 宽、与相邻混凝土块 4 面共面、顶面材质还不同的砖基带（#580，z-fighting 标准配方），字节级证明只差 **1,702 B**。
+
+**没有修 qprobe.py 本身**。本轮另写了独立校验器 `door_gap.py`（用真实 brush AABB 反推门垛），在 pin34 三扇门上验证：
+只有 D1 的 X 轴量到 53.16u（真值 56，差 2.84 来自一笔 6 面 `facade_concrete` 的顶点伸到 -1017.60），
+D2 量成 0.00u、rescue 量成 77.62u —— **三扇错两扇，判为不可用于判据**，脚本头已写明"实验性、禁止喂 gate"。
+正解是让生成器把四个垛面坐标直接写进 `.gen.stats.json`，gate 做"声明值 == 坐标差 + 垛面处确有实心 brush"两项校验。
+
+> 顺手定死一个测量前提：**VMF plane 三点不是刷子顶点**。直接取 min/max 当 bbox，实测把一笔墙报成 `x_max=-1074.40`（真值 -1070.76），偏 3.6u；必须三平面求交算真顶点（`brush_planes.brush_aabb.py`，已在 pin34 上验证：门垛 `x[-1074.76,-1070.76]` 与 `x[-1014.76,-1010.76]` 精确复现，净宽 56.00）。
+
+---
+
+## 十一、门禁 22 项在 pin34 上跑通（静态项 20 PASS / 0 NOT_MET / 3 UNKNOWN）
+
+```
+mat.dominant<=45%          PASS  15.12% (nature/dirt_ext_01)
+mat.top3<=75%              PASS  42.09%
+mat.distinct>=18           PASS  22
+mat.crosscheck<=3pp        PASS  mat.mjs 15.12/42.09 vs qprobe 15.12/42.10
+corridor.repeat_adjacent   PASS  2.29% / 244 组
+corridor.repeat_max_group  PASS  0.36%
+roof.flat_ratio<=5%        PASS  0.00% / 0 张可走面 / 29,329,776 u²
+geometry.door_clear>=56    PASS  authority=56.0 / qprobe=56.0 / Δ=0.0 / 3 门
+fog.end<=0.95*farz         PASS  0.833 (6000 / 7200)
+fog.end>=0.55*短边         PASS  0.565 (6000 / 10,619)
+fog.maxdensity<=0.85       PASS  0.85
+visual.family_ok>=5        PASS  5 类 ground/wall/roof/glass/nature
+visual.roof_form           PASS  ridge=2 slope=3 mat=3
+light.vrad_parallel_warns  PASS  0
+light.brush_luma           PASS  零 17.1% / 面均亮 123.6 / 15,372 面
+gen.brush_planes_unique    PASS  dupPlanes=0 / solids=4544
+gen.bbox_in_range          PASS  maxCoord=5,310u / faces 25,848
+vbsp.dup+bounds+notloaded  PASS  0 / 0 / 0
+vvis.portal<=32768         PASS  numportals=13,154（余量 19,614）
+determinism.golden         PASS  match=3 mismatch=0
+nav.main_ratio>=0.95       UNKNOWN  未提供 .nav（需游戏内 nav_generate）
+shot.overexposed<=0.25     UNKNOWN  未提供截图目录
+shot.too_dark(mean>=40)    UNKNOWN  未提供截图目录
+
+QUALITY_SCORE = 60 / 100   (nav=0 mat=20 expo=0 door=15 vrad=10 roof=15)
+PASS 20 / NOT_MET 0 / UNKNOWN 3 / MISMATCH 0 / INFO 1
+```
+
+对比 pin30 基线（PASS 14 / NOT_MET 1 / UNKNOWN 5 / 45 分）：门净宽定因 +15 分、静态项补齐。**剩下的 nav(25) 与曝光(15) 全在游戏侧**，三项补齐即 100。
+
+---
+
+## 十二、pin34 的 216 全量：整组过线，但漏了一张
+
+五批 216/216 全齐（02:11 收），`score_all.py` 重算（口径 mean=三通道等权、过曝=三通道同时≥250）：
+
+| 指标 | 数值 | 判定 |
+|---|---|---|
+| 整组 mean | **100.01**（中位 100.12） | PASS（[100,160]，只超下限 0.01） |
+| min / max | 39.67 / 185.04 | — |
+| 单张过曝 >25% | **0 张** | PASS（最差 D3_05 右 7.45%） |
+| 单张 mean <40 | **1 张**：D6_02 下 39.67 | NOT_MET |
+
+暗尾排序（36 台按坐标聚合后最暗的六台）：D6_02 68.14、D6_01 70.17、D2_05 80.08、D4_05 81.03、D3_01 86.99、D4_01 89.69。
+除 D6_02 下，全部 ≥40。
+
+### 这一轮暴露的三件事
+
+**1) gate 与判读工具的亮度口径不一致（已修）**
+同一张 `pin34_shot_D6_d`：gate 报 mean=**40.3**（PASS）、score_all 报 **39.67**（FAIL）。差 0.6 正好跨过 40 这条线。
+根因：gate 用 `System.Drawing` 逐像素 `GetPixel` + Rec.709 加权亮度 + 每 8 像素抽样，而 eval216/score_all 与历史全部 216 基线用的是**三通道等权均值**。
+处置：gate 改调 `tool\lightprobe\shot_score.py`（numpy，递归子目录，等权 mean + 三通道同≥250），旧实现整段删除。改后 pin34 的过曝最差帧从"21.11%"回到真实的 **7.45%**。
+
+**2) D3_05 那 4 盏灯是我加错的（已撤）**
+pin27 无补光时 D3_05 右向就已经 **107.42**（玻璃自发光），我在 pin32 又加了 4 盏 → 175（过曝 14.6%），pin34 降到 170 → 反而 **185**。
+结论：已经有自发光的玻璃巷再补灯是"花钱买白墙"，pin37 把四盏整块删掉（灯 243→239）。
+
+**3) 给 D6_02 地面加的低位灯几乎无效（已加强但仍待验证）**
+200/500 那盏只带来 **+0.44**（39.23→39.67）。pin35 里把它拧到 320/700 并在 (4570,-3937.5,450.4) 再加一盏 320/700，等 pin37 的实拍验证。
+
+---
+
+## 十三、nav 终于生成成功（主连通率 0.9642）
+
+**先踩了一个坑**：02:17 第一次跑 harness，console 里明明白白写着 `Generation complete! 86.0 seconds elapsed.` 与 `Navigation map ... saved.`、nav 落到 31,429,870 B —— 但脚本随后在 `Get-Content -AsByteStream` 上报错（**PS7 参数，PS5.1 没有**），异常被 catch，`finally` 把 maps 下的 loose nav 清掉，31 MB 的 nav 就这么丢了，只剩一个 3.1 MB 的 `_nav.txt` 文本 dump。
+改成 `[IO.File]::OpenRead` 直读 16 字节后重跑：
+
+| 项 | 值 |
+|---|---|
+| harness 版 bsp | 22,138,715 B（pin35 bsp + nav 夹具 2 个实体） |
+| 生成耗时 | 100.6 s（`Generation complete! 86.0 s`）|
+| `.gen.nav` | **31,448,410 B**，magic 0xFEEDFACE ✓ |
+| dict 写回 | dict.bsp 23,537,656 B，含 `stringtable_dictionary` ✓ |
+| areas / edges / components | **10,564 / 44,490 / 54** |
+| main_component | 10,186 |
+| **main_ratio** | **0.9642**（判据 ≥0.95 → PASS） |
+
+这和旧几何 `_golden_medium.nav` 的 0.9642 一字不差 —— 说明改灯光、删那笔共面砖基带都没有动到可走面拓扑。
+**顺带定死一条**：判断 navgen 是否成功只看三件事（`Generation complete!` / `.gen.nav` 在 2~4 MB 量级 / areas>0），
+"maps 下有个 .nav 文件"不算证据 —— 42 B 的空 nav 也满足这一条。
+
+---
+
+## 十四、pin37：最终候选版（门禁预跑 85 分）
+
+pin37 = pin35（D6_02 加灯）+ 删 D3_05 四盏，几何与 pin35/pin34 完全一致（只动 6 个 light 实体）。
+
+```
+nav.main_ratio>=0.95       PASS    areas=10564 edges=44490 comps=54 main=0.9642   ← 本轮新增 25 分
+shot.overexposed           UNKNOWN 待 pin37 的 216
+shot.too_dark              UNKNOWN 待 pin37 的 216
+其余 21 项                  PASS（材质/重复/屋顶/门净宽/雾/材质族/屋面形/平行面/光图/
+                                brush 平面唯一/bbox/编译零错/portal/determinism）
+
+QUALITY_SCORE = 85 / 100   (nav=25 mat=20 expo=0 door=15 vrad=10 roof=15)
+PASS 21 / NOT_MET 0 / UNKNOWN 2 / MISMATCH 0 / INFO 1
+```
+
+pin34 带 216 全量的那次门禁（口径已统一）作对照：**PASS 21 / NOT_MET 1（D6_02 下 39.67）/ UNKNOWN 1 / 67.5 分**。
+
+---
+
+## 十三、工具链修正（本轮踩到的）
+
+- BSP lump 表项是 **16 字节**（fileofs/filelen/version/fourCC），表头 8+64×16=1032 字节；按 8 字节表项读会得到一串假的 ofs=0。
+- `eval216.py` 第二个参数是**输出 JSON 路径**，不是输入目录；传多目录会报 PermissionError。
+- `score_all.py` 改为支持 `b1/b2/...` 子目录递归（216 张分 5 批落盘）。
+- `gate.ps1` 的 `-Shots` 加 `-Recurse`，否则分批子目录会被漏掉（21:xx 之前的写法只看顶层）。
+- 引擎线 `shoot` 侧每站打印的 inline 亮度不可信（与 all250 口径差 3~5 倍），判读一律走 `eval216.py` / `score_all.py`。
+- HDR 不是问题：单独 `vrad -hdr` 与 `-both` 产物字节数一位不差（22,043,708），日志 `hdr faces 16,109/65,536 (24.6%)`、`HDR lightdata 4,867,804`，`_lightscaleHDR` 确实生效。

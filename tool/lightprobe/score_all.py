@@ -25,6 +25,10 @@ def main():
     for d in sorted(glob.glob(os.path.join(root, pat))):
         files.extend(sorted(glob.glob(os.path.join(d, '*.png'))))
     if not files:
+        # 兼容 b1/b2/... 分批子目录：目录本身没有 png 就往下递归一层
+        for d in sorted(glob.glob(os.path.join(root, pat))):
+            files.extend(sorted(glob.glob(os.path.join(d, '**', '*.png'), recursive=True)))
+    if not files:
         print('没有 png')
         return 1
 

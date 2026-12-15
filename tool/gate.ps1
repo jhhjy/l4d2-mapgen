@@ -349,31 +349,29 @@ if ($VvisLog -and (Test-Path -LiteralPath $VvisLog)) {
 
 # ---------- 4) 曝光：过曝 + 过暗（两侧都要管） ----------
 if ($Shots -and (Test-Path -LiteralPath $Shots)) {
-  $pngs = Get-ChildItem -LiteralPath $Shots -Filter *.png -File
-  if ($pngs.Count -gt 0) {
-    $worst = 0.0; $worstName = ""
-    $darkList = @()          # 【R535-9】mean 低于下限的图
-    $darkWorst = 999.0; $darkWorstName = ""
-    foreach ($p in $pngs) {
-      # 用 .NET 直接读像素：统计亮度 ≥250 占比，同时累加亮度均值（离线、无依赖）
-      Add-Type -AssemblyName System.Drawing
-      $bmp = [System.Drawing.Bitmap]::FromFile($p.FullName)
-      $w = $bmp.Width; $h = $bmp.Height; $cnt = 0; $tot = 0; $sum = 0.0
-      for ($y=0; $y -lt $h; $y+=8) { for ($x=0; $x -lt $w; $x+=8) {
-        $c = $bmp.GetPixel($x,$y); $lum = 0.2126*$c.R + 0.7152*$c.G + 0.0722*$c.B
-        $tot++; $sum += $lum; if ($lum -ge 250) { $cnt++ }
-      } }
-      $bmp.Dispose()
-      $share = if ($tot) { $cnt / $tot } else { 0 }
-      if ($share -gt $worst) { $worst = $share; $worstName = $p.Name }
-      $mean = if ($tot) { $sum / $tot } else { 0.0 }
-      if ($mean -lt $darkWorst) { $darkWorst = $mean; $darkWorstName = $p.Name }
-      if ($mean -lt $THRESH.dark_mean_min) { $darkList += ("{0} mean={1:N1}" -f $p.Name, $mean) }
-    }
-    Add-Result "shot.overexposed<=$($THRESH.overexp_share)" $(if($worst -le $THRESH.overexp_share){"PASS"}else{"NOT_MET"}) ("worst={0:N2}% ({1}) / {2} 张" -f ($worst*100),$worstName,$pngs.Count)
+  # 【R561】口径统一：截图评分改由 numpy 精确算（tool\lightprobe\shot_score.py），
+  # 与 eval216 / score_all / 历史 216 基线完全同口径：
+  #   mean = 三通道等权均值；过曝 = 三通道同时 ≥250 的像素占比。
+  # 旧实现用 System.Drawing 逐像素 GetPixel + Rec.709 加权亮度 + 每 8 像素抽样，
+  # 会与历史基线差 0.6（实测 D6_02 下：旧 40.3 PASS / 新 39.67 FAIL），正好跨过 40 这条线。
+  $scorePy = Join-Path $PSScriptRoot 'lightprobe\shot_score.py'
+  $scoreJson = [System.IO.Path]::GetTempFileName() + '.json'
+  $pyExe = 'C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe'
+  if (-not (Test-Path -LiteralPath $pyExe)) { $pyExe = 'python' }
+  $scoreOut = & $pyExe $scorePy $Shots --json $scoreJson 2>&1
+  if (Test-Path -LiteralPath $scoreJson) {
+    $sc = Get-Content -LiteralPath $scoreJson -Raw | ConvertFrom-Json
+    $worst = [double]$sc.worst_over
+    $worstName = $sc.worst_over_name
+    $darkList = @($sc.dark | ForEach-Object { ("{0} mean={1:N1}" -f $_.file, $_.mean) })
+    $darkWorst = [double]$sc.worst_dark
+    $darkWorstName = $sc.worst_dark_name
+    $nFrames = [int]$sc.count
+    Add-Result "shot.overexposed<=$($THRESH.overexp_share)" $(if($worst -le $THRESH.overexp_share){"PASS"}else{"NOT_MET"}) ("worst={0:N2}% ({1}) / {2} 张 / 整组 mean {3}" -f ($worst*100),$worstName,$nFrames,$sc.group_mean)
     # 【R535-9】过暗：单张 mean < dark_mean_min 判废，允许 0 张
-    Add-Result "shot.too_dark(mean>=$($THRESH.dark_mean_min))" $(if($darkList.Count -eq 0){"PASS"}else{"NOT_MET"}) ("暗片 {0}/{1} 张；最暗 {2} mean={3:N1}" -f $darkList.Count,$pngs.Count,$darkWorstName,$darkWorst) $(if($darkList.Count -gt 0){ ($darkList -join " | ") }else{""})
-  } else { Add-Result "shot.overexposed" "UNKNOWN" "-" "截图目录为空"; Add-Result "shot.too_dark" "UNKNOWN" "-" "截图目录为空" }
+    Add-Result "shot.too_dark(mean>=$($THRESH.dark_mean_min))" $(if($darkList.Count -eq 0){"PASS"}else{"NOT_MET"}) ("暗片 {0}/{1} 张；最暗 {2} mean={3:N2}" -f $darkList.Count,$nFrames,$darkWorstName,$darkWorst) $(if($darkList.Count -gt 0){ ($darkList -join " | ") }else{""})
+    Remove-Item -LiteralPath $scoreJson -Force -ErrorAction SilentlyContinue
+  } else { Add-Result "shot.overexposed" "UNKNOWN" "-" "shot_score.py 未产出 JSON：$scoreOut"; Add-Result "shot.too_dark" "UNKNOWN" "-" "shot_score.py 未产出 JSON：$scoreOut" }
 } else { Add-Result "shot.overexposed<=$($THRESH.overexp_share)" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）"; Add-Result "shot.too_dark(mean>=$($THRESH.dark_mean_min))" "UNKNOWN" "-" "未提供截图目录（需引擎侧实拍）" }
 
 # ---------- 5) 确定性（golden 三组 sha 比对） ----------

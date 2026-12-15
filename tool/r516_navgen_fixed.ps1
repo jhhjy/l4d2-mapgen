@@ -132,7 +132,13 @@ try {
     if (-not $res.nav_ready) { throw 'NAV 未在预算内落盘' }
 
     # —— NAV 头校验：magic 0xFEEDFACE，offset12 = bsp_size ——
-    $hdr = Get-Content -LiteralPath $GameNav -AsByteStream -TotalCount 16
+    # 【R561 修】PS5.1 没有 -AsByteStream（那是 PS7 的参数），旧写法会让整个流程在
+    # "nav 已落盘"之后抛错、nav 又被 finally 清掉 —— pin35 第一次跑就丢了一份 31 MB 的 nav。
+    # 这里改用 .NET 直读 16 字节，两个版本都能跑。
+    $fsNav = [IO.File]::OpenRead($GameNav)
+    $hdr = New-Object byte[] 16
+    [void]$fsNav.Read($hdr, 0, 16)
+    $fsNav.Close()
     $magic = [BitConverter]::ToUInt32($hdr, 0)
     $res.nav_bsp_size = [BitConverter]::ToInt32($hdr, 12)
     Say ("NAV_BYTES={0} magic={1} bsp_size_in_nav={2} bsp_now={3}" -f $res.nav_bytes, $magic, $res.nav_bsp_size, (Get-Item -LiteralPath $GameBsp).Length)
