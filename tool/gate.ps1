@@ -54,6 +54,12 @@ $THRESH = @{
   # 依据：b1 批次 36 张里 8 张 mean 只有 4.4–24.9（6 个点位「下」向全黑 + D3_01左/D4_01左），
   # 旧门禁只管过曝不管过暗，这半边漏洞让废片合法通过。这是补判据，不是放宽阈值。
   dark_mean_min       = 40.0    # 单张亮度均值 < 40 判过暗
+  # 【R537 裁定】雾纵深下限 0.40 → 0.55。
+  # 依据：0.40 当初只是为了防"雾把图盖死"，但楔形版实测 fogend 4252 / 短边 10619 = 0.400
+  # 刚好压线通过，肉眼看 D2_01前 / D5_01后 这些方向远景整片糊白 —— 判据 PASS、观感不合格。
+  # 0.400 本身就等于吃掉四成纵深，下限定低了。新基准 fogend 6000 / 短边 10619 = 0.565。
+  fog_short_min       = 0.55    # fogend / 图幅短边 下限
+  fog_farz_max        = 0.95    # fogend / farz 上限（雾必须在 farz 内收满）
   roof_walk_faces     = 0       # 屋顶"近可走面"上限（nz>0.7）
   vbsp_errors         = 0       # vbsp 重复平面/越界/未加载
   portal_max          = 32768   # vvis portal 上限（引擎硬上限，超了 vis 中止）
@@ -166,7 +172,9 @@ if (Test-Path -LiteralPath $qprobe) {
 # 背景：旧 weather.mjs 把雾终硬顶在 150m，240m 图幅的雾在 31% 直径处就收满，纵深全废。
 # 判据两条（互斥互补，缺一不可）：
 #   ① fog.end <= 0.95*farz —— 雾必须在 farz 之内收满，否则天边出现"一刀切"硬边界；
-#   ② fog.end >= 0.40*图幅短边 —— 雾不许把图幅纵深饿死（短边 = 2×brushAudit.maxCoord）。
+#   ② fog.end >= 0.55*图幅短边 —— 雾不许把图幅纵深饿死（短边 = 2×brushAudit.maxCoord）。
+#      R537 起从 0.40 提到 0.55：0.40 只是"别盖死"，实测 0.400 已让四成远景糊成灰白，
+#      判据过了但观感不合格，所以下限本身定低了。
 # 注意：雨/雪/阴天档位会按设计缩雾（0.68 / 0.34 / 0.22），② 在那些档位会自然 NOT_MET，
 #       那条线只对 clear/day 有约束力——跑阴雨图的 gate 请看 value 里的档位说明再判。
 $scFog = $Vmf -replace '\.vmf$', '.gen.stats.json'
@@ -187,8 +195,8 @@ if ($mFogEnd.Success -and $mFarz.Success -and $maxCoord -gt 0) {
   $shortSide = 2.0 * $maxCoord
   $rFarz = $fe / $fz
   $rShort = $fe / $shortSide
-  Add-Result "fog.end<=0.95*farz" $(if($rFarz -le 0.95){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / farz {2:N0}u)" -f $rFarz,$fe,$fz)
-  Add-Result "fog.end>=0.40*短边" $(if($rShort -ge 0.40){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / 短边 {2:N0}u) · 雨雪阴档位会按设计变小" -f $rShort,$fe,$shortSide)
+  Add-Result "fog.end<=0.95*farz" $(if($rFarz -le $THRESH.fog_farz_max){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / farz {2:N0}u)" -f $rFarz,$fe,$fz)
+  Add-Result "fog.end>=$($THRESH.fog_short_min)*短边" $(if($rShort -ge $THRESH.fog_short_min){"PASS"}else{"NOT_MET"}) ("{0:N3} (fogend {1:N0}u / 短边 {2:N0}u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55" -f $rShort,$fe,$shortSide)
   if ($mFogDen.Success) {
     $fden = [double]$mFogDen.Groups[1].Value
     Add-Result "fog.maxdensity<=0.85" $(if($fden -le 0.85){"PASS"}else{"NOT_MET"}) ("{0}" -f $fden)
