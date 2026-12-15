@@ -169,3 +169,30 @@ qprobe 同样有错（三角面按平行四边形算，2 倍；把 entity 的 `"
 ### R538-5 `shot.overexposed` 口径确认：单张最差，不是张数比例
 
 核 `gate.ps1` 源码：`Add-Result "shot.overexposed<=0.25" (if $worst -le 0.25 ...)`，`$worst` 是 216 张里单张最差的 `p_any250`。**判据本轮不动**，目标是把剩 3 张（`D1_01右`/`D1_01下`/`D2_01右`）压下去，而不是改成比例制。
+
+### R538-6 曝光必须锁死——这才是"降光无效"的真因
+
+`golden_medium_wall.vmf` 的 `logic_auto` 挂了四条：
+
+```
+tonemap_global,SetAutoExposureMin,1
+tonemap_global,SetAutoExposureMax,2.2
+tonemap_global,SetTonemapRate,0.25
+tonemap_global,SetTonemapPercentBrightPixels,5
+```
+
+**曝光可在 1.0–2.2 之间自动漂。** `_light` 600→450（比值 1.33）时引擎把曝光推到约 1.33，正好抵消，于是均亮 142.7 vs 142.7、过曝集合一张不差。
+
+**主代理独立复核**（同一张 `D1_01_右`，逐像素 BT.709 加权，每 2 像素采样）：
+
+| 版本 | `_light` | 点光源 | 画面 mean | `p_any250` |
+|---|---|---|---|---|
+| `wall_6` | 450 | 0.45 | 190.3 | 17.37% |
+| `wall300_4` | **300** | 0.45 | 188.4 | 17.27% |
+| `wallpt30_4` | 450 | **0.30** | 179.9 | 15.33% |
+
+**`_light` 砍掉三分之一、点光源再砍三分之一，画面只变 1% 和 6%——自动曝光把调参全部吃掉了。**
+
+**裁定：`SetAutoExposureMax` 由 2.2 改为 1，与 Min 相等，锁死曝光。** 这不是调参偏好：本项目要求 15 张图**确定性出图**，自动曝光会让同一份 VMF 在不同帧得到不同亮度，**门禁数字不可复现**。
+
+`l300 / pt30 / pt25` 三个变体在自动曝光下测不出差异，**全部作废**，不作结论引用。
