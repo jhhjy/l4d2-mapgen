@@ -1,0 +1,3207 @@
+{
+ "meta": {
+  "map": "golden_large",
+  "generator": "cams36_build_v3",
+  "fixed_fov": 75.0,
+  "fixed_resolution": "1280 720",
+  "vhalf_deg": 23.35,
+  "criteria": {
+   "points": 36,
+   "dirs_per_point": 6,
+   "d1_dirs": 4,
+   "total_shots": 214,
+   "dim_points": {
+    "D1": 1,
+    "D2": 9,
+    "D3": 8,
+    "D4": 6,
+    "D5": 6,
+    "D6": 6
+   },
+   "stages": {
+    "wide": "前",
+    "mid": "左/后/右",
+    "macro": "上/下"
+   },
+   "pitch_min_tilt": {
+    "D1": 3.0,
+    "D2": 6.0,
+    "D3": 5.0,
+    "D4": 4.0,
+    "D5": 4.0,
+    "D6": 15.0
+   },
+   "min_view_score": 15.0,
+   "road_gate": "D2 需 road_in_fov>0；D1/D3/D4/D5 需 nav_in_fov>0；D6 豁免"
+  },
+  "pitch_formula": "pitch=-clamp(atan(dz/hd)*180/pi - 23.35 + 6, min_tilt, 60)",
+  "cam_height": "target_z + 64~96u",
+  "sources": {
+   "nav": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\maps\\golden_large.nav",
+   "vmf": "D:\\L4D2_Work\\repo\\maps\\_golden_g_large.vmf",
+   "nav_areas": 13798,
+   "main_component": 13681,
+   "building_boxes": 1334,
+   "road_faces": 4277
+  },
+  "precheck": "leaf_inside_solid / prop_64u / forward200u / view_score>=15 / road|nav_in_fov"
+ },
+ "validation": {
+  "fixes": [
+   {
+    "dim": "D1",
+    "tag": "出生点",
+    "from": [
+     2487.5,
+     5312.5
+    ],
+    "to": [
+     2737.5,
+     5387.5
+    ],
+    "reason": "no_nav_in_fov",
+    "score_after": 24.2,
+    "road_after": 101
+   },
+   {
+    "dim": "D2",
+    "tag": "段1",
+    "from": [
+     2975.0,
+     4337.5
+    ],
+    "to": [
+     2950.0,
+     4437.5
+    ],
+    "reason": "low_view_score(0.0)",
+    "score_after": 27.2,
+    "road_after": 257
+   },
+   {
+    "dim": "D2",
+    "tag": "段8",
+    "from": [
+     -4750.0,
+     -1550.0
+    ],
+    "to": [
+     -4762.5,
+     -1387.5
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 38.2,
+    "road_after": 21
+   },
+   {
+    "dim": "D2",
+    "tag": "段9",
+    "from": [
+     -5587.5,
+     -1387.5
+    ],
+    "to": [
+     -5675.0,
+     -1400.0
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 42.6,
+    "road_after": 233
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉3",
+    "from": [
+     -8975.0,
+     -359.1
+    ],
+    "to": [
+     -8962.5,
+     -237.5
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 39.7,
+    "road_after": 21
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉4",
+    "from": [
+     -8187.5,
+     -5990.1
+    ],
+    "to": [
+     -8137.5,
+     -5812.5
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 67.0,
+    "road_after": 23
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉5",
+    "from": [
+     -5200.0,
+     -7608.8
+    ],
+    "to": [
+     -4987.5,
+     -7775.0
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 38.2,
+    "road_after": 29
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉6",
+    "from": [
+     -4287.5,
+     -7658.8
+    ],
+    "to": [
+     -4262.5,
+     -7787.5
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 24.0,
+    "road_after": 22
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉7",
+    "from": [
+     -9452.5,
+     2543.8
+    ],
+    "to": [
+     -9525.0,
+     2675.0
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 27.3,
+    "road_after": 36
+   },
+   {
+    "dim": "D3",
+    "tag": "咽喉8",
+    "from": [
+     -5985.0,
+     3087.5
+    ],
+    "to": [
+     -5900.0,
+     3012.5
+    ],
+    "reason": "low_view_score(-1000.0)",
+    "score_after": 41.9,
+    "road_after": 40
+   },
+   {
+    "dim": "D4",
+    "tag": "防守2",
+    "from": [
+     -12.5,
+     -50.0
+    ],
+    "to": [
+     -12.5,
+     -250.0
+    ],
+    "reason": "no_nav_in_fov",
+    "score_after": 42.9,
+    "road_after": 10
+   },
+   {
+    "dim": "D4",
+    "tag": "防守3",
+    "from": [
+     2925.0,
+     4600.0
+    ],
+    "to": [
+     2787.5,
+     4812.5
+    ],
+    "reason": "duplicate_within_400u",
+    "score_after": 39.3,
+    "road_after": 7
+   },
+   {
+    "dim": "D4",
+    "tag": "防守4",
+    "from": [
+     4625.0,
+     2187.5
+    ],
+    "to": [
+     4712.5,
+     1725.0
+    ],
+    "reason": "low_view_score(0.0)",
+    "score_after": 18.7,
+    "road_after": 22
+   },
+   {
+    "dim": "D4",
+    "tag": "防守6",
+    "from": [
+     3537.5,
+     3837.5
+    ],
+    "to": [
+     3512.5,
+     3775.0
+    ],
+    "reason": "low_view_score(0.0)",
+    "score_after": 17.3,
+    "road_after": 15
+   }
+  ],
+  "fix_count": 14,
+  "bad_pitch": []
+ },
+ "cameras": [
+  {
+   "cam_id": "cam_01",
+   "global_no": 1,
+   "pvc": "pvc_D1_01",
+   "dim": "D1",
+   "dim_label": "出生点4向",
+   "tag": "出生点",
+   "origin": [
+    2738,
+    5388,
+    1140
+   ],
+   "angles": [
+    -4.0,
+    331.2,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 331.2,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     331.2,
+     0.0
+    ],
+    "左前": [
+     -4.0,
+     16.2,
+     0.0
+    ],
+    "右前": [
+     -4.0,
+     286.2,
+     0.0
+    ],
+    "回望": [
+     -4.0,
+     151.2,
+     0.0
+    ]
+   },
+   "n_dirs": 4,
+   "route_seg": "spawn",
+   "poi": {
+    "name": "nav_face(脚下)",
+    "xyz": [
+     2887.5,
+     5162.5,
+     1044.7
+    ]
+   },
+   "target": [
+    2887.5,
+    5162.5,
+    1044.7
+   ],
+   "note": "4 向：前/左前/右前/回望",
+   "view_score": 24.2,
+   "view_coverage": 0.2,
+   "view_layers": 1,
+   "road_in_fov": 101,
+   "nav_in_fov": 292,
+   "png": {
+    "前": "r517_golden_large_shot_D1_01_2737_5387_1139_前.png",
+    "左前": "r517_golden_large_shot_D1_01_2737_5387_1139_左前.png",
+    "右前": "r517_golden_large_shot_D1_01_2737_5387_1139_右前.png",
+    "回望": "r517_golden_large_shot_D1_01_2737_5387_1139_回望.png"
+   }
+  },
+  {
+   "cam_id": "cam_02",
+   "global_no": 2,
+   "pvc": "pvc_D2_01",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段1",
+   "origin": [
+    2950,
+    4438,
+    1065
+   ],
+   "angles": [
+    -8.1,
+    302.9,
+    0.0
+   ],
+   "pitch": -8.1,
+   "yaw": 302.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -8.1,
+     302.9,
+     0.0
+    ],
+    "左": [
+     -8.1,
+     32.9,
+     0.0
+    ],
+    "后": [
+     -8.1,
+     122.9,
+     0.0
+    ],
+    "右": [
+     -8.1,
+     212.9,
+     0.0
+    ],
+    "上": [
+     51.9,
+     302.9,
+     0.0
+    ],
+    "下": [
+     -68.1,
+     302.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg1",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     3020.2,
+     4294.9,
+     989.5
+    ]
+   },
+   "target": [
+    3020.2,
+    4294.9,
+    989.5
+   ],
+   "note": "弧长 900u/15647u",
+   "view_score": 27.2,
+   "view_coverage": 0.27,
+   "view_layers": 1,
+   "road_in_fov": 257,
+   "nav_in_fov": 478,
+   "png": {
+    "前": "r517_golden_large_shot_D2_01_2950_4437_1065_前.png",
+    "左": "r517_golden_large_shot_D2_01_2950_4437_1065_左.png",
+    "后": "r517_golden_large_shot_D2_01_2950_4437_1065_后.png",
+    "右": "r517_golden_large_shot_D2_01_2950_4437_1065_右.png",
+    "上": "r517_golden_large_shot_D2_01_2950_4437_1065_上.png",
+    "下": "r517_golden_large_shot_D2_01_2950_4437_1065_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_03",
+   "global_no": 3,
+   "pvc": "pvc_D2_02",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段2",
+   "origin": [
+    3025,
+    3338,
+    1073
+   ],
+   "angles": [
+    -6.0,
+    236.3,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 236.3,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     236.3,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     326.3,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     56.3,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     146.3,
+     0.0
+    ],
+    "上": [
+     54.0,
+     236.3,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     236.3,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg2",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     3282.9,
+     3452.1,
+     986.4
+    ]
+   },
+   "target": [
+    3282.9,
+    3452.1,
+    986.4
+   ],
+   "note": "弧长 2600u/15647u",
+   "view_score": 59.0,
+   "view_coverage": 0.67,
+   "view_layers": 5,
+   "road_in_fov": 1,
+   "nav_in_fov": 81,
+   "png": {
+    "前": "r517_golden_large_shot_D2_02_3025_3337_1073_前.png",
+    "左": "r517_golden_large_shot_D2_02_3025_3337_1073_左.png",
+    "后": "r517_golden_large_shot_D2_02_3025_3337_1073_后.png",
+    "右": "r517_golden_large_shot_D2_02_3025_3337_1073_右.png",
+    "上": "r517_golden_large_shot_D2_02_3025_3337_1073_上.png",
+    "下": "r517_golden_large_shot_D2_02_3025_3337_1073_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_04",
+   "global_no": 4,
+   "pvc": "pvc_D2_03",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段3",
+   "origin": [
+    1388,
+    2950,
+    1640
+   ],
+   "angles": [
+    -6.0,
+    188.3,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 188.3,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     188.3,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     278.3,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     8.3,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     98.3,
+     0.0
+    ],
+    "上": [
+     54.0,
+     188.3,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     188.3,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg3",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     921.2,
+     3224.3,
+     1430.1
+    ]
+   },
+   "target": [
+    921.2,
+    3224.3,
+    1430.1
+   ],
+   "note": "弧长 4000u/15647u",
+   "view_score": 36.3,
+   "view_coverage": 0.33,
+   "view_layers": 2,
+   "road_in_fov": 1,
+   "nav_in_fov": 90,
+   "png": {
+    "前": "r517_golden_large_shot_D2_03_1387_2950_1640_前.png",
+    "左": "r517_golden_large_shot_D2_03_1387_2950_1640_左.png",
+    "后": "r517_golden_large_shot_D2_03_1387_2950_1640_后.png",
+    "右": "r517_golden_large_shot_D2_03_1387_2950_1640_右.png",
+    "上": "r517_golden_large_shot_D2_03_1387_2950_1640_上.png",
+    "下": "r517_golden_large_shot_D2_03_1387_2950_1640_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_05",
+   "global_no": 5,
+   "pvc": "pvc_D2_04",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段4",
+   "origin": [
+    -462,
+    2450,
+    1589
+   ],
+   "angles": [
+    -6.0,
+    196.1,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 196.1,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     196.1,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     286.1,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     16.1,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     106.1,
+     0.0
+    ],
+    "上": [
+     54.0,
+     196.1,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     196.1,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg4",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -1842.4,
+     1842.4,
+     1299.4
+    ]
+   },
+   "target": [
+    -1842.4,
+    1842.4,
+    1299.4
+   ],
+   "note": "弧长 6200u/15647u",
+   "view_score": 36.3,
+   "view_coverage": 0.33,
+   "view_layers": 2,
+   "road_in_fov": 1,
+   "nav_in_fov": 56,
+   "png": {
+    "前": "r517_golden_large_shot_D2_04_-462_2450_1589_前.png",
+    "左": "r517_golden_large_shot_D2_04_-462_2450_1589_左.png",
+    "后": "r517_golden_large_shot_D2_04_-462_2450_1589_后.png",
+    "右": "r517_golden_large_shot_D2_04_-462_2450_1589_右.png",
+    "上": "r517_golden_large_shot_D2_04_-462_2450_1589_上.png",
+    "下": "r517_golden_large_shot_D2_04_-462_2450_1589_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_06",
+   "global_no": 6,
+   "pvc": "pvc_D2_05",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段5",
+   "origin": [
+    -1538,
+    1888,
+    1462
+   ],
+   "angles": [
+    -6.0,
+    232.9,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 232.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     232.9,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     322.9,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     52.9,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     142.9,
+     0.0
+    ],
+    "上": [
+     54.0,
+     232.9,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     232.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg5",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -1842.4,
+     460.6,
+     1299.4
+    ]
+   },
+   "target": [
+    -1842.4,
+    460.6,
+    1299.4
+   ],
+   "note": "弧长 7900u/15647u",
+   "view_score": 40.8,
+   "view_coverage": 0.47,
+   "view_layers": 2,
+   "road_in_fov": 1,
+   "nav_in_fov": 106,
+   "png": {
+    "前": "r517_golden_large_shot_D2_05_-1537_1887_1461_前.png",
+    "左": "r517_golden_large_shot_D2_05_-1537_1887_1461_左.png",
+    "后": "r517_golden_large_shot_D2_05_-1537_1887_1461_后.png",
+    "右": "r517_golden_large_shot_D2_05_-1537_1887_1461_右.png",
+    "上": "r517_golden_large_shot_D2_05_-1537_1887_1461_上.png",
+    "下": "r517_golden_large_shot_D2_05_-1537_1887_1461_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_07",
+   "global_no": 7,
+   "pvc": "pvc_D2_06",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段6",
+   "origin": [
+    -2912,
+    888,
+    1558
+   ],
+   "angles": [
+    -6.0,
+    200.6,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 200.6,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     200.6,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     290.6,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     20.6,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     110.6,
+     0.0
+    ],
+    "上": [
+     54.0,
+     200.6,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     200.6,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg6",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -3714.7,
+     86.4,
+     1621.8
+    ]
+   },
+   "target": [
+    -3714.7,
+    86.4,
+    1621.8
+   ],
+   "note": "弧长 9600u/15647u",
+   "view_score": 55.0,
+   "view_coverage": 0.6,
+   "view_layers": 4,
+   "road_in_fov": 98,
+   "nav_in_fov": 235,
+   "png": {
+    "前": "r517_golden_large_shot_D2_06_-2912_887_1558_前.png",
+    "左": "r517_golden_large_shot_D2_06_-2912_887_1558_左.png",
+    "后": "r517_golden_large_shot_D2_06_-2912_887_1558_后.png",
+    "右": "r517_golden_large_shot_D2_06_-2912_887_1558_右.png",
+    "上": "r517_golden_large_shot_D2_06_-2912_887_1558_上.png",
+    "下": "r517_golden_large_shot_D2_06_-2912_887_1558_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_08",
+   "global_no": 8,
+   "pvc": "pvc_D2_07",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段7",
+   "origin": [
+    -4300,
+    -150,
+    1697
+   ],
+   "angles": [
+    -6.0,
+    265.6,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 265.6,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     265.6,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     355.6,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     85.6,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     175.6,
+     0.0
+    ],
+    "上": [
+     54.0,
+     265.6,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     265.6,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg7",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4826.1,
+     -893.1,
+     1654.0
+    ]
+   },
+   "target": [
+    -4826.1,
+    -893.1,
+    1654.0
+   ],
+   "note": "弧长 11300u/15647u",
+   "view_score": 35.3,
+   "view_coverage": 0.4,
+   "view_layers": 2,
+   "road_in_fov": 15,
+   "nav_in_fov": 43,
+   "png": {
+    "前": "r517_golden_large_shot_D2_07_-4300_-150_1697_前.png",
+    "左": "r517_golden_large_shot_D2_07_-4300_-150_1697_左.png",
+    "后": "r517_golden_large_shot_D2_07_-4300_-150_1697_后.png",
+    "右": "r517_golden_large_shot_D2_07_-4300_-150_1697_右.png",
+    "上": "r517_golden_large_shot_D2_07_-4300_-150_1697_上.png",
+    "下": "r517_golden_large_shot_D2_07_-4300_-150_1697_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_09",
+   "global_no": 9,
+   "pvc": "pvc_D2_08",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段8",
+   "origin": [
+    -4762,
+    -1388,
+    1466
+   ],
+   "angles": [
+    -6.0,
+    267.5,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 267.5,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     267.5,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     357.5,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     87.5,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     177.5,
+     0.0
+    ],
+    "上": [
+     54.0,
+     267.5,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     267.5,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg8",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4731.6,
+     -2061.1,
+     1393.0
+    ]
+   },
+   "target": [
+    -4731.6,
+    -2061.1,
+    1393.0
+   ],
+   "note": "弧长 13000u/15647u",
+   "view_score": 38.2,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 21,
+   "nav_in_fov": 33,
+   "png": {
+    "前": "r517_golden_large_shot_D2_08_-4762_-1387_1466_前.png",
+    "左": "r517_golden_large_shot_D2_08_-4762_-1387_1466_左.png",
+    "后": "r517_golden_large_shot_D2_08_-4762_-1387_1466_后.png",
+    "右": "r517_golden_large_shot_D2_08_-4762_-1387_1466_右.png",
+    "上": "r517_golden_large_shot_D2_08_-4762_-1387_1466_上.png",
+    "下": "r517_golden_large_shot_D2_08_-4762_-1387_1466_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_10",
+   "global_no": 10,
+   "pvc": "pvc_D2_09",
+   "dim": "D2",
+   "dim_label": "主路径",
+   "tag": "段9",
+   "origin": [
+    -5675,
+    -1400,
+    1285
+   ],
+   "angles": [
+    -6.0,
+    102.1,
+    0.0
+   ],
+   "pitch": -6.0,
+   "yaw": 102.1,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -6.0,
+     102.1,
+     0.0
+    ],
+    "左": [
+     -6.0,
+     192.1,
+     0.0
+    ],
+    "后": [
+     -6.0,
+     282.1,
+     0.0
+    ],
+    "右": [
+     -6.0,
+     12.1,
+     0.0
+    ],
+    "上": [
+     54.0,
+     102.1,
+     0.0
+    ],
+    "下": [
+     -66.0,
+     102.1,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "seg9",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -5585.0,
+     -1148.9,
+     1654.0
+    ]
+   },
+   "target": [
+    -5585.0,
+    -1148.9,
+    1654.0
+   ],
+   "note": "弧长 14800u/15647u",
+   "view_score": 42.6,
+   "view_coverage": 1.0,
+   "view_layers": 3,
+   "road_in_fov": 233,
+   "nav_in_fov": 370,
+   "png": {
+    "前": "r517_golden_large_shot_D2_09_-5675_-1400_1285_前.png",
+    "左": "r517_golden_large_shot_D2_09_-5675_-1400_1285_左.png",
+    "后": "r517_golden_large_shot_D2_09_-5675_-1400_1285_后.png",
+    "右": "r517_golden_large_shot_D2_09_-5675_-1400_1285_右.png",
+    "上": "r517_golden_large_shot_D2_09_-5675_-1400_1285_上.png",
+    "下": "r517_golden_large_shot_D2_09_-5675_-1400_1285_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_11",
+   "global_no": 11,
+   "pvc": "pvc_D3_01",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉1",
+   "origin": [
+    -5481,
+    -6128,
+    914
+   ],
+   "angles": [
+    -5.0,
+    102.0,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 102.0,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     102.0,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     192.0,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     282.0,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     12.0,
+     0.0
+    ],
+    "上": [
+     55.0,
+     102.0,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     102.0,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke1",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -5507.5,
+     -5964.1,
+     1099.0
+    ]
+   },
+   "target": [
+    -5507.5,
+    -5964.1,
+    1099.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 63.6,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 21,
+   "nav_in_fov": 74,
+   "png": {
+    "前": "r517_golden_large_shot_D3_01_-5481_-6127_913_前.png",
+    "左": "r517_golden_large_shot_D3_01_-5481_-6127_913_左.png",
+    "后": "r517_golden_large_shot_D3_01_-5481_-6127_913_后.png",
+    "右": "r517_golden_large_shot_D3_01_-5481_-6127_913_右.png",
+    "上": "r517_golden_large_shot_D3_01_-5481_-6127_913_上.png",
+    "下": "r517_golden_large_shot_D3_01_-5481_-6127_913_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_12",
+   "global_no": 12,
+   "pvc": "pvc_D3_02",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉2",
+   "origin": [
+    1965,
+    6488,
+    1246
+   ],
+   "angles": [
+    -5.0,
+    14.7,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 14.7,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     14.7,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     104.7,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     194.7,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     284.7,
+     0.0
+    ],
+    "上": [
+     55.0,
+     14.7,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     14.7,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke2",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     2190.2,
+     6533.7,
+     1614.0
+    ]
+   },
+   "target": [
+    2190.2,
+    6533.7,
+    1614.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 42.0,
+   "view_coverage": 1.0,
+   "view_layers": 3,
+   "road_in_fov": 10,
+   "nav_in_fov": 59,
+   "png": {
+    "前": "r517_golden_large_shot_D3_02_1965_6487_1246_前.png",
+    "左": "r517_golden_large_shot_D3_02_1965_6487_1246_左.png",
+    "后": "r517_golden_large_shot_D3_02_1965_6487_1246_后.png",
+    "右": "r517_golden_large_shot_D3_02_1965_6487_1246_右.png",
+    "上": "r517_golden_large_shot_D3_02_1965_6487_1246_上.png",
+    "下": "r517_golden_large_shot_D3_02_1965_6487_1246_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_13",
+   "global_no": 13,
+   "pvc": "pvc_D3_03",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉3",
+   "origin": [
+    -8962,
+    -238,
+    1202
+   ],
+   "angles": [
+    -5.0,
+    264.1,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 264.1,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     264.1,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     354.1,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     84.1,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     174.1,
+     0.0
+    ],
+    "上": [
+     55.0,
+     264.1,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     264.1,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke3",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -8927.5,
+     -507.1,
+     1664.0
+    ]
+   },
+   "target": [
+    -8927.5,
+    -507.1,
+    1664.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 39.7,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 21,
+   "nav_in_fov": 98,
+   "png": {
+    "前": "r517_golden_large_shot_D3_03_-8962_-237_1201_前.png",
+    "左": "r517_golden_large_shot_D3_03_-8962_-237_1201_左.png",
+    "后": "r517_golden_large_shot_D3_03_-8962_-237_1201_后.png",
+    "右": "r517_golden_large_shot_D3_03_-8962_-237_1201_右.png",
+    "上": "r517_golden_large_shot_D3_03_-8962_-237_1201_上.png",
+    "下": "r517_golden_large_shot_D3_03_-8962_-237_1201_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_14",
+   "global_no": 14,
+   "pvc": "pvc_D3_04",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉4",
+   "origin": [
+    -8138,
+    -5812,
+    765
+   ],
+   "angles": [
+    -5.0,
+    254.3,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 254.3,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     254.3,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     344.3,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     74.3,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     164.3,
+     0.0
+    ],
+    "上": [
+     55.0,
+     254.3,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     254.3,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke4",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -8751.6,
+     -6448.6,
+     708.9
+    ]
+   },
+   "target": [
+    -8751.6,
+    -6448.6,
+    708.9
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 67.0,
+   "view_coverage": 1.0,
+   "view_layers": 3,
+   "road_in_fov": 23,
+   "nav_in_fov": 97,
+   "png": {
+    "前": "r517_golden_large_shot_D3_04_-8137_-5812_764_前.png",
+    "左": "r517_golden_large_shot_D3_04_-8137_-5812_764_左.png",
+    "后": "r517_golden_large_shot_D3_04_-8137_-5812_764_后.png",
+    "右": "r517_golden_large_shot_D3_04_-8137_-5812_764_右.png",
+    "上": "r517_golden_large_shot_D3_04_-8137_-5812_764_上.png",
+    "下": "r517_golden_large_shot_D3_04_-8137_-5812_764_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_15",
+   "global_no": 15,
+   "pvc": "pvc_D3_05",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉5",
+   "origin": [
+    -4988,
+    -7775,
+    1398
+   ],
+   "angles": [
+    -5.0,
+    115.5,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 115.5,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     115.5,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     205.5,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     295.5,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     25.5,
+     0.0
+    ],
+    "上": [
+     55.0,
+     115.5,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     115.5,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke5",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4991.8,
+     -7514.8,
+     1697.0
+    ]
+   },
+   "target": [
+    -4991.8,
+    -7514.8,
+    1697.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 38.2,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 29,
+   "nav_in_fov": 81,
+   "png": {
+    "前": "r517_golden_large_shot_D3_05_-4987_-7775_1398_前.png",
+    "左": "r517_golden_large_shot_D3_05_-4987_-7775_1398_左.png",
+    "后": "r517_golden_large_shot_D3_05_-4987_-7775_1398_后.png",
+    "右": "r517_golden_large_shot_D3_05_-4987_-7775_1398_右.png",
+    "上": "r517_golden_large_shot_D3_05_-4987_-7775_1398_上.png",
+    "下": "r517_golden_large_shot_D3_05_-4987_-7775_1398_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_16",
+   "global_no": 16,
+   "pvc": "pvc_D3_06",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉6",
+   "origin": [
+    -4262,
+    -7788,
+    1437
+   ],
+   "angles": [
+    -5.0,
+    101.0,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 101.0,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     101.0,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     191.0,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     281.0,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     11.0,
+     0.0
+    ],
+    "上": [
+     55.0,
+     101.0,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     101.0,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke6",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4234.4,
+     -7516.1,
+     1753.0
+    ]
+   },
+   "target": [
+    -4234.4,
+    -7516.1,
+    1753.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 24.0,
+   "view_coverage": 0.8,
+   "view_layers": 1,
+   "road_in_fov": 22,
+   "nav_in_fov": 57,
+   "png": {
+    "前": "r517_golden_large_shot_D3_06_-4262_-7787_1437_前.png",
+    "左": "r517_golden_large_shot_D3_06_-4262_-7787_1437_左.png",
+    "后": "r517_golden_large_shot_D3_06_-4262_-7787_1437_后.png",
+    "右": "r517_golden_large_shot_D3_06_-4262_-7787_1437_右.png",
+    "上": "r517_golden_large_shot_D3_06_-4262_-7787_1437_上.png",
+    "下": "r517_golden_large_shot_D3_06_-4262_-7787_1437_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_17",
+   "global_no": 17,
+   "pvc": "pvc_D3_07",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉7",
+   "origin": [
+    -9525,
+    2675,
+    1606
+   ],
+   "angles": [
+    -5.0,
+    298.9,
+    0.0
+   ],
+   "pitch": -5.0,
+   "yaw": 298.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.0,
+     298.9,
+     0.0
+    ],
+    "左": [
+     -5.0,
+     28.9,
+     0.0
+    ],
+    "后": [
+     -5.0,
+     118.9,
+     0.0
+    ],
+    "右": [
+     -5.0,
+     208.9,
+     0.0
+    ],
+    "上": [
+     55.0,
+     298.9,
+     0.0
+    ],
+    "下": [
+     -65.0,
+     298.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke7",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -9357.1,
+     2429.8,
+     1834.0
+    ]
+   },
+   "target": [
+    -9357.1,
+    2429.8,
+    1834.0
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 27.3,
+   "view_coverage": 0.8,
+   "view_layers": 2,
+   "road_in_fov": 36,
+   "nav_in_fov": 69,
+   "png": {
+    "前": "r517_golden_large_shot_D3_07_-9525_2675_1606_前.png",
+    "左": "r517_golden_large_shot_D3_07_-9525_2675_1606_左.png",
+    "后": "r517_golden_large_shot_D3_07_-9525_2675_1606_后.png",
+    "右": "r517_golden_large_shot_D3_07_-9525_2675_1606_右.png",
+    "上": "r517_golden_large_shot_D3_07_-9525_2675_1606_上.png",
+    "下": "r517_golden_large_shot_D3_07_-9525_2675_1606_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_18",
+   "global_no": 18,
+   "pvc": "pvc_D3_08",
+   "dim": "D3",
+   "dim_label": "咽喉",
+   "tag": "咽喉8",
+   "origin": [
+    -5900,
+    3012,
+    1762
+   ],
+   "angles": [
+    -31.5,
+    138.6,
+    0.0
+   ],
+   "pitch": -31.5,
+   "yaw": 138.6,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -31.5,
+     138.6,
+     0.0
+    ],
+    "左": [
+     -31.5,
+     228.6,
+     0.0
+    ],
+    "后": [
+     -31.5,
+     318.6,
+     0.0
+    ],
+    "右": [
+     -31.5,
+     48.6,
+     0.0
+    ],
+    "上": [
+     28.5,
+     138.6,
+     0.0
+    ],
+    "下": [
+     -80.0,
+     138.6,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "choke8",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -5987.9,
+     3224.3,
+     1500.2
+    ]
+   },
+   "target": [
+    -5987.9,
+    3224.3,
+    1500.2
+   ],
+   "note": "窄口宽≈10u",
+   "view_score": 41.9,
+   "view_coverage": 1.0,
+   "view_layers": 3,
+   "road_in_fov": 40,
+   "nav_in_fov": 62,
+   "png": {
+    "前": "r517_golden_large_shot_D3_08_-5900_3012_1762_前.png",
+    "左": "r517_golden_large_shot_D3_08_-5900_3012_1762_左.png",
+    "后": "r517_golden_large_shot_D3_08_-5900_3012_1762_后.png",
+    "右": "r517_golden_large_shot_D3_08_-5900_3012_1762_右.png",
+    "上": "r517_golden_large_shot_D3_08_-5900_3012_1762_上.png",
+    "下": "r517_golden_large_shot_D3_08_-5900_3012_1762_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_19",
+   "global_no": 19,
+   "pvc": "pvc_D4_01",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守1",
+   "origin": [
+    -4862,
+    1038,
+    1593
+   ],
+   "angles": [
+    -4.0,
+    24.3,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 24.3,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     24.3,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     114.3,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     204.3,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     294.3,
+     0.0
+    ],
+    "上": [
+     56.0,
+     24.3,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     24.3,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat1",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4755.6,
+     1143.5,
+     1536.7
+    ]
+   },
+   "target": [
+    -4755.6,
+    1143.5,
+    1536.7
+   ],
+   "note": "weapon_rifle_spawn 邻接刷新1",
+   "view_score": 29.4,
+   "view_coverage": 0.33,
+   "view_layers": 2,
+   "road_in_fov": 135,
+   "nav_in_fov": 232,
+   "png": {
+    "前": "r517_golden_large_shot_D4_01_-4862_1037_1593_前.png",
+    "左": "r517_golden_large_shot_D4_01_-4862_1037_1593_左.png",
+    "后": "r517_golden_large_shot_D4_01_-4862_1037_1593_后.png",
+    "右": "r517_golden_large_shot_D4_01_-4862_1037_1593_右.png",
+    "上": "r517_golden_large_shot_D4_01_-4862_1037_1593_上.png",
+    "下": "r517_golden_large_shot_D4_01_-4862_1037_1593_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_20",
+   "global_no": 20,
+   "pvc": "pvc_D4_02",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守2",
+   "origin": [
+    -12,
+    -250,
+    1353
+   ],
+   "angles": [
+    -4.0,
+    345.6,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 345.6,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     345.6,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     75.6,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     165.6,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     255.6,
+     0.0
+    ],
+    "上": [
+     56.0,
+     345.6,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     345.6,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat2",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     921.2,
+     -921.2,
+     997.9
+    ]
+   },
+   "target": [
+    921.2,
+    -921.2,
+    997.9
+   ],
+   "note": "weapon_item_spawn 邻接刷新1",
+   "view_score": 42.9,
+   "view_coverage": 0.4,
+   "view_layers": 4,
+   "road_in_fov": 10,
+   "nav_in_fov": 155,
+   "png": {
+    "前": "r517_golden_large_shot_D4_02_-12_-250_1352_前.png",
+    "左": "r517_golden_large_shot_D4_02_-12_-250_1352_左.png",
+    "后": "r517_golden_large_shot_D4_02_-12_-250_1352_后.png",
+    "右": "r517_golden_large_shot_D4_02_-12_-250_1352_右.png",
+    "上": "r517_golden_large_shot_D4_02_-12_-250_1352_上.png",
+    "下": "r517_golden_large_shot_D4_02_-12_-250_1352_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_21",
+   "global_no": 21,
+   "pvc": "pvc_D4_03",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守3",
+   "origin": [
+    2788,
+    4812,
+    1086
+   ],
+   "angles": [
+    -14.6,
+    241.5,
+    0.0
+   ],
+   "pitch": -14.6,
+   "yaw": 241.5,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -14.6,
+     241.5,
+     0.0
+    ],
+    "左": [
+     -14.6,
+     331.5,
+     0.0
+    ],
+    "后": [
+     -14.6,
+     61.5,
+     0.0
+    ],
+    "右": [
+     -14.6,
+     151.5,
+     0.0
+    ],
+    "上": [
+     45.4,
+     241.5,
+     0.0
+    ],
+    "下": [
+     -74.6,
+     241.5,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat3",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     2737.5,
+     4702.0,
+     1010.8
+    ]
+   },
+   "target": [
+    2737.5,
+    4702.0,
+    1010.8
+   ],
+   "note": "weapon_item_spawn 邻接刷新1",
+   "view_score": 39.3,
+   "view_coverage": 0.33,
+   "view_layers": 3,
+   "road_in_fov": 7,
+   "nav_in_fov": 167,
+   "png": {
+    "前": "r517_golden_large_shot_D4_03_2787_4812_1086_前.png",
+    "左": "r517_golden_large_shot_D4_03_2787_4812_1086_左.png",
+    "后": "r517_golden_large_shot_D4_03_2787_4812_1086_后.png",
+    "右": "r517_golden_large_shot_D4_03_2787_4812_1086_右.png",
+    "上": "r517_golden_large_shot_D4_03_2787_4812_1086_上.png",
+    "下": "r517_golden_large_shot_D4_03_2787_4812_1086_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_22",
+   "global_no": 22,
+   "pvc": "pvc_D4_04",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守4",
+   "origin": [
+    4712,
+    1725,
+    771
+   ],
+   "angles": [
+    -17.4,
+    11.7,
+    0.0
+   ],
+   "pitch": -17.4,
+   "yaw": 11.7,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -17.4,
+     11.7,
+     0.0
+    ],
+    "左": [
+     -17.4,
+     101.7,
+     0.0
+    ],
+    "后": [
+     -17.4,
+     191.7,
+     0.0
+    ],
+    "右": [
+     -17.4,
+     281.7,
+     0.0
+    ],
+    "上": [
+     42.6,
+     11.7,
+     0.0
+    ],
+    "下": [
+     -77.4,
+     11.7,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat4",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     4834.9,
+     1681.7,
+     680.6
+    ]
+   },
+   "target": [
+    4834.9,
+    1681.7,
+    680.6
+   ],
+   "note": "weapon_rifle_spawn 邻接刷新0",
+   "view_score": 18.7,
+   "view_coverage": 0.07,
+   "view_layers": 1,
+   "road_in_fov": 22,
+   "nav_in_fov": 148,
+   "png": {
+    "前": "r517_golden_large_shot_D4_04_4712_1725_770_前.png",
+    "左": "r517_golden_large_shot_D4_04_4712_1725_770_左.png",
+    "后": "r517_golden_large_shot_D4_04_4712_1725_770_后.png",
+    "右": "r517_golden_large_shot_D4_04_4712_1725_770_右.png",
+    "上": "r517_golden_large_shot_D4_04_4712_1725_770_上.png",
+    "下": "r517_golden_large_shot_D4_04_4712_1725_770_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_23",
+   "global_no": 23,
+   "pvc": "pvc_D4_05",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守5",
+   "origin": [
+    612,
+    5325,
+    1494
+   ],
+   "angles": [
+    -5.6,
+    121.8,
+    0.0
+   ],
+   "pitch": -5.6,
+   "yaw": 121.8,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -5.6,
+     121.8,
+     0.0
+    ],
+    "左": [
+     -5.6,
+     211.8,
+     0.0
+    ],
+    "后": [
+     -5.6,
+     301.8,
+     0.0
+    ],
+    "右": [
+     -5.6,
+     31.8,
+     0.0
+    ],
+    "上": [
+     54.4,
+     121.8,
+     0.0
+    ],
+    "下": [
+     -65.6,
+     121.8,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat5",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     498.4,
+     5419.8,
+     1431.3
+    ]
+   },
+   "target": [
+    498.4,
+    5419.8,
+    1431.3
+   ],
+   "note": "weapon_rifle_spawn 邻接刷新0",
+   "view_score": 36.3,
+   "view_coverage": 0.33,
+   "view_layers": 2,
+   "road_in_fov": 24,
+   "nav_in_fov": 76,
+   "png": {
+    "前": "r517_golden_large_shot_D4_05_612_5325_1494_前.png",
+    "左": "r517_golden_large_shot_D4_05_612_5325_1494_左.png",
+    "后": "r517_golden_large_shot_D4_05_612_5325_1494_后.png",
+    "右": "r517_golden_large_shot_D4_05_612_5325_1494_右.png",
+    "上": "r517_golden_large_shot_D4_05_612_5325_1494_上.png",
+    "下": "r517_golden_large_shot_D4_05_612_5325_1494_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_24",
+   "global_no": 24,
+   "pvc": "pvc_D4_06",
+   "dim": "D4",
+   "dim_label": "战斗防守",
+   "tag": "防守6",
+   "origin": [
+    3512,
+    3775,
+    1059
+   ],
+   "angles": [
+    -7.3,
+    39.3,
+    0.0
+   ],
+   "pitch": -7.3,
+   "yaw": 39.3,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -7.3,
+     39.3,
+     0.0
+    ],
+    "左": [
+     -7.3,
+     129.3,
+     0.0
+    ],
+    "后": [
+     -7.3,
+     219.3,
+     0.0
+    ],
+    "右": [
+     -7.3,
+     309.3,
+     0.0
+    ],
+    "上": [
+     52.7,
+     39.3,
+     0.0
+    ],
+    "下": [
+     -67.3,
+     39.3,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "combat6",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     3632.1,
+     3878.3,
+     986.6
+    ]
+   },
+   "target": [
+    3632.1,
+    3878.3,
+    986.6
+   ],
+   "note": "weapon_rifle_spawn 邻接刷新0",
+   "view_score": 17.3,
+   "view_coverage": 0.07,
+   "view_layers": 1,
+   "road_in_fov": 15,
+   "nav_in_fov": 151,
+   "png": {
+    "前": "r517_golden_large_shot_D4_06_3512_3775_1059_前.png",
+    "左": "r517_golden_large_shot_D4_06_3512_3775_1059_左.png",
+    "后": "r517_golden_large_shot_D4_06_3512_3775_1059_后.png",
+    "右": "r517_golden_large_shot_D4_06_3512_3775_1059_右.png",
+    "上": "r517_golden_large_shot_D4_06_3512_3775_1059_上.png",
+    "下": "r517_golden_large_shot_D4_06_3512_3775_1059_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_25",
+   "global_no": 25,
+   "pvc": "pvc_D5_01",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层1",
+   "origin": [
+    5712,
+    2512,
+    528
+   ],
+   "angles": [
+    -4.0,
+    187.7,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 187.7,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     187.7,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     277.7,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     7.7,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     97.7,
+     0.0
+    ],
+    "上": [
+     56.0,
+     187.7,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     187.7,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer1",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     5153.5,
+     2152.0,
+     702.8
+    ]
+   },
+   "target": [
+    5153.5,
+    2152.0,
+    702.8
+   ],
+   "note": "z≈461",
+   "view_score": 52.0,
+   "view_coverage": 0.67,
+   "view_layers": 3,
+   "road_in_fov": 278,
+   "nav_in_fov": 460,
+   "png": {
+    "前": "r517_golden_large_shot_D5_01_5712_2512_527_前.png",
+    "左": "r517_golden_large_shot_D5_01_5712_2512_527_左.png",
+    "后": "r517_golden_large_shot_D5_01_5712_2512_527_后.png",
+    "右": "r517_golden_large_shot_D5_01_5712_2512_527_右.png",
+    "上": "r517_golden_large_shot_D5_01_5712_2512_527_上.png",
+    "下": "r517_golden_large_shot_D5_01_5712_2512_527_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_26",
+   "global_no": 26,
+   "pvc": "pvc_D5_02",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层2",
+   "origin": [
+    3350,
+    5750,
+    990
+   ],
+   "angles": [
+    -4.0,
+    222.7,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 222.7,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     222.7,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     312.7,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     42.7,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     132.7,
+     0.0
+    ],
+    "上": [
+     56.0,
+     222.7,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     222.7,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer2",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     3036.9,
+     4848.2,
+     965.0
+    ]
+   },
+   "target": [
+    3036.9,
+    4848.2,
+    965.0
+   ],
+   "note": "z≈926",
+   "view_score": 48.5,
+   "view_coverage": 0.6,
+   "view_layers": 3,
+   "road_in_fov": 349,
+   "nav_in_fov": 380,
+   "png": {
+    "前": "r517_golden_large_shot_D5_02_3350_5750_989_前.png",
+    "左": "r517_golden_large_shot_D5_02_3350_5750_989_左.png",
+    "后": "r517_golden_large_shot_D5_02_3350_5750_989_后.png",
+    "右": "r517_golden_large_shot_D5_02_3350_5750_989_右.png",
+    "上": "r517_golden_large_shot_D5_02_3350_5750_989_上.png",
+    "下": "r517_golden_large_shot_D5_02_3350_5750_989_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_27",
+   "global_no": 27,
+   "pvc": "pvc_D5_03",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层3",
+   "origin": [
+    -1175,
+    7050,
+    1202
+   ],
+   "angles": [
+    -4.0,
+    269.9,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 269.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     269.9,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     359.9,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     89.9,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     179.9,
+     0.0
+    ],
+    "上": [
+     56.0,
+     269.9,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     269.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer3",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -1842.4,
+     5987.9,
+     1094.9
+    ]
+   },
+   "target": [
+    -1842.4,
+    5987.9,
+    1094.9
+   ],
+   "note": "z≈1137",
+   "view_score": 53.0,
+   "view_coverage": 0.67,
+   "view_layers": 3,
+   "road_in_fov": 225,
+   "nav_in_fov": 162,
+   "png": {
+    "前": "r517_golden_large_shot_D5_03_-1175_7050_1201_前.png",
+    "左": "r517_golden_large_shot_D5_03_-1175_7050_1201_左.png",
+    "后": "r517_golden_large_shot_D5_03_-1175_7050_1201_后.png",
+    "右": "r517_golden_large_shot_D5_03_-1175_7050_1201_右.png",
+    "上": "r517_golden_large_shot_D5_03_-1175_7050_1201_上.png",
+    "下": "r517_golden_large_shot_D5_03_-1175_7050_1201_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_28",
+   "global_no": 28,
+   "pvc": "pvc_D5_04",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层4",
+   "origin": [
+    -6125,
+    488,
+    1383
+   ],
+   "angles": [
+    -4.0,
+    12.4,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 12.4,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     12.4,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     102.4,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     192.4,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     282.4,
+     0.0
+    ],
+    "上": [
+     56.0,
+     12.4,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     12.4,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer4",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -5590.8,
+     239.1,
+     1334.7
+    ]
+   },
+   "target": [
+    -5590.8,
+    239.1,
+    1334.7
+   ],
+   "note": "z≈1319",
+   "view_score": 44.6,
+   "view_coverage": 0.53,
+   "view_layers": 3,
+   "road_in_fov": 281,
+   "nav_in_fov": 315,
+   "png": {
+    "前": "r517_golden_large_shot_D5_04_-6125_487_1382_前.png",
+    "左": "r517_golden_large_shot_D5_04_-6125_487_1382_左.png",
+    "后": "r517_golden_large_shot_D5_04_-6125_487_1382_后.png",
+    "右": "r517_golden_large_shot_D5_04_-6125_487_1382_右.png",
+    "上": "r517_golden_large_shot_D5_04_-6125_487_1382_上.png",
+    "下": "r517_golden_large_shot_D5_04_-6125_487_1382_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_29",
+   "global_no": 29,
+   "pvc": "pvc_D5_05",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层5",
+   "origin": [
+    -3938,
+    4962,
+    1508
+   ],
+   "angles": [
+    -4.0,
+    309.1,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 309.1,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     309.1,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     39.1,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     129.1,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     219.1,
+     0.0
+    ],
+    "上": [
+     56.0,
+     309.1,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     309.1,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer5",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -3151.1,
+     4682.9,
+     1464.7
+    ]
+   },
+   "target": [
+    -3151.1,
+    4682.9,
+    1464.7
+   ],
+   "note": "z≈1443",
+   "view_score": 48.4,
+   "view_coverage": 0.6,
+   "view_layers": 3,
+   "road_in_fov": 286,
+   "nav_in_fov": 380,
+   "png": {
+    "前": "r517_golden_large_shot_D5_05_-3937_4962_1507_前.png",
+    "左": "r517_golden_large_shot_D5_05_-3937_4962_1507_左.png",
+    "后": "r517_golden_large_shot_D5_05_-3937_4962_1507_后.png",
+    "右": "r517_golden_large_shot_D5_05_-3937_4962_1507_右.png",
+    "上": "r517_golden_large_shot_D5_05_-3937_4962_1507_上.png",
+    "下": "r517_golden_large_shot_D5_05_-3937_4962_1507_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_30",
+   "global_no": 30,
+   "pvc": "pvc_D5_06",
+   "dim": "D5",
+   "dim_label": "垂直层",
+   "tag": "层6",
+   "origin": [
+    -5688,
+    2138,
+    1736
+   ],
+   "angles": [
+    -4.0,
+    352.9,
+    0.0
+   ],
+   "pitch": -4.0,
+   "yaw": 352.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -4.0,
+     352.9,
+     0.0
+    ],
+    "左": [
+     -4.0,
+     82.9,
+     0.0
+    ],
+    "后": [
+     -4.0,
+     172.9,
+     0.0
+    ],
+    "右": [
+     -4.0,
+     262.9,
+     0.0
+    ],
+    "上": [
+     56.0,
+     352.9,
+     0.0
+    ],
+    "下": [
+     -64.0,
+     352.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "layer6",
+   "poi": {
+    "name": "road_face",
+    "xyz": [
+     -4795.1,
+     1678.2,
+     1605.0
+    ]
+   },
+   "target": [
+    -4795.1,
+    1678.2,
+    1605.0
+   ],
+   "note": "z≈1672",
+   "view_score": 38.4,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 299,
+   "nav_in_fov": 293,
+   "png": {
+    "前": "r517_golden_large_shot_D5_06_-5687_2137_1736_前.png",
+    "左": "r517_golden_large_shot_D5_06_-5687_2137_1736_左.png",
+    "后": "r517_golden_large_shot_D5_06_-5687_2137_1736_后.png",
+    "右": "r517_golden_large_shot_D5_06_-5687_2137_1736_右.png",
+    "上": "r517_golden_large_shot_D5_06_-5687_2137_1736_上.png",
+    "下": "r517_golden_large_shot_D5_06_-5687_2137_1736_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_31",
+   "global_no": 31,
+   "pvc": "pvc_D6_01",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界1",
+   "origin": [
+    9275,
+    2100,
+    134
+   ],
+   "angles": [
+    -15.0,
+    24.9,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 24.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     24.9,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     114.9,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     204.9,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     294.9,
+     0.0
+    ],
+    "上": [
+     45.0,
+     24.9,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     24.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary1",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     9625.0,
+     2262.5,
+     58.9
+    ]
+   },
+   "target": [
+    9625.0,
+    2262.5,
+    58.9
+   ],
+   "note": "由边界内退 300u",
+   "view_score": 64.4,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 0,
+   "nav_in_fov": 5,
+   "png": {
+    "前": "r517_golden_large_shot_D6_01_9275_2100_134_前.png",
+    "左": "r517_golden_large_shot_D6_01_9275_2100_134_左.png",
+    "后": "r517_golden_large_shot_D6_01_9275_2100_134_后.png",
+    "右": "r517_golden_large_shot_D6_01_9275_2100_134_右.png",
+    "上": "r517_golden_large_shot_D6_01_9275_2100_134_上.png",
+    "下": "r517_golden_large_shot_D6_01_9275_2100_134_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_32",
+   "global_no": 32,
+   "pvc": "pvc_D6_02",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界2",
+   "origin": [
+    -9275,
+    4812,
+    1734
+   ],
+   "angles": [
+    -15.0,
+    136.0,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 136.0,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     136.0,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     226.0,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     316.0,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     46.0,
+     0.0
+    ],
+    "上": [
+     45.0,
+     136.0,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     136.0,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary2",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     -9625.0,
+     5150.0,
+     1544.0
+    ]
+   },
+   "target": [
+    -9625.0,
+    5150.0,
+    1544.0
+   ],
+   "note": "由边界内退 300u",
+   "view_score": 64.1,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 5,
+   "nav_in_fov": 3,
+   "png": {
+    "前": "r517_golden_large_shot_D6_02_-9275_4812_1734_前.png",
+    "左": "r517_golden_large_shot_D6_02_-9275_4812_1734_左.png",
+    "后": "r517_golden_large_shot_D6_02_-9275_4812_1734_后.png",
+    "右": "r517_golden_large_shot_D6_02_-9275_4812_1734_右.png",
+    "上": "r517_golden_large_shot_D6_02_-9275_4812_1734_上.png",
+    "下": "r517_golden_large_shot_D6_02_-9275_4812_1734_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_33",
+   "global_no": 33,
+   "pvc": "pvc_D6_03",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界3",
+   "origin": [
+    12,
+    9312,
+    1630
+   ],
+   "angles": [
+    -15.0,
+    90.0,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 90.0,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     90.0,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     180.0,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     270.0,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     0.0,
+     0.0
+    ],
+    "上": [
+     45.0,
+     90.0,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     90.0,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary3",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     12.5,
+     9625.0,
+     1576.6
+    ]
+   },
+   "target": [
+    12.5,
+    9625.0,
+    1576.6
+   ],
+   "note": "由边界内退 300u",
+   "view_score": 63.7,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 0,
+   "nav_in_fov": 3,
+   "png": {
+    "前": "r517_golden_large_shot_D6_03_12_9312_1629_前.png",
+    "左": "r517_golden_large_shot_D6_03_12_9312_1629_左.png",
+    "后": "r517_golden_large_shot_D6_03_12_9312_1629_后.png",
+    "右": "r517_golden_large_shot_D6_03_12_9312_1629_右.png",
+    "上": "r517_golden_large_shot_D6_03_12_9312_1629_上.png",
+    "下": "r517_golden_large_shot_D6_03_12_9312_1629_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_34",
+   "global_no": 34,
+   "pvc": "pvc_D6_04",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界4",
+   "origin": [
+    5338,
+    -9388,
+    1034
+   ],
+   "angles": [
+    -15.0,
+    311.6,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 311.6,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     311.6,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     41.6,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     131.6,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     221.6,
+     0.0
+    ],
+    "上": [
+     45.0,
+     311.6,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     311.6,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary4",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     5537.5,
+     -9612.5,
+     925.0
+    ]
+   },
+   "target": [
+    5537.5,
+    -9612.5,
+    925.0
+   ],
+   "note": "由边界内退 300u",
+   "view_score": 67.3,
+   "view_coverage": 1.0,
+   "view_layers": 3,
+   "road_in_fov": 0,
+   "nav_in_fov": 1,
+   "png": {
+    "前": "r517_golden_large_shot_D6_04_5337_-9387_1033_前.png",
+    "左": "r517_golden_large_shot_D6_04_5337_-9387_1033_左.png",
+    "后": "r517_golden_large_shot_D6_04_5337_-9387_1033_后.png",
+    "右": "r517_golden_large_shot_D6_04_5337_-9387_1033_右.png",
+    "上": "r517_golden_large_shot_D6_04_5337_-9387_1033_上.png",
+    "下": "r517_golden_large_shot_D6_04_5337_-9387_1033_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_35",
+   "global_no": 35,
+   "pvc": "pvc_D6_05",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界5",
+   "origin": [
+    9012,
+    9112,
+    530
+   ],
+   "angles": [
+    -15.0,
+    37.9,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 37.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     37.9,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     127.9,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     217.9,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     307.9,
+     0.0
+    ],
+    "上": [
+     45.0,
+     37.9,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     37.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary5",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     9350.0,
+     9375.0,
+     460.3
+    ]
+   },
+   "target": [
+    9350.0,
+    9375.0,
+    460.3
+   ],
+   "note": "由边界内退 300u",
+   "view_score": 66.0,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 0,
+   "nav_in_fov": 1,
+   "png": {
+    "前": "r517_golden_large_shot_D6_05_9012_9112_530_前.png",
+    "左": "r517_golden_large_shot_D6_05_9012_9112_530_左.png",
+    "后": "r517_golden_large_shot_D6_05_9012_9112_530_后.png",
+    "右": "r517_golden_large_shot_D6_05_9012_9112_530_右.png",
+    "上": "r517_golden_large_shot_D6_05_9012_9112_530_上.png",
+    "下": "r517_golden_large_shot_D6_05_9012_9112_530_下.png"
+   }
+  },
+  {
+   "cam_id": "cam_36",
+   "global_no": 36,
+   "pvc": "pvc_D6_06",
+   "dim": "D6",
+   "dim_label": "边界接缝",
+   "tag": "边界6",
+   "origin": [
+    -9162,
+    -9238,
+    1184
+   ],
+   "angles": [
+    -15.0,
+    214.9,
+    0.0
+   ],
+   "pitch": -15.0,
+   "yaw": 214.9,
+   "fov": 75.0,
+   "dirs": {
+    "前": [
+     -15.0,
+     214.9,
+     0.0
+    ],
+    "左": [
+     -15.0,
+     304.9,
+     0.0
+    ],
+    "后": [
+     -15.0,
+     34.9,
+     0.0
+    ],
+    "右": [
+     -15.0,
+     124.9,
+     0.0
+    ],
+    "上": [
+     45.0,
+     214.9,
+     0.0
+    ],
+    "下": [
+     -75.0,
+     214.9,
+     0.0
+    ]
+   },
+   "n_dirs": 6,
+   "route_seg": "boundary6",
+   "poi": {
+    "name": "boundary_anchor",
+    "xyz": [
+     -9575.0,
+     -9525.0,
+     863.1
+    ]
+   },
+   "target": [
+    -9575.0,
+    -9525.0,
+    863.1
+   ],
+   "note": "由边界内退 600u",
+   "view_score": 63.4,
+   "view_coverage": 1.0,
+   "view_layers": 2,
+   "road_in_fov": 1,
+   "nav_in_fov": 3,
+   "png": {
+    "前": "r517_golden_large_shot_D6_06_-9162_-9237_1184_前.png",
+    "左": "r517_golden_large_shot_D6_06_-9162_-9237_1184_左.png",
+    "后": "r517_golden_large_shot_D6_06_-9162_-9237_1184_后.png",
+    "右": "r517_golden_large_shot_D6_06_-9162_-9237_1184_右.png",
+    "上": "r517_golden_large_shot_D6_06_-9162_-9237_1184_上.png",
+    "下": "r517_golden_large_shot_D6_06_-9162_-9237_1184_下.png"
+   }
+  }
+ ]
+}
