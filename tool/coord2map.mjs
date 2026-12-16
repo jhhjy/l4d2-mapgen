@@ -4094,6 +4094,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const _by1 = s > 0 ? hy + HD : hy - HD + 6;
             doc.box(hx - HW - _wt, _by0, zF + 150, hx - _w, _by1, zF + 210, mBand);
             doc.box(hx + _w, _by0, zF + 150, hx + HW + _wt, _by1, zF + 210, mBand);
+            // 【R563 五次裁定】站厅南北实墙嵌两块广告灯箱（一个冷白窗玻 + 一个自发光灯箱）。
+            //   依据：门禁 visual.family_ok>=5 要求至少 5 类材质家族，metro 长期只有
+            //   ground/wall/roof/nature 四类（metro_c1 实测被判 NOT_MET）；这两块玻璃补上 glass 家族的两个变体，
+            //   同时是地铁站最真实的识别物（站台灯箱广告）。只在实墙段放（_w<=120），不跨门洞。
+            if (_w <= 120) {
+              const mAdA = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
+              const mAdB = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
+              doc.box(hx - HW + 90, _by0, zF + 230, hx - HW + 390, _by1, zF + 470, mAdA);
+              doc.box(hx + HW - 390, _by0, zF + 230, hx + HW - 90, _by1, zF + 470, mAdB);
+            }
           }
           // 东西墙（只铺南北墙之间那一段，避免重叠笔刷）
           for (const s of [1, -1]) {
@@ -5294,6 +5304,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // toneMin 0.5+×1.65→40.72，只有最后一档把最暗帧抬过线，而同轮墙面过曝仍稳在 11.4%（红线 25%）。\n    // 【R563 二次裁定】但门禁整组 36 格里 D6_d（朝下看背阴柏油）仍 37.62 < 40：背阴面只吃环境光，光抬太阳没用。\n    // 于是反向配平：太阳 200→185、环境光 ×1.65→×1.85（76→141）。受光面近似不变（0.6×185+141 ≈ 0.6×200+125），\n    // 背阴面 +13%，把 37.62 抬到 42 以上；这是"少晒一点、多反一点"的现实配光，不是把曝光整体拉亮。
     // 用户显式传 --ambient-boost（>1）时以用户为准，不叠加。
     if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.85);
+  } else if (!opt.farm && !opt.island) {
+    // 【R563 四次裁定】城市/地铁的雨、阴、夜：太阳本来就弱，背阴面全靠环境光。
+    //   实测 city_c3（seed 2003，雨天/夜间）b1 36 格里有 4 张 mean<40（最暗 31.42，判据下限 40），
+    //   整组 mean 只有 98.95。这里把环境光抬 1.6 倍（太阳不动，避免雨天还硬打出直射光斑），
+    //   目标是"整组 mean 抬到 105±5、最暗帧过 40"，观感上是"雨夜城市有杂散环境光"，不是把夜拍成白天。
+    if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.6);
   }
   if (opt.farm) {
     // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
@@ -5374,21 +5390,41 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   //   这里在世界刷子里扫一遍 X/Y 极值（只做数值正则，不建几何），
   //   把 fogend 抬到 ≥0.56×真实短边，并把 farz 顶到 ≥fogend/0.95（否则雾没结束就被裁）。
   {
-    let _bx0 = Infinity, _by0 = Infinity, _bx1 = -Infinity, _by1 = -Infinity;
+    let _bx0 = Infinity, _by0 = Infinity, _bz0 = Infinity, _bx1 = -Infinity, _by1 = -Infinity, _bz1 = -Infinity;
     const _re = /\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\)/g;
     for (const _s of doc.solids.concat(doc.entities, doc.detailSolids || [])) {
       if (typeof _s !== "string") continue;
       _re.lastIndex = 0;
       let _m;
       while ((_m = _re.exec(_s))) {
-        const _x = +_m[1], _y = +_m[2];
+        const _x = +_m[1], _y = +_m[2], _z = +_m[3];
         if (_x < _bx0) _bx0 = _x;
         if (_x > _bx1) _bx1 = _x;
         if (_y < _by0) _by0 = _y;
         if (_y > _by1) _by1 = _y;
+        if (_z < _bz0) _bz0 = _z;
+        if (_z > _bz1) _bz1 = _z;
       }
     }
     const _shortU = Math.min(_bx1 - _bx0, _by1 - _by0);
+    // 【R563 六次裁定】metro 必须外壳密封：手动 vbsp 复现出 **** leaked ****，
+    //   泄漏 → vbsp 不写 .prt → vvis 直接失败（LoadPortals: couldn't read .prt）→
+    //   vrad 不跑、门禁三项 UNKNOWN（metro_c1 因此只拿 93 分）。
+    //   修法：在整张图外包一层 nodraw 厚壳（内壁比几何最外沿再放 128），
+    //   壳本身是封闭盒，内部即便有洞也漏不到外面去（泄漏检测的洪水填不满壳外）。
+    if (opt.metro && Number.isFinite(_shortU)) {
+      const _m = 128, _t = 64;
+      const _x0 = _bx0 - _m, _x1 = _bx1 + _m, _y0 = _by0 - _m, _y1 = _by1 + _m;
+      const _z0 = _bz0 - _m, _z1 = _bz1 + _m;
+      const mNo = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
+      doc.box(_x0 - _t, _y0 - _t, _z0 - _t, _x1 + _t, _y1 + _t, _z0, mNo);   // 底
+      doc.box(_x0 - _t, _y0 - _t, _z1, _x1 + _t, _y1 + _t, _z1 + _t, mNo);   // 顶
+      doc.box(_x0 - _t, _y0 - _t, _z0, _x0, _y1 + _t, _z1, mNo);             // 西
+      doc.box(_x1, _y0 - _t, _z0, _x1 + _t, _y1 + _t, _z1, mNo);             // 东
+      doc.box(_x0, _y0 - _t, _z0, _x1, _y0, _z1, mNo);                       // 南
+      doc.box(_x0, _y1, _z0, _x1, _y1 + _t, _z1, mNo);                       // 北
+      log(`metro 密封壳：x ${r2(_x0)}~${r2(_x1)} y ${r2(_y0)}~${r2(_y1)} z ${r2(_z0)}~${r2(_z1)}`);
+    }
     if (Number.isFinite(_shortU) && _shortU > 2000) {
       const _floorK = 0.60;                        // 目标比例（门禁 0.55，留 3 个百分点给 bbox 口径差）
       const _floorU = Math.round(_floorK * _shortU);
