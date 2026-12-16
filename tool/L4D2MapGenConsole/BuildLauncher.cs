@@ -173,6 +173,20 @@ namespace L4D2MapGenConsole
         }
 
         /// <summary>
+        /// R563 新增：直接跑一条外部命令（不做 BuildOptions 组装）。
+        /// --------------------------------------------------------------------
+        /// 为什么需要：控制台原来只会拼 build_all_15maps / build_type_campaign 这两支旧脚本，
+        /// 而 R563 的新链是「node coord2map.mjs 出图 → tool\chain_first_map.ps1 编译+门禁+实拍」，
+        /// 参数形状完全不同（中心/半径/种子/主题/flat-ground），塞进 BuildOptions 只会越来越歪。
+        /// 所以这里暴露一个瘦接口：调用方自己给 exe 与参数，进程管道、日志、退出码回读全部复用。
+        /// </summary>
+        public void StartRaw(string exe, List<string> args, string repoRoot)
+        {
+            if (IsRunning) throw new InvalidOperationException("已有任务在运行，请先停止。");
+            LaunchProcess(exe, args, repoRoot);
+        }
+
+        /// <summary>
         /// 启动构建进程。启动前做最小校验，不通过则直接抛异常由界面提示。
         /// </summary>
         public void Start(BuildOptions o, string repoRoot, string exeName)
@@ -210,6 +224,16 @@ namespace L4D2MapGenConsole
             List<string> args = cmd.Item2;
             if (!string.IsNullOrWhiteSpace(exeName)) exe = exeName;
 
+            LaunchProcess(exe, args, repoRoot);
+        }
+
+        /// <summary>
+        /// 进程管道的公共部分：拼命令行 → 起进程 → 挂输出/退出事件。
+        /// 抽出来是为了让 Start（旧两支脚本）与 StartRaw（R563 新链）共用同一套日志与退出码回读，
+        /// 避免两处各写一遍、日后只改一处导致行为分叉（C#5 语法，勿用插值字符串）。
+        /// </summary>
+        private void LaunchProcess(string exe, List<string> args, string repoRoot)
+        {
             // net48 没有 ProcessStartInfo.ArgumentList，这里手动拼 Arguments 命令行；
             // 含空格/引号的参数按 CreateProcess 规则加引号
             StringBuilder argLine = new StringBuilder();

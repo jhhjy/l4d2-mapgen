@@ -76,6 +76,18 @@ namespace L4D2MapGenConsole
         private readonly TextBox _txtSeedInfo = new TextBox();
         private readonly TextBox _txtLevelInfo = new TextBox();
 
+        // ==== R563 直出页控件（新链：coord2map.mjs → chain_first_map.ps1）====
+        private readonly TextBox _txtR563Center = new TextBox();
+        private readonly TextBox _txtR563Name = new TextBox();
+        private readonly TextBox _txtR563Out = new TextBox();
+        private readonly NumericUpDown _numR563Radius = MakeNum(16, 400);
+        private readonly NumericUpDown _numR563Seed = MakeNum(1, 999999);
+        private readonly ComboBox _cmbR563Theme = new ComboBox();
+        private readonly CheckBox _chkR563Flat = MakeCheck("--flat-ground：整城压平（城市/地铁/迷宫必须勾，否则 nav 会碎成几百片、主连通率掉到 0.87）", true);
+        private readonly Button _btnR563Gen = new Button();
+        private readonly Button _btnR563Build = new Button();
+        private readonly Button _btnR563Full = new Button();
+
         // ---- 底部：进度与按钮 ----
         private readonly ProgressBar _bar = new ProgressBar();
         private readonly Label _lblStage = new Label();
@@ -338,10 +350,13 @@ namespace L4D2MapGenConsole
             _tabs.Dock = DockStyle.Fill;
             TabPage batch = new TabPage("批量构建（build_all_15maps.ps1）");
             TabPage single = new TabPage("单类三关（build_type_campaign.ps1）");
+            TabPage r563 = new TabPage("R563 直出（coord2map）");
             FillBatchTab(batch);
             FillSingleTab(single);
+            FillR563Tab(r563);
             _tabs.TabPages.Add(batch);
             _tabs.TabPages.Add(single);
+            _tabs.TabPages.Add(r563);
             split.Panel2.Controls.Add(_tabs);
 
             Controls.Add(split);
@@ -420,6 +435,188 @@ namespace L4D2MapGenConsole
             note.ForeColor = Color.DimGray;
             page.Controls.Add(note);
         }
+
+        // =====================================================================
+        // R563 直出页
+        // ---------------------------------------------------------------------
+        // 这一页只做三件事，命令行与脚本参数块一一对齐（不自造参数名）：
+        //   ① 生成：node tool\coord2map.mjs --center --radius --seed --name
+        //           [--metro|--island|--farm|--maze] [--flat-ground] --out --no-compile
+        //   ② 编译+门禁：pwsh tool\chain_first_map.ps1 -Vmf -OutDir -Name -SkipShots
+        //   ③ 完整链：同上但不带 -SkipShots（会真的装图、起游戏、跑 216 机位实拍，约 40–60 分钟）
+        // 为什么另起一页而不是塞进前两页：前两页的参数是旧脚本的（-Type/-Weather/...），
+        // 新链的参数形状完全不同，硬塞会让 BuildOptions 越来越歪。
+        // =====================================================================
+        private void FillR563Tab(TabPage page)
+        {
+            page.AutoScroll = true;
+            int y = 12;
+            Label head = new Label();
+            head.Text = "R563 生成器直出：不依赖 OSM，按 中心/半径/种子 出图，可直接走门禁与实拍。";
+            head.AutoSize = true;
+            head.MaximumSize = new Size(720, 0);
+            head.ForeColor = Color.DimGray;
+            head.Location = new Point(16, y);
+            y += 30;
+            page.Controls.Add(head);
+
+            page.Controls.Add(RowLabel("--center 中心 纬度,经度：", 12, ref y));
+            _txtR563Center.Text = Catalog.DefaultCenter;
+            page.Controls.Add(FullRow(_txtR563Center, ref y));
+
+            page.Controls.Add(RowLabel("--name 图名（英文/数字/下划线/短横）：", 12, ref y));
+            _txtR563Name.Text = "r563_map";
+            page.Controls.Add(FullRow(_txtR563Name, ref y));
+
+            page.Controls.Add(RowLabel("--out 输出目录：", 12, ref y));
+            _txtR563Out.Text = @"D:\L4D2_Work\R563_out";
+            page.Controls.Add(FullRow(_txtR563Out, ref y));
+
+            page.Controls.Add(RowLabel("--radius 半径/米：", 12, ref y));
+            _numR563Radius.Value = 120;
+            page.Controls.Add(FullRow(_numR563Radius, ref y));
+
+            page.Controls.Add(RowLabel("--seed 种子（同种子同参数 = 逐字节相同的图）：", 12, ref y));
+            _numR563Seed.Value = 2001;
+            page.Controls.Add(FullRow(_numR563Seed, ref y));
+
+            page.Controls.Add(RowLabel("主题（影响 --metro/--island/--farm/--maze 开关）：", 12, ref y));
+            _cmbR563Theme.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbR563Theme.Items.Clear();
+            _cmbR563Theme.Items.AddRange(new object[] { "城市 city", "地铁 metro", "海岛 island", "麦田 farm", "迷宫 maze" });
+            _cmbR563Theme.SelectedIndex = 0;
+            page.Controls.Add(FullRow(_cmbR563Theme, ref y));
+
+            page.Controls.Add(FullRow(_chkR563Flat, ref y));
+
+            _btnR563Gen.Text = "① 只生成 VMF";
+            _btnR563Gen.Height = 30;
+            _btnR563Gen.Click += OnR563Gen;
+            page.Controls.Add(FullRow(_btnR563Gen, ref y));
+
+            _btnR563Build.Text = "② 编译 + 静态门禁（不起游戏）";
+            _btnR563Build.Height = 30;
+            _btnR563Build.Click += OnR563Build;
+            page.Controls.Add(FullRow(_btnR563Build, ref y));
+
+            _btnR563Full.Text = "③ 完整链：编译 → 门禁 → 216 实拍 → 评分（约 40–60 分钟）";
+            _btnR563Full.Height = 30;
+            _btnR563Full.BackColor = Color.FromArgb(47, 125, 130);
+            _btnR563Full.ForeColor = Color.White;
+            _btnR563Full.Click += OnR563Full;
+            page.Controls.Add(FullRow(_btnR563Full, ref y));
+
+            Label tip = new Label();
+            tip.Text = "说明：③ 会独占游戏（同一时刻不能再开别的实拍）；出图后关掉游戏窗口即自动收尾。\n" +
+                       "三档按钮都写进同一套门禁：编译日志 / nav / 截图 全过才算是好图，UNKNOWN 不当 PASS。";
+            tip.AutoSize = true;
+            tip.MaximumSize = new Size(700, 0);
+            tip.Location = new Point(16, y + 8);
+            tip.ForeColor = Color.DimGray;
+            page.Controls.Add(tip);
+        }
+
+        /// <summary>读取本页共用参数并做基本校验（三条命令都要用）。</summary>
+        private void ReadR563Inputs(out string root, out string name, out string outDir, out string center)
+        {
+            root = _txtRoot.Text.Trim();
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+                throw new InvalidOperationException("工作区根目录不存在，请先在上方选择仓库根（含 tool\\coord2map.mjs 的目录）。");
+            if (!File.Exists(Path.Combine(root, @"tool\coord2map.mjs")))
+                throw new InvalidOperationException("这个目录里没有 tool\\coord2map.mjs，不像是当前仓库根。");
+            name = _txtR563Name.Text.Trim();
+            if (name.Length == 0)
+                throw new InvalidOperationException("请填写图名（英文/数字/下划线/短横）。");
+            foreach (char ch in name)
+            {
+                bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-';
+                if (!ok) throw new InvalidOperationException("图名只能含字母、数字、下划线、短横，当前：" + name);
+            }
+            outDir = _txtR563Out.Text.Trim();
+            if (string.IsNullOrWhiteSpace(outDir))
+                throw new InvalidOperationException("请填写输出目录。");
+            center = _txtR563Center.Text.Trim();
+            string[] cs = center.Split(',');
+            double lat, lon;
+            if (cs.Length != 2 || !double.TryParse(cs[0].Trim(), out lat) || !double.TryParse(cs[1].Trim(), out lon)
+                || lat < -90 || lat > 90 || lon < -180 || lon > 180)
+                throw new InvalidOperationException("中心坐标格式应为 纬度,经度（如 22.8170,108.3665）。");
+        }
+
+        /// <summary>按主题拼生成器的开关（城市不加开关，其余各加一个）。</summary>
+        private List<string> R563ThemeFlags()
+        {
+            List<string> f = new List<string>();
+            switch (_cmbR563Theme.SelectedIndex)
+            {
+                case 1: f.Add("--metro"); break;
+                case 2: f.Add("--island"); break;
+                case 3: f.Add("--farm"); break;
+                case 4: f.Add("--maze"); break;
+                default: break;
+            }
+            if (_chkR563Flat.Checked) f.Add("--flat-ground");
+            return f;
+        }
+
+        private void OnR563Gen(object sender, EventArgs e)
+        {
+            try
+            {
+                string root, name, outDir, center;
+                ReadR563Inputs(out root, out name, out outDir, out center);
+                Directory.CreateDirectory(outDir);
+
+                List<string> a = new List<string>();
+                a.Add(Path.Combine(root, @"tool\coord2map.mjs"));
+                a.AddRange(new[] { "--center", center });
+                a.AddRange(new[] { "--radius", ((int)_numR563Radius.Value).ToString() });
+                a.AddRange(new[] { "--seed", ((int)_numR563Seed.Value).ToString() });
+                a.AddRange(new[] { "--name", name });
+                a.AddRange(new[] { "--no-osm", "--terrain", "proc" });
+                a.AddRange(R563ThemeFlags());
+                a.AddRange(new[] { "--out", outDir, "--no-compile" });
+
+                AppendLog("=== R563 生成：" + name + "（seed " + ((int)_numR563Seed.Value) + "） ===");
+                _launcher.StartRaw("node", a, root);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "R563 生成", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>②③ 共用：调 chain_first_map.ps1（② 带 -SkipShots）。</summary>
+        private void RunR563Chain(bool skipShots)
+        {
+            try
+            {
+                string root, name, outDir, center;
+                ReadR563Inputs(out root, out name, out outDir, out center);
+                string vmf = Path.Combine(outDir, name + ".vmf");
+                if (!File.Exists(vmf))
+                    throw new InvalidOperationException("还没出图：" + vmf + " 不存在，先点 ①。");
+
+                List<string> a = new List<string>();
+                a.Add("-NoProfile");
+                a.Add("-File");
+                a.Add(Path.Combine(root, @"tool\chain_first_map.ps1"));
+                a.AddRange(new[] { "-Vmf", vmf });
+                a.AddRange(new[] { "-OutDir", Path.Combine(outDir, "work") });
+                a.AddRange(new[] { "-Name", name });
+                if (skipShots) a.Add("-SkipShots");
+
+                AppendLog(skipShots ? "=== R563 编译+静态门禁（不起游戏） ===" : "=== R563 完整链（会起游戏实拍） ===");
+                _launcher.StartRaw("pwsh", a, root);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, skipShots ? "R563 编译+门禁" : "R563 完整链", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void OnR563Build(object sender, EventArgs e) { RunR563Chain(true); }
+        private void OnR563Full(object sender, EventArgs e) { RunR563Chain(false); }
 
         /// <summary>底部区（整条 Dock 到底部）：按钮条 / 进度条带 / 日志 Fill。</summary>
         private void BuildBottom()

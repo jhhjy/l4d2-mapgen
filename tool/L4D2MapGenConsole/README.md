@@ -180,3 +180,21 @@ new MapType("key", "中文显示名", new[] { "图名c1", "图名c2", "图名c3"
 | 轮询日志文件解析 ##PROG | 异步 stdout 行读 + 正则解析 ##PROG |
 | （旧版无可靠停止） | taskkill /T /F 杀进程树 |
 | 命令行回显 | 日志首行打印完整命令，便于核对参数 |
+
+## 六、R563 直出页（2026-12-16 接入）
+
+第三页签「R563 直出（coord2map）」接的是新的生成器链路，与前面两页的旧脚本互不影响：
+
+- ① **只生成 VMF**：`node tool\coord2map.mjs --center --radius --seed --name --no-osm --terrain proc [--metro|--island|--farm|--maze] [--flat-ground] --out <目录> --no-compile`
+- ② **编译 + 静态门禁（不起游戏）**：`pwsh tool\chain_first_map.ps1 -Vmf <图>.vmf -OutDir <目录>\work -Name <图名> -SkipShots`
+- ③ **完整链**：同上但不带 `-SkipShots`，会装图、起游戏、跑 216 机位实拍并出评分（40–60 分钟）。
+
+为什么单独一页：旧两页的参数（`-Type/-Weather/-TimeOfDay`）来自 `build_all_15maps.ps1` / `build_type_campaign.ps1`；
+新链的入参是 中心/半径/种子/主题/平地，形状完全不同。硬塞进 `BuildOptions` 会让参数表越来越歪，
+所以走 `BuildLauncher.StartRaw(exe,args,repoRoot)` 这条瘦接口，日志/退出码/停止逻辑与旧页共用。
+
+几个容易踩的点（都写进了界面提示）：
+
+- 城市/地铁/迷宫必须勾 `--flat-ground`：不压平时地形格子会把街区切成一级级台地，nav 会碎成几百个分量，主连通率掉到 0.87；
+- 同 种子 + 同参数 = 逐字节相同的 VMF（已实测 sha256 一致），换图就换种子；
+- 门禁口径：`UNKNOWN` 不算 `PASS`；阈值只许收紧，改阈值要走判据文件 `reports\r517_criteria.json`。
