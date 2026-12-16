@@ -81,8 +81,8 @@ foreach ($s in $specs) {
     # 城市/地铁/迷宫用平地：地形格子会把街区切成一级级台地，nav 会碎成几百个分量（R563 实测）
     if ($s.theme -in @('city','metro','maze','farm')) { $gargs += '--flat-ground' }
     # 【R563 十八次】农场也走平地：wheat_c1/c2 实测 nav 只有 0.738/0.744，
-    //   最大孤立块在 z 351..1000 的台地上（地形格把农田切成一级级台地，18u step 跨不过去）。
-    //   现实中农场本来就是平地，改平地既符合现实也直接修 nav。
+    #   最大孤立块在 z 351..1000 的台地上（地形格把农田切成一级级台地，18u step 跨不过去）。
+    #   现实中农场本来就是平地，改平地既符合现实也直接修 nav。
     if ($s.theme -eq 'metro')  { $gargs += '--metro' }
     if ($s.theme -eq 'island') { $gargs += '--island' }
     if ($s.theme -eq 'farm')   { $gargs += '--farm' }
@@ -99,7 +99,7 @@ foreach ($s in $specs) {
     # 【R563 十七次】海岛地形会产出十几把"平面围不出有限体积"的刷子，vbsp 给它们补 ±99,999 封口面，
     #   world 包围盒越界、引擎拒载。清洗器用 vbsp+BSP 平面做判据，把这类刷子整块删掉（每轮重编，最多 4 轮）。
     if ($s.theme -eq 'island') {
-      & $py 'tool\sanitize_vmf.py' --vmf $vmf --vbsp 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\bin\vbsp.exe' --game 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2' *>> $sevLog
+      & $py (Join-Path $repo 'tool\sanitize_vmf.py') --vmf $vmf --vbsp 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\bin\vbsp.exe' --game 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2' *>> $sevLog
     }
     $rec.stage = 'gen'; $rec.vmf = (Get-Item $vmf).Length
 
@@ -125,8 +125,11 @@ foreach ($s in $specs) {
     $navDir = Join-Path $work 'navgen'
     New-Item -ItemType Directory -Force -Path $navDir | Out-Null
     $genNav = Join-Path $navDir ("{0}.gen.nav" -f $name)
+    # 【R563 十九次】nav 超时按主题给：迷宫/海岛几何量是城市的 1.4 倍，600 s 跑不完
+    #   （maze_c1/c2 实测 734 s 停在"nav 未生成"，而控制台里地图本身已正常加载）。
+    $navTimeout = if ($s.theme -in @('maze','island')) { 1500 } else { 700 }
     & powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\L4D2_Work\_r526\verify\r526_navgen.ps1' `
-        -NavgenBsp $nvb -MapName $name -OutNav $genNav -TimeoutSec 600 *>> $sevLog
+        -NavgenBsp $nvb -MapName $name -OutNav $genNav -TimeoutSec $navTimeout *>> $sevLog
     if (-not (Test-Path $genNav)) { throw 'nav 未生成' }
     $navJson = Join-Path $work 'nav_stats.json'
     & $py 'D:\L4D2_Work\_r526\navtool\navtool.py' $genNav --json $navJson *>> $sevLog
