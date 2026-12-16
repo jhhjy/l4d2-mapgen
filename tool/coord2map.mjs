@@ -296,6 +296,9 @@ const opt = {
   // 至少保证任何机器都看见蓝色海面；需要真实反射时仍可用 --island-sea-material dev/ocean 回退。
   islandSeaMaterial: str(args["island-sea-material"], "coord2map/ocean_flat"),
   islandSeaHeight: num(args["island-sea-height"], 40),   // 海面相对地形最低点的 z（units）；0.2m 太浅，抬到约 1m 才有海面层次
+  // 【R563 十一次】海面外扩量（units）。默认 6000；引擎报 "Map coordinate extents are too large!!"
+  //   时先用 0 试：海面只铺到地图边界，用来判定到底是"海面太大"还是别的东西越界。
+  islandSeaPad: Math.max(0, num(args["island-sea-pad"], 6000)),
   islandLighthouse: !flag(args["no-island-lighthouse"], false),
   islandDock: !flag(args["no-island-dock"], false),
   islandStart: str(args["island-start"], "dock"),        // dock=船停靠 / crash=残骸 / breakdown=抛锚
@@ -3629,7 +3632,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       //   直接报 "HashVec: Vector 65536.00 20340.95 766.00 outside valid range"（island_c1 编译失败）。
       //   6000 时四角 ±10,948u，仍远在雾终（156 m≈6,140u）之外，玩家看到的还是"海到天边"，
       //   但离世界的 ±16,384u 限制还有 5,400u 余量。
-      const _seaPad = 6000;
+      const _seaPad = opt.islandSeaPad;
       doc.brushEntity(
         "func_brush",
         { targetname: "island_sea", solid: "0", spawnflags: "1" },
