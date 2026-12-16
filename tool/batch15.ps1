@@ -93,6 +93,11 @@ foreach ($s in $specs) {
     if (-not (Test-Path (Join-Path $gen ("{0}.vmf" -f $name)))) { throw '生成未产出 vmf' }
     Copy-Item (Join-Path $gen ("{0}.vmf" -f $name)) $vmf -Force
     Copy-Item (Join-Path $gen ("{0}.gen.stats.json" -f $name)) (Join-Path $work ("{0}.gen.stats.json" -f $name)) -Force
+    # 【R563 十七次】海岛地形会产出十几把"平面围不出有限体积"的刷子，vbsp 给它们补 ±99,999 封口面，
+    #   world 包围盒越界、引擎拒载。清洗器用 vbsp+BSP 平面做判据，把这类刷子整块删掉（每轮重编，最多 4 轮）。
+    if ($s.theme -eq 'island') {
+      & $py 'tool\sanitize_vmf.py' --vmf $vmf --vbsp 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\bin\vbsp.exe' --game 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2' *>> $sevLog
+    }
     $rec.stage = 'gen'; $rec.vmf = (Get-Item $vmf).Length
 
     # ---------- 2) 编译 ----------

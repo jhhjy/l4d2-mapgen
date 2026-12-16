@@ -68,8 +68,84 @@ export class VmfDoc {
 
   /** 内部：把刷子放进 world 或当前的细节层（func_detail） */
   _push(text) {
-    if (this.detailSolids || text.startsWith("\tsolid")) this._auditSolid(text);   // 每把刷子入库即自检
+    if (this.detailSolids || text.startsWith("\tsolid")) {   // 每把刷子入库即自检
+      this._auditSolid(text);
+      // 【R563 十三次】"开口刷子"闸门：island 有 13 把刷子的真实平面根本围不出有限体积，
+      //   vbsp 会给它们补 6 张 ±99,999 的封口平面，于是 world 包围盒变成 ±99,999，
+      //   引擎加载直接 "Host_EndGame: Map coordinate extents are too large!!"。
+      //   这里在落盘前做一次几何封闭性检查：三平面求交、只保留落在所有平面内侧的点，
+      //   若包围盒跨度 > 20,000u 或一个点都求不出，就判定"开口刷子"，直接丢弃并记账。
+      if (!this._solidSane(text)) {
+        this.audit.openSolids = (this.audit.openSolids || 0) + 1;
+        const idm = /"id"\s+"(\d+)"/.exec(text);
+        (this.audit.openIds || (this.audit.openIds = [])).push(idm ? idm[1] : "?");
+        return;
+      }
+    }
     (this.detailSolids || this.solids).push(text);
+  }
+
+  /** 判断一把刷子的平面是否围出有限体积（见 _push 注释）。 */
+  _solidSane(text) {
+    const planes = [];
+    const re = /\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)\s*\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const p1 = [+m[1], +m[2], +m[3]], p2 = [+m[4], +m[5], +m[6]], p3 = [+m[7], +m[8], +m[9]];
+      const u = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+      const v = [p3[0] - p1[0], p3[1] - p1[1], p3[2] - p1[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) continue;                    // 零面积面本来就不参与包围盒
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      // 与 _auditSolid 一致：法线统一指向刷子内部（Hammer 三点顺序的约定）
+      planes.push([n[0], n[1], n[2], n[0] * p1[0] + n[1] * p1[1] + n[2] * p1[2]]);
+    }
+    if (planes.length < 4) return false;
+    // 【R563 十四次】近平行重合面：同一把刷子里两张法线几乎相同、距离只差不到 1u 的面，
+    //   vbsp 合并平面后会出现 duplicate plane，笔刷退化成开口体，包围盒飞到大数。
+    //   这类面在画面上不可见（间距 <1u），整把刷子丢弃最省事。
+    for (let i = 0; i < planes.length; i++) {
+      for (let j = i + 1; j < planes.length; j++) {
+        const dot = planes[i][0] * planes[j][0] + planes[i][1] * planes[j][1] + planes[i][2] * planes[j][2];
+        if (dot > 0.9999 && Math.abs(planes[i][3] - planes[j][3]) < 1.0) return false;
+      }
+    }
+    let hi = 0;
+    let found = 0;
+    for (let a = 0; a < planes.length; a++) {
+      for (let b = a + 1; b < planes.length; b++) {
+        for (let c = b + 1; c < planes.length; c++) {
+          const A = planes[a], B = planes[b], C = planes[c];
+          const det =
+            A[0] * (B[1] * C[2] - B[2] * C[1]) -
+            A[1] * (B[0] * C[2] - B[2] * C[0]) +
+            A[2] * (B[0] * C[1] - B[1] * C[0]);
+          if (Math.abs(det) < 1e-7) continue;
+          const dx =
+            A[3] * (B[1] * C[2] - B[2] * C[1]) -
+            A[1] * (B[3] * C[2] - B[2] * C[3]) +
+            A[2] * (B[3] * C[1] - B[1] * C[3]);
+          const dy =
+            A[0] * (B[3] * C[2] - B[2] * C[3]) -
+            A[3] * (B[0] * C[2] - B[2] * C[0]) +
+            A[2] * (B[0] * C[3] - B[3] * C[0]);
+          const dz =
+            A[0] * (B[1] * C[3] - B[3] * C[1]) -
+            A[1] * (B[0] * C[3] - B[3] * C[0]) +
+            A[3] * (B[0] * C[1] - B[1] * C[0]);
+          const x = dx / det, y = dy / det, z = dz / det;
+          let inside = true;
+          for (const q of planes) {
+            if (q[0] * x + q[1] * y + q[2] * z - q[3] < -0.05) { inside = false; break; }
+          }
+          if (!inside) continue;
+          found += 1;
+          hi = Math.max(hi, Math.abs(x), Math.abs(y), Math.abs(z));
+        }
+      }
+    }
+    return found > 0 && hi <= 12000;
   }
 
   /**
@@ -410,6 +486,29 @@ export class VmfDoc {
       if (ded.length < 3) return null;
       pts = ded;
     }
+    // 【R563 十六次】共线点会造出"两张同法线侧面"，vbsp 合并后整把刷子退化（包围盒飞到 65,536）。
+    //   相邻边夹角 < 0.4° 的中间点直接删掉；删到不足 3 点就整把丢弃。
+    if (pts.length > 3) {
+      let guard = 0;
+      let changed = true;
+      while (changed && guard++ < 8) {
+        changed = false;
+        for (let i = 0; i < pts.length && pts.length > 3; i += 1) {
+          const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+          const e1 = [b.x - a.x, b.y - a.y, b.z - a.z];
+          const e2 = [c.x - b.x, c.y - b.y, c.z - b.z];
+          const l1 = Math.hypot(e1[0], e1[1], e1[2]), l2 = Math.hypot(e2[0], e2[1], e2[2]);
+          if (l1 < 1e-6 || l2 < 1e-6) { pts.splice(i, 1); changed = true; break; }
+          const cr = Math.hypot(
+            e1[1] * e2[2] - e1[2] * e2[1],
+            e1[2] * e2[0] - e1[0] * e2[2],
+            e1[0] * e2[1] - e1[1] * e2[0]
+          );
+          if (cr / (l1 * l2) < 0.007) { pts.splice(i, 1); changed = true; break; }
+        }
+      }
+      if (pts.length < 3) return null;
+    }
 
     const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
     const faces = [];
@@ -431,7 +530,7 @@ export class VmfDoc {
       for (let i = 3; i < pts.length; i += 1) {
         const w = [pts[i].x - p0.x, pts[i].y - p0.y, pts[i].z - p0.z];
         const dist = Math.abs(n[0] * w[0] + n[1] * w[1] + n[2] * w[2]) / len;
-        if (dist >= 1.0) return false;      // 超过 1u 就算不共面（地形抖动的最小量级）
+        if (dist >= 0.02) return false;     // R563 九次：阈值收到 0.02u，斜地四坡板只要有一点点挠曲就拆成两个三棱柱
       }
       return true;
     })();
@@ -703,6 +802,29 @@ export class VmfDoc {
       if (ded.length < 3) return null;
       pts = ded;
     }
+    // 【R563 十六次】共线点会造出"两张同法线侧面"，vbsp 合并后整把刷子退化（包围盒飞到 65,536）。
+    //   相邻边夹角 < 0.4° 的中间点直接删掉；删到不足 3 点就整把丢弃。
+    if (pts.length > 3) {
+      let guard = 0;
+      let changed = true;
+      while (changed && guard++ < 8) {
+        changed = false;
+        for (let i = 0; i < pts.length && pts.length > 3; i += 1) {
+          const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+          const e1 = [b.x - a.x, b.y - a.y, b.z - a.z];
+          const e2 = [c.x - b.x, c.y - b.y, c.z - b.z];
+          const l1 = Math.hypot(e1[0], e1[1], e1[2]), l2 = Math.hypot(e2[0], e2[1], e2[2]);
+          if (l1 < 1e-6 || l2 < 1e-6) { pts.splice(i, 1); changed = true; break; }
+          const cr = Math.hypot(
+            e1[1] * e2[2] - e1[2] * e2[1],
+            e1[2] * e2[0] - e1[0] * e2[2],
+            e1[0] * e2[1] - e1[1] * e2[0]
+          );
+          if (cr / (l1 * l2) < 0.007) { pts.splice(i, 1); changed = true; break; }
+        }
+      }
+      if (pts.length < 3) return null;
+    }
 
     const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
     const faces = [];
@@ -724,7 +846,7 @@ export class VmfDoc {
       for (let i = 3; i < pts.length; i += 1) {
         const w = [pts[i].x - p0.x, pts[i].y - p0.y, pts[i].z - p0.z];
         const dist = Math.abs(n[0] * w[0] + n[1] * w[1] + n[2] * w[2]) / len;
-        if (dist >= 1.0) return false;      // 超过 1u 就算不共面（地形抖动的最小量级）
+        if (dist >= 0.02) return false;     // R563 九次：阈值收到 0.02u，斜地四坡板只要有一点点挠曲就拆成两个三棱柱
       }
       return true;
     })();

@@ -3626,6 +3626,23 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         bottom: "TOOLS/TOOLSNODRAW",
       });
       stats.islandSeabed = 1;
+      // 【R563 十五次】密封壳：海面是 func_brush(solid=0)，不参与密封；海岛地形边缘因此对虚空敞开，
+      //   vbsp 找不到封闭体积时会补一个 ±99,999 的"世界盒"，world 包围盒直接越界，
+      //   引擎加载报 "Host_EndGame: Map coordinate extents are too large!!"。
+      //   修法：在雾终之外（默认 ±7,900u）围六块 nodraw 厚壳，把整个岛封死；玩家看不到（远在 6,140u 雾外）。
+      const _shell = Math.max(0, Math.round(num(args["island-shell"], 7900)));
+      if (_shell > 0) {
+        const _sh = 64;
+        const lo = -1024, hi = 6144;
+        doc.box(-_shell - _sh, -_shell - _sh, lo - _sh, _shell + _sh, _shell + _sh, lo, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(-_shell - _sh, -_shell - _sh, hi, _shell + _sh, _shell + _sh, hi + _sh, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(-_shell - _sh, -_shell - _sh, lo, -_shell, _shell + _sh, hi, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(_shell, -_shell - _sh, lo, _shell + _sh, _shell + _sh, hi, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(-_shell, -_shell - _sh, lo, _shell, -_shell, hi, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(-_shell, _shell, lo, _shell, _shell + _sh, hi, { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+        stats.islandShell = 1;
+        log(`海岛密封壳：±${_shell}u 六块 nodraw（雾终约 6,140u 之外，玩家不可见）`);
+      }
       // 【2026-11-24 海平线】旧海面只铺到地图边界（约 ±4750u），南岸一眼就能看到蓝色方板边缘。
       // 【R563 七次裁定】海面外扩 11000 → 6000：11000 时海面四角落到 ±15,948u，
       //   vbsp 在 FixTjuncs 阶段会从这个超薄巨 brush 的平面求交出 65,536 的顶点，
@@ -3633,14 +3650,36 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       //   6000 时四角 ±10,948u，仍远在雾终（156 m≈6,140u）之外，玩家看到的还是"海到天边"，
       //   但离世界的 ±16,384u 限制还有 5,400u 余量。
       const _seaPad = opt.islandSeaPad;
-      doc.brushEntity(
-        "func_brush",
-        { targetname: "island_sea", solid: "0", spawnflags: "1" },
-        [gx0 - _seaPad, gy0 - _seaPad, -72, gx1 + _seaPad, gy1 + _seaPad, _seaZ],
-        _seaMat
-      );
-      stats.islandSea = 1;
-      log(`海岛海面：func_brush(solid=0) ${_seaMat}，z=${_seaZ}，范围 ${Math.round(gx1 - gx0 + _seaPad * 2)}×${Math.round(gy1 - gy0 + _seaPad * 2)} units（向边界外扩 ${_seaPad}）`);
+      // 【R563 十二次】海面切块铺：一张 9,900×9,900 的整块巨板在引擎侧疑似触发
+      //   "Map coordinate extents are too large!!"。默认切成 2,048u 的方块，材质/高度完全一致，
+      //   接缝共面不可见；--island-sea-tile 0 可退回整块（用于 A/B 对比）。
+      const _seaTile = Math.max(0, Math.round(num(args["island-sea-tile"], 2048)));
+      const _sx0 = gx0 - _seaPad, _sy0 = gy0 - _seaPad;
+      const _sx1 = gx1 + _seaPad, _sy1 = gy1 + _seaPad;
+      if (_seaTile > 0) {
+        let _tiles = 0;
+        for (let tx = _sx0; tx < _sx1; tx += _seaTile) {
+          for (let ty = _sy0; ty < _sy1; ty += _seaTile) {
+            doc.brushEntity(
+              "func_brush",
+              { targetname: "island_sea", solid: "0", spawnflags: "1" },
+              [tx, ty, -72, Math.min(tx + _seaTile, _sx1), Math.min(ty + _seaTile, _sy1), _seaZ],
+              _seaMat
+            );
+            _tiles++;
+          }
+        }
+        stats.islandSea = _tiles;
+      } else {
+        doc.brushEntity(
+          "func_brush",
+          { targetname: "island_sea", solid: "0", spawnflags: "1" },
+          [_sx0, _sy0, -72, _sx1, _sy1, _seaZ],
+          _seaMat
+        );
+        stats.islandSea = 1;
+      }
+      log(`海岛海面：func_brush(solid=0) ${_seaMat}，z=${_seaZ}，范围 ${Math.round(_sx1 - _sx0)}×${Math.round(_sy1 - _sy0)} units（外扩 ${_seaPad}，切块 ${_seaTile || "整块"}）`);
 
       // 岛心与岛缘（用 TRECT 而不是 RECT，保证灯塔/码头落在地形上）
       const _icx = (TRECT[0] + TRECT[2]) / 2;
