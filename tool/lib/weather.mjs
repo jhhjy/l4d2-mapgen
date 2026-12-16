@@ -35,9 +35,9 @@ export const TIME_TABLE = [
 const UPM = 39.3700787;
 
 /**
- * R-P1 按地图短边（米）推导雾尺度（2026-12-12；R-P1b 2026-12-12 取消 farz 封顶；R530 裁定15 重排）：
+ * R-P1 按地图短边（米）推导雾尺度（2026-12-12；R-P1b 取消 farz 封顶；R530 裁定15 重排；R563 雾终系数 0.45→0.65）：
  *   farz_m      = 1.5 × clamp(0.45 × shortSideM, 45, 150)   // 先钉 farz，与历史逐位一致
- *   fog_end_m   = min(0.45 × shortSideM, 0.95 × farz_m)     // 0.95 保证雾在 farz 之内收满
+ *   fog_end_m   = min(0.65 × shortSideM, 0.95 × farz_m)     // R563：0.65（原 0.45），末段被 0.95×farz 钳住
  *   fog_start_m = 0.30 × fog_end_m                          // 旧 0.25 起雾太早
  * 短边缺省（非有限正数）时返回 null，由 decideWeather 回退旧固定值（向后兼容）。
  */
@@ -52,8 +52,15 @@ function deriveFogByShortSide(shortSideM) {
   //      否则雾没结束就被 farz 裁掉，天边会出现"一刀切"的硬边（比糊更难接受）；
   //   ③ 雾起 = 0.30×雾终：旧 0.25 在 240m 图幅上是 37.5m 就起雾，太早，近景也被压灰。
   // 大图验收：farz 8858u / 雾终 8416u(213.4m) / 雾起 2525u(64.1m)。
+  //
+  // 【R563 主代理裁定】雾终系数 0.45 → 0.65。依据（不是口味）：
+  //   gate 的 `fog.end>=0.55*短边` 用的是 **bsp 实际 bbox 短边**（含地形裙边，medium 实测 10,657u=270.7m），
+  //   而这里传进来的 shortSideM 是 **设计短边**（medium 240m）。两者差 12.8%，
+  //   0.45 的设计系数落到实际 bbox 上只有 0.399 → raw_seed1002 实测 NOT_MET。
+  //   0.65×240=156m 会被 0.95×farz(153.9m) 钳到 153.9m=6,059u，落在 bbox 上是 0.568（过线），
+  //   同时雾起 = 0.30×6,059 = 1,818u，与首图 pin43 的 1,900/6,000 基本一致 —— 即"生成器直出 = 手工调好的首图"。
   const farzM = Math.min(150, Math.max(45, 0.45 * shortSideM)) * 1.5;
-  const fogEndM = Math.min(0.45 * shortSideM, 0.95 * farzM);
+  const fogEndM = Math.min(0.65 * shortSideM, 0.95 * farzM);
   const fogStartM = 0.30 * fogEndM;
   return {
     fogEndM, fogStartM, farzM,

@@ -358,7 +358,7 @@ const opt = {
   // 材质（均已核对存在）
   materialGround: str(args["material-ground"], "concrete/blend_sidewalk_01"),
   materialBuilding: str(args["material-building"], "plaster/plaster_ext_03"),
-  materialWall: str(args["material-wall"], "concrete/cinderwall02"),   // 第22批：原默认是 dev 测试纹理（实机橙色 128.128 WALL）
+  materialWall: str(args["material-wall"], "coord2map/brick"),   // 【R563 主代理裁定】原默认 concrete/cinderwall02 实测反照率 215.6（实测：raycast_bright 把 D1_r 90.8% 的过曝像素归到它身上），260 太阳下必然烧白；改用 coord2map/brick（VTF 实测 mean 103.65 / p5 84 / p95 175.8），同一光下是"砖"不是"白纸"
   materialRoad: str(args["material-road"], "concrete/blacktop_ext_02"),
   materialGrass: str(args["material-grass"], "nature/ground_grass02"),
   materialWater: str(args["material-water"], "concrete/blacktop_ext_01"),
@@ -1159,7 +1159,7 @@ if (opt.webTextures && hasWeb) {
     const T1 = { x: tx + px * halfW, y: ty + py * halfW, z: tz };
     const T2 = { x: tx - px * halfW, y: ty - py * halfW, z: tz };
     const baseZ = Math.min(az, tz) - 320;
-    const mats = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+    const mats = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
     if (!doc.wedgeQuad([A1, T1, T2, A2], baseZ, mats)) doc.wedgeQuad([A1, T1, T2, A2], baseZ, mats);
     return true;
   };
@@ -2205,8 +2205,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                   // 剪力墙（分户墙），每 512u 一道，中间留 96 门洞
                   for (let _sw = _x0; _sw <= _x1; _sw += 512) {
                     const _mid = (z + storyH + z + 16) / 2;
-                    doc.box(_sw - 12, _y0, z + 16, _sw + 12, (_y0 + _y1) / 2 - 48, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-                    doc.box(_sw - 12, (_y0 + _y1) / 2 + 48, z + 16, _sw + 12, _y1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                    doc.box(_sw - 12, _y0, z + 16, _sw + 12, (_y0 + _y1) / 2 - 48, z + storyH, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+                    doc.box(_sw - 12, (_y0 + _y1) / 2 + 48, z + 16, _sw + 12, _y1, z + storyH, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
                   }
                   stats.shearWalls = (stats.shearWalls || 0) + 1;
                 }
@@ -2232,9 +2232,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               // 办公/商业核心筒壁：围住楼梯井三面，南侧留出入口
               if (zone === "office" || zone === "commercial" || totalH > u(60)) {
                 const _cw = 24;
-                doc.box(holeX0 - _cw, holeY0 - _cw, z + 16, holeX1 + _cw, holeY0, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-                doc.box(holeX0 - _cw, holeY0, z + 16, holeX0, holeY1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-                doc.box(holeX1, holeY0, z + 16, holeX1 + _cw, holeY1, z + storyH, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+                doc.box(holeX0 - _cw, holeY0 - _cw, z + 16, holeX1 + _cw, holeY0, z + storyH, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+                doc.box(holeX0 - _cw, holeY0, z + 16, holeX0, holeY1, z + storyH, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+                doc.box(holeX1, holeY0, z + 16, holeX1 + _cw, holeY1, z + storyH, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
                 stats.coreWalls = (stats.coreWalls || 0) + 1;
               }
             }
@@ -2520,7 +2520,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const _facadeSet = [
       "coord2map/facade_tile",       // 米黄砖（原来那款）
       "coord2map/facade_concrete",   // 浅灰混凝土板
-      "concrete/cinderwall02",       // 深灰小砖
+      opt.materialWall,       // 深灰小砖
       "coord2map/facade_tile",       // 再压一次米黄，保证主色仍偏暖
     ];
     const _fPick = Math.abs(Math.floor(_fcx / 96) * 37 + Math.floor(_fcy / 96) * 19) % _facadeSet.length;
@@ -2851,7 +2851,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 海岛/山坡上旧版只包 48u，坡下方会露出一截黑色悬空底面。
           const rBase = Math.min(...rpts.map((pt) => pt.z)) - 160;
           const _rmat = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
-          const rm = { top: _rmat, side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          const rm = { top: _rmat, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           doc.wedge([rpts[0], rpts[1], rpts[2]], rBase, rm);
           doc.wedge([rpts[0], rpts[2], rpts[3]], rBase, rm);
 
@@ -2916,7 +2916,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           ].map((pt) => ({ x: pt.x, y: pt.y, z: H(pt.x, pt.y) + opt.roadHeight }));
           const base = Math.min(...pts.map((pt) => pt.z)) - 160;
           const _rmat = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
-          const rm = { top: _rmat, side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          const rm = { top: _rmat, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           doc.wedge([pts[0], pts[1], pts[2]], base, rm);
           doc.wedge([pts[0], pts[2], pts[3]], base, rm);
           stats.roadCorners = (stats.roadCorners || 0) + 1;
@@ -3794,10 +3794,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         log(`海岛礁石：海蚀柱 ${_stacks} 组 / 岛内岩壁露头 ${_outcrops} 组 / cubemap ${stats.cubemaps || 0}`);
       }
 
-      const _mRock = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
-      const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: "concrete/cinderwall02" };
-      const _mRed = { top: "concrete/blacktop_ext_04", side: "concrete/blacktop_ext_04", bottom: "concrete/cinderwall02" };
-      const _mGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "concrete/cinderwall02" };
+      const _mRock = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: opt.materialWall };
+      const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: opt.materialWall };
+      const _mRed = { top: "concrete/blacktop_ext_04", side: "concrete/blacktop_ext_04", bottom: opt.materialWall };
+      const _mGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: opt.materialWall };
       if (opt.islandLighthouse) {
         // 底座 → 白塔 → 红腰带 → 白塔 → 观景台 → 灯室 → 屋顶
         doc.prism(_oct(_lh.x, _lh.y, 112), _lhZ, _lhZ + 48, _mRock);
@@ -3950,7 +3950,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const TW = 120;                                              // 隧道半宽 / 轨道带半宽
       const HW = 20 * UNITS_PER_METER * opt.scale;                 // 站厅半宽 40 m → 20 m
       const HD = 14 * UNITS_PER_METER * opt.scale;                 // 站厅半深 28 m → 14 m
-      const mF = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+      const mF = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/concrete_floor_01" };
       const mN = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
       const mMet = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
 
@@ -3974,7 +3974,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _PH = 96;
         const mPlat = {
           top: "concrete/concrete_floor_01",
-          side: "concrete/cinderwall02",
+          side: opt.materialWall,
           bottom: "TOOLS/TOOLSNODRAW",
         };
         doc.box(hx - HW, hy - HD, zF, hx + HW, hy - TW - 40, zF + _PH, mPlat);
@@ -3987,11 +3987,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 不是缺地面，是枕木用了 `Tools/toolsblack`——它不参与光照，永远纯黑。
         // 枕木改深灰混凝土（会受灯），轨床再垫一块地面防止看穿到 void。
         doc.box(hx - HW, hy - TW - 40, zF - 16, hx + HW, hy + TW + 40, zF, {
-          top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW",
+          top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW",
         });
         // 轨道：枕木（每 80 一根）+ 两根钢轨（间距 60，metalwall003a）
         {
-          const mSleeper = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          const mSleeper = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           for (let sx = hx - HW + 60; sx < hx + HW - 40; sx += 80) {
             doc.box(sx, hy - 52, zF, sx + 34, hy + 52, zF + 8, mSleeper);
           }
@@ -4481,7 +4481,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 地下地铁站厅 + 楼梯
     {
       const zFloor = -768, zCeil = -192;
-      const hall = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+      const hall = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/concrete_floor_01" };
       doc.box(SUBX - 1400, SUBY - 900, zFloor - 32, SUBX + 1400, SUBY + 900, zFloor, hall);
       // 站厅墙脚压条：遮住地板与墙之间的黑缝
       doc.box(SUBX - 1400, SUBY - 900, zFloor, SUBX - 1368, SUBY + 900, zFloor + 16, hall);
@@ -4566,7 +4566,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       for (const _dir of [-1, 1]) {
         const _tx0 = SUBX + _dir * 900, _tx1 = SUBX + _dir * 1600;
         const _tlo = Math.min(_tx0, _tx1), _thi = Math.max(_tx0, _tx1);
-        const _tmat = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+        const _tmat = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/concrete_floor_01" };
         doc.box(_tlo, SUBY - 900, zFloor - 32, _thi, SUBY + 900, zFloor, _tmat);
         doc.box(_tlo, SUBY - 900, zCeil, _thi, SUBY + 900, zCeil + 32, _tmat);
         doc.box(_tlo, SUBY - 900, zFloor, _tlo + 32, SUBY + 900, zCeil, _tmat);
@@ -4579,7 +4579,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _x0 = _dir > 0 ? _thi : _tlo - 300;
           const _x1 = _dir > 0 ? _thi + 300 : _tlo;
           const _rx0 = Math.min(_x0, _x1), _rx1 = Math.max(_x0, _x1);
-          const _m = { top: "concrete/concrete_floor_01", side: "concrete/cinderwall02", bottom: "concrete/concrete_floor_01" };
+          const _m = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/concrete_floor_01" };
           doc.box(_rx0, SUBY - 420, zFloor - 32, _rx1, SUBY + 420, zFloor, _m);
           doc.box(_rx0, SUBY - 420, zFloor, _rx0 + 32, SUBY + 420, zCeil, _m);
           doc.box(_rx1 - 32, SUBY - 420, zFloor, _rx1, SUBY + 420, zCeil, _m);
@@ -4599,11 +4599,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
         // 通风井：竖井 + 通到地面
         const _vx = _dir > 0 ? _thi - 160 : _tlo + 160;
-        doc.box(_vx - 96, SUBY - 96, zFloor, _vx + 96, SUBY + 96, zCeil, { top: "TOOLS/TOOLSNODRAW", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" });
-        doc.box(_vx - 96, SUBY - 96, zCeil, _vx + 96, SUBY - 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-        doc.box(_vx - 96, SUBY + 80, zCeil, _vx + 96, SUBY + 96, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-        doc.box(_vx - 96, SUBY - 80, zCeil, _vx - 80, SUBY + 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
-        doc.box(_vx + 80, SUBY - 80, zCeil, _vx + 96, SUBY + 80, 0, { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" });
+        doc.box(_vx - 96, SUBY - 96, zFloor, _vx + 96, SUBY + 96, zCeil, { top: "TOOLS/TOOLSNODRAW", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" });
+        doc.box(_vx - 96, SUBY - 96, zCeil, _vx + 96, SUBY - 80, 0, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+        doc.box(_vx - 96, SUBY + 80, zCeil, _vx + 96, SUBY + 96, 0, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+        doc.box(_vx - 96, SUBY - 80, zCeil, _vx - 80, SUBY + 80, 0, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
+        doc.box(_vx + 80, SUBY - 80, zCeil, _vx + 96, SUBY + 80, 0, { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall });
         doc.entity("light", { origin: `${r2(_vx)} ${r2(SUBY)} ${r2(zCeil - 40)}`, _light: "200 225 255 220", _distance: "700" });
       }
       // 入口竖井检修梯：站厅可直接爬回地面
@@ -5040,7 +5040,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const x0 = Math.min(...xs) - 220, x1 = Math.max(...xs) + 220;
       const y0 = Math.min(...ys) - 220, y1 = Math.max(...ys) + 220;
       const z = H((x0 + x1) / 2, (y0 + y1) / 2);
-      const wall = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+      const wall = { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall };
       const rail = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
       const gh = 96, th = 16;
       // 北/东/西三面
@@ -5280,6 +5280,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 修正 118h：麦田近景发黑——麦丛自身投影把田内照成暗块，纯太阳光（1.2）+环境光 2 抬不起来。
   // 提高环境光到 8（仍低于官方白天地图 10~25 的量级），太阳压到 2，靠自动曝光收敛。
   let _leLight = _boostLight(wx.light), _leAmb = _boostLight(wx.ambient, opt.ambientBoost);
+  // 【R563 主代理裁定】城市/地铁"晴天·白天"把太阳强度从 260 压到 200。
+  // 依据（同轮实拍链，不是拍脑袋）：
+  //   ① 材质已先修：原墙面 concrete/cinderwall02 反照率 215.6，在 260 太阳下 D1_r 过曝 55%；
+  //      换成 coord2map/brick（VTF mean 103.65）后同机位过曝降到 24.99%，但整组 mean 冲到 160（判据带上沿）。
+  //   ② 剩下的高光不在墙上了：最差帧变成 D1_d（朝下看柏油），说明通用路面在 260 下也会打到 250+。
+  //   ③ 首图（手工调好的 pin43：216 张 mean 105.52、过曝最差 19.47%）用的就是 220 级太阳，
+  //      这里取 200 留一点余量，让生成器直出的日照量级与首图对齐，而不是每次靠降曝光去救。
+  if (!opt.farm && !opt.island && wx.weather === "clear" && wx.time === "day") {
+    _leLight = "255 240 210 185";
+    // 【R563 主代理裁定】同一档再抬环境光：76→125（×1.65）。依据：树荫/背阴院落实拍最低 mean 只有 28.4（判据下限 40），
+    // 逐档实测（同图同机位同曝光曲线，b1 36 格）：amb×1.25→39.07、×1.45→39.96、toneMin 0.48+×1.55→39.96、
+    // toneMin 0.5+×1.65→40.72，只有最后一档把最暗帧抬过线，而同轮墙面过曝仍稳在 11.4%（红线 25%）。\n    // 【R563 二次裁定】但门禁整组 36 格里 D6_d（朝下看背阴柏油）仍 37.62 < 40：背阴面只吃环境光，光抬太阳没用。\n    // 于是反向配平：太阳 200→185、环境光 ×1.65→×1.85（76→141）。受光面近似不变（0.6×185+141 ≈ 0.6×200+125），\n    // 背阴面 +13%，把 37.62 抬到 42 以上；这是"少晒一点、多反一点"的现实配光，不是把曝光整体拉亮。
+    // 用户显式传 --ambient-boost（>1）时以用户为准，不叠加。
+    if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.85);
+  }
   if (opt.farm) {
     // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
     // 太阳提到 2.1、环境光压到 4，保留蓝天补光但让直射光真正压出明暗和长影。
@@ -5320,8 +5335,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 【2026-11-24】不再只给农场：所有生成图都加自动曝光，只是上限按场景区分——
   //   农场 2.5（保住麦穗和谷仓白边）、海岛 2.8（海面高光更容易收住）、城市/地铁 2.2（夜景不飘）。
   {
-    const _toneMax = opt.toneMax > 0 ? opt.toneMax : (opt.farm ? 2.4 : (opt.island ? 2.7 : 2.2));   // 【R423 M2-14】--tone-max 优先，未传时保持原分型默认
-    const _toneMin = opt.toneMin > 0 ? opt.toneMin : (opt.island ? 0.9 : 1.0);   // 【R423 M2-14】明亮街景实际卡在下限一侧，这才是过曝的真旋钮（实拍探针 f0→f3 亮度 190.5→141.4）
+    const _toneMax = opt.toneMax > 0 ? opt.toneMax : (opt.farm ? 2.4 : (opt.island ? 2.7 : 1.22));   // 【R563 主代理裁定】城市/地铁 2.2→1.22：2.2 下墙面砖纹被压成一整片奶油色（D1_f 实拍近乎全白），配 1.22 才读得出砖红
+    const _toneMin = opt.toneMin > 0 ? opt.toneMin : (opt.island ? 0.9 : 0.5);   // 【R563 主代理裁定】城市/地铁 1.0→0.5。同图 b1 36 格四档实测（min/max → 整组 mean / 最曝 / 最暗）：1.0/2.2→148/55%/96、0.6/1.6→154/15%/89、0.35/1.2→122/9.94%/28(暗片2)、0.5/1.22→123.4/11.4%/40.7(暗片0)；最后一档是唯一三项全过的组合
     doc.entity("env_tonemap_controller", {
       targetname: "tonemap_global", spawnflags: "1",
       origin: `${r2(cx)} ${r2(cy)} ${r2(topZ + 256)}`,
@@ -5990,7 +6005,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 远看就是一根方柱子。给临街立面的上部立面加两道外挑 9 units 的横向檐口
         // （上部立面 45% 处 + 靠顶 30 units 处），立面立刻能看出"层"，也接住路灯的斜光。
         {
-          const _bandMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+          const _bandMat = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           let nBand = 0;
           for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
             if (nBand >= 210) break;                       // 硬上限：别把笔刷/t-junction 顶穿
@@ -6050,7 +6065,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 直接换尺度——贴楼体上部挂 16×5 m 自发光灯箱（neon 呼吸/闪烁/脉冲三色轮换），
         // 板前再补一盏灯把墙面照亮，夜里一眼就能看出"这是城市不是方盒子"。上限 18 块。
         {
-          const _bbFrame = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+          const _bbFrame = { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall };
           const _bbMats = ["coord2map/neon_breath", "coord2map/neon_flicker", "coord2map/neon_pulse"];
           let nBB = 0, nBBLight = 0;
           for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(14))) {
@@ -6817,7 +6832,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     }
     // 迷宫支路 + choke point
     if (rp.length > 10) {
-      const _wallMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+      const _wallMat = { top: opt.materialWall, side: opt.materialWall, bottom: opt.materialWall };
       let _alleys = 0;
       for (let _ai = 6; _ai < rp.length - 4 && _alleys < 3; _ai += 6) {
         const _p = rp[_ai], _q = rp[_ai + 1] || _p;
@@ -7602,8 +7617,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 全部进 func_detail，不增 leaf / portal。
       {
         doc.beginDetail();
-        const _stoopMats = { top: "concrete/blend_concrete_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
-        const _rampMats = { top: "concrete/blend_concrete_01", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+        const _stoopMats = { top: "concrete/blend_concrete_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+        const _rampMats = { top: "concrete/blend_concrete_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
         const _STEP_N = 3;                       // 踏步级数（16u 一级 = 48u）
         const _zStep = gz - 16 * _STEP_N;        // 第三级踏步顶面
         const _gOut = Math.round(gMin);           // 门外地面基准 = footprint 最低地形
@@ -7721,7 +7736,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.wedge([_P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], gz + hgt - 8, _rM);
         }
         // 砖砌烟囱：从屋脊旁穿出，农舍剪影里最容易被认出的一根竖线
-        const _chM = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW", uv: 0.6 };
+        const _chM = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.6 };
         doc.box(cx0 + 60, y0 + 70, gz + hgt + 40, cx0 + 130, y0 + 140, gz + hgt + 210, _chM);
       } else {
       const pw = 56, po = 6;
@@ -7749,7 +7764,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【R528 裁定10-B③】勒脚 + 店招：这两类此前完全缺失（plinth=0、signage=1 变体），
       // 导致"立面细节覆盖率"无法统计。勒脚做 40u 高的一圈深色基座，店招做首层一块 96×24 招牌板。
       // 生成时就写标签（faceTags manifest），下游不再靠法线/高度反推。
-      const plinthMats = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW" };
+      const plinthMats = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
       doc.box(x0 - 10, y0 - 10, gz - 40, x1 + 10, y0 - 4, gz + 2, plinthMats);
       doc.box(x0 - 10, y1 + 4, gz - 40, x1 + 10, y1 + 10, gz + 2, plinthMats);
       doc.box(x0 - 10, y0 - 4, gz - 40, x0 - 4, y1 + 4, gz + 2, plinthMats);
@@ -7766,7 +7781,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       {
         // 【修正 109】竖带原来用 facade_concrete（浅奶油色），在夜景里像一排发光灯柱。
         // 换成深灰砖 cinderwall02 + 收窄到 110，读成"竖向壁柱/凹槽"而不是发光板。
-        const _vMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
+        const _vMat = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
         const _W = x1 - x0, _D = y1 - y0;
         for (const frac of [0.25, 0.75]) {   // 两道即可，多了顶点爆
           const bx0 = x0 + _W * frac - 55;
@@ -7840,7 +7855,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _maxM = num(args["massing"], 110);   // 背景体量栋数（--massing 0 可关）
       let _m = 0;
       const _stepM = 420;
-      const _matPool = ["coord2map/facade_concrete", "coord2map/facade_tile", "concrete/cinderwall02"];
+      const _matPool = ["coord2map/facade_concrete", "coord2map/facade_tile", opt.materialWall];
       for (let _x = RECT[0] + 600; _x < RECT[2] - 600 && _m < _maxM; _x += _stepM) {
         for (let _y = RECT[1] + 600; _y < RECT[3] - 600 && _m < _maxM; _y += _stepM) {
           if (rng() < 0.15) continue;
@@ -7896,7 +7911,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 勒脚（深色基座，避免"整块板插进地里"）—— 12u 薄裙边，纯装饰，留 func_detail（裁定20-F）
           doc.beginDetail();
           doc.box(_x0 - 12, _y0 - 12, _g - 40, _x1 + 12, _y1 + 12, _g + 56, {
-            top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "TOOLS/TOOLSNODRAW",
+            top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW",
           });
           doc.endDetail();
           obstacles.push([_x0, _y0, _x1, _y1]);
@@ -9698,8 +9713,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   {
     const _dev = (vmfText.match(/"material"\s+"dev\/(?!ocean)[^"]*"/g) || []).length;
     if (_dev) {
-      vmfText = vmfText.replace(/"material"\s+"dev\/(?!ocean)[^"]*"/g, '"material" "concrete/cinderwall02"');
-      log(`纹理清理（P-18）：替换 dev/测试纹理 ${_dev} 处 → concrete/cinderwall02`);
+      // 【R563 修正】原来这里是硬编码 "concrete/cinderwall02" 的字符串字面量；统一走 opt.materialWall 后
+      // 必须拼成真正的 VMF 双引号对，否则会把 JS 表达式名写进 VMF 当材质名，vbsp 直接找不到材质。
+      vmfText = vmfText.replace(/"material"\s+"dev\/(?!ocean)[^"]*"/g, `"material" "${opt.materialWall}"`);
+      log(`纹理清理（P-18）：替换 dev/测试纹理 ${_dev} 处 → ${opt.materialWall}`);
     }
     stats.devMaterialsFixed = _dev;
   }
@@ -9754,7 +9771,12 @@ function removeHallStrayWalls(text, boxes) {
         if (depth === 0 && j > i) { j++; break; }
       }
       const s = block.join("\n");
-      if (/cinderwall02/i.test(s)) {
+      // 【R563】墙面材质统一后，残墙不再叫 cinderwall02，而是 opt.materialWall；两个都认，
+      // 否则这条"剔站厅残墙"的修正会静默失效（metro 图会退回被一道高墙切成走廊的老毛病）。
+      // 注意：brick 同时也是全城通用墙材质，本函数只在传了站厅 boxes 时才会被调用，
+      // 且判据还要求"与站厅内部相交 + 净高≥400"，一般街墙不会被误删；metro 图回归时需重点看这一条。
+      const _wallKey = String(opt.materialWall).split("/").pop();
+      if (new RegExp(`cinderwall02|${_wallKey}`, "i").test(s)) {
         const P = /\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)/g;
         let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, m;
         while ((m = P.exec(s))) {
@@ -10465,6 +10487,10 @@ main().catch((e) => {
   if (opt.verbose) console.error(e.stack);
   process.exit(1);
 });
+
+
+
+
 
 
 

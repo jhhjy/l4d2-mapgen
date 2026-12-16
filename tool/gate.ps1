@@ -385,9 +385,9 @@ if (Test-Path -LiteralPath $goldenDir) {
   foreach ($g in (Get-ChildItem -LiteralPath $goldenDir -Filter 'g_*.json')) {
     $rec = Get-Content -LiteralPath $g.FullName -Raw | ConvertFrom-Json
     if (-not $rec.PSObject.Properties['sha256'] -or -not $rec.sha256) { continue }
-    $vmf = Join-Path $repo ("maps\_golden_" + ($g.BaseName) + ".vmf")
-    if (-not (Test-Path -LiteralPath $vmf)) { $bad += 1; continue }
-    $h = Get-Sha256Hex $vmf      # 【R535-8】不调 Get-FileHash，见上面根因说明
+    $gVmf = Join-Path $repo ("maps\_golden_" + ($g.BaseName) + ".vmf")   # 【R563】原名 $vmf 会遮蔽入参 $Vmf，JSON 里 vmf 字段被写成 golden 路径
+    if (-not (Test-Path -LiteralPath $gVmf)) { $bad += 1; continue }
+    $h = Get-Sha256Hex $gVmf      # 【R563】配合上行改名；R535-8：不调 Get-FileHash，见上面根因说明
     $checked += 1
     if ($h -ne $rec.sha256.ToLower()) { $bad += 1 }
   }
@@ -459,3 +459,4 @@ if ($Json) {
   $legacy = [System.IO.Path]::ChangeExtension($Json, $null).TrimEnd('.') + ".results.json"
   $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $legacy -Encoding UTF8
 }
+
