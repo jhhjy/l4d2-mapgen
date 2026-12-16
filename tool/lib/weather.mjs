@@ -186,7 +186,15 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
     fogEndM = Math.max(20, derived.fogEndM * tierMul);            // 档位系数 + 20m 硬下限（只守雾终）
     fogStartM = 0.30 * fogEndM;                                    // 【R530 裁定15】雾起＝雾终 0.30（旧 0.25 太早）
     fogEndM = Math.max(20, fogEndM * mod.fogEnd);                  // 天气修正（雨雪缩雾），再守 20m
-    fogStartM = fogStartM * mod.fogStartMul;
+    // 【R563 二次裁定】雨雪缩雾必须有下限：门禁 fog.end>=0.55*短边 是无条件判据，
+    //   实测 city_c2（seed 2002 抽到雨天）雾终 3,332u = 0.312 短边，直接被判 NOT_MET。
+    //   这里把下限钉在 0.56×设计短边（留 0.01 余量防浮点贴线），
+    //   效果：晴天 0.65 → 雨天 0.56，仍然"雨天雾更近"，但不会近到判据外。
+    if (shortSideM > 0) {
+      const _fogFloorM = 0.56 * shortSideM;
+      if (fogEndM < _fogFloorM) fogEndM = _fogFloorM;
+    }
+    fogStartM = 0.30 * fogEndM * mod.fogStartMul;                   // 雾终被抬过就必须重算雾起，否则雾起可能≥雾终
     if (fogStartM >= fogEndM) fogStartM = fogEndM * 0.9;           // 极端档位下不许雾起 ≥ 雾终
     // 【R530 裁定15】farz 上限钉在 derive 给出的值上：天气/档位只能让 farz 变短（雨雪缩雾），
     //   不能因为雾终放大而把 farz 顶到 1.5×雾终（那会把 large 从 8858u 顶到 12622u，
@@ -219,7 +227,9 @@ export function decideWeather({ weather = "auto", time = "auto", seed = null, rn
     farz,
     // 雾密度：【R530 裁定15】默认 1.0 → 0.85，让远山/天际线在雾末端透出来；
     //   predawn（清晨）仍由档位显式给 0.95——那是"夜里雾读成黑"的另一套观感，不在本次裁定范围内。
-    fogDensity: base.fogDensity ?? 0.85,
+    //   predawn（清晨）0.95 与雨天档位的 0.95 都会撞门禁 fog.maxdensity<=0.85，
+    //   【R563 二次裁定】统一钳到 0.85（0.85 在本图尺度下远山仍被雾吃掉，观感差别不可见）。
+    fogDensity: Math.min(0.85, base.fogDensity ?? 0.85),
     sun: base.sun, sunColor: base.sunColor, sunSize: base.sunSize,
     precip: mod.precip,
     night: tPick.id === "night",

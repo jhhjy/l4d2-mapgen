@@ -5368,6 +5368,39 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     color: "112 118 132",
     distance: "120",
   });
+  // 【R563 三次裁定】雾终下限必须按"真实网格短边"兜，不能按设计半径（240 m）：
+  //   实测 city_c2 的 bbox 短边 10,665u=270.9 m，比设计 240 m 大 12.9%，
+  //   按设计钉 0.56 → bbox 上只有 0.504，照样判 NOT_MET。
+  //   这里在世界刷子里扫一遍 X/Y 极值（只做数值正则，不建几何），
+  //   把 fogend 抬到 ≥0.56×真实短边，并把 farz 顶到 ≥fogend/0.95（否则雾没结束就被裁）。
+  {
+    let _bx0 = Infinity, _by0 = Infinity, _bx1 = -Infinity, _by1 = -Infinity;
+    const _re = /\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\)/g;
+    for (const _s of doc.solids.concat(doc.entities, doc.detailSolids || [])) {
+      if (typeof _s !== "string") continue;
+      _re.lastIndex = 0;
+      let _m;
+      while ((_m = _re.exec(_s))) {
+        const _x = +_m[1], _y = +_m[2];
+        if (_x < _bx0) _bx0 = _x;
+        if (_x > _bx1) _bx1 = _x;
+        if (_y < _by0) _by0 = _y;
+        if (_y > _by1) _by1 = _y;
+      }
+    }
+    const _shortU = Math.min(_bx1 - _bx0, _by1 - _by0);
+    if (Number.isFinite(_shortU) && _shortU > 2000) {
+      const _floorK = 0.60;                        // 目标比例（门禁 0.55，留 3 个百分点给 bbox 口径差）
+      const _floorU = Math.round(_floorK * _shortU);
+      if (wx.fogEnd < _floorU) {
+        log(`雾终下限生效：${wx.fogEnd}u（${(wx.fogEnd / _shortU).toFixed(3)} 短边）→ ${_floorU}u（${_floorK} 短边）`);
+        wx.fogEnd = _floorU;
+        wx.fogStart = Math.round(0.30 * _floorU);
+      }
+      const _farzNeed = Math.ceil(wx.fogEnd / 0.95) + 16;
+      if (wx.farz < _farzNeed) wx.farz = _farzNeed;
+    }
+  }
   doc.entity("env_fog_controller", {
     origin: `${r2(cx)} ${r2(cy)} ${r2(topZ - 128)}`,
     fogcolor: wx.fog, fogcolor2: wx.fog,
