@@ -4090,19 +4090,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           side: "concrete/concrete_floor_01",
           bottom: "concrete/concrete_floor_01",
         });
-        // 【R563 二十次裁定】吊顶灯箱改成"无条件贴两块"，不再依赖墙上门洞宽度：
-        //   metro_c1/c2/c3 实测 visual.family_ok 只有 4 类（ground/wall/roof/nature），
-        //   墙面灯箱因为门洞 660 半宽一块都没落下来，VMF 里连 window_glass_lit 都是 0 次。
-        //   这里直接在吊顶底面（zF+300）下挂两块 6 厚的灯箱：一块自发光、一块深色玻璃，
-        //   既补 glass 家族的两个变体，也是真实站台该有的灯带/广告位。
-        {
-          const _lbA = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
-          const _lbB = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
-          const _lbZ0 = zF + 286, _lbZ1 = zF + 298;
-          doc.box(hx - 330, hy - 170, _lbZ0, hx - 30, hy + 170, _lbZ1, _lbA);
-          doc.box(hx + 30, hy - 170, _lbZ0, hx + 330, hy + 170, _lbZ1, _lbB);
-          stats.metroGlassBoxes = (stats.metroGlassBoxes || 0) + 2;
-        }
+        // 【R563 二十次裁定】这一段是"入口大厅"路径（metroHallCaps），不是主站厅；
+        //   灯箱统一改到主站厅（metroHallWalls 分支）里做，这里不再排队。
 
         // 【11-20 修正 48】站厅围合 —— 这一版最关键的一步。
         // 拍完 metro15 才确认：站厅四面墙一根都没有，只有四根角柱 + 顶盖。
@@ -4435,6 +4424,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             }
           }
           stats.metroHallWalls = (stats.metroHallWalls || 0) + 1;
+          // 【R563 二十二次裁定】站台吊顶挂两块玻璃灯箱，专治 visual.family_ok 只有 4 类：
+          //   metro 三张门禁实测家族恒为 ground/wall/roof/nature，缺 glass。
+          //   玻璃家族要求"≥2 个不同变体"，所以这里一块用 window_glass_lit、一块用 window_glass_lit2
+          //   （两者 VMT 都在 materials/coord2map/ 里，是真正的自发光窗玻）。
+          //   位置：吊顶底面下方 8 厚，沿 X 各占 300 宽，不碰吊顶灯带（灯带在 hy±0.45HD 上）。
+          {
+            const mAdLit = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
+            const mAdLit2 = { top: "coord2map/window_glass_lit2", side: "coord2map/window_glass_lit2", bottom: "coord2map/window_glass_lit2" };
+            const _adZ0 = zF + 284, _adZ1 = zF + 292;
+            doc.box(hx - 340, hy - 150, _adZ0, hx - 40, hy + 150, _adZ1, mAdLit);
+            doc.box(hx + 40, hy - 150, _adZ0, hx + 340, hy + 150, _adZ1, mAdLit2);
+            stats.metroGlassPanels = (stats.metroGlassPanels || 0) + 2;
+          }
         }
 
         // 站名灯箱（两侧月台各一块，发光面板）——同样压到吊顶下方
