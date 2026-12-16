@@ -84,6 +84,11 @@ foreach ($s in $specs) {
     if ($s.theme -eq 'island') { $gargs += '--island' }
     if ($s.theme -eq 'farm')   { $gargs += '--farm' }
     if ($s.theme -eq 'maze')   { $gargs += '--maze' }
+    # 【R563 八次裁定】非城市主题的街道不编 func_detail：island 的路肩楔形落在地形上会出现
+    #   两个角只差 1u 的退化面，vbsp 的 FixTjuncs 从这张近退化平面求交出 65536 的顶点
+    #   （"HashVec: Vector 65536.00 20340.95 766.00 outside valid range"，island_c1 编译失败）。
+    #   街道走世界刷后同一张图 6 秒编完；三主题共用这条路径。
+    if ($s.theme -in @('island','farm','maze')) { $gargs += '--street-world' }
     & node @gargs *>> $sevLog
     if (-not (Test-Path (Join-Path $gen ("{0}.vmf" -f $name)))) { throw '生成未产出 vmf' }
     Copy-Item (Join-Path $gen ("{0}.vmf" -f $name)) $vmf -Force
@@ -120,15 +125,26 @@ foreach ($s in $specs) {
     $navObj = Get-Content $navJson -Raw | ConvertFrom-Json
     $rec.stage = 'nav'; $rec.nav_ratio = $navObj.main_ratio; $rec.nav_areas = $navObj.areas
 
+    # ---------- 4b) 按本图 nav 生成 36 机位计划（城市沿用固定计划） ----------
+    # 【R563 九次裁定】固定计划 plan_v6_b1.json 是照城市坐标手写的，换主题后机位会落进墙里：
+    #   metro_c3 的 D4_r 整屏全黑（mean 22.93）就是机位在实体内部。这里非城市主题改成
+    #   从本图 nav 的主地面挑 6 个可走区（最远点采样），机位一定在几何内。
+    $planUse = $plan
+    if ($s.theme -ne 'city') {
+      $planUse = Join-Path $work 'plan_b1_nav.json'
+      & $py (Join-Path $repo 'tool\mk_plan_nav.py') --nav $genNav --vmf $vmf --out $planUse *>> $sevLog
+      if (-not (Test-Path $planUse)) { throw 'nav 计划未生成' }
+    }
+
     # ---------- 5) b1 实拍 ----------
     Wait-GameExit
     $inst = "sgmb_{0}_b1" -f $name     # 装进游戏的临时名，短且唯一
     $dst  = Join-Path $mapsIn ("{0}.bsp" -f $inst)
-    & $py 'D:\L4D2_Work\_r526\verify\mk_chain36.py' --base $bsp --plan $plan --dst $dst `
+    & $py 'D:\L4D2_Work\_r526\verify\mk_chain36.py' --base $bsp --plan $planUse --dst $dst `
         --no-disable --on 10 --step 14 --extra-gap-sec 0 --markers *>> $sevLog
     $shots = Join-Path $work 'shots\b1'
     & powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\L4D2_Work\_r526\verify\r526_shoot36.ps1' `
-        -MapName $inst -PlanJson $plan -ShotsDir $shots -Stage ("{0}_b1" -f $name) `
+        -MapName $inst -PlanJson $planUse -ShotsDir $shots -Stage ("{0}_b1" -f $name) `
         -NamePrefix $name -UseMarker -ExpectShots 36 *>> $sevLog
     $shotJson = Join-Path $work 'shots_b1_score.json'
     & $py (Join-Path $repo 'tool\lightprobe\shot_score.py') $shots --json $shotJson *>> $sevLog

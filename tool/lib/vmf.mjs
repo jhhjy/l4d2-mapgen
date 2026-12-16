@@ -384,6 +384,33 @@ export class VmfDoc {
     }
     if (area < 0) pts = pts.reverse();
 
+    // 【R563 八次裁定】细长/退化三角必须直接丢掉，不能落盘：
+    //   island_c1 的刷 #22024（路肩楔形）把 vbsp 崩在 FixTjuncs：
+    //   "HashVec: Vector 65536.00 20340.95 766.00 outside valid range" ——
+    //   三角三个点里有两个只差 1u（766 / 767）、第三点在 877，形成近退化平面，
+    //   三张几乎平行的平面求交时交点飞到 65536。这里用 3D 面积做闸门：
+    //   < 24 u²（约 7u×7u/2 的三角）没有任何可见贡献，直接不生成。
+    if (pts.length === 3) {
+      const ux = pts[1].x - pts[0].x, uy = pts[1].y - pts[0].y, uz = pts[1].z - pts[0].z;
+      const vx = pts[2].x - pts[0].x, vy = pts[2].y - pts[0].y, vz = pts[2].z - pts[0].z;
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      if (Math.hypot(cx, cy, cz) * 0.5 < 24) return null;
+    }
+    // 【R563 八次裁定·续】四边形同样要防"两个角几乎重合"：路肩楔形落在地形上时，
+    //   外沿两点可能只差 1u，共面判据（<1u 算共面）会把它当四坡板写成 6 面，
+    //   那两张几乎重合的侧面照样把 vbsp 的平面求交顶飞。这里先按 8u 去重相邻点。
+    if (pts.length > 3) {
+      const ded = [pts[0]];
+      for (let i = 1; i < pts.length; i += 1) {
+        const q = ded[ded.length - 1], pp = pts[i];
+        if (Math.hypot(pp.x - q.x, pp.y - q.y, pp.z - q.z) >= 8) ded.push(pp);
+      }
+      const q0 = ded[0], qn = ded[ded.length - 1];
+      if (ded.length > 1 && Math.hypot(qn.x - q0.x, qn.y - q0.y, qn.z - q0.z) < 8) ded.pop();
+      if (ded.length < 3) return null;
+      pts = ded;
+    }
+
     const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
     const faces = [];
 
@@ -649,6 +676,33 @@ export class VmfDoc {
       area += a.x * b.y - b.x * a.y;
     }
     if (area < 0) pts = pts.reverse();
+
+    // 【R563 八次裁定】细长/退化三角必须直接丢掉，不能落盘：
+    //   island_c1 的刷 #22024（路肩楔形）把 vbsp 崩在 FixTjuncs：
+    //   "HashVec: Vector 65536.00 20340.95 766.00 outside valid range" ——
+    //   三角三个点里有两个只差 1u（766 / 767）、第三点在 877，形成近退化平面，
+    //   三张几乎平行的平面求交时交点飞到 65536。这里用 3D 面积做闸门：
+    //   < 24 u²（约 7u×7u/2 的三角）没有任何可见贡献，直接不生成。
+    if (pts.length === 3) {
+      const ux = pts[1].x - pts[0].x, uy = pts[1].y - pts[0].y, uz = pts[1].z - pts[0].z;
+      const vx = pts[2].x - pts[0].x, vy = pts[2].y - pts[0].y, vz = pts[2].z - pts[0].z;
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      if (Math.hypot(cx, cy, cz) * 0.5 < 24) return null;
+    }
+    // 【R563 八次裁定·续】四边形同样要防"两个角几乎重合"：路肩楔形落在地形上时，
+    //   外沿两点可能只差 1u，共面判据（<1u 算共面）会把它当四坡板写成 6 面，
+    //   那两张几乎重合的侧面照样把 vbsp 的平面求交顶飞。这里先按 8u 去重相邻点。
+    if (pts.length > 3) {
+      const ded = [pts[0]];
+      for (let i = 1; i < pts.length; i += 1) {
+        const q = ded[ded.length - 1], pp = pts[i];
+        if (Math.hypot(pp.x - q.x, pp.y - q.y, pp.z - q.z) >= 8) ded.push(pp);
+      }
+      const q0 = ded[0], qn = ded[ded.length - 1];
+      if (ded.length > 1 && Math.hypot(qn.x - q0.x, qn.y - q0.y, qn.z - q0.z) < 8) ded.pop();
+      if (ded.length < 3) return null;
+      pts = ded;
+    }
 
     const out = ["\tsolid", "\t{", `\t\t"id" "${this.id()}"`];
     const faces = [];

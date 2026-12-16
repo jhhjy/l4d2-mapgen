@@ -3624,9 +3624,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       });
       stats.islandSeabed = 1;
       // 【2026-11-24 海平线】旧海面只铺到地图边界（约 ±4750u），南岸一眼就能看到蓝色方板边缘。
-      // 把同一张 func_brush 向外多铺 11000u，边缘到约 15.7km，落在雾和 farz 之外；
-      // 仍是同一块不透明面，不增加材质/实体，只是海面不再有“方形边”。
-      const _seaPad = 11000;
+      // 【R563 七次裁定】海面外扩 11000 → 6000：11000 时海面四角落到 ±15,948u，
+      //   vbsp 在 FixTjuncs 阶段会从这个超薄巨 brush 的平面求交出 65,536 的顶点，
+      //   直接报 "HashVec: Vector 65536.00 20340.95 766.00 outside valid range"（island_c1 编译失败）。
+      //   6000 时四角 ±10,948u，仍远在雾终（156 m≈6,140u）之外，玩家看到的还是"海到天边"，
+      //   但离世界的 ±16,384u 限制还有 5,400u 余量。
+      const _seaPad = 6000;
       doc.brushEntity(
         "func_brush",
         { targetname: "island_sea", solid: "0", spawnflags: "1" },
@@ -4103,6 +4106,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const mAdB = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
               doc.box(hx - HW + 90, _by0, zF + 230, hx - HW + 390, _by1, zF + 470, mAdA);
               doc.box(hx + HW - 390, _by0, zF + 230, hx + HW - 90, _by1, zF + 470, mAdB);
+            }
+            // 【R563 十次裁定】南北墙的灯箱只在"实墙段"生效（门洞越宽越放不下），
+            //   实测 metro_c3 的门洞全是 660 半宽，墙上一块都没放下 → glass 家族仍是 1 个变体。
+            //   吊顶一定实心，所以再在站厅吊顶下贴两块灯箱（-8 厚，紧贴 zC），保证任何一张地铁图都有 2 个玻璃变体。
+            if (s > 0) {
+              const mCeilA = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
+              const mCeilB = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
+              doc.box(hx - 320, hy - 180, zC - 10, hx - 20, hy + 180, zC - 2, mCeilA);
+              doc.box(hx + 20, hy - 180, zC - 10, hx + 320, hy + 180, zC - 2, mCeilB);
             }
           }
           // 东西墙（只铺南北墙之间那一段，避免重叠笔刷）
