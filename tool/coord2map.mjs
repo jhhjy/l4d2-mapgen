@@ -3620,9 +3620,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _seaMat = opt.islandSeaMaterial || "coord2map/ocean_flat";
       // 【2026-11-24】海面下面必须有实体海床：旧版水是半透明的，水底直接是虚空，
       // 高空/海面回望时整圈海都是黑的。补一张低 74u 的沙泥海床，水才有颜色和深度。
+      // 【R563 二十四次裁定】海床不刷可见材质：它是 12km² 的一整块底面，用 dirt 会把
+      //   mat.dominant 顶到 55%（island_c1 实测 nature/dirt_ext_02 55.38%），
+      //   而这层面在水下、被不透明海面完全盖住，玩家一辈子看不见。
+      //   改成整块 nodraw：既保持固体密封（不漏水/不漏虚空），又不参与可见材质占比，
+      //   岸边真正露出来的滩涂由地形格自己铺沙，视觉不受影响。
       doc.box(gx0, gy0, -210, gx1, gy1, -74, {
-        top: "nature/dirt_ext_02",
-        side: "nature/dirt_ext_02",
+        top: "TOOLS/TOOLSNODRAW",
+        side: "TOOLS/TOOLSNODRAW",
         bottom: "TOOLS/TOOLSNODRAW",
       });
       stats.islandSeabed = 1;

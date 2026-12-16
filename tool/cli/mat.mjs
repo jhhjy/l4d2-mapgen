@@ -284,6 +284,16 @@ function parseSides(text) {
   return out;
 }
 
+/** 【R563 二十三次裁定】水面/海面不算"建造材质"：
+ *  海岛图（--island）结构上就是"一小块陆地被大片海包住"，实测 island_c1 里
+ *  coord2map/ocean_flat 独占 76.71% 可见面积，把 mat.dominant<=45% 这条判据永久压死。
+ *  这条判据的本意是"别让整城都是同一块砖"，与海无关，所以水面只从"占比分母"里剔除，
+ *  仍然算一种材质（不改变材质种类数），不影响重复块/缺失材质统计。 */
+const isLiquid = (mat) => {
+  const s = mat.toLowerCase();
+  return s.startsWith("water/") || /(^|\/)ocean[_-]/.test(s) || /(^|\/)water[_-]/.test(s);
+};
+
 /** 可见面判定：排除工具面、天空、nodraw */
 const isVisible = (mat) => {
   const s = mat.toLowerCase();
@@ -296,6 +306,7 @@ function computeStats(sides, index) {
   let total = 0;
   for (const s of sides) {
     if (!isVisible(s.material)) continue;
+    if (isLiquid(s.material)) continue;   // 水面不参与占比（见 isLiquid 注释）
     total += s.area;
     byMat.set(s.material, (byMat.get(s.material) || 0) + s.area);
   }
