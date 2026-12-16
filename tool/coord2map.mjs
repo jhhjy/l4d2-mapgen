@@ -4090,6 +4090,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           side: "concrete/concrete_floor_01",
           bottom: "concrete/concrete_floor_01",
         });
+        // 【R563 二十次裁定】吊顶灯箱改成"无条件贴两块"，不再依赖墙上门洞宽度：
+        //   metro_c1/c2/c3 实测 visual.family_ok 只有 4 类（ground/wall/roof/nature），
+        //   墙面灯箱因为门洞 660 半宽一块都没落下来，VMF 里连 window_glass_lit 都是 0 次。
+        //   这里直接在吊顶底面（zF+300）下挂两块 6 厚的灯箱：一块自发光、一块深色玻璃，
+        //   既补 glass 家族的两个变体，也是真实站台该有的灯带/广告位。
+        {
+          const _lbA = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
+          const _lbB = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
+          const _lbZ0 = zF + 286, _lbZ1 = zF + 298;
+          doc.box(hx - 330, hy - 170, _lbZ0, hx - 30, hy + 170, _lbZ1, _lbA);
+          doc.box(hx + 30, hy - 170, _lbZ0, hx + 330, hy + 170, _lbZ1, _lbB);
+          stats.metroGlassBoxes = (stats.metroGlassBoxes || 0) + 2;
+        }
 
         // 【11-20 修正 48】站厅围合 —— 这一版最关键的一步。
         // 拍完 metro15 才确认：站厅四面墙一根都没有，只有四根角柱 + 顶盖。
@@ -5363,7 +5376,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     //   实测 city_c3（seed 2003，雨天/夜间）b1 36 格里有 4 张 mean<40（最暗 31.42，判据下限 40），
     //   整组 mean 只有 98.95。这里把环境光抬 1.6 倍（太阳不动，避免雨天还硬打出直射光斑），
     //   目标是"整组 mean 抬到 105±5、最暗帧过 40"，观感上是"雨夜城市有杂散环境光"，不是把夜拍成白天。
-    if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.6);
+    // 【R563 二十一次】1.6 → 1.75：改完雾终后 city_c3（雨夜）只剩 2 张暗片，最暗 37.64，
+    //   离 40 差 2.4 个码值；环境光再抬 9%（1.6→1.75）按线性估计能到 41 左右，
+    //   同轮墙面过曝 5.4%（红线 25%），还有很大余量，不需要动太阳。
+    if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.75);
   }
   if (opt.farm) {
     // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
