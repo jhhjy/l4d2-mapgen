@@ -1,0 +1,33 @@
+{
+ "round": 4,
+ "maze_c1": {
+  "nav": "PASS",
+  "nav_ratio": 0.973,
+  "nav_areas": 8103,
+  "nav_edges": 35265,
+  "nav_comps": 82,
+  "shots": 36,
+  "shot_mean": 68.9,
+  "worst_over": 0.3512,
+  "darkest": 34.54,
+  "dark_frames": 4,
+  "gate_full_score": 92.5,
+  "gate_counts": {
+   "total": 24,
+   "pass": 21,
+   "not_met": 2,
+   "unknown": 0,
+   "info": 1
+  },
+  "not_met": [
+   "shot.overexposed<=0.25：worst=35.12% (D1_b 后.png)，阈值 25%",
+   "shot.too_dark(mean>=40)：暗片 4/36（D4_b 37.9 / D4_u 38.1 / D6_l 37.6 / D6_u 34.54）"
+  ]
+ },
+ "copied": [
+  "round4_gate_full.json",
+  "round4_shots_b1_score.json",
+  "round4_nav_stats.json",
+  "round4_gate_static.json"
+ ]
+}

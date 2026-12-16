@@ -1,0 +1,28 @@
+{
+ "round": 2,
+ "fix": "移走旧迷宫冲突 VPK 后重跑 nav 段",
+ "archived": [
+  "addons\\maze_campaign.vpk -> D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_campaign.vpk",
+  "addons\\all15_maze_r392full_campaign.vpk -> D:\\L4D2_Work\\_r563_archive\\addons_conflict\\all15_maze_r392full_campaign.vpk",
+  "addons\\maze_alone.vpk.single.bak -> D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_alone.vpk.single.bak",
+  "maps\\maze_c3.nav.pre_f10.bak -> D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_c3.nav.pre_f10.bak"
+ ],
+ "maze_c1_nav": {
+  "out_nav": "D:\\L4D2_Work\\_r563_final\\maze_c1\\navgen\\maze_c1.gen.nav",
+  "bytes": 16296352,
+  "navgen_sec": 83.2,
+  "areas": 8113,
+  "edges": 35234,
+  "components": 77,
+  "main_component": 7958,
+  "main_ratio": 0.9809,
+  "analyzed": 1,
+  "bsp_size_header": 18716475
+ },
+ "maze_c2_c3_navgen_bsp_prepared": true,
+ "copied": [
+  "round2_nav_stats.json",
+  "round2_plan_b1_nav.json",
+  "round2_archive_manifest.json"
+ ]
+}

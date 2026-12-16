@@ -1,0 +1,26 @@
+﻿[
+    {
+        "source":  "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\addons\\maze_campaign.vpk",
+        "dest":  "D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_campaign.vpk",
+        "bytes":  null,
+        "sha256":  "7484720606CBD2DCBD422B648AD2DBE86273565D5D316767BB0D62DB9011465E"
+    },
+    {
+        "source":  "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\addons\\all15_maze_r392full_campaign.vpk",
+        "dest":  "D:\\L4D2_Work\\_r563_archive\\addons_conflict\\all15_maze_r392full_campaign.vpk",
+        "bytes":  null,
+        "sha256":  "036BCC2D0D036A996A836238F0304DCEA681D43E03A508C0FBF5BD10401FDD96"
+    },
+    {
+        "source":  "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\addons\\maze_alone.vpk.single.bak",
+        "dest":  "D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_alone.vpk.single.bak",
+        "bytes":  null,
+        "sha256":  "76E31C4D17BE96AF9593DDBED2A41CC13001A56911CC17EFA5CD7ABF835BC869"
+    },
+    {
+        "source":  "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\maps\\maze_c3.nav.pre_f10.bak",
+        "dest":  "D:\\L4D2_Work\\_r563_archive\\addons_conflict\\maze_c3.nav.pre_f10.bak",
+        "bytes":  null,
+        "sha256":  "A162FB8DB48579BA6291123B9FC09F0E7BE6CFB8205FA27E6FA851AD2307651B"
+    }
+]

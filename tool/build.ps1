@@ -47,6 +47,17 @@ if ((Resolve-Path -LiteralPath $Vmf).Path -ne (Join-Path $OutDir "$Name.vmf")) {
 $bsp = Join-Path $OutDir "$Name.bsp"
 $stageLog = Join-Path $OutDir "$Name.log"   # 引擎自己固定写这个名，我们跑完就改名留档
 
+# 【R563 第三轮 修复 2026-12-16】引擎的 <name>.log 是「追加写」的：同一目录重复编译时，
+# 上一次编译的日志会残留在文件头，Save-StageLog 又把整份文件复制成 <name>.vbsp.log，
+# 门禁就会把旧编译的报错算到本次头上。实测：island_c1 的 "Brush 19532: bounds out of range"
+# 是 20:52 那次 150m 参数编译的旧行（vbsp.log 里第 254 行，第 2 个累计块）；
+# 本轮 95m 编译是第 3 个块（最后一段 "Loading ...vmf" 之后），里面没有 bounds 报错，
+# 成品 BSP 里带 |d|>16384 远平面的 brush 数为 0。
+# 做法：每次编译开头把旧 log 挪成 .prev 归档（不永久删），保证三个 .<stage>.log 只含本次编译。
+if (Test-Path -LiteralPath $stageLog) {
+  Move-Item -LiteralPath $stageLog -Destination ($stageLog + ".prev") -Force
+}
+
 # 记录每一步的用时与退出码，最后写成 JSON 清单，供门禁与报告引用
 $manifest = [ordered]@{ name = $Name; vmf = $vmfDst; at = (Get-Date).ToString("o"); stages = @() }
 

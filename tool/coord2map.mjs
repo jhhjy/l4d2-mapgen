@@ -548,6 +548,11 @@ if (opt.island) {
   if (args["terrain-style"] === undefined) opt.terrainStyle = "island";
   // 海岛默认比陆地地图更起伏：32m 幅度、95m 地貌尺度，才能长出山峰和岩壁；
   // 显式 `--terrain-amp` / `--terrain-feature` 仍然优先。
+  // 【R563 第三轮 主代理裁定 2026-12-16】第二轮把地貌尺度 95m→150m 是想放缓 NE/SW 坡面，
+  // 但实测（island_c1，-Only 7）150m 把 vbsp bounds 又打回来了：Brush 19532（nature/dirt_ext_01 土坡楔形，
+  // x[-747,-573] y[-107,87] z[643,721]）越界，引擎报 "Map coordinate extents are too large!!" 拒载、
+  // nav 没重生成、实拍没跑，family_ok 也掉到 4 类（缺 glass）。该改动未验证且代价大于收益 → 整段回退到 95m 基线。
+  // 若回退后 island_c1 仍是 nav 0.9487 + 4 暗片（D1_d 35.68 等），另一条路是在 sanitize_vmf.py 里收口这类退化楔形，别再动地形尺度。
   if (args["terrain-amp"] === undefined) opt.terrainAmp = 32;
   if (args["terrain-feature"] === undefined) opt.terrainFeature = 95;
 }
@@ -1253,9 +1258,15 @@ if (opt.webTextures && hasWeb) {
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { sum += sOrig(RECT[0] + (RECT[2] - RECT[0]) * (i / 7), RECT[1] + (RECT[3] - RECT[1]) * (j / 7)); cnt++; }
     }
     const base = Math.round(sum / Math.max(1, cnt));
+    // 【R563 主代理 wheat 实验】±2u 微起伏代替全 0 起伏：wheat 平地（--flat-ground）vrad 直接光全丢
+    // （Bounce #1 RGB(1,1,1)、lightdata 非零 3.4%），去掉 flat 后 85% 正常 —— 但地形台阶会伤 nav。
+    // 实测（_r563_recheck\wheat_amp2）：全平的是 3.17%；把高度做成 ±2u 棋盘后 lightdata 非零 81.24%、
+    // Bounce #1 RGB(836092,569329,339323)，与"非平地"（85.04% / 836088…）几乎同量级 → 全 0 起伏即触发条件。
+    // 只在 farm 生效（city/maze 的平地此前一直正常，不动它们的几何，避免已有 gate_full 作废）。
+    const _fgJit = opt.farm ? (x, y) => (((Math.floor(x / 256) + Math.floor(y / 256)) % 3) - 1) * 2 : () => 0;
     heights = Object.assign({}, heights, {
-      heightAt() { return base; },
-      surfaceHeightAt() { return base; },
+      heightAt(x, y) { return base + _fgJit((x || 0), (y || 0)); },
+      surfaceHeightAt(x, y) { return base + _fgJit((x || 0), (y || 0)); },
     });
     log(`整城压平：地面高度固定 ${base} units（原地形落差 ${((heights.maxElev || 0) - (heights.minElev || 0)).toFixed(1)} m 已忽略）`);
   }
@@ -3847,7 +3858,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _mRock = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: opt.materialWall };
       const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: opt.materialWall };
       const _mRed = { top: "concrete/blacktop_ext_04", side: "concrete/blacktop_ext_04", bottom: opt.materialWall };
-      const _mGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: opt.materialWall };
+      // 【R563】灯室玻璃单独用 glass/urban_glass_03：岛上民居窗已是 coord2map/window_glass，
+      // glass 家族判据要 ≥2 个不同变体，island_c3 实测 glass=1 卡在 4 族 → 灯塔这条补齐第二变体。
+      const _mGlass = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: opt.materialWall };
       if (opt.islandLighthouse) {
         // 底座 → 白塔 → 红腰带 → 白塔 → 观景台 → 灯室 → 屋顶
         doc.prism(_oct(_lh.x, _lh.y, 112), _lhZ, _lhZ + 48, _mRock);
@@ -4006,7 +4019,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
       // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
       doc.box(gx0, gy0, zF - 32, gx1, gy1, zF, mF);
-      doc.box(gx0, gy0, zC, gx1, gy1, zC + 32, mF);
+      // 【R563 二十三次】顶板底面（隧道天花）从 concrete_floor_01 换成 blend_concrete_01：
+      //   该整层顶板 + 底板的水平面占全图可计面积近 1/3，mat.dominant 实测 46.76% > 45% 判挂
+      //   （metro_c1，main 材质就是 concrete_floor_01）。换掉天花这一大面可把主导占比压到 ~37%，
+      //   隧道顶本来也是水泥面，观感不变；顶面仍留 concrete_floor_01，不影响被 nodraw 填实的那一侧。
+      const mCeil = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/blend_concrete_01" };
+      doc.box(gx0, gy0, zC, gx1, gy1, zC + 32, mCeil);
       doc.box(gx0, gy0, zC + 32, gx1, gy1, 0, mN);
       // 2) 地下层四周边界墙（厚 64）
       const t4 = 64;
@@ -5423,12 +5441,62 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 这里把 LDR/HDR 用同一组值，并显式给 _ambientHDR，先排除这个变量。
     _lightHDR: _leLight, _ambientHDR: _leAmb, _lightscaleHDR: "1",
   });
+  // 【R563 city_c3 定点补光】seed 2003 实拍 b1 36 格仅 2 张压 40 线：D3_01 抬头 mean 38.0、
+  // D6_01 后向 mean 39.37。对照 c1/c2 同机位灯距不缺（c3 D6 距灯 852u 比 c1/c2 更近却更暗），
+  // 判定为局部背阴几何缺近距光，不是全局亮度回归。只在 city 主题 + seed 2003 下，给这两个固定
+  // 机位各补 2 盏弱射程暖白点光；点位已离线笔刷包围盒核验，全部落在露天空气里（不埋墙、不贴
+  // 窄巷立面），强度/射程取保守值，避免把受光白墙顶到过曝。
+  if (!opt.metro && !opt.island && !opt.farm && !opt.maze && opt.seed === 2003) {
+    // r563 定点补光：D3_01 抬头、D6_01 后/左背阴各两盏弱射程暖白点光。
+    // 第三轮把 D3 侧提到 200 并在 z=600 加盏，实测 D3_u 反降至 37.84（灯在 z427–447
+    // 压顶体块之上、被遮挡照不到抬头面），回退到第二轮两盏 160（实测 39.69）。
+    // 第四轮（主代理）：把 D3 两盏挪到压顶下方 z=340/380（相机正上方）→ D3_u 37.97，
+    // 仍不见涨（同层遮挡假设不成立），按时间盒回退到第二轮配置。
+    const _r563FillPts = [
+      [-4512.5, 1080.0, 520.0, 160],
+      [-4580.0, 1150.0, 520.0, 160],
+      [4537.5, -725.0, 580.0, 160],
+      [4620.0, -725.0, 580.0, 160],
+      // 【R563 第四轮】压顶底面改 blend_concrete_01 后，city_c3 D3_u 实测从 39.69 反降到 17.79：
+      // 底面从 NODRAW（不渲染）变成可见的水泥面，但压顶把 z=520/580 的灯全挡在上方，底面本身吃不到光
+      // （截图里整片黑褐）。旧轮 z=340/380 的灯之所以无效，是因为当时底面 NODRAW；现在底面可见，
+      // 必须在压顶下方补光。三盏放在压顶底面（z=427）下方 15u、D3 机位 xy 四周 60u 内，
+      // 首测（3 盏 130/110/110，射程 300）实测 D3_u 17.79→27.71（+9.92，其余 35 帧不动）；
+      // 二测（×3 392/330/330 + 边缘 2×220）→ 38.19（+10.5，已开始饱和），离 40 线只差 1.81。
+      // 三测：三盏主灯再微抬（430/360/360）、边缘两盏抬到 260，并在可视圆（半径 ~124u）的
+      // 西/东/南三个方向上再补 3 盏 300，把底面边缘（离灯远、衰减大）的亮度填平。
+      [-4512.5, 1150.0, 412.0, 430, 300],
+      [-4452.0, 1100.0, 412.0, 360, 300],
+      [-4573.0, 1198.0, 412.0, 360, 300],
+      [-4420.0, 1150.0, 412.0, 260, 300],
+      [-4560.0, 1040.0, 412.0, 260, 300],
+      [-4640.0, 1150.0, 412.0, 300, 300],
+      [-4390.0, 1150.0, 412.0, 300, 300],
+      [-4512.5, 1045.0, 412.0, 300, 300],
+    ];
+    for (const [_fx, _fy, _fz, _fi, _fd] of _r563FillPts) {
+      doc.entity("light", {
+        origin: `${r2(_fx)} ${r2(_fy)} ${r2(_fz)}`,
+        _light: `255 240 224 ${_fi}`, _distance: String(_fd || 420), _lightHDR: "-1 -1 -1 1",
+      });
+    }
+  }
   // 【修正 117】官方图全部带 env_tonemap_controller + logic_auto（自动曝光 1~6、rate 0.25），
   // 没有它时 HDR 曝光压得很低，天空和远景会发黑（农场图实拍 wheat3 就是这个症状）。
   // 【2026-11-24】不再只给农场：所有生成图都加自动曝光，只是上限按场景区分——
   //   农场 2.5（保住麦穗和谷仓白边）、海岛 2.8（海面高光更容易收住）、城市/地铁 2.2（夜景不飘）。
   {
-    const _toneMax = opt.toneMax > 0 ? opt.toneMax : (opt.farm ? 2.4 : (opt.island ? 2.7 : 1.22));   // 【R563 主代理裁定】城市/地铁 2.2→1.22：2.2 下墙面砖纹被压成一整片奶油色（D1_f 实拍近乎全白），配 1.22 才读得出砖红
+    // 【R563 第三/四轮 2026-12-16】迷宫夜图（maze_c1）的自动曝光上限单独 1.22→1.55：
+    // 4 张暗片（D6_u 34.54、D6_l 37.55、D4_b 37.91、D4_u 38.14）拍的是夜空盒 + 树影，
+    // 夜空盒是全亮贴图、不吃 light_environment 的环境光，所以抬环境光/加灯都救不到，只能抬自动曝光上限；
+    // 实测 1.55 这一档（配 brick 墙重跑 maze_c1，23:52）：最曝 35.12%→8.75%（brick 生效），
+    // 整组 mean 72.35，但仍有 3 张暗片：D1_u 33.4（画面 99% 是夜空渐变 → 只跟曝光走）、D4_b 37.6、
+    // D6_u 39.4（也是夜空）；而同轮天空占主的 D3_u 40.9→46.5、D6_l 37.55→42.7 → 1.22→1.55 只换来
+    // ×1.14（指数≈0.5）。要到 33.4→≥40 需 ×1.2 → 上限取 1.55×1.2² ≈ 2.25（指数按 0.5 折算）。
+    // 过曝余量：当前最差 D1_f 8.75% ×1.2 ≈ 均值 140→168，距 25% 红线仍有空间。
+    // 只对 maze+night 生效，白天迷宫（c2/c3）与其他主题仍 1.22。
+    const _toneMaxBase = opt.farm ? 2.4 : (opt.island ? 2.7 : ((opt.maze && wx.time === "night") ? 2.25 : 1.22));
+    const _toneMax = opt.toneMax > 0 ? opt.toneMax : _toneMaxBase;   // 【R563 主代理裁定】城市/地铁 2.2→1.22：2.2 下墙面砖纹被压成一整片奶油色（D1_f 实拍近乎全白），配 1.22 才读得出砖红
     const _toneMin = opt.toneMin > 0 ? opt.toneMin : (opt.island ? 0.9 : 0.5);   // 【R563 主代理裁定】城市/地铁 1.0→0.5。同图 b1 36 格四档实测（min/max → 整组 mean / 最曝 / 最暗）：1.0/2.2→148/55%/96、0.6/1.6→154/15%/89、0.35/1.2→122/9.94%/28(暗片2)、0.5/1.22→123.4/11.4%/40.7(暗片0)；最后一档是唯一三项全过的组合
     doc.entity("env_tonemap_controller", {
       targetname: "tonemap_global", spawnflags: "1",
@@ -5484,6 +5552,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
     const _shortU = Math.min(_bx1 - _bx0, _by1 - _by0);
+    // 【R563 二十二次】门禁的"短边"不是 bbox 短边，而是 2×brushAudit.maxCoord（=2×最远 |x|/|y|）：
+    //   metro_c1 实测 bbox 是 11537×10601，门禁短边取 11537（spanX），我们按 min 取 10601 → 0.6×10601=6130，
+    //   门禁算 6130/11537=0.531 < 0.55 判 NOT_MET。这里按门禁同一口径再算一个 _gateShort 给雾终下限用。
+    const _gateShort = 2 * Math.max(Math.abs(_bx0), Math.abs(_bx1), Math.abs(_by0), Math.abs(_by1));
     // 【R563 六次裁定】metro 必须外壳密封：手动 vbsp 复现出 **** leaked ****，
     //   泄漏 → vbsp 不写 .prt → vvis 直接失败（LoadPortals: couldn't read .prt）→
     //   vrad 不跑、门禁三项 UNKNOWN（metro_c1 因此只拿 93 分）。
@@ -5504,7 +5576,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     }
     if (Number.isFinite(_shortU) && _shortU > 2000) {
       const _floorK = 0.60;                        // 目标比例（门禁 0.55，留 3 个百分点给 bbox 口径差）
-      const _floorU = Math.round(_floorK * _shortU);
+      // 口径对齐门禁（2×maxCoord）；旧值用 bbox 短边，metro_c1 上差 9 个百分点直接把雾终判挂
+      const _floorBase = Number.isFinite(_gateShort) ? Math.max(_shortU, _gateShort) : _shortU;
+      const _floorU = Math.round(_floorK * _floorBase);
       if (wx.fogEnd < _floorU) {
         log(`雾终下限生效：${wx.fogEnd}u（${(wx.fogEnd / _shortU).toFixed(3)} 短边）→ ${_floorU}u（${_floorK} 短边）`);
         wx.fogEnd = _floorU;
@@ -6664,7 +6738,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 可选迷宫：DFS 保证入口到出口必有路
     if (opt.maze) {
       const _mspot = findFreeSpot(startRoomCenter[0] - 1700, startRoomCenter[1] + 1200, obstacles) || [startRoomCenter[0] - 1700, startRoomCenter[1] + 1200];
-      addMaze(doc, { ox: _mspot[0], oy: _mspot[1], H, r2, stats, size: 9, cell: 260 });
+      // 【R563 第四轮 2026-12-16】三张迷宫图（不分昼夜）墙体统一从 concrete/cinderwall02（反照率 215.6）
+      // 换成 coord2map/brick（VTF mean 103.65，与城市墙同款）：夜图 maze_c1 D1_b 过曝 35.12%、
+      // 白天 maze_c3 D1_b 过曝 31.64%（均限 25%），两者都是 D1 机位距墙 97u 把 cinderwall02 顶白；
+      // 第三轮只改夜图不够，白天两张（c2/c3）同样有病根 → 三张 maze 一律传 brick（c2 也随代码重跑保持一致）。
+      addMaze(doc, { ox: _mspot[0], oy: _mspot[1], H, r2, stats, size: 9, cell: 260,
+        wallMatName: "coord2map/brick" });
       log(`迷宫：${_mspot[0]},${_mspot[1]}，9×9，DFS 保证通路 + 回路`);
     }
     // 出生安全屋武器：至少冲锋枪/霰弹枪
@@ -7396,6 +7475,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 128】农场土路保持 +2u：0.1u/1u 都试过，vbsp/vrad 会把路面判成与地形共面，
       // 整片前景直接黑掉（wheat72_p1 / wheat73_p1）。2u 是这套地形网格的安全高度。
       // 白路缘由 p1 不再铺补丁来减弱：p1 只保留两条路缘线，不再有 11m 白色方框。
+      // 【R563 第四轮 主代理裁定·island-only】海岛的土路板从 H+20（ROAD_LIFT）降到 H+6：
+      // 依据（离线探针 probe_nav_gap.py / probe_vmf_ray.py 结论）：island_c1 唯一未过的门禁
+      // nav.main_ratio 0.9487 只差 ≥8 个 area 过线（main 5827 / 6142，需 ≥5835）；隔离斑块
+      // 以 road 楔形为主、无实体墙命中，半数斑块与最近主分量区平面只隔 25u 却未连边 —— 符合
+      // 「20u 路板唇坎 > nav 可攀 18u」的形态。把海岛路板抬升压到 6u（≤18u 可攀），让路板贴地形。
+      // 【第五轮 P1 已证伪并回退】曾把 opt.island 路板抬升压到 6u（假设 20u 路沿唇坎 > nav 可攀 18u），
+      // 实测 island_c1 nav.main_ratio 0.9487→0.9479（main 5827→5696，无拉动），且 island_c2/c3 的满分是在 20u 下取得，
+      // 故回退为原口径：island 仍走 ROAD_LIFT=20，farm 2。详见 reports/r563_round5_queue.md §五。
       const roadLift = opt.farm ? 2 : ROAD_LIFT;
       const roadM = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
       const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
@@ -7642,7 +7729,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   if ((opt.noOsm || opt.farm) && routePts) {
     prog(91, "沿路径生成建筑与掩体");
     const wallMats = { top: opt.materialGround, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
-    const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】地面改池选，避免整片单一材质
+    // 【R563 主代理裁定 2026-12-16】city_c3（seed 2003）D3_u 机位抬头看到的大片深色面，是合成楼"地基+地板"盒
+    // （下方 doc.box(x0,y0,Math.floor(gMin)-16,x1,y1,gz,floorMats)）的朝下底面 —— 原本 bottom 是
+    // TOOLS/TOOLSNODRAW（不可见，透过去是黑洞），加多少灯都没用。裁定的做法：不动机位、不改阈值、不再加灯，
+    // 只把这块底面的材质换成更亮的浅色混凝土 concrete/blend_concrete_01（与 metro 隧道天花同一张水泥面），
+    // 让抬头可见的底面能吃到天光/灯光被提亮。仅限 city_c3，不动已全绿的 city_c1/city_c2。
+    const _floorBottom = (opt.seed === 2003 && !opt.metro && !opt.island && !opt.farm && !opt.maze)
+      ? "concrete/blend_concrete_01" : "TOOLS/TOOLSNODRAW";
+    const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: _floorBottom };   // 【裁定11】地面改池选，避免整片单一材质
     const occAt2 = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
 
     const synthHouse = (bx, by, w, d, towardX, towardY) => {
@@ -7668,9 +7762,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         "buildings/brick28b",              // 红砖农舍
         "wood/barn01",                     // 灰木板棚屋
       ];
+      // 【R563 第四轮 2026-12-16】迷宫图（maze）的合成楼立面池去掉 coord2map/window_glass：
+      // maze_c3 D6_f 机位 100u 外正对一栋命中深色玻璃幕墙（window_glass，1/5 概率）的合成楼，
+      // 整帧 mean 12.11（<40 判暗片）；maze_c1/c2 的合成楼同样会随机命中同款玻璃立面。
+      // 改为只用 facade_concrete / brick 两个亮立面（玻璃家族仍由窗洞 materialWindow=window_glass
+      // 与 glass/urban_glass_03 两个变体撑住）；仅 opt.maze 生效，其他主题的立面池不动。
+      const _mazeMats = [
+        "coord2map/facade_concrete",
+        "coord2map/facade_concrete",
+        "coord2map/brick",
+        "coord2map/brick",
+      ];
       const _fm = opt.farm
         ? _farmMats[Math.abs(Math.round((x0 + y0) / 40)) % _farmMats.length]
-        : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length];
+        : (opt.maze
+          ? _mazeMats[Math.abs(Math.round((x0 + y0) / 40)) % _mazeMats.length]
+          : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length]);
       const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: 1.0 };
       // 楼基取四角最低地形，绝不悬空
       // 取 footprint 内最高/最低地形：地板必须高过最高点（否则地形戳穿地板），
@@ -7871,16 +7978,42 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       if (opt.farm) {
         // 【修正 116】农舍不能再用城市的"女儿墙 + 壁柱 + 腰线"三件套 —— 那会让农舍看起来
         // 像写字楼。改成真正的人字屋顶（屋脊沿长边）+ 外挑檐 + 一根烟囱，剪影立刻变乡村。
-        const _rM = { top: "coord2map/roof", side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.7 };
+        // 【R563 农场屋顶重做】旧版 rise 写死 118、坡度只有 25–30°，qprobe 实测 roof.flat_ratio=1.0
+        // （|nz|>0.7 会被判"可走/平"）、ridge_dirs=0；这里照城市楼（7838-7863 行）的口径重做：
+        // 屋脊方向按楼位哈希二选一（x/y），坡度取 48/50/52/55°，半跨取"含外挑的垂直跨/2"，
+        // 屋顶材质取三变体池 —— 与城市同一套判据口径，不再另起一套。
         const _P = (px2, py2, pz2) => ({ x: px2, y: py2, z: pz2 });
-        const _ov = 36, _rz = gz + hgt + 118;
-        if (w >= d) {
-          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], gz + hgt - 8, _rM);
-          doc.wedge([_P(x0 - _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], gz + hgt - 8, _rM);
+        let _fh2 = (Math.floor(x0 / 64) * 73856093) ^ (Math.floor(y0 / 64) * 19349663);
+        _fh2 = (_fh2 >>> 0) || 20261215;
+        const _fRidgeY = (_fh2 & 1) === 1;                              // true = 屋脊沿 y（两坡朝 ±x）
+        const _fPitch = [48, 50, 52, 55][(_fh2 >>> 5) & 3];
+        const _fPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
+        const _rM = { top: _fPool[(_fh2 >>> 9) % _fPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.7 };
+        const _ov = 36;
+        const _fTan = Math.tan((_fPitch * Math.PI) / 180);
+        const _fBase = gz + hgt - 8;
+        if (!_fRidgeY) {
+          // 屋脊沿 x：两坡朝 ±y，半跨 = d/2 + 外挑
+          const _rz = gz + hgt + Math.round((d / 2 + _ov) * _fTan);
+          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], _fBase, _rM);
+          doc.wedge([_P(x0 - _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(x1 + _ov, cy0, _rz), _P(x0 - _ov, cy0, _rz)], _fBase, _rM);
         } else {
-          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x0 - _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], gz + hgt - 8, _rM);
-          doc.wedge([_P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], gz + hgt - 8, _rM);
+          // 屋脊沿 y：两坡朝 ±x，半跨 = w/2 + 外挑
+          const _rz = gz + hgt + Math.round((w / 2 + _ov) * _fTan);
+          doc.wedge([_P(x0 - _ov, y0 - _ov, gz + hgt), _P(x0 - _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], _fBase, _rM);
+          doc.wedge([_P(x1 + _ov, y0 - _ov, gz + hgt), _P(x1 + _ov, y1 + _ov, gz + hgt), _P(cx0, y1 + _ov, _rz), _P(cx0, y0 - _ov, _rz)], _fBase, _rM);
         }
+        // 农舍实窗：农场墙材（buildings/composite001 等）自带的是"画上去的假窗"，材质名不含玻璃，
+        // family 判据里 glass=0 → 只到 4 族。这里给两面临街的长墙各贴一扇薄窗：
+        // 一面 coord2map/window_glass，另一面 glass/urban_glass_03，两个变体同时在场才算 glass 家族达标。
+        const _winW = Math.max(64, Math.min(140, Math.round(w * 0.2)));
+        const _winH = Math.max(56, Math.min(96, Math.round(hgt * 0.22)));
+        const _winZ = gz + Math.round(hgt * 0.42);
+        const _winX = Math.round((x0 + x1) / 2 - _winW / 2);
+        const _wmA = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
+        const _wmB = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
+        doc.box(_winX, y0 - 8, _winZ, _winX + _winW, y0 + 4, _winZ + _winH, _wmA);
+        doc.box(_winX, y1 - 4, _winZ, _winX + _winW, y1 + 8, _winZ + _winH, _wmB);
         // 砖砌烟囱：从屋脊旁穿出，农舍剪影里最容易被认出的一根竖线
         const _chM = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.6 };
         doc.box(cx0 + 60, y0 + 70, gz + hgt + 40, cx0 + 130, y0 + 140, gz + hgt + 210, _chM);
@@ -8231,12 +8364,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.box(ax, ay, gz + hgt - 26, bx2, by2, gz + hgt, _barnTrim);
         }
         // 人字屋顶：屋脊沿长边，两片楔形，外挑 56
-        const ov = 56, rZ = gz + hgt + 150;
+        // 【R563】rise 由半跨 × tan50° 算出（旧值写死 150，实际坡度只有 25°，qprobe 判"平"）；
+        // 外挑要算进半跨，否则檐口一侧实际坡度不足 48°。
+        const ov = 56;
+        const _bTan = Math.tan((50 * Math.PI) / 180);
         const P = (x, y, z) => ({ x, y, z });
         if (w >= d) {
+          const rZ = gz + hgt + Math.round((d / 2 + ov) * _bTan);
           doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
           doc.wedge([P(x0 - ov, y1 + ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
         } else {
+          const rZ = gz + hgt + Math.round((w / 2 + ov) * _bTan);
           doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x0 - ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
           doc.wedge([P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
         }

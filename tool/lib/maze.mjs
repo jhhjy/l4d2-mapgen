@@ -1,8 +1,12 @@
 /** 高质量程序化迷宫：DFS 保证主通路，再开环形成分支/回路。 */
-export function addMaze(doc, { ox, oy, H, r2, stats, size = 9, cell = 260 }) {
+export function addMaze(doc, { ox, oy, H, r2, stats, size = 9, cell = 260, wallMatName }) {
   const N = size;
   const z = Math.round(H(ox, oy));
-  const wallMat = { top: "concrete/cinderwall02", side: "concrete/cinderwall02", bottom: "concrete/cinderwall02" };
+  // 【R563 第三轮 2026-12-16】墙体材质改为可由调用方指定（缺省仍是 cinderwall02，白天迷宫不受影响）。
+  // 起因：夜图 maze_c1（sky_l4d_night02_hdr，环境光 231）里 cinderwall02 反照率 215.6 → D1 机位贴着
+  // 97u 外一面迷宫墙，整帧发白（D1_b 过曝 35.12%，门禁限 25%）；coord2map 夜图调用时改传 coord2map/brick。
+  const _wn = wallMatName || "concrete/cinderwall02";
+  const wallMat = { top: _wn, side: _wn, bottom: _wn };
   const floorMat = { top: "concrete/concrete_floor_01", side: "concrete/concretewall007a", bottom: "concrete/concretewall007a" };
   const t = 24, hgt = 192;
   const seen = new Set();

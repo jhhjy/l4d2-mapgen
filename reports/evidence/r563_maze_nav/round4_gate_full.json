@@ -1,0 +1,193 @@
+﻿{
+    "schema":  "gate.ps1/2",
+    "generated":  "2026-12-16 21:17:32",
+    "vmf":  "D:\\L4D2_Work\\_r563_final\\maze_c1\\maze_c1.vmf",
+    "nav":  "D:\\L4D2_Work\\_r563_final\\maze_c1\\navgen\\maze_c1.gen.nav",
+    "bsp":  "D:\\L4D2_Work\\_r563_final\\maze_c1\\maze_c1.bsp",
+    "shots":  "D:\\L4D2_Work\\_r563_final\\maze_c1\\shots\\b1",
+    "quality_score":  92.5,
+    "score_breakdown":  {
+                            "nav":  25,
+                            "mat":  20,
+                            "expo":  7.5,
+                            "door":  15,
+                            "vrad":  10,
+                            "roof":  15
+                        },
+    "counts":  {
+                   "total":  24,
+                   "pass":  21,
+                   "not_met":  2,
+                   "unknown":  0,
+                   "mismatch":  0,
+                   "info":  1
+               },
+    "thresholds":  {
+                       "roof_walk_faces":  0,
+                       "brush_luma_min":  60,
+                       "fog_farz_max":  0.95,
+                       "repeat_share":  0.3,
+                       "facade_cov":  0.6,
+                       "overexp_share":  0.25,
+                       "fog_short_min":  0.55,
+                       "family_min":  5,
+                       "door_clear_tol":  0.5,
+                       "vbsp_errors":  0,
+                       "portal_max":  32768,
+                       "door_clear_u":  56,
+                       "vrad_parallel_warns":  0,
+                       "repeat_max_group":  0.1,
+                       "mat_top3":  0.75,
+                       "nav_main_ratio":  0.95,
+                       "lighting_zero_max":  0.3,
+                       "mat_distinct_min":  18,
+                       "dark_mean_min":  40,
+                       "mat_dominant":  0.45
+                   },
+    "results":  [
+                    {
+                        "判据":  "mat.dominant\u003c=45%",
+                        "状态":  "PASS",
+                        "数值":  "17.32% (concrete/blacktop_ext_04)",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "mat.top3\u003c=75%",
+                        "状态":  "PASS",
+                        "数值":  "49.52%",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "mat.distinct\u003e=18",
+                        "状态":  "PASS",
+                        "数值":  "26",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "mat.crosscheck\u003c=3pp",
+                        "状态":  "PASS",
+                        "数值":  "mat.mjs 17.32/49.52 vs qprobe 17.32/49.51",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "corridor.repeat_adjacent\u003c=30%",
+                        "状态":  "PASS",
+                        "数值":  "21.98% / 936 组",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "corridor.repeat_max_group\u003c=10%",
+                        "状态":  "PASS",
+                        "数值":  "0.28%",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "roof.flat_ratio\u003c=5%",
+                        "状态":  "PASS",
+                        "数值":  "0.00% / 0 张可走面 / 31,267,614 u²",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "geometry.door_clear\u003e=56±0.5u",
+                        "状态":  "PASS",
+                        "数值":  "authority=56.0u / qprobe=56.0u / Δ=0.0u / 3 门",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "fog.end\u003c=0.95*farz",
+                        "状态":  "PASS",
+                        "数值":  "0.948 (fogend 7,271u / farz 7,670u)",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "fog.end\u003e=0.55*短边",
+                        "状态":  "PASS",
+                        "数值":  "0.682 (fogend 7,271u / 短边 10,657u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "fog.maxdensity\u003c=0.85",
+                        "状态":  "PASS",
+                        "数值":  "0.85",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "visual.family_ok\u003e=5",
+                        "状态":  "PASS",
+                        "数值":  "5 类 (ground/wall/roof/glass/nature)",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "visual.roof_form(ridge\u003e=2/slope\u003e=2/mat\u003e=3)",
+                        "状态":  "PASS",
+                        "数值":  "ridge=2 slope=3 mat=3",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "visual.facade_coverage\u003e=60%（INFO）",
+                        "状态":  "INFO",
+                        "数值":  "100%（34/34 栋）",
+                        "说明":  "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+                    },
+                    {
+                        "判据":  "nav.main_ratio\u003e=0.95",
+                        "状态":  "PASS",
+                        "数值":  "areas=8103 edges=35265 comps=82 main=0.973",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "light.vrad_parallel_warns\u003c=0",
+                        "状态":  "PASS",
+                        "数值":  "0",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "light.brush_luma(零\u003c=30%,均亮\u003e=60)",
+                        "状态":  "PASS",
+                        "数值":  "零 13.5% / 面均亮 118.7 / 11587 面（纯黑 712）",
+                        "说明":  "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+                    },
+                    {
+                        "判据":  "gen.brush_planes_unique",
+                        "状态":  "PASS",
+                        "数值":  "dupPlanes=0 / solids=7340",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "gen.bbox_in_range(±32768u)",
+                        "状态":  "PASS",
+                        "数值":  "maxCoord=5,328u / faces=43768",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "vbsp.dup_plane+bounds+notloaded=0",
+                        "状态":  "PASS",
+                        "数值":  "dup=0 bounds=0 notloaded=0",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "vvis.portal\u003c=32768",
+                        "状态":  "PASS",
+                        "数值":  "numportals=11768 (余量 21000)",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "shot.overexposed\u003c=0.25",
+                        "状态":  "NOT_MET",
+                        "数值":  "worst=35.12% (maze_c1_shot_D1_b_-450.0_250.0_545.0_后.png) / 36 张 / 整组 mean 68.9",
+                        "说明":  ""
+                    },
+                    {
+                        "判据":  "shot.too_dark(mean\u003e=40)",
+                        "状态":  "NOT_MET",
+                        "数值":  "暗片 4/36 张；最暗 maze_c1_shot_D6_u_4387.5_150.0_507.0_上.png mean=34.54",
+                        "说明":  "maze_c1_shot_D4_b_-4775.0_-4775.0_507.0_后.png mean=37.9 | maze_c1_shot_D4_u_-4775.0_-4775.0_507.0_上.png mean=38.1 | maze_c1_shot_D6_l_4387.5_150.0_507.0_左.png mean=37.6 | maze_c1_shot_D6_u_4387.5_150.0_507.0_上.png mean=34.5"
+                    },
+                    {
+                        "判据":  "determinism.golden",
+                        "状态":  "PASS",
+                        "数值":  "match=3 mismatch=0",
+                        "说明":  ""
+                    }
+                ]
+}

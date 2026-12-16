@@ -11,16 +11,29 @@ import argparse
 import math
 import os
 import re
+import shutil
 import struct
 import subprocess
+import tempfile
 
 BASE = 12
 
 
 def compile_bsp(vbsp, game, vmf):
-    subprocess.run([vbsp, "-game", game, vmf], check=False,
+    """在独立临时目录里跑 vbsp 做开口检测，返回 (bsp 路径, 临时目录)。
+
+    检测用的 vbsp 会在 VMF 旁边写一份 ``<name>.log``（且多次调用是追加的）。
+    以前直接在输出目录编译，这份检测日志会和最终 build.ps1 的编译日志混在一起，
+    门禁按整篇日志数 "bounds out of range" 时会把检测阶段的噪声算到成品头上。
+    临时目录隔离后，输出目录里只留最终编译日志。
+    """
+    work = tempfile.mkdtemp(prefix="sanitize_")
+    base = os.path.splitext(os.path.basename(vmf))[0]
+    tmp_vmf = os.path.join(work, base + ".vmf")
+    shutil.copyfile(vmf, tmp_vmf)
+    subprocess.run([vbsp, "-game", game, tmp_vmf], check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return os.path.splitext(vmf)[0] + ".bsp"
+    return os.path.join(work, base + ".bsp"), work
 
 
 def bsp_bad_planes(bsp):
@@ -79,11 +92,17 @@ def match_count(a, b):
 
 
 def iter_solids(text):
-    """产出 (start, end, block)。"""
+    """产出 (start, end, block)。
+
+    start 必须指向 ``solid`` 关键字开头（m.start()），而不是开括号位置；
+    否则整块删除时会把 ``solid`` 关键字留在文本里，形成没有大括号、没有 side
+    的空 solid 桩，vbsp 解析这种退化笔刷会报 "Brush N: bounds out of range"。
+    """
     for m in re.finditer(r"\bsolid\s*\{", text):
-        s = m.end() - 1
+        s = m.start()
+        brace = m.end() - 1
         dep = 0
-        i = s
+        i = brace
         while i < len(text):
             if text[i] == "{":
                 dep += 1
@@ -93,6 +112,30 @@ def iter_solids(text):
                     break
             i += 1
         yield s, i + 1, text[s:i + 1]
+
+
+def strip_orphan_solids(text):
+    """防御性清扫：删掉 ``solid`` 关键字后不紧跟 ``{`` 的空桩。
+
+    正常 solid 下一行必然是 ``{``；空桩（历史删除残留 / 退化占位）后面直接又是
+    ``solid`` 或 EOF。这类桩没有任何 side，vbsp 会当退化刷子报 bounds out of range。
+    """
+    lines = text.splitlines(keepends=True)
+    out = []
+    n = len(lines)
+    i = 0
+    while i < n:
+        if lines[i].strip() == "solid":
+            j = i + 1
+            while j < n and lines[j].strip() == "":
+                j += 1
+            if j >= n or lines[j].strip() != "{":
+                # 丢弃空桩行及其后紧跟的空行，不留外壳
+                i = j
+                continue
+        out.append(lines[i])
+        i += 1
+    return "".join(out)
 
 
 def main():
@@ -106,8 +149,9 @@ def main():
     out = a.out or a.vmf
     total = 0
     for rnd in range(4):
-        bsp = compile_bsp(a.vbsp, a.game, vmf)
+        bsp, work = compile_bsp(a.vbsp, a.game, vmf)
         bad = bsp_bad_planes(bsp)
+        shutil.rmtree(work, ignore_errors=True)
         if not bad:
             print("第 %d 轮：无开口刷子，收工（累计删 %d 把）" % (rnd + 1, total))
             break
@@ -130,6 +174,10 @@ def main():
         open(vmf, "w", encoding="utf-8", newline="").write(text)
         total += len(spans)
         print("第 %d 轮：删 %d 把（BSP 侧 %d 把开口）" % (rnd + 1, len(spans), len(bad)))
+    # 收尾清扫：去掉任何残留的空 solid 桩（删除边界 / 历史产物都兜底）
+    text = open(vmf, encoding="utf-8", errors="ignore").read()
+    text = strip_orphan_solids(text)
+    open(vmf, "w", encoding="utf-8", newline="").write(text)
     if out != vmf:
         open(out, "w", encoding="utf-8", newline="").write(open(vmf, encoding="utf-8", errors="ignore").read())
 

@@ -77,9 +77,15 @@ foreach ($s in $specs) {
   try {
     # ---------- 1) 生成 ----------
     $gargs = @('tool/coord2map.mjs','--center',$center,'--radius',$radius,'--seed',"$($s.seed)",
-               '--name',$name,'--no-osm','--terrain','proc','--out',$gen,'--no-compile')
+               '--name',$name,'--no-osm','--out',$gen,'--no-compile')
+    # 【R563 十九次】地铁不能带 --terrain proc：3520 行 `if (heights) {…} else if (opt.metro)` 会让
+    #   heights 非空时整段跳过地铁分支（批量里 metro_c1/c2/c3 的 metro_bench / window_glass_lit 计数全 0，
+    #   family 只剩 4 类）。实测改 `--no-terrain --metro` 后：metro_bench 18、window_glass_lit 246、family_ok=5。
+    #   地铁本身是地下站厅 + 隧道，本来就不需要地表地形。
+    if ($s.theme -eq 'metro') { $gargs += '--no-terrain' } else { $gargs += @('--terrain','proc') }
     # 城市/地铁/迷宫用平地：地形格子会把街区切成一级级台地，nav 会碎成几百个分量（R563 实测）
-    if ($s.theme -in @('city','metro','maze','farm')) { $gargs += '--flat-ground' }
+    # （metro 走 --no-terrain，flat-ground 在 1242 行只对 heights 生效，传了也是空操作，这里直接不传）
+    if ($s.theme -in @('city','maze','farm')) { $gargs += '--flat-ground' }
     # 【R563 十八次】农场也走平地：wheat_c1/c2 实测 nav 只有 0.738/0.744，
     #   最大孤立块在 z 351..1000 的台地上（地形格把农田切成一级级台地，18u step 跨不过去）。
     #   现实中农场本来就是平地，改平地既符合现实也直接修 nav。

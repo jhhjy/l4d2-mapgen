@@ -1,0 +1,623 @@
+[
+ {
+  "path": "D:\\L4D2_Work\\_r563_final\\maze_c1\\maze_c1.navgen.bsp",
+  "entity_total": 503,
+  "histogram": {
+   "info_target": 3,
+   "env_soundscape": 9,
+   "light": 177,
+   "prop_car_alarm": 1,
+   "prop_physics": 70,
+   "infodecal": 82,
+   "info_player_start": 1,
+   "info_survivor_position": 4,
+   "light_environment": 1,
+   "env_tonemap_controller": 1,
+   "logic_auto": 2,
+   "shadow_control": 1,
+   "env_fog_controller": 1,
+   "logic_script": 1,
+   "info_landmark": 3,
+   "info_changelevel": 2,
+   "func_nav_attribute_region": 4,
+   "prop_door_rotating_checkpoint": 2,
+   "weapon_item_spawn": 38,
+   "weapon_first_aid_kit_spawn": 2,
+   "info_zombie_spawn": 29,
+   "weapon_smg_spawn": 1,
+   "weapon_pumpshotgun_spawn": 1,
+   "weapon_pistol_spawn": 1,
+   "func_door_rotating": 1,
+   "info_survivor_rescue": 3,
+   "game_end": 1,
+   "point_servercommand": 2,
+   "trigger_multiple": 1,
+   "weapon_rifle_spawn": 5,
+   "weapon_ammo_spawn": 3,
+   "weapon_pain_pills_spawn": 2,
+   "trigger_once": 3,
+   "info_director": 1,
+   "light_spot": 43,
+   "camera": 1
+  },
+  "detail": [
+   {
+    "classname": "info_player_start",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-756.79 -2140.85 475",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "logic_auto",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "logic_script",
+    "targetname": "",
+    "vscripts": "urban_random",
+    "origin": "0 0 1412.38",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_checkpoint_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_nomobs_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1755 -239 447",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-819 697 447",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_checkpoint_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_nomobs_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "point_servercommand",
+    "targetname": "finale_endcmd",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-166.13 -1865.36 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-332.82 -3306.12 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "364.02 858.5 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1136.7 -3236.68 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1330.34 1335.03 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1301.2 -1185.93 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1208.21 -1305.38 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1969.63 -1749.06 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1972.38 1427.91 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-484.62 -2786.95 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-2234.98 -1475.85 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-442.67 -3355 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1489.07 3551.19 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1581.41 -4468.49 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "3717.2 1867.03 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "463.5 4125.53 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "438.32 -2267.86 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-2277.62 599.77 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "57.76 3522.56 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "3339.79 2565.63 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-3310.13 -2760.99 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-724.33 2169.28 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "857.18 2841.25 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_1",
+    "vscripts": "",
+    "origin": "-260 -120 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_2",
+    "vscripts": "",
+    "origin": "260 -120 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_3",
+    "vscripts": "",
+    "origin": "-260 180 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_4",
+    "vscripts": "",
+    "origin": "260 180 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "point_servercommand",
+    "targetname": "navcmd",
+    "vscripts": "",
+    "origin": "0 0 0",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "logic_auto",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "0 0 0",
+    "StartDisabled": ""
+   }
+  ],
+  "string_hits": {
+   "MAZE_HINT_TOUCH": 0,
+   "MAZE_SPAWN_START": 0,
+   "mapspawn.nut": 0,
+   "nav_generate": 1,
+   "urban_random": 1,
+   "coord2map_weather": 0
+  }
+ },
+ {
+  "path": "D:\\L4D2_Work\\_r563_final\\wheat_c1\\wheat_c1.bsp",
+  "entity_total": 226,
+  "histogram": {
+   "info_target": 1,
+   "env_soundscape": 9,
+   "light": 25,
+   "prop_physics": 4,
+   "infodecal": 74,
+   "info_player_start": 1,
+   "info_survivor_position": 4,
+   "light_environment": 1,
+   "env_tonemap_controller": 1,
+   "logic_auto": 1,
+   "env_sun": 1,
+   "shadow_control": 1,
+   "env_fog_controller": 1,
+   "logic_script": 1,
+   "info_landmark": 3,
+   "info_changelevel": 2,
+   "func_nav_attribute_region": 4,
+   "prop_door_rotating_checkpoint": 2,
+   "weapon_smg_spawn": 1,
+   "weapon_pumpshotgun_spawn": 1,
+   "weapon_pistol_spawn": 1,
+   "weapon_first_aid_kit_spawn": 1,
+   "func_door_rotating": 1,
+   "info_survivor_rescue": 3,
+   "game_end": 1,
+   "point_servercommand": 1,
+   "trigger_multiple": 1,
+   "weapon_rifle_spawn": 5,
+   "weapon_ammo_spawn": 3,
+   "weapon_pain_pills_spawn": 2,
+   "trigger_once": 3,
+   "weapon_item_spawn": 37,
+   "info_zombie_spawn": 27,
+   "info_director": 1,
+   "camera": 1
+  },
+  "detail": [
+   {
+    "classname": "info_player_start",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-4619.1 -4513.98 475",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "logic_auto",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "logic_script",
+    "targetname": "",
+    "vscripts": "urban_random",
+    "origin": "0 0 1412.38",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_checkpoint_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_nomobs_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_checkpoint_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "func_nav_attribute_region",
+    "targetname": "attr_nomobs_room",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "point_servercommand",
+    "targetname": "finale_endcmd",
+    "vscripts": "",
+    "origin": "",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1156.18 3495.22 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "2776.67 3942.64 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-4375.98 -2130.08 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1647.24 -1353.58 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "2487.38 2609.84 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1070.77 2088.48 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1141.45 2586 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "429.43 -2392.87 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "611.22 4461.89 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1641.28 3802.24 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1460.02 -4146.14 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "916.35 4263.9 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "327.56 278.13 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-3332.67 -3347.68 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1064.02 -1578.97 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1401 -1201.26 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "619.43 2300.57 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "405.79 -3016.44 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "959.76 -768.44 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-1376.84 -2128.45 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "1672.64 4590.38 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "2010.6 2408.55 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "",
+    "vscripts": "",
+    "origin": "-2147.16 -2165.51 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_1",
+    "vscripts": "",
+    "origin": "-260 -120 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_2",
+    "vscripts": "",
+    "origin": "260 -120 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_3",
+    "vscripts": "",
+    "origin": "-260 180 451",
+    "StartDisabled": ""
+   },
+   {
+    "classname": "info_zombie_spawn",
+    "targetname": "city_manual_mob_4",
+    "vscripts": "",
+    "origin": "260 180 451",
+    "StartDisabled": ""
+   }
+  ],
+  "string_hits": {
+   "MAZE_HINT_TOUCH": 0,
+   "MAZE_SPAWN_START": 0,
+   "mapspawn.nut": 0,
+   "nav_generate": 0,
+   "urban_random": 1,
+   "coord2map_weather": 0
+  }
+ }
+]

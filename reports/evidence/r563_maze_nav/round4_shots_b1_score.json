@@ -1,0 +1,257 @@
+{
+ "count": 36,
+ "worst_over": 0.3512,
+ "worst_over_name": "maze_c1_shot_D1_b_-450.0_250.0_545.0_后.png",
+ "worst_over_max": 0.4882,
+ "worst_over_max_name": "maze_c1_shot_D1_b_-450.0_250.0_545.0_后.png",
+ "worst_dark": 34.54,
+ "worst_dark_name": "maze_c1_shot_D6_u_4387.5_150.0_507.0_上.png",
+ "dark_count": 4,
+ "dark_min": 40.0,
+ "over_max": 25.0,
+ "group_mean": 68.9,
+ "dark": [
+  {
+   "file": "maze_c1_shot_D4_b_-4775.0_-4775.0_507.0_后.png",
+   "mean": 37.91,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D4_u_-4775.0_-4775.0_507.0_上.png",
+   "mean": 38.14,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D6_l_4387.5_150.0_507.0_左.png",
+   "mean": 37.55,
+   "over": 0.0,
+   "over_max": 0.0019
+  },
+  {
+   "file": "maze_c1_shot_D6_u_4387.5_150.0_507.0_上.png",
+   "mean": 34.54,
+   "over": 0.0,
+   "over_max": 0.0
+  }
+ ],
+ "frames": [
+  {
+   "file": "maze_c1_shot_D1_b_-450.0_250.0_545.0_后.png",
+   "mean": 213.24,
+   "over": 0.3512,
+   "over_max": 0.4882
+  },
+  {
+   "file": "maze_c1_shot_D1_d_-450.0_250.0_545.0_下.png",
+   "mean": 119.31,
+   "over": 0.0006,
+   "over_max": 0.0164
+  },
+  {
+   "file": "maze_c1_shot_D1_f_-450.0_250.0_545.0_前.png",
+   "mean": 139.0,
+   "over": 0.0575,
+   "over_max": 0.1373
+  },
+  {
+   "file": "maze_c1_shot_D1_l_-450.0_250.0_545.0_左.png",
+   "mean": 155.04,
+   "over": 0.0138,
+   "over_max": 0.1478
+  },
+  {
+   "file": "maze_c1_shot_D1_r_-450.0_250.0_545.0_右.png",
+   "mean": 143.69,
+   "over": 0.0122,
+   "over_max": 0.2342
+  },
+  {
+   "file": "maze_c1_shot_D1_u_-450.0_250.0_545.0_上.png",
+   "mean": 47.58,
+   "over": 0.0059,
+   "over_max": 0.0399
+  },
+  {
+   "file": "maze_c1_shot_D2_b_4850.0_-4812.5_507.0_后.png",
+   "mean": 45.41,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D2_d_4850.0_-4812.5_507.0_下.png",
+   "mean": 46.15,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D2_f_4850.0_-4812.5_507.0_前.png",
+   "mean": 75.63,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D2_l_4850.0_-4812.5_507.0_左.png",
+   "mean": 40.58,
+   "over": 0.0002,
+   "over_max": 0.0005
+  },
+  {
+   "file": "maze_c1_shot_D2_r_4850.0_-4812.5_507.0_右.png",
+   "mean": 50.17,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D2_u_4850.0_-4812.5_507.0_上.png",
+   "mean": 40.93,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D3_b_4862.5_4862.5_507.0_后.png",
+   "mean": 53.75,
+   "over": 0.0003,
+   "over_max": 0.0009
+  },
+  {
+   "file": "maze_c1_shot_D3_d_4862.5_4862.5_507.0_下.png",
+   "mean": 50.68,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D3_f_4862.5_4862.5_507.0_前.png",
+   "mean": 80.02,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D3_l_4862.5_4862.5_507.0_左.png",
+   "mean": 49.06,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D3_r_4862.5_4862.5_507.0_右.png",
+   "mean": 51.38,
+   "over": 0.0,
+   "over_max": 0.0007
+  },
+  {
+   "file": "maze_c1_shot_D3_u_4862.5_4862.5_507.0_上.png",
+   "mean": 40.94,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D4_b_-4775.0_-4775.0_507.0_后.png",
+   "mean": 37.91,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D4_d_-4775.0_-4775.0_507.0_下.png",
+   "mean": 168.35,
+   "over": 0.0226,
+   "over_max": 0.1356
+  },
+  {
+   "file": "maze_c1_shot_D4_f_-4775.0_-4775.0_507.0_前.png",
+   "mean": 110.53,
+   "over": 0.0188,
+   "over_max": 0.0896
+  },
+  {
+   "file": "maze_c1_shot_D4_l_-4775.0_-4775.0_507.0_左.png",
+   "mean": 56.32,
+   "over": 0.0001,
+   "over_max": 0.0237
+  },
+  {
+   "file": "maze_c1_shot_D4_r_-4775.0_-4775.0_507.0_右.png",
+   "mean": 42.4,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D4_u_-4775.0_-4775.0_507.0_上.png",
+   "mean": 38.14,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D5_b_-4850.0_4850.0_507.0_后.png",
+   "mean": 51.55,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D5_d_-4850.0_4850.0_507.0_下.png",
+   "mean": 63.06,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D5_f_-4850.0_4850.0_507.0_前.png",
+   "mean": 59.7,
+   "over": 0.0,
+   "over_max": 0.0001
+  },
+  {
+   "file": "maze_c1_shot_D5_l_-4850.0_4850.0_507.0_左.png",
+   "mean": 49.07,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D5_r_-4850.0_4850.0_507.0_右.png",
+   "mean": 42.31,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D5_u_-4850.0_4850.0_507.0_上.png",
+   "mean": 40.94,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D6_b_4387.5_150.0_507.0_后.png",
+   "mean": 48.11,
+   "over": 0.0,
+   "over_max": 0.0043
+  },
+  {
+   "file": "maze_c1_shot_D6_d_4387.5_150.0_507.0_下.png",
+   "mean": 44.33,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D6_f_4387.5_150.0_507.0_前.png",
+   "mean": 71.05,
+   "over": 0.0,
+   "over_max": 0.0
+  },
+  {
+   "file": "maze_c1_shot_D6_l_4387.5_150.0_507.0_左.png",
+   "mean": 37.55,
+   "over": 0.0,
+   "over_max": 0.0019
+  },
+  {
+   "file": "maze_c1_shot_D6_r_4387.5_150.0_507.0_右.png",
+   "mean": 42.09,
+   "over": 0.0003,
+   "over_max": 0.0008
+  },
+  {
+   "file": "maze_c1_shot_D6_u_4387.5_150.0_507.0_上.png",
+   "mean": 34.54,
+   "over": 0.0,
+   "over_max": 0.0
+  }
+ ]
+}

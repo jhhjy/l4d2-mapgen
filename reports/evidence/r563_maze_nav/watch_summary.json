@@ -1,0 +1,531 @@
+﻿{
+    "map":  "maze_c1",
+    "navgenBsp":  "D:\\L4D2_Work\\_r563_final\\maze_c1\\maze_c1.navgen.bsp",
+    "timeoutSec":  260,
+    "elapsedSec":  264,
+    "loaded":  true,
+    "navSeen":  false,
+    "navBytes":  0,
+    "samples":  [
+                    {
+                        "t":  5,
+                        "loaded":  false,
+                        "cpu":  4.1,
+                        "memMB":  199,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerDuplicate sequence 3 in sheet file | Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerCan\u0027t use cheat cvar nav_show_area_info in multiplayer, unless the server has sv_cheats set to 1. | Can\u0027t use cheat cvar rr_thenany_score_slop in multiplayer, unless the server has sv_cheats set to 1. | UpdateSystemLevel: ConVar mat_queue_mode controlled by gpu_level/cpu_level must not be marked as FCVAR_ARCHIVE or FCVAR_CHEAT! | Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerCAsyncWavDataCache:  0 .wavs total 0 bytes, 0.00 % of capacity | CAsyncWavDataCache:  0 .wavs total 0 bytes, 0.00 % of capacity"
+                    },
+                    {
+                        "t":  10,
+                        "loaded":  true,
+                        "cpu":  11.1,
+                        "memMB":  638,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "####################################### | Map maze_c1 missing stringtable dictionary, don\u0027t ship this way!!! | ####################################### | CAsyncWavDataCache:  0 .wavs total 0 bytes, 0.00 % of capacity | Host_NewGame on map maze_c1 | Executing listen server config file"
+                    },
+                    {
+                        "t":  15,
+                        "loaded":  true,
+                        "cpu":  16.8,
+                        "memMB":  815,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "CSteam3Client::InitiateConnection: loopback | Creating dictionary maze_c1 | MAZE_SPAWN_START  | NextBot tickrate changed from 0 (0.000ms) to 3 (0.100ms) | Connection to Steam servers successful. |    VAC secure mode disabled."
+                    },
+                    {
+                        "t":  20,
+                        "loaded":  true,
+                        "cpu":  24,
+                        "memMB":  621,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Server Number: 1 |  | CAsyncWavDataCache:  0 .wavs total 0 bytes, 0.00 % of capacity | No pure server whitelist. sv_pure = 0 | env_cubemap used on world geometry without rebuilding map. . ignoring: concrete/cinderwall02 | env_cubemap used on world geometry without rebuilding map. . ignoring: metal/prodventa"
+                    },
+                    {
+                        "t":  25,
+                        "loaded":  true,
+                        "cpu":  30.8,
+                        "memMB":  929,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  30,
+                        "loaded":  true,
+                        "cpu":  39.9,
+                        "memMB":  934,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  35,
+                        "loaded":  true,
+                        "cpu":  46.9,
+                        "memMB":  901,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  40,
+                        "loaded":  true,
+                        "cpu":  53.4,
+                        "memMB":  901,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  45,
+                        "loaded":  true,
+                        "cpu":  59.7,
+                        "memMB":  901,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  50,
+                        "loaded":  true,
+                        "cpu":  66.1,
+                        "memMB":  901,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  55,
+                        "loaded":  true,
+                        "cpu":  72.4,
+                        "memMB":  901,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  60,
+                        "loaded":  true,
+                        "cpu":  79,
+                        "memMB":  902,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  65,
+                        "loaded":  true,
+                        "cpu":  85.3,
+                        "memMB":  902,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  70,
+                        "loaded":  true,
+                        "cpu":  91.7,
+                        "memMB":  903,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  75,
+                        "loaded":  true,
+                        "cpu":  98.1,
+                        "memMB":  906,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  80,
+                        "loaded":  true,
+                        "cpu":  104.9,
+                        "memMB":  911,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  85,
+                        "loaded":  true,
+                        "cpu":  111,
+                        "memMB":  912,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  90,
+                        "loaded":  true,
+                        "cpu":  117.6,
+                        "memMB":  912,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  95,
+                        "loaded":  true,
+                        "cpu":  124,
+                        "memMB":  913,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  100,
+                        "loaded":  true,
+                        "cpu":  131.4,
+                        "memMB":  913,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  105,
+                        "loaded":  true,
+                        "cpu":  138.9,
+                        "memMB":  913,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  110,
+                        "loaded":  true,
+                        "cpu":  145.3,
+                        "memMB":  913,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  115,
+                        "loaded":  true,
+                        "cpu":  152.6,
+                        "memMB":  913,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  121,
+                        "loaded":  true,
+                        "cpu":  159,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  126,
+                        "loaded":  true,
+                        "cpu":  165.5,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  131,
+                        "loaded":  true,
+                        "cpu":  172.8,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  136,
+                        "loaded":  true,
+                        "cpu":  179.8,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  141,
+                        "loaded":  true,
+                        "cpu":  187.7,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  146,
+                        "loaded":  true,
+                        "cpu":  193.7,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  151,
+                        "loaded":  true,
+                        "cpu":  200.9,
+                        "memMB":  914,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  156,
+                        "loaded":  true,
+                        "cpu":  207.6,
+                        "memMB":  916,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  161,
+                        "loaded":  true,
+                        "cpu":  214.6,
+                        "memMB":  920,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  166,
+                        "loaded":  true,
+                        "cpu":  222.4,
+                        "memMB":  938,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  171,
+                        "loaded":  true,
+                        "cpu":  229.2,
+                        "memMB":  940,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  176,
+                        "loaded":  true,
+                        "cpu":  235.9,
+                        "memMB":  942,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  181,
+                        "loaded":  true,
+                        "cpu":  242.3,
+                        "memMB":  942,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  186,
+                        "loaded":  true,
+                        "cpu":  248.9,
+                        "memMB":  943,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  191,
+                        "loaded":  true,
+                        "cpu":  255.7,
+                        "memMB":  950,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  196,
+                        "loaded":  true,
+                        "cpu":  262.5,
+                        "memMB":  950,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  201,
+                        "loaded":  true,
+                        "cpu":  269.4,
+                        "memMB":  950,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  206,
+                        "loaded":  true,
+                        "cpu":  276,
+                        "memMB":  950,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  211,
+                        "loaded":  true,
+                        "cpu":  282.6,
+                        "memMB":  952,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController#Cstrike_TitlesTXT_Game_connected | Receiving uncompressed update from server | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH  | MAZE_HINT_TOUCH "
+                    },
+                    {
+                        "t":  216,
+                        "loaded":  true,
+                        "cpu":  289.7,
+                        "memMB":  963,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  221,
+                        "loaded":  true,
+                        "cpu":  299.6,
+                        "memMB":  982,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  226,
+                        "loaded":  true,
+                        "cpu":  309.5,
+                        "memMB":  981,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  231,
+                        "loaded":  true,
+                        "cpu":  318.5,
+                        "memMB":  982,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  236,
+                        "loaded":  true,
+                        "cpu":  327.2,
+                        "memMB":  982,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  241,
+                        "loaded":  true,
+                        "cpu":  335.6,
+                        "memMB":  982,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  246,
+                        "loaded":  true,
+                        "cpu":  344.4,
+                        "memMB":  983,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  251,
+                        "loaded":  true,
+                        "cpu":  353.5,
+                        "memMB":  983,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  256,
+                        "loaded":  true,
+                        "cpu":  361.9,
+                        "memMB":  984,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    },
+                    {
+                        "t":  261,
+                        "loaded":  true,
+                        "cpu":  370.7,
+                        "memMB":  984,
+                        "nav":  false,
+                        "navBytes":  0,
+                        "exited":  false,
+                        "tail":  "MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_CENTER_PANIC  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL  | MAZE_SPAWN_MANUAL "
+                    }
+                ]
+}

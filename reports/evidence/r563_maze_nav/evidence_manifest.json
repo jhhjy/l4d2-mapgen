@@ -1,0 +1,42 @@
+[
+ {
+  "file": "console_final.log",
+  "bytes": 6010
+ },
+ {
+  "file": "console_snap_30s.log",
+  "bytes": 5850
+ },
+ {
+  "file": "console_snap_60s.log",
+  "bytes": 5850
+ },
+ {
+  "file": "console_snap_120s.log",
+  "bytes": 5850
+ },
+ {
+  "file": "console_snap_180s.log",
+  "bytes": 5850
+ },
+ {
+  "file": "console_snap_240s.log",
+  "bytes": 6010
+ },
+ {
+  "file": "watch_summary.json",
+  "bytes": 30766
+ },
+ {
+  "file": "vmf_audit.json",
+  "bytes": 24554
+ },
+ {
+  "file": "bsp_audit.json",
+  "bytes": 14379
+ },
+ {
+  "file": "navgen_test_console_1538.log",
+  "bytes": 5795
+ }
+]
