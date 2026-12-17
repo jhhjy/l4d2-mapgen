@@ -378,3 +378,14 @@ bounds=4 对应 vbsp.log 里 2 个编译段、每段 2 行 `Brush 19931: bounds 
 ```json
 {"line":"island_c1","round":6,"verdict":"diagnosis","changes":[],"gate_after":{"nav_main_ratio":0.9479,"areas":6009,"edges":26433,"components":42,"main_area":5696,"need_main":5709},"offline_findings":{"pairs":[{"rank":2,"size":42,"iso":441,"main":440,"gap_u":25,"dz":25,"surface":"road"},{"rank":3,"size":28,"iso":547,"main":804,"gap_u":25,"dz":-30,"surface":"road"},{"rank":4,"size":23,"iso":505,"main":1414,"gap_u":25,"dz":-30,"surface":"road"},{"rank":5,"size":23,"iso":506,"main":1773,"gap_u":25,"dz":-30,"surface":"road"},{"rank":6,"size":19,"iso":573,"main":1089,"gap_u":25,"dz":-35,"surface":"road"}],"cluster_struct_brushes":0,"bridge_plate_in_gap":false,"barrier_hypothesis":{"terrain_grade":0.70,"miter_joint_gap":0.20,"platform_wall":0.10}},"patch_draft":{"local_connector":"离线无安全局部 diff；运行时邻接接头板待实机评估","terrain_gear":{"T1":"crag 0.17->0.10, crag2 0.08->0.04 (首选)","T2":"peakA 0.145->0.18, peakB 0.105->0.13","T3":"terrainAmp 32->28"}},"rejoin_arithmetic":{"rank6_19":"0.9511","rank4_5_23":"0.9517","rank3_28":"0.9526","rank2_42":"0.9549"},"blocked":"五个断点均为高地坡面错台（road 覆面），簇内 0 结构/桥板；离线未坐实是坡陡还是 miter 缝，地形档位 T1 待组织者裁定后一次 -Only 7 复测。"}
 ```
+
+
+---
+
+## 13 第七轮实测：T1 地形档位（crag 0.17→0.10 / crag2 0.08→0.04）——负结果，已回退
+
+- 落码位置：`tool/lib/terrain-proc.mjs` 第 149 行 island 分支（`_cragW=0.10, _crag2W=0.04`），全中文注释。
+- 实测（batch15 -Only 7，17:09:57 起；17:11:26 build+gate_static；17:13:01 nav_stats）：**areas 5924 / edges 26259 / comps 43 / main 5450 / ratio 0.9200**（基线 0.9479 → 更差 2.8pp；rank2 由 42 区涨到 **146 区**，x 1350..2350 y 1625..2700 z≈675）。
+- static gate：20 PASS / 0 NOT_MET / 3 UNKNOWN（dominant 32.10% dirt_ext_02、top3 52.37%、distinct 24、family_ok 5、roof_form ridge2 slope3 mat3）→ 视觉家族未被 T1 打坏，坏的是 nav。
+- 处置：按主代理预案**回退**（`git checkout -- tool/lib/terrain-proc.mjs`），17:14:11 中止该批次（停 batch 7968 / shoot 28088 / left4dead2 26708），未留锁；T1 结论：**地形档位不是正确杠杆**，不再沿 T1/T2/T3 这条路试。
+- 断点补充离线证据（T1 的 nav 上）：孤立分量 z 相对地形高度 H(x,y) 的差 —— rank2 p50 **+105**、rank5 **+170**、rank6 **+66**、rank4 **+54**、rank3 **−126**；main p50 0（n=5450）。即多数孤立块**浮在地形之上 50~270u**（路板/平台/杂物堆顶一类），与「相邻路板之间地形陡坎」的旧假设不同。探针：`_r563_recheck\c1\p53_island_terrain.mjs`、`p66_dispsurf.py`、`p68_zvsH.mjs`、`p67_areas.json`。下一步按主代理指令改**实机定位 rank2–rank6 断点**。

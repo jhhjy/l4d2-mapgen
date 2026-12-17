@@ -510,3 +510,57 @@ c1 四个站厅折线：A(-4346,-4346) 西南 → B(-757,-2140) 中西南 → C(
       根因是 metro 的 `H(x,y) = -768`，全城合成楼/人行道/店面照旧生成在同一 z 平面（synthHouse 循环 8254、storefrontPass 8277 都没排 metro）。
   - ❌ **shot.too_dark 2/36**：D4_l (4912.5,4787.5,−608) mean 32.97（厅 D 角贴墙，最近灯 126u 但仅 90 亮/260 距）；D6_l (−150,−4762.5,−704) mean 36.85（该处是城市楼夹缝，最近灯 668u）
 - 下一步（待跑）：① metro 排掉城市层建筑（8254 循环 / 8277 storefrontPass 加 `!opt.metro`，但需先离线核 visual.family_ok 不掉下 5）；② 厅角补光加亮 + 沿城街/走廊补灯（D6 区域 0 灯）。
+
+---
+
+## 第八轮实测（2026-12-17 15:41 → 16:12，batch15 -Only 4，commit 7c08715）
+
+**结果：metro_c1 gate_full = 100 分（24 项：21 PASS + 1 INFO，not_met 0）。**
+
+落码（`tool/coord2map.mjs`，全部 metro-only）：
+1. **去城市合成楼**（三处 `!opt.metro` 守卫）：infill(8135) / 路线点 synthHouse 循环(8254) / storefrontPass(8277)。
+   快链 navonly 验证：nav 0.9155 → **0.9793**（areas 5713→3194、main 3128、comps 26）。
+   根因：metro 的 H(x,y)=-768 与城市合成楼同层，楼/人行道横穿 L 隧道。
+2. **竖井雨棚改坡顶站亭**（补 synthHouse 删掉后掉掉的 family/roof_form）：
+   两座雨棚 48°（屋脊沿 x）/ 55°（屋脊沿 y）双坡，屋面轮换 coord2map/roof、wood/shingles003a、metal/metal_roof01。
+   离线 `_visual_probe.py`：family_ok=5（ground/wall/roof/glass/nature），ridge=2 slope=2 mat=3。
+3. **开放层顶灯 60 盏**（z=zC-56=-248，1200u 间距，200 亮/1400 距，站厅格跳过）：
+   去楼后 1km 网格 28/100 格无灯（D4 最近灯 5179u、D5 4454u）→ 暗片 0/36，最暗 50.35（D2_r）。
+4. **材质去瘤**（去楼后 mat.dominant 58.71%、top3 91.30%）：
+   - 两面隐形面改 nodraw：底板底面(zF-32=-800 朝下, 100.2M)、顶板盒顶面(zC+32=-160 朝上, 100.2M)；
+   - 底板顶面 100M 按 4×4 格铺 concrete_floor_01/02/03/04 棋盘（`splitEligible:false`，切大面会多 105 个 brick 块 +17M）。
+   - 结果：dominant **25.75%**（concrete_floor_01）、top3 **71.90%**、distinct 23、repeat_adjacent 0.92%。
+
+本轮 gate_full 关键数：nav 0.9793（3194/3128）、shot 36 帧 mean 115.06 / 最曝 3.66% / 暗片 0、brush_luma 零 7.6%（均亮 158.9）、portal 16032、dup/bounds 0。
+
+证据：`D:\L4D2_Work\_r563_final\metro_c1\gate_full.json`、`nav_stats.json`、`shots_b1_score.json`、`plan_b1_nav.json`；
+离线：`D:\L4D2_Work\_r563_recheck\metro\c8_gen6\mat_audit.json`、`p20_lights.py`/`p21_lights2.py`/`p33.py`。
+
+### 第八轮·续（16:14 → 16:55）：metro_c2 / metro_c3 同修法达标
+
+- **metro_c2（-Only 5，16:14→16:41）**：第一遍 92.5（not_met 1：shot.too_dark，D2_l (4912.5,4787.5,-608) mean 33.78）。
+  - 根因：新 nav 重取的 D2 落在 D 站厅 NE 角（= c1 第七轮 D4_l 同点）；机位朝 +y 打在「墙面海报框」(hx+520, hy+HD-41, 140×10×190, side=coord2map/shopfront)。
+  - 射线复核（p49_ray.py）：海报框前表面 y=4857；原 4 盏角部补光(170/1100 @zF+330) 被 y=hy+(HD-150)=4747 的吊顶风管(-510..-474) 挡住（射线在 y=4747 处 z≈-487）。
+  - 落码：**站厅四角低位壁灯 4 盏/厅**（`hx±(HW-110), hy±(HD-110), zF+210`，235 240 255 170 / 480 距；在风管以下）。commit db6c0c2。
+  - 复跑 → **100 分**：nav 0.9845（3296/3245）、36 帧 mean 109.86、最暗 48.28（D2_l 33.78→47.4）、最曝 4.19%。
+- **metro_c3（-Only 6，16:42→16:54）**：**100 分**（一遍过）：nav 0.9848（3215/3166）、mean 115.23、最暗 46.46（D3_l，同为 4912.5,4787.5 厅角）、最曝 3.51%；
+  mat.dominant 25.76% / top3 71.95% / distinct 23。
+- 因新增「厅角壁灯」改动过 coord2map.mjs，**metro_c1 再按终态代码复跑一次**（-Only 4，16:55 起）。
+
+证据：`D:\L4D2_Work\_r563_final\metro_c2\gate_full.json`、`metro_c3\gate_full.json`、`nav_stats.json`；
+射线：`D:\L4D2_Work\_r563_recheck\metro\p49_ray.py`。
+
+
+### 第八轮·收尾（16:55 → 17:28）：metro 终态复核 + island T1 负结果 + maze_c2 同代码复核
+
+- **metro_c1 终态复核（-Only 4，16:55:42→17:08:27）**：gate_full **100 分**（24 项：23 PASS + 1 INFO，not_met 0）：nav **0.9793**（3194/3128）、36 帧 mean **117.77**、最暗 **63.96**、最曝 3.70%、暗片 0；mat.dominant 25.75% / top3 71.90% / distinct 23、family 5 类、roof_form ridge2 slope2 mat3。
+  证据：`D:\L4D2_Work\_r563_final\metro_c1\gate_full.json`（17:08:27）、`batch_status.jsonl` idx4 行。
+- **island_c1 T1（-Only 7，17:09:57 起）**：`tool/lib/terrain-proc.mjs` island 的 crag 0.17→0.10、crag2 0.08→0.04。build+gate_static 为 20 PASS / 0 NOT_MET（dominant 32.10% dirt_ext_02、top3 52.37%、distinct 24、family 5 类）。
+  nav 读出：**areas 5924 / main 5450 / ratio 0.9200**（comps 43、rank2 146 区）→ 比基线 0.9479 **更差**；按主代理预案**回退**（`git checkout -- tool/lib/terrain-proc.mjs`），17:14:11 停 batch/left4dead2 并清场（无残留锁）。
+- **island 断点补充离线证据（T1 的 nav 上复核）**：孤立分量普遍**高于地形表面 50~270u**（rank2 z−H p50 105、rank5 170、rank6 66、rank4 54；main p50 0；另 rank3 反而低 126）→ 断点更像落在「路板/平台/杂物堆顶」这类抬高面，不是单纯地形陡坡；消高频噪声（T1）反而多出 146 区大孤块 → **地形档位不是正确杠杆**，下一轮改实机定位 rank2–rank6 断点现场。
+  证据：`D:\L4D2_Work\_r563_recheck\c1\p53_island_terrain.mjs`、`p66_dispsurf.py`（该格 disp 表面 z 547~612）、`p68_zvsH.mjs`、`p67_areas.json`、`D:\L4D2_Work\_r563_final\island_c1\nav_stats.json`（17:13:01）。
+- **maze_c2 同代码复核（-Only 14，17:14:27→17:27:46，sec 799）**：gate_full **100 分**（23 PASS + 1 INFO，notmet 0）：nav **0.9766**（areas 8050）、36 帧 mean **129.23**、最暗 **62.43**、最曝 10.55%、暗片 0；mat.dominant 16.37%（blacktop_ext_04）/ top3 48.33% / distinct 28；family 5 类、roof_form ridge2 slope3 mat3。
+  证据：`D:\L4D2_Work\_r563_final\maze_c2\gate_full.json`、`batch_status.jsonl` idx14 行。
+- **maze_c3 同代码复核（-Only 15，17:28:48→17:42:10，sec 801）**：gate_full **100 分**（23 PASS + 1 INFO，notmet 0）：nav **0.9840**（areas 8301 / main 8168）、36 帧 mean **126.33**、最暗 **41.17**、最曝 9.85%、暗片 0；mat.dominant 16.22%（blacktop_ext_04）/ top3 47.48% / distinct 27；family 5 类、roof_form ridge2 slope3 mat3。
+  证据：`D:\L4D2_Work\_r563_final\maze_c3\gate_full.json`、`batch_status.jsonl` idx15 行。
+- **收尾口径**：本轮结束后 15 图 gate_full 为 **14/15 全绿（100 分）**，唯一未过 = island_c1（nav 0.9479，75 分）；`terrain-proc.mjs` 已回退到无改动状态（git status 只剩两份 reports）；island_c1 目录内 gate_static/nav_stats/vmf/bsp 是 T1 那次构建的中间态，旧 36 帧已归档到 `D:\L4D2_Work\_r563_archive\shots_old_island_c1_1217_171302`，下一轮 -Only 7 会整链重生成。
