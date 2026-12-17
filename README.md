@@ -50,6 +50,26 @@ pwsh tool/r505_hammerr_checks.ps1 -Vmf <map.vmf> -OutDir <dir>                  
 
 ## 桌面控制台（C# 单文件）
 
+### Console/ —— 十五图批跑控制台（R563 终态版）
+
+`Console\L4D2MapGenConsole.cs`（WinForms 单文件、全中文注释、零第三方依赖，详见 `Console/README.md`）：
+
+- 列出 15 张图（5 主题 × 3 关），**种子 / 类型 / 尺寸(m)** 三列可直接改；
+- 两个一键入口：「生成 → 编译 → 静态门禁」（用表格参数，约 1 分钟）与「生成 → 编译 → nav → 36 实拍 → gate_full」（全链，约 13 分钟）；
+- 表格实时显示每图 gate_full 分数、nav.main_ratio、36 帧均值、状态与最近完成时间（读 `gate_full.json` / `nav_stats.json` / `shots_b1_score.json` / `batch_status.jsonl`）；
+- 日志窗口实时滚动子进程输出；「打开产物目录」/「查看最新日志」；
+- 单实例纪律：同一时刻只跑一个任务，起 nav / 实拍前自动等 left4dead2 退出（与 `tool\batch15.ps1` 同口径）。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File Console\build.ps1
+# → Console\bin\L4D2MapGenConsole.exe（bin/ 与 *.exe 不入库）
+```
+
+命令行批跑入口：`powershell -File tool\batch15.ps1 -Root D:\L4D2_Work\_r563_final [-Only 7]`（15 图放量就是它跑出来的）；
+打包与总账：`python tool\r563_pack_manifest.py --root D:\L4D2_Work\_r563_final --out D:\L4D2_Work\_r563_pack`。
+
+### tool\MapGenApp.cs —— 早期版
+
 `tool\MapGenApp.cs` 是 WinForms 版控制台，单文件编译，不需要解决方案工程：
 
 ```powershell

@@ -8,7 +8,12 @@
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File Console\build.ps1
 # → Console\bin\L4D2MapGenConsole.exe（bin/ 与 *.exe 都在 .gitignore 里，只入库源码）
+
+# 可选参数：命令行给「工作根目录」（不给就用默认 D:\L4D2_Work\_r563_final）
+Console\bin\L4D2MapGenConsole.exe D:\L4D2_Work\_console_smoke
 ```
+
+子进程超时统一按「秒」计（`RunProc(..., timeoutSec)` 内部换算成毫秒），与 `tool\batch15.ps1` 的秒数对齐。
 
 ## 界面能做什么
 

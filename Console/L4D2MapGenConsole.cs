@@ -67,7 +67,8 @@ namespace L4D2MapGenConsole
         private volatile bool _busy = false;      // 同一时刻只允许一个任务（单实例纪律）
         private Process _curProc;                 // 当前子进程（停止按钮用）
 
-        public MainForm()
+        // startRoot：命令行传入的「工作根」（不给就用 DefaultRoot）；方便冒烟测试指到干净目录
+        public MainForm(string startRoot)
         {
             // 窗体基本属性
             this.Text = "L4D2 随机地图生成器 · 桌面控制台";
@@ -78,6 +79,7 @@ namespace L4D2MapGenConsole
 
             InitSpecs();
             BuildUi();
+            if (!string.IsNullOrEmpty(startRoot)) txtRoot.Text = startRoot;   // 命令行指定的工作根写回顶部文本框
             LoadStateFromDisk();
         }
 
@@ -228,6 +230,23 @@ namespace L4D2MapGenConsole
                         scoreTxt = sc + (nm.Length > 0 && nm != "0" ? " (未过 " + nm + ")" : " 满分");
                         stateTxt = (nm == "0" || nm.Length == 0) ? "完成 · 全绿" : "完成 · 有未过项";
                         timeTxt = File.GetLastWriteTime(gf).ToString("MM-dd HH:mm");
+                    }
+                }
+                else
+                {
+                    // 还没有 gate_full.json 时，退一步看「静态门禁」的 gate_static.json（只跑过静态链的图也能看出分数）
+                    string gs = Path.Combine(w, "gate_static.json");
+                    if (File.Exists(gs))
+                    {
+                        string txt = File.ReadAllText(gs, Encoding.UTF8);
+                        string sc = Regex.Match(txt, "\"quality_score\"\\s*:\\s*(\\d+)").Groups[1].Value;
+                        string nm = Regex.Match(txt, "\"counts\"[^}]*\"not_met\"\\s*:\\s*(\\d+)").Groups[1].Value;
+                        if (sc.Length > 0)
+                        {
+                            scoreTxt = sc + "（静态）" + (nm.Length > 0 && nm != "0" ? " 未过 " + nm : "");
+                            stateTxt = (nm == "0" || nm.Length == 0) ? "静态门禁 · 通过" : "静态门禁 · 有未过项";
+                            timeTxt = File.GetLastWriteTime(gs).ToString("MM-dd HH:mm");
+                        }
                     }
                 }
                 // nav_stats.json —— main_ratio
@@ -481,7 +500,8 @@ namespace L4D2MapGenConsole
         }
 
         // 跑一个子进程并把 stdout/stderr 实时打到日志窗口；返回退出码
-        private int RunProc(string fileName, string args, string workDir, int timeoutMs)
+        // timeoutSec 单位是「秒」（<=0 表示不限时）；内部换算成毫秒喂给 WaitForExit
+        private int RunProc(string fileName, string args, string workDir, int timeoutSec)
         {
             Log("> " + fileName + " " + args);
             ProcessStartInfo psi = new ProcessStartInfo();
@@ -502,10 +522,10 @@ namespace L4D2MapGenConsole
             _curProc = p;
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
-            if (timeoutMs > 0 && !p.WaitForExit(timeoutMs))
+            if (timeoutSec > 0 && !p.WaitForExit(timeoutSec * 1000))
             {
                 try { p.Kill(); } catch { }
-                Log("!! 子进程超时（" + timeoutMs + " ms）已终止");
+                Log("!! 子进程超时（" + timeoutSec + " 秒）已终止");
             }
             else { p.WaitForExit(); }
             int rc = p.HasExited ? p.ExitCode : -1;
@@ -567,7 +587,8 @@ namespace L4D2MapGenConsole
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            // 用法：L4D2MapGenConsole.exe [工作根目录]（不传则用默认 D:\L4D2_Work\_r563_final）
+            Application.Run(new MainForm(argv.Length > 0 ? argv[0] : null));
         }
     }
 }
