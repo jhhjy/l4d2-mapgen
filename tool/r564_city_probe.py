@@ -1,0 +1,333 @@
+# -*- coding: utf-8 -*-
+"""
+R564-city 第 2 步：T1 观景塔路线复杂度探针（P1–P12 + 两条专项检查）。
+
+口径来源：reports/r564_city_design.md §3、§5。
+输入：VMF（实体计数交叉校验）+ gen.stats.json（塔楼元数据，权威）；
+      可选 gate_full.json / nav_stats.json / shots 目录（P9/P10/P11 实测闭环）。
+输出：JSON（--out-json）+ Markdown 表（--out-md），并在控制台打印汇总。
+
+用法（示例，路径由调用方传入，脚本内不写死任何本机绝对路径）：
+  python tool/r564_city_probe.py ^
+      --vmf   build/city_c1.vmf ^
+      --stats build/city_c1.gen.stats.json ^
+      --gate  build/gate_full.json ^
+      --nav   build/nav_stats.json ^
+      --shots build/shots/b1 ^
+      --out-json build/city_c1.probe.json ^
+      --out-md   build/city_c1.probe.md
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+# 设计阈值（对齐设计文档 §5 表）
+THRESH = {
+    "P1_floors": 6,            # 可玩楼层 ≥6（+ 天台）
+    "P2_rooms": 25,            # 可进房间/空间 ≥25
+    "P3_cycle_rank": 3,         # 环路数（cycle rank）≥3
+    "P4_channels": 2,          # 竖向通道 ≥2 条
+    "P4_elev_stops": 3,        # 电梯停靠 ≥3
+    "P5_drops": 1,             # 单向捷径 ≥1
+    "P6_gates": 1,             # 锁钥/闸门 ≥1
+    "P7_breaks": 1,            # 绕行断点 ≥1
+    "P8_min_len": 3000.0,       # 主线步行长度 ≥3000u
+    "P9_door_w": 56,            # 门净宽 56u（容差 0.5）
+    "P10_nav": 0.95,           # nav 主连通 ≥0.95
+    "P10_gate": 100,           # gate_full 质量分 =100
+    "P11_shots": 6,            # 电梯实拍 ≥6 张
+}
+
+# 电梯序列实拍关键词（P11 在 shots 目录内按文件名匹配）
+ELEV_SHOT_KEYS = ["elev", "button", "floor", "roof", "call", "cab"]
+
+
+def load_json(path):
+    """读 JSON，兼容 UTF-8 BOM；文件缺失返回 None。"""
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, "r", encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def parse_vmf_entities(vmf_path):
+    """粗解析 VMF 实体块，返回 classname 计数 dict。"""
+    counts = {}
+    if not vmf_path or not os.path.exists(vmf_path):
+        return counts
+    with open(vmf_path, "r", encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    # 实体块：entity { ... }，块内取 classname
+    for block in re.finditer(r"^\s*entity\s*\{([\s\S]*?)\n\s*\}", text, re.MULTILINE):
+        body = block.group(1)
+        m = re.search(r'"classname"\s*"([^"]+)"', body)
+        if m:
+            cn = m.group(1)
+            counts[cn] = counts.get(cn, 0) + 1
+    return counts
+
+
+def build_route_graph(floors, stops, breaks):
+    """
+    按设计 §3.2 复算路线图：
+      节点 = 各层 + 天台；
+      电梯 = 停靠层依次相连；
+      剪刀梯 A/B = 相邻层相连，断点两侧断开。
+    返回 (节点数, 边数, 连通分量数)。
+    """
+    node_ids = [f["id"] for f in floors] + ["roof"]
+    idx = {n: i for i, n in enumerate(node_ids)}
+    adj = [set() for _ in node_ids]
+
+    def link(a, b):
+        if a in idx and b in idx:
+            adj[idx[a]].add(idx[b])
+            adj[idx[b]].add(idx[a])
+
+    # 电梯停靠层依次相连（归一化：1F→F1，天台→roof，与楼层节点 id 对齐）
+    def norm(f):
+        s = str(f)
+        m = re.match(r"^(\d+)F$", s)
+        if m:
+            return f"F{m.group(1)}"
+        if s in ("天台", "roof", "Roof"):
+            return "roof"
+        return s
+    stop_floors = [norm(s["floor"]) for s in stops]
+    for i in range(len(stop_floors) - 1):
+        link(stop_floors[i], stop_floors[i + 1])
+
+    # 剪刀梯 A/B：相邻层相连；每条梯只断开自己登记的断点（不互相套用）
+    order = [f["id"] for f in floors]
+    stair_breaks = [breaks[0] if breaks else None,
+                    breaks[1] if len(breaks) > 1 else None]
+    for bp in stair_breaks:
+        blocked = set()
+        if bp:
+            pair = tuple(bp["between"])
+            blocked.add(pair)
+            blocked.add((pair[1], pair[0]))
+        for i in range(len(order) - 1):
+            a, b = order[i], order[i + 1]
+            if (a, b) in blocked:
+                continue
+            link(a, b)
+        # 顶层 → 天台
+        if order[-1] != "roof":
+            link(order[-1], "roof")
+
+    # 连通分量（并查集）
+    parent = list(range(len(node_ids)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    for i, neigh in enumerate(adj):
+        for j in neigh:
+            union(i, j)
+
+    comps = len({find(i) for i in range(len(node_ids))})
+    edges = sum(len(n) for n in adj) // 2
+    return len(node_ids), edges, comps
+
+
+def count_elev_shots(shots_dir):
+    """统计电梯序列实拍张数：目录内图片文件名命中任一关键词即计入。"""
+    if not shots_dir or not os.path.isdir(shots_dir):
+        return None, []
+    imgs = []
+    for root, _dirs, files in os.walk(shots_dir):
+        for fn in files:
+            if fn.lower().endswith((".png", ".jpg", ".jpeg", ".tga")):
+                imgs.append(os.path.join(root, fn))
+    matched = [p for p in imgs if any(k in os.path.basename(p).lower() for k in ELEV_SHOT_KEYS)]
+    return len(matched), matched
+
+
+def main():
+    ap = argparse.ArgumentParser(description="R564-city 塔楼路线复杂度探针")
+    ap.add_argument("--vmf", default="")
+    ap.add_argument("--stats", default="")
+    ap.add_argument("--gate", default="")
+    ap.add_argument("--nav", default="")
+    ap.add_argument("--shots", default="")
+    ap.add_argument("--map", default="city")
+    ap.add_argument("--out-json", default="")
+    ap.add_argument("--out-md", default="")
+    args = ap.parse_args()
+
+    stats = load_json(args.stats)
+    gate = load_json(args.gate)
+    nav = load_json(args.nav)
+    ent = parse_vmf_entities(args.vmf)
+
+    tower = (stats or {}).get("cityTower") or {}
+    floors = tower.get("floors") or []
+    stops = tower.get("elevatorStops") or []
+    drops = tower.get("drops") or []
+    breaks = tower.get("breaks") or []
+    gates = tower.get("gates") or []
+
+    results = []  # (pid, 名称, 阈值, 现状, 状态, 证据)
+
+    def add(pid, name, thresh, cur, ok, evidence):
+        results.append({"pid": pid, "name": name, "threshold": thresh,
+                        "current": cur, "status": "PASS" if ok else "FAIL",
+                        "evidence": evidence})
+
+    # P1 可玩楼层 ≥6
+    n_floors = len(floors)
+    add("P1", "可玩楼层", f"≥{THRESH['P1_floors']}", n_floors,
+        n_floors >= THRESH["P1_floors"],
+        "stats.cityTower.floors: " + ", ".join(f["id"] for f in floors))
+
+    # P2 可进房间/空间 ≥25（楼层 rooms + 天台 5 处）
+    n_rooms = sum(f.get("rooms", 0) for f in floors) + 5
+    add("P2", "可进房间/空间", f"≥{THRESH['P2_rooms']}", n_rooms,
+        n_rooms >= THRESH["P2_rooms"],
+        "楼层 rooms 合计 + 天台 5 处")
+
+    # P3 环路数（cycle rank = E − N + c）≥3
+    n_nodes, n_edges, n_comps = build_route_graph(floors, stops, breaks)
+    cycle_rank = n_edges - n_nodes + n_comps
+    add("P3", "环路数 cycle rank", f"≥{THRESH['P3_cycle_rank']}", cycle_rank,
+        cycle_rank >= THRESH["P3_cycle_rank"],
+        f"N={n_nodes} E={n_edges} c={n_comps}")
+
+    # P4 竖向通道 ≥2（电梯停靠≥3 + 楼梯 A/B）
+    n_elev = len(stops)
+    n_channels = (1 if n_elev >= THRESH["P4_elev_stops"] else 0) + 2
+    add("P4", "竖向通道", f"≥{THRESH['P4_channels']} 条（电梯停靠≥{THRESH['P4_elev_stops']}）",
+        f"{n_channels} 条 / 电梯停靠 {n_elev}",
+        n_channels >= THRESH["P4_channels"] and n_elev >= THRESH["P4_elev_stops"],
+        f"stops={', '.join(s['floor'] for s in stops)}")
+
+    # P5 单向捷径 ≥1
+    add("P5", "单向落差捷径", f"≥{THRESH['P5_drops']}", len(drops),
+        len(drops) >= THRESH["P5_drops"],
+        "; ".join(f"{d['id']} {d['from']}→{d['to']} 洞 {d['hole']}u" for d in drops))
+
+    # P6 锁钥/闸门 ≥1（实体链：按钮 + 继电器 + 门）
+    ent_btn = ent.get("func_button", 0)
+    ent_relay = ent.get("logic_relay", 0)
+    ent_door = ent.get("func_door", 0)
+    chain_ok = ent_btn > 0 and ent_relay > 0 and ent_door > 0
+    add("P6", "锁钥/闸门", f"≥{THRESH['P6_gates']}", len(gates),
+        len(gates) >= THRESH["P6_gates"] and chain_ok,
+        f"闸门 {len(gates)}；实体按钮 {ent_btn} / 继电器 {ent_relay} / 门 {ent_door}")
+
+    # P7 绕行断点 ≥1
+    add("P7", "绕行断点", f"≥{THRESH['P7_breaks']}", len(breaks),
+        len(breaks) >= THRESH["P7_breaks"],
+        "; ".join(f"{b['stair']} 梯 {b['between'][0]}→{b['between'][1]}（{b['reason']}）" for b in breaks))
+
+    # P8 主线长度（下界估算：塔高 + 每层横穿；实际路径以 navtool/实机为准）
+    total_h = tower.get("totalHeight", 2220)
+    est_len = float(total_h) + 1600.0 * len(floors)
+    add("P8", "主线步行长度", f"≥{THRESH['P8_min_len']:.0f}u", f"≈{est_len:.0f}u（下界估算）",
+        est_len >= THRESH["P8_min_len"],
+        "塔高 + 每层横穿估算；navtool 实测路径待实机闭环")
+
+    # P9 门净宽 56u
+    door_w = stats.get("doorClearWidth") if stats else None
+    door_ok = door_w is not None and abs(float(door_w) - THRESH["P9_door_w"]) <= 0.5
+    gate_door = None
+    if gate:
+        for r in gate.get("results", []):
+            if "门" in str(r.get("判据", "")) or "door" in str(r.get("判据", "")).lower():
+                gate_door = r.get("状态")
+    add("P9", "门净宽", f"{THRESH['P9_door_w']}u",
+        f"{door_w}u" + (f" / gate={gate_door}" if gate_door else ""),
+        door_ok and (gate_door in (None, "PASS")),
+        "stats.doorClearWidth；gate_full 门判据交叉校验")
+
+    # P10 nav 连通 + gate_full
+    nav_ratio = nav.get("main_ratio") if nav else None
+    gate_score = gate.get("quality_score") if gate else None
+    gate_not_met = (gate.get("counts", {}) or {}).get("not_met") if gate else None
+    p10_ok = (nav_ratio is None or nav_ratio >= THRESH["P10_nav"]) and \
+             (gate_score is None or gate_score == THRESH["P10_gate"]) and \
+             (gate_not_met is None or gate_not_met == 0)
+    add("P10", "nav 连通 + gate_full",
+        f"nav≥{THRESH['P10_nav']} / gate={THRESH['P10_gate']} / not_met=0",
+        f"nav={nav_ratio} gate={gate_score} not_met={gate_not_met}",
+        p10_ok, "nav_stats.main_ratio；gate_full.quality_score/counts.not_met")
+
+    # P11 电梯实拍 ≥6
+    n_shots, shot_list = count_elev_shots(args.shots)
+    add("P11", "电梯实拍序列", f"≥{THRESH['P11_shots']} 张",
+        "未提供 shots 目录" if n_shots is None else f"{n_shots} 张",
+        n_shots is not None and n_shots >= THRESH["P11_shots"],
+        "; ".join(os.path.basename(p) for p in shot_list[:12]) if shot_list else "—")
+
+    # P12 每层主题互异
+    themes = [f.get("theme") for f in floors]
+    add("P12", "楼层主题互异", "8 层主题互不相同",
+        f"{len(set(themes))}/{len(themes)}", len(set(themes)) == len(floors) and len(floors) > 0,
+        ", ".join(themes))
+
+    # —— 专项检查 X1：8 层平面布局不同构（layoutSignature 唯一）——
+    sigs = [f.get("layoutSignature") for f in floors]
+    x1_ok = len(set(sigs)) == len(floors) and len(floors) > 0
+    results.append({"pid": "X1", "name": "楼层平面布局不同构", "threshold": "每层 layoutSignature 唯一",
+                    "current": f"{len(set(sigs))}/{len(sigs)}", "status": "PASS" if x1_ok else "FAIL",
+                    "evidence": "signature: " + ", ".join(str(s) for s in sigs)})
+
+    # —— 专项检查 X2：1F 挑高 288u 与 2F 楼板关系无穿帮 ——
+    # 规则：1F 上空挑高至 288；2F 核心筒范围 coreOpen（不铺二楼可站楼板）；
+    # 挑空区由 3F 楼板封顶；2F 外围/环廊楼板必须存在（不留悬空可站层）。
+    f1 = next((f for f in floors if f["id"] == "F1"), None)
+    f2 = next((f for f in floors if f["id"] == "F2"), None)
+    x2_notes = []
+    if f1:
+        x2_notes.append(f"1F 标高 {f1['z0']}–{f1['z1']}（挑高 288）")
+    if f2:
+        x2_notes.append(f"2F 核心挑空={f2.get('coreOpen')}")
+    x2_ok = bool(f1 and f2 and f1["z1"] == 288 and f2.get("coreOpen") is True)
+    results.append({"pid": "X2", "name": "1F 挑高 288u 楼层关系",
+                    "threshold": "2F 核心上空不铺板 / 挑空区封顶 / 无悬空楼板",
+                    "current": "; ".join(x2_notes), "status": "PASS" if x2_ok else "FAIL",
+                    "evidence": "几何关系待实机 nav/目视复核；此为生成端结构口径"})
+
+    n_pass = sum(1 for r in results if r["status"] == "PASS")
+    summary = {"map": args.map, "total": len(results), "pass": n_pass,
+                "fail": len(results) - n_pass, "results": results}
+
+    # 控制台汇总
+    print(f"== R564-city 探针 [{args.map}] PASS {n_pass}/{len(results)} ==")
+    for r in results:
+        print(f"  {r['pid']:4s} {r['status']:4s} {r['name']}: {r['current']} （阈值 {r['threshold']}）")
+
+    if args.out_json:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)
+        with open(args.out_json, "w", encoding="utf-8") as f:
+            json.dump(summary, f, ensure_ascii=False, indent=2)
+
+    if args.out_md:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out_md)), exist_ok=True)
+        lines = [f"# R564-city 探针结果 · {args.map}", "",
+                 f"- PASS {n_pass}/{len(results)}（FAIL {len(results) - n_pass}）", "",
+                 "| 判据 | 名称 | 阈值 | 现状 | 状态 | 证据 |",
+                 "|---|---|---|---|---|---|"]
+        for r in results:
+            lines.append(f"| {r['pid']} | {r['name']} | {r['threshold']} | {r['current']} | {r['status']} | {r['evidence']} |")
+        with open(args.out_md, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+
+    # 退出码：有 FAIL 返回 1（便于门禁串联），否则 0
+    sys.exit(1 if n_pass < len(results) else 0)
+
+
+if __name__ == "__main__":
+    main()

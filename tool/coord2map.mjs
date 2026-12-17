@@ -60,6 +60,8 @@ import { addUrbanUpgrade } from "./lib/urban_upgrade.mjs";
 import { addSubwayUpgrade } from "./lib/subway_upgrade.mjs";
 import { addStreetGreenery } from "./lib/street_greenery.mjs";
 import { addMaze } from "./lib/maze.mjs";
+// 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
+import { buildCityTower } from "./lib/city_tower.mjs";
 // 【R-P2b 编辑点 1/3】地形层唯一实现（台地高度场 + 坡度带）；主流程只调用，不内联逻辑
 import { reliefField, addRelief, RELIEF_TYPES, U_PER_M as RELIEF_U_PER_M } from "./lib/relief.mjs";
 // 【R-P3 裁定13】路网与路面口径：合成路网几何/双辙/中缝草/切角/过渡带（relief off 分支）
@@ -8358,6 +8360,27 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       log(`背景体量：${_m} 栋（主体+坡顶进世界层 / 勒脚进 func_detail）`);
     }
 
+    // 【R564 第2步】T1 观景塔：作为 city 图游玩主体，固定落在起点侧前方，避开出生点净空。
+    // 仅 city 主题（非 farm/metro/island/maze）生效；塔基登记进 obstacles，后续填充楼不再压上来。
+    if (!opt.farm && !opt.metro && !opt.island && !opt.maze && routePts && routePts.length >= 2) {
+      const _t0 = routePts[0], _t1 = routePts[1];
+      const _tdx = _t1[0] - _t0[0], _tdy = _t1[1] - _t0[1];
+      const _tdl = Math.hypot(_tdx, _tdy) || 1;
+      const _tux = _tdx / _tdl, _tuy = _tdy / _tdl;
+      // 沿路线前方 400u、右侧垂直偏移 900u，塔心避开安全屋与主街；
+      // 再钳制到 RECT 内留 820u 边距（塔楼 1600 见方，避免半楼出界被裁剪）。
+      const _margin = 820;
+      let _tx = Math.round(_t0[0] + _tux * 400 - _tuy * 900);
+      let _ty = Math.round(_t0[1] + _tuy * 400 + _tux * 900);
+      _tx = Math.max(RECT[0] + _margin, Math.min(RECT[2] - _margin, _tx));
+      _ty = Math.max(RECT[1] + _margin, Math.min(RECT[3] - _margin, _ty));
+      const _tgz = Math.round(H(_tx, _ty)) + 4;
+      buildCityTower(doc, { cx: _tx, cy: _ty, gz: _tgz, rng, stats });
+      obstacles.push([_tx - 800, _ty - 800, _tx + 800, _ty + 800]);
+      stats.cityTowerPlaced = { x: _tx, y: _ty, gz: _tgz };
+      log(`T1 观景塔：中心 (${_tx}, ${_ty})，地面 ${_tgz}`);
+    }
+
     // 每个广场旁 0~N 栋楼
     // 【R563 第八轮】metro 跳过：同上，地下铁不生成城市合成楼（扎在隧道层里切碎 nav）
     if (!opt.metro) for (const [px, py] of routePts) {
@@ -10290,6 +10313,8 @@ function removeHallStrayWalls(text, boxes) {
         faceTags: stats.faceTags || [],
         brushAudit: stats.brushAudit || null,          // 【裁定12】平面唯一性/坐标边界自检计数
         solidsTotal: stats.brushAudit ? stats.brushAudit.solids : null,
+        cityTower: stats.cityTower || null,           // 【R564 第2步】T1 塔楼元数据（楼层/停靠/断点/落差/闸门）
+        cityTowerPlaced: stats.cityTowerPlaced || null,
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
