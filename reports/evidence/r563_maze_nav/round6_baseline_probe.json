@@ -1,0 +1,34 @@
+{
+ "family": {
+  "ok_count": 5,
+  "ok": [
+   "ground",
+   "wall",
+   "roof",
+   "glass",
+   "nature"
+  ],
+  "variants": {
+   "ground": 6,
+   "wall": 3,
+   "roof": 3,
+   "glass": 2,
+   "signage": 1,
+   "plinth": 0,
+   "nature": 2
+  }
+ },
+ "roof": {
+  "ridge_dirs": 2,
+  "slope_bands": 3,
+  "roof_materials": 3,
+  "slope_hist": {
+   "45": 14,
+   "50": 40,
+   "55": 14
+  }
+ },
+ "facade": {
+  "status": "NEEDS_FACE_LABEL"
+ }
+}

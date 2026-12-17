@@ -1,0 +1,68 @@
+{
+  "round": 6,
+  "map": "maze_c1",
+  "seed": 2041,
+  "note": "第六轮离线方案：不起游戏/不编译；只改 tool/lib/maze.mjs，未动 coord2map.mjs",
+  "shipped_baseline_gate": {
+    "counts": {"total": 24, "pass": 22, "not_met": 1, "unknown": 0, "info": 1},
+    "mat": {"dominant": "17.32% (concrete/blacktop_ext_04)", "top3": "49.52%", "distinct": 25},
+    "family_ok": 5,
+    "only_not_met": "shot.too_dark(mean>=40)：D4_b mean=37.75（其余 35 帧最暗 D4_r 42.33）",
+    "worst_overexp": "3.75% (D4_d 下.png)，阈值 25%",
+    "d4_frames": {
+      "f_前": 127.29, "l_左": 56.31, "b_后": 37.75, "r_右": 42.33, "u_上": 46.20, "d_下": 190.67
+    }
+  },
+  "offline_baseline_probe": {
+    "family_ok": 5,
+    "family_variants": {"ground": 6, "wall": 3, "roof": 3, "glass": 2, "signage": 1, "plinth": 0, "nature": 2},
+    "faces": 35297, "distinct": 25, "dominant_pct": 20.23, "top3_pct": 45.61
+  },
+  "offline_patched_probe": {
+    "family_ok": 5,
+    "faces": 35477, "distinct": 27, "dominant_pct": 20.18, "top3_pct": 45.44,
+    "delta": {"dominant_pp": -0.05, "top3_pp": -0.17, "distinct": 2, "faces": 180}
+  },
+  "backdrop_geometry": {
+    "strip_x": [-4945, -4855],
+    "strip_y": [-4905, -4615],
+    "ground_z": 443,
+    "blocks": 4,
+    "window_lit_panels": 24,
+    "neon_panels": 2,
+    "light_entities": 2,
+    "clearance": "东立面 x=-4855 距机位 (-4775,-4775) 80u；灯杆原点距离 ≥122u；均在 64u 禁区外",
+    "blocks": [
+      {"y": [-4905, -4835], "height": 150, "top_z": 593},
+      {"y": [-4825, -4760], "height": 190, "top_z": 633},
+      {"y": [-4750, -4695], "height": 130, "top_z": 573},
+      {"y": [-4685, -4615], "height": 170, "top_z": 613}
+    ]
+  },
+  "view_cone": {
+    "camera": [-4775.0, -4775.0, 507.0], "yaw": 180, "pitch": 4, "fov": 75,
+    "hhalf_deg": 37.5, "vhalf_deg": 23.346, "resolution": "1280x720",
+    "tan_hhalf": 0.7673, "tan_vhalf": 0.4316,
+    "at_d170": {"y": [-4905.5, -4644.5], "z": [445.5, 592.3]},
+    "at_d202": {"y": [-4930.0, -4620.0], "z": [433.9, 608.3]}
+  },
+  "brightness_estimate": {
+    "baseline_mean": 37.75,
+    "model": "m1=(1-a)*m0 + a*f_avg；a=剪影帧占比，f_avg=立面综合亮度",
+    "facade_assumption": "暗砖墙夜面 ~28；window_lit 自发光暖白 ~165；窗格占立面 50%；f_avg≈0.5*28+0.5*165=96.5",
+    "low_case": "a=0.30, f_avg=70 → 47.43",
+    "mid_case": "a=0.30, f_avg=96.5 → 55.38",
+    "high_case": "a=0.40, f_avg=96.5 → 61.30",
+    "estimated_d4b_mean": "47–61，中值约 53",
+    "overexp_risk": "window_lit luma≈165 < 过曝近白阈值；既有最差 D4_d 3.75% 不在西视锥内，不受影响"
+  },
+  "risks": [
+    "离线 VMF 未跑 vrad/tonemap，window_lit 实际画面亮度需实机实拍复核",
+    "背景为固定绝对坐标；maze_c2/c3 白天图同函数会带同一排剪影，观感风险低（白天窗即普通窗）",
+    "D4_r/D4_l 视锥外估算：新几何偏轴 >37.5°，不入镜；仍需实机帧核对",
+    "navgen 把背景楼当障碍墙，未加 nav hook；与现有迷宫墙同级处理"
+  ],
+  "changed_files": [
+    "tool/lib/maze.mjs：addMaze 内西边界背景段（skyline 4 块 + 24 窗格 + 2 霓虹 + 2 灯杆）"
+  ]
+}

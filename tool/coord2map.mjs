@@ -1686,7 +1686,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const [_qx0, _qy0, _qx1, _qy1] = bboxOfPoly(poly);
       const _halfDiag = Math.hypot(_qx1 - _qx0, _qy1 - _qy0) * 0.5;
       // [修] 只用固定 11m 余量。原先 + _halfDiag（20~40m）在路线宽 90m 的图上会把所有楼都判成压路，整批被跳过。
-      const _clear = u(11);
+      const _clear = opt.metro ? u(16) : u(11);   // 【R563 第六轮·B-1·metro-only】地铁走廊两侧放宽到 16m，剔掉跨层扎进地下隧道口的城市楼体
       const _probes = [
         [_qx0, _qy0], [_qx1, _qy0], [_qx1, _qy1], [_qx0, _qy1],
         [(_qx0 + _qx1) / 2, (_qy0 + _qy1) / 2],
@@ -3006,6 +3006,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     for (const g of scene.greens) {
       const poly = patchPolygon(clipPolyToRect(g.ring.map(toU), RECT));
       if (!poly) continue;
+      // 【R563 第六轮·B-1·metro-only】地下地铁图不铺城市绿地棱柱：
+      // 绿地 prism 铺在轨床高度（z≈-772..-764），穿透地下层形成草地铺装碎块。
+      // 只在 metro 分支跳过；城市/海岛绿地保留。
+      if (opt.metro) continue;
       const _gmat = (args["material-grass"] === undefined) ? pickGround("grass") : opt.materialGrass;
       doc.prism(poly, 0, opt.greenHeight, { top: _gmat, side: _gmat, bottom: "TOOLS/TOOLSNODRAW" });
       greens.push(poly);
@@ -4041,7 +4045,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 抬起来之后：月台面 zF+96、轨道沟 zF，边沿一圈黄色警示条，中间铺枕木 + 两根钢轨。
         const _PH = 96;
         const mPlat = {
-          top: "concrete/concrete_floor_01",
+          // 【R563 第六轮·材质分流·metro-only】月台地面从 concrete_floor_01 分流到 blend_concrete_01，
+          // 压低单一材质面积占比（gate mat.dominant≤45%）；同色系水泥面，观感不变。
+          top: "concrete/blend_concrete_01",
           side: opt.materialWall,
           bottom: "TOOLS/TOOLSNODRAW",
         };
@@ -5495,6 +5501,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // ×1.14（指数≈0.5）。要到 33.4→≥40 需 ×1.2 → 上限取 1.55×1.2² ≈ 2.25（指数按 0.5 折算）。
     // 过曝余量：当前最差 D1_f 8.75% ×1.2 ≈ 均值 140→168，距 25% 红线仍有空间。
     // 只对 maze+night 生效，白天迷宫（c2/c3）与其他主题仍 1.22。
+    // 【R563 第七轮 2026-12-17 回退】试过 2.25→2.75：夜空盒几乎不吃自动曝光
+    //   （同机位实测 D1_u 38.16→37.44、D1_f 143.5→144.3、D1_l 114.9→128.7），救不了朝天的 D1_u
+    //   → 回退 2.25；D1_u 改走「夜图迷宫墙加高到 300」（maze.mjs / 调用点），不靠曝光硬救。
     const _toneMaxBase = opt.farm ? 2.4 : (opt.island ? 2.7 : ((opt.maze && wx.time === "night") ? 2.25 : 1.22));
     const _toneMax = opt.toneMax > 0 ? opt.toneMax : _toneMaxBase;   // 【R563 主代理裁定】城市/地铁 2.2→1.22：2.2 下墙面砖纹被压成一整片奶油色（D1_f 实拍近乎全白），配 1.22 才读得出砖红
     const _toneMin = opt.toneMin > 0 ? opt.toneMin : (opt.island ? 0.9 : 0.5);   // 【R563 主代理裁定】城市/地铁 1.0→0.5。同图 b1 36 格四档实测（min/max → 整组 mean / 最曝 / 最暗）：1.0/2.2→148/55%/96、0.6/1.6→154/15%/89、0.35/1.2→122/9.94%/28(暗片2)、0.5/1.22→123.4/11.4%/40.7(暗片0)；最后一档是唯一三项全过的组合
@@ -5566,13 +5575,43 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _x0 = _bx0 - _m, _x1 = _bx1 + _m, _y0 = _by0 - _m, _y1 = _by1 + _m;
       const _z0 = _bz0 - _m, _z1 = _bz1 + _m;
       const mNo = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
-      doc.box(_x0 - _t, _y0 - _t, _z0 - _t, _x1 + _t, _y1 + _t, _z0, mNo);   // 底
+      // 【R563 第六轮 A·第三版】壳底板顶面（z=_z0≈-1054）是封闭壳内唯一"大平面"，navgen 把它当可走地面，
+      //   在壳内虚空兜底生成一整片独立分量（metro_c1 131 area / z=-1054 单层，占非主分量约 20%）。
+      //   前两版实测记录（都在 navtest 快速链上验过）：
+      //   ① 底板顶面直接改 TOOLS/TOOLSPLAYERCLIP → vbsp **** leaked ****（prop_static (-4150,-1121,-768) leaked）：
+      //      playerclip 面不挡泄漏洪水 → 底板不再密封；
+      //   ② 底板保持全 nodraw、顶面再覆 8u playerclip 薄板 → 密封 OK、但 nav 数字一字不变
+      //      （areas 5321 / edges 19550 / comps 36 / main 4666，壳底 rank3 仍是 131 area）→ L4D2 navgen 不跳过 playerclip。
+      //   第三版（本版）：底板之上加"锯齿"斜面（半周期 56u、峰高 120u → 坡角≈65°），斜面上 navgen 采样不出可走面；
+      //      锯齿只占几何最底（_bz0=-926）之下的壳内空带（_-1054…-934），峰顶留 8u 不碰任何可玩空间；
+      //      底板本体不动（照旧全 nodraw 密封）。
+      doc.box(_x0 - _t, _y0 - _t, _z0 - _t, _x1 + _t, _y1 + _t, _z0, mNo);   // 底（全 nodraw：密封）
+      {
+        // 锯齿楔形的低边必须高于底面 2u（z0+2 而不是 z0）：vmf.wedge 对"一条边的两点都落在 baseZ"退化
+        // （侧脸两点重合→平面无定义→vbsp 报 Brush ... bounds out of range → 引擎 "Map coordinate extents are too large!!"，
+        //  第三次试验实测踩到）。抬高 2u 后低侧仍是一张 2u 高的合法侧脸。
+        const _hw = 56, _zTop = _z0 + 120, _zLow = _z0 + 2;
+        const _wNo = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
+        let _xa = _x0 - _t, _up = true;
+        while (_xa < _x1 + _t - 1) {
+          const _xb = Math.min(_xa + _hw, _x1 + _t);
+          const _za = _up ? _zLow : _zTop, _zb = _up ? _zTop : _zLow;
+          doc.wedge([
+            { x: _xa, y: _y0 - _t, z: _za }, { x: _xb, y: _y0 - _t, z: _zb },
+            { x: _xb, y: _y1 + _t, z: _zb }, { x: _xa, y: _y1 + _t, z: _za },
+          ], _z0, _wNo);
+          _xa = _xb; _up = !_up;
+        }
+      }
       doc.box(_x0 - _t, _y0 - _t, _z1, _x1 + _t, _y1 + _t, _z1 + _t, mNo);   // 顶
       doc.box(_x0 - _t, _y0 - _t, _z0, _x0, _y1 + _t, _z1, mNo);             // 西
       doc.box(_x1, _y0 - _t, _z0, _x1 + _t, _y1 + _t, _z1, mNo);             // 东
       doc.box(_x0, _y0 - _t, _z0, _x1, _y0, _z1, mNo);                       // 南
       doc.box(_x0, _y1, _z0, _x1, _y1 + _t, _z1, mNo);                       // 北
       log(`metro 密封壳：x ${r2(_x0)}~${r2(_x1)} y ${r2(_y0)}~${r2(_y1)} z ${r2(_z0)}~${r2(_z1)}`);
+      // 【R563 第七轮】把壳的平面范围记到 stats：后面的点实体过滤要用它做 metro 例外
+      // （站厅四角的灯在 REGION 外，会被 9716 行 inRegion 误删 → 角落机位全黑）。
+      stats.metroShell = { x0: _x0, x1: _x1, y0: _y0, y1: _y1 };
     }
     if (Number.isFinite(_shortU) && _shortU > 2000) {
       const _floorK = 0.60;                        // 目标比例（门禁 0.55，留 3 个百分点给 bbox 口径差）
@@ -6742,8 +6781,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 换成 coord2map/brick（VTF mean 103.65，与城市墙同款）：夜图 maze_c1 D1_b 过曝 35.12%、
       // 白天 maze_c3 D1_b 过曝 31.64%（均限 25%），两者都是 D1 机位距墙 97u 把 cinderwall02 顶白；
       // 第三轮只改夜图不够，白天两张（c2/c3）同样有病根 → 三张 maze 一律传 brick（c2 也随代码重跑保持一致）。
+      // 【R563 第七轮 2026-12-17】夜图墙高 192→300：D1 站在箱顶仰拍帧 95% 是夜空盒（不吃曝光），
+      //   抬高墙把仰拍视锥里的墙体占比从 0.7% 拉到 18.9%（离线射线-AABB 实算），白天 c2/c3 不动。
       addMaze(doc, { ox: _mspot[0], oy: _mspot[1], H, r2, stats, size: 9, cell: 260,
-        wallMatName: "coord2map/brick" });
+        wallMatName: "coord2map/brick", wallH: wx.time === "night" ? 300 : 192 });
       log(`迷宫：${_mspot[0]},${_mspot[1]}，9×9，DFS 保证通路 + 回路`);
     }
     // 出生安全屋武器：至少冲锋枪/霰弹枪
@@ -7461,6 +7502,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
       const len = Math.hypot(bx2 - ax, by2 - ay);
       if (len < 8) continue;
+      // 【R563 第六轮·B-1·metro-only】地铁隧道走廊不铺城市沥青路板：
+      // 道路板沿路线轴线铺在轨床高度（H+20≈-748），穿透到地下轨床层，碎块切断 nav 采样面。
+      // 只在 metro 分支跳过，城市/海岛/农场走廊的路面保持原样；不占竖向净空、不动隧道整层底板。
+      if (opt.metro) continue;
       // 2026-11-20 第二版：原来只铺 zone.road（6~9 m）宽，
       // 走廊却有 12~15 m，两侧全剩草地，实拍就是"草地上的塔楼"。
       // 现在铺到接近走廊满宽（两侧各留 75 给楼根），沥青才连成街面。
@@ -9676,6 +9721,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【海岛例外】灯塔/码头/救生艇/发电机这些点实体本来就在路线走廊之外，
       // 但都在已铺地形的 TRECT 内，不能按 inRegion 删除，否则海岛上只剩空气。
       if (opt.island && ex >= TRECT[0] && ex <= TRECT[2] && ey >= TRECT[1] && ey <= TRECT[3]) continue;
+      // 【R563 第七轮·metro 例外】站厅四角/售票机/导视牌的灯本来就铺在城市走廊 REGION 之外：
+      //   REGION 被 RECT 夹到 ±4200，而站厅中心 (±4346,±4346) 半宽 HW=787 → 外角 ≈5133，
+      //   实测 metro_c1 只剩 200 盏 light（站厅 3×3 灯各缺最外一列、四角补光 16→12），
+      //   机位 D2 (4912.5,4787.5,-608) / D3 (-4912.5,-4787.5,-608) 灯距 590u+ → 六向全黑 mean 6.67。
+      //   metro 有 nodraw 密封壳（5575 行）包住全图，壳内点实体漏不到虚空 → 壳内一律放行。
+      //   只影响 metro（其它主题 stats.metroShell 不存在）。
+      if (opt.metro && stats.metroShell) {
+        const _sh = stats.metroShell;
+        if (ex > _sh.x0 + 8 && ex < _sh.x1 - 8 && ey > _sh.y0 + 8 && ey < _sh.y1 - 8) continue;
+      }
       if (!inRegion([ex, ey])) { doc.entities.splice(i, 1); dropped++; }
     }
     if (dropped) log(`⚠ 有 ${dropped} 个点实体落在区域外，已移除（否则会泄漏）`);

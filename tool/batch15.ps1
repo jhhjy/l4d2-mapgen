@@ -76,7 +76,7 @@ foreach ($s in $specs) {
 
   try {
     # ---------- 1) 生成 ----------
-    $gargs = @('tool/coord2map.mjs','--center',$center,'--radius',$radius,'--seed',"$($s.seed)",
+    $gargs = @((Join-Path $repo 'tool\coord2map.mjs'),'--center',$center,'--radius',$radius,'--seed',"$($s.seed)",
                '--name',$name,'--no-osm','--out',$gen,'--no-compile')
     # 【R563 十九次】地铁不能带 --terrain proc：3520 行 `if (heights) {…} else if (opt.metro)` 会让
     #   heights 非空时整段跳过地铁分支（批量里 metro_c1/c2/c3 的 metro_bench / window_glass_lit 计数全 0，
@@ -99,7 +99,13 @@ foreach ($s in $specs) {
     #   街道走世界刷后同一张图 6 秒编完；三主题共用这条路径。
     if ($s.theme -in @('island','farm','maze')) { $gargs += '--street-world' }
     & node @gargs *>> $sevLog
-    if (-not (Test-Path (Join-Path $gen ("{0}.vmf" -f $name)))) { throw '生成未产出 vmf' }
+    # 【R563 第七轮】gen 也必须验：node 找不到模块时退出码非 0，但旧 gen VMF 还在（14:16）
+    #   → 旧版 "Test-Path vmf" 照样通过、build 又对着旧 VMF 编（本轮 14:33 那次 /Only 13 就踩到）。
+    #   两道保险：① node 退出码非 0 直接抛错；② gen 产出的 vmf 修改时间必须晚于本次起点 $t0。
+    if ($LASTEXITCODE -ne 0) { throw "coord2map 退出码 $LASTEXITCODE" }
+    $genVmf = Join-Path $gen ("{0}.vmf" -f $name)
+    if (-not (Test-Path -LiteralPath $genVmf)) { throw '生成未产出 vmf' }
+    if ((Get-Item -LiteralPath $genVmf).LastWriteTime -lt $t0.AddSeconds(-1)) { throw 'gen 的 vmf 是旧文件（本次没重新生成）' }
     Copy-Item (Join-Path $gen ("{0}.vmf" -f $name)) $vmf -Force
     Copy-Item (Join-Path $gen ("{0}.gen.stats.json" -f $name)) (Join-Path $work ("{0}.gen.stats.json" -f $name)) -Force
     # 【R563 十七次】海岛地形会产出十几把"平面围不出有限体积"的刷子，vbsp 给它们补 ±99,999 封口面，
@@ -110,9 +116,16 @@ foreach ($s in $specs) {
     $rec.stage = 'gen'; $rec.vmf = (Get-Item $vmf).Length
 
     # ---------- 2) 编译 ----------
+    # 【R563 第六轮 2026-12-17】编译必须比 VMF 新：build.ps1 遇到编译槽被占会 exit 9 直接返回，
+    #   旧版只判"bsp 文件存在"就继续，结果 13:57 maze_c1 整链对着 0:10 的旧 BSP 跑完 navgen+实拍
+    #   （数据与上一轮一字不差：nav 0.9813、D4_b mean 37.73 → 新几何根本没进引擎）。
+    #   两道保险：① build.ps1 退出码非 0 直接判失败；② bsp 修改时间必须晚于本次 VMF。
+    $vmfTime = (Get-Item -LiteralPath $vmf).LastWriteTime
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tool\build.ps1') `
         -Vmf $vmf -OutDir $work -Name $name *>> $sevLog
+    if ($LASTEXITCODE -ne 0) { throw "build.ps1 退出码 $LASTEXITCODE（编译槽被占或编译失败）" }
     if (-not (Test-Path $bsp)) { throw '编译未产出 bsp' }
+    if ((Get-Item -LiteralPath $bsp).LastWriteTime -lt $vmfTime) { throw 'bsp 不是本次编译产物（旧 BSP 残留）' }
     $rec.stage = 'build'; $rec.bsp = (Get-Item $bsp).Length
 
     # ---------- 3) 静态门禁 ----------
@@ -160,6 +173,17 @@ foreach ($s in $specs) {
     & $py 'D:\L4D2_Work\_r526\verify\mk_chain36.py' --base $bsp --plan $planUse --dst $dst `
         --no-disable --on 10 --step 14 --extra-gap-sec 0 --markers *>> $sevLog
     $shots = Join-Path $work 'shots\b1'
+    # 【R563 第七轮】实拍前先把旧帧归档：nav 变了机位坐标会漂，旧文件名不同 → 新旧帧混算
+    # （上一轮 maze_c1 混出 48 帧）。用 Move-Item 挪到 D 盘归档目录，不用 Remove-Item。
+    if (Test-Path -LiteralPath $shots) {
+      $oldPng = @(Get-ChildItem -LiteralPath $shots -Filter '*.png' -File -ErrorAction SilentlyContinue)
+      if ($oldPng.Count -gt 0) {
+        $arch = Join-Path 'D:\L4D2_Work\_r563_archive' ("shots_old_{0}_{1}" -f $name, (Get-Date -Format 'MMdd_HHmmss'))
+        New-Item -ItemType Directory -Path $arch -Force | Out-Null
+        foreach ($f in $oldPng) { Move-Item -LiteralPath $f.FullName -Destination $arch }
+        "  旧帧 $($oldPng.Count) 张已归档 → $arch" | Out-File -LiteralPath $sevLog -Append -Encoding UTF8
+      }
+    }
     & powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\L4D2_Work\_r526\verify\r526_shoot36.ps1' `
         -MapName $inst -PlanJson $planUse -ShotsDir $shots -Stage ("{0}_b1" -f $name) `
         -NamePrefix $name -UseMarker -ExpectShots 36 *>> $sevLog

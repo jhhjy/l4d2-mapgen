@@ -180,3 +180,85 @@ NOT_MET 原文：
 - maze_c2 / maze_c3 本轮未排到（时间盒 21:03→21:23 到点；单图全链约 13–20 分钟）。
 - 锁已归档：`D:\L4D2_Work\_r563_archive\stale_locks\.batch_lock_211732`（未永久删除）。
 - 证据：`reports\evidence\r563_maze_nav\round4_gate_full.json`、`round4_shots_b1_score.json`、`round4_nav_stats.json`、`round4_gate_static.json`、`round4_summary.json`。
+
+## 11. 第六轮：D4 朝西边界背景/亮源离线方案（2026-12-17）
+
+### 11.1 基线（现场 gate_full.json 复核）
+- counts：total=24 / pass=22 / **NOT_MET=1** / unknown=0 / info=1。
+- 唯一 NOT_MET：`shot.too_dark(mean>=40)`，帧 `maze_c1_shot_D4_b_-4775.0_-4775.0_507.0_后.png` **mean=37.75**。
+- 其余 35 帧：最暗 D4_r 42.33；worst overexp 3.75%（D4_d 下.png，阈值 25%）。
+- 材质基线（现场口径）：dominant 17.32%（concrete/blacktop_ext_04）、top3 49.52%、distinct 25；family_ok=5（ground/wall/roof/glass/nature）。
+- 本轮不换天空盒：官方夜天空仅 `sky_l4d_night02_hdr` 一套，无备选。
+
+### 11.2 D4_b 视锥测算
+机位 C=(-4775.0,-4775.0,507.0)，yaw=180（正视 -x），pitch=4，fov=75，分辨率 1280×720；水平半角 37.5°（tan=0.7673），垂直半角 23.346°（tan=0.4316）。
+- d=170u：y∈[-4905.5,-4644.5]，z∈[445.5,592.3]。
+- d=202u（西界 skybox x≈-4977）：y∈[-4930.0,-4620.0]，z∈[433.9,608.3]。
+- 西边界距站位约 173u；该帧纯夜空渐变、无几何，对 env_tonemap_controller 不敏感（1.22/1.55/2.25 → 37.91/37.6/37.75）。
+
+### 11.3 改动清单
+文件：`tool/lib/maze.mjs`，`addMaze` 内第 69–110 行（全中文注释）；未改 `tool/coord2map.mjs`。
+- 4 块天际线剪影楼：x∈[-4945,-4855]，y 分段 [-4905,-4835] / [-4825,-4760] / [-4750,-4695] / [-4685,-4615]，楼高 130/190/130/170u；立面 `coord2map/brick`，底面 concretewall007a。
+- 每楼 2 列×3 行 `coord2map/window_lit` 暖光窗格（UnlitGeneric 恒定自发光），共 24 片；隔楼一块 `coord2map/neon_breath`，共 2 片。
+- 2 盏 `light` 灯杆：暖光 `255 220 160 280`、distance 420，原点 (-4858,-4865/-4665,559)。
+- 避让口径：东立面 x=-4855 距站位 80u；灯杆原点距离 ≥122u；均在 64u 禁区外；不压可走地面；新几何只落在 maze 主题分支。
+
+### 11.4 离线核对（--no-compile；未起游戏、未编译）
+命令（cwd=`D:\L4D2_Work\repo`）：
+```
+node tool/coord2map.mjs --center 22.817,108.3665 --radius 120 --seed 2041 --name maze_c1 \
+  --no-osm --terrain proc --flat-ground --maze --street-world --out ...\c1_r6\gen_patch --no-compile
+```
+
+| 指标 | 阈值 | 基线 VMF | 补丁 VMF |
+| --- | --- | --- | --- |
+| family_ok | ≥5 | 5 | 5 |
+| faces（探针口径） | — | 35,297 | 35,477（+180） |
+| distinct 材质 | ≥18 | 25 | 27（+2） |
+| dominant | ≤45% | 20.23% | 20.18%（-0.05pp） |
+| top3 | ≤75% | 45.61% | 45.44%（-0.17pp） |
+
+- 注：离线探针材质面频口径与现场 gate（mat.mjs 分类）有差，绝对值以现场为准；此处只看补丁前后 Δ。
+- BRUSH-AUDIT：solids=7366、faces=43924（复生成 43912），dupPlanes=0、boundsOut=0、maxCoord=5328；无新增越界/重面。
+- strip 区域（x<-4800,y<-4600）扫描：现有实体 0，仅地形楔形体与西界 skybox 笔刷；新几何与地形 Z 带不重叠（地形顶 443、楼基 443）。
+
+### 11.5 D4_b 亮度贡献估算
+- 模型：m1=(1-α)·m0+α·f_avg，α=剪影帧占比，f_avg=立面综合亮度；m0=37.75。
+- 立面假设：暗砖墙夜面 ~28；window_lit 自发光暖白 ~165；窗格占立面 50% → f_avg≈0.5·28+0.5·165=96.5。
+- 低案：α=0.30、f_avg=70 → **47.43**；中案：α=0.30、f_avg=96.5 → **55.38**；高案：α=0.40、f_avg=96.5 → **61.30**。
+- 预估 D4_b mean **47–61（中值约 53）**，过门禁 ≥40 留余量；window_lit luma≈165 低于近白过曝线，既有 D4_d 3.75% 不在西视锥内，不受影响。
+
+### 11.6 风险点
+1. 离线未跑 vrad/tonemap，window_lit 实机亮度需实拍复核；若偏暗，优先加密窗格或换 `neon_pulse`（绿亮）。
+2. 背景为固定绝对坐标；maze_c2/c3 白天图同函数会带同一排剪影，白天观感风险低（窗即普通窗）。
+3. D4_r/D4_l 方向新几何偏轴 >37.5°，估算在视锥外；实机帧需复核未被罩黑。
+4. 背景楼被 navgen 当障碍墙，未加 nav hook；与现有迷宫墙同级处理。
+
+### 11.7 待办
+- 下一轮持锁全链重跑 maze_c1（gen→build→nav→36 机位→gate_full），核对 D4_b ≥45 且其余 35 帧不退化。
+- 证据：`reports\evidence\r563_maze_nav\round6_summary.json`、`round6_baseline_probe.json`、`round6_patched_probe.json`。
+
+---
+
+## 12. 第七轮（2026-12-17 14:33–15:03）：maze_c1 gate_full = 100（0 not_met）
+
+### 12.1 14:33 那次 -Only 13 又是一次「假跑」（已修）
+- 起跑忘了给 Start-Process 设 `-WorkingDirectory repo` → batch15 里 `node tool/coord2map.mjs` 相对路径找不到模块（MODULE_NOT_FOUND、退出码非 0）→ 但 gen 里 14:16 的旧 vmf 还在，"Test-Path vmf" 照样通过 → 又对着旧 VMF 在 14:33 编译。14:35 发现后 Stop-Process（pid 35228）+ 杀 vrad。
+- 修法（`tool\batch15.ps1`，全中文注释）：① gen 用绝对路径 `(Join-Path $repo 'tool\coord2map.mjs')`；② `if ($LASTEXITCODE -ne 0) { throw ... }`；③ gen 产出的 vmf 修改时间必须晚于本次起点 `$t0`；④ 起拍前把 shots 旧 *.png Move-Item 到 `D:\L4D2_Work\_r563_archive\shots_old_<name>_<时间>`（上一轮 48 帧混算的根因）。
+- 起跑纪律：Start-Process 必须带 `-WorkingDirectory 'D:\L4D2_Work\repo'`。
+
+### 12.2 第 A 版（14:35:13，toneMax 2.75 + 南边界剪影）
+- 改动：`tool\lib\maze.mjs` addMaze 加南边界剪影（与西边界接成 L 形：x∈[-4840,-4515]，y∈[-4945,-4855]，4 栋高 160/200/140/180 + 窗格 2列×3行 + 2 块霓虹 + 2 盏灯），覆盖 D4 朝南视锥（机位 (-4687.5,-4762.5) 到立面 y=-4855 纵深 92.5u，半视场 0.767 → 可视 x∈[-4758,-4617]）；coord2map.mjs maze+night toneMax 2.25→2.75。
+- 结果（batch_status idx13）：score_full 92.5、not_met 1；nav 8126/7972/0.981；36 帧 mean 93.56；**D4_r 36.12 → 181.64 PASS**（南剪影生效）；但 **D1_u 38.16 → 37.44 没抬起来**。
+- 结论：**夜空盒几乎不吃自动曝光**（toneMax 2.25→2.75 同机位 D1 六帧：b 165.0→158.4、d 143.6→148.9、f 143.5→144.3、l 114.9→128.7、r 149.2→149.9、u 38.2→37.4）→ 回退 2.25。
+
+### 12.3 第 B 版（14:49:43，夜图迷宫墙 192→300）→ 100 分
+- 根因：新 nav 后 D1 机位落到 (-450,250,545)——眼高在地面 443 上方 102u，即踩在箱顶（nav 481+64），墙顶 635 只比眼高 90u；仰拍 45°（fov 75，垂直半角 23.3° → 仰角 21.7°~68.3°）里墙只占 0.7%，95% 是夜空盒。
+- 离线实算（`D:\L4D2_Work\_r563_recheck\maze\p7_d1u_wallh.py`：VMF 提 71 段迷宫墙 AABB，160×90 视锥射线-AABB）：墙高 192→0.7%；260→12.2%；**300→18.9%**；360→25.0%；420→28.2%。取 300（墙 9.4m）。
+- 落码：`tool\lib\maze.mjs` addMaze 增参数 `wallH`（缺省 192 不动）；`tool\coord2map.mjs` 调用点 `wallH: wx.time === "night" ? 300 : 192`（白天 c2/c3 已 100，走 192 不变）。
+- 结果（15:03 完，batch_status idx13）：**score_full = 100、not_met 0、unknown 0**（23 PASS + 1 INFO）；nav areas 8122 / main 7977 / **0.9821**；36 帧 mean 83.83、最暗 **41.53**（D4_u）、最曝 10.79%（D4_b）、**暗片 0**；机位 D1 移到 (-462.5,250,545)，D2..D6 不变。
+- D1 六帧（墙 300、toneMax 2.25）：后 92.91 / 下 75.94 / 前 104.42 / 左 102.88 / 右 107.64 / **上 96.91**（原 37.44）。
+
+### 12.4 现状 / 待办
+- maze_c1 = 100（本轮 vmf 12896622 / bsp 18652892 / 36 帧全过；产物在 `D:\L4D2_Work\_r563_final\maze_c1\`）。
+- maze_c2/c3：wallH 只走 night 分支、白天输出不变；但南边界剪影是共享函数、对白天同样生效 → 按「同代码重跑」口径待补跑 c2/c3（各 ~13 分钟），排到 metro/island 收口后。

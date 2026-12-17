@@ -306,3 +306,75 @@ bounds=4 对应 vbsp.log 里 2 个编译段、每段 2 行 `Brush 19931: bounds 
 ```json
 {"line":"island_c1","round":5,"verdict":"draft","changes":[],"gate_after":{"nav_main_ratio":0.9487,"areas":6142,"edges":27094,"components":39,"main_area":5827},"offline_findings":{"nearest_planar_min_u":25.0,"z_gap_median_u":-30.0,"ray_wall_hits":0,"both_sides":"road","barrier_hypothesis":{"slope":0.60,"road_lift_lip":0.30,"spur_gap":0.10}},"patch_draft":{"P1":{"file":"tool/coord2map.mjs","line":7467,"scope":"opt.island only","change":"roadLift island 20->6"},"P2":"terrain-proc island 相邻格落差限幅（待 P1 未拉动再上）"},"blocked":"离线未坐实屏障类别（坡陡/唇坎/岔口缝）；P1 草案待组织者落码，一次 -Only 7 复测按 nav_stats main_ratio 判读。"}
 ```
+
+---
+
+## 12 第六轮离线诊断：rank2..6 断点归类（2026-12-17，未改 repo）
+
+**基线（本轮实测）**：gate 75，PASS 22 / NOT_MET 1，唯一未过 `nav.main_ratio`；areas 6009 / edges 26433 / comps 42 / main 5696 / ratio **0.9479**。过线 `main ≥ 5709`（6009×0.95=5708.55），只差 **13 个 area**。实拍 36 帧 dark_count=0、最暗 79.21、overexp 2.81%、mean 131.57。
+
+**数据来源**
+- nav：`D:\L4D2_Work\_r563_final\island_c1\navgen\island_c1.gen.nav`
+- VMF：`D:\L4D2_Work\_r563_final\island_c1\island_c1.vmf`
+- 门禁：`D:\L4D2_Work\_r563_final\island_c1\nav_stats.json`、`gate_full.json`
+- 探针（只读，`D:\L4D2_Work\_r563_recheck\c1\`）：`probe_r6.py`（最近对+邻域归类）、`probe_r6_strip.py`（25u 缺口条带）、`probe_r6_surface.py`（垂直射线表面归属+结构扫描）、`probe_r6_dock.py`（结构/码头桩定位）、`probe_r6_struct.py`（构件材质扫描）
+
+### 12.1 最近对普查（rank2..6）
+
+| rank | 区数 | 最近对 iso→main | iso z | main z | dz | 平面距 | 朝向/方位 | 两侧表面 | 簇内结构笔刷 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 42 | 441 → 440 | 677 | 652 | +25 | 25u | 东西向边，孤立在主分量东侧 | 两侧 road | 0 |
+| 3 | 28 | 547 → 804 | 558 | 588 | -30 | 25u | 南北向边，孤立在主分量北侧 | 两侧 road | 0 |
+| 4 | 23 | 505 → 1414 | 679 | 709 | -30 | 25u | 南北向边，孤立在主分量南侧 | 两侧 road | 0 |
+| 5 | 23 | 506 → 1773 | 774 | 804 | -30 | 25u | 南北向边，孤立在主分量南侧 | 两侧 road | 0 |
+| 6 | 19 | 573 → 1089 | 828 | 863 | -35 | 25u | 东西向边，孤立在主分量东侧 | 两侧 road | 0 |
+
+- 五对全部是「平面 25u（一个 nav 栅格）、高差 25~35u」的邻近断点；dz 以孤立低于主分量 -30u 为主。
+- 垂直射线表面归属：iso/main 正下方最近非环境刷子顶面 z 与 nav z 基本重合（rank3 558.0/558、rank4 679.0/679、rank5 774.0/804、rank6 828.0/863、rank2 683.1/677），即两侧确实站在 **blacktop 路板**上，不是站在地形草地上面。
+
+### 12.2 结构/构件扫描（已排除局部可接结构）
+
+- 全图结构材质仅：`wood/wood_dock_pylon_01`（25 个实体，z -32~332，沿海低带）、`metal/metal_roof01` 8、`metal/metalwall003a` 6、`wood/shingles003a` 2、`concrete/concrete_floor_01` 3，以及建筑立面 `facade_concrete` 340。
+- rank2..6 五个高地簇（z558~863）**60u 范围内 dock/bridge/平台/护栏/岩块 prop 数 = 0**；命中的 `blend_concrete_01` 是路缘/混凝土铺装混合面，不是独立围合墙。
+- 缺口条带内路板分上下两层顶面（如 rank5：734~804 / 748~834 / 693~774 / 718~804），**没有一块连续跨接两板的桥板/接头板**。
+
+### 12.3 归类结论
+
+- 五个断点**均未发现非地形接缝**（路端头补板 / 平台边 / 岔口缝 / 台阶 / 码头）。两侧路板同属一条高地坡面走廊，断点是**坡面上的一段陡坎/高差错台**，road 只是覆面，真正约束来自地形标高差。
+- 候选概率（离线推断，非实测）：
+  - **B 地形坡陡 / 碎岩断崖台阶**（crag/crag2 高频噪声 + 窄峰侧坡 + strata 台阶）：**~70%**
+  - **A 路岔口 / 弯角 miter 接缝缺口**（128u 段接点在内角留缝）：**~20%**
+  - **C 平台/构件围合**：**~10%**（已基本排除：簇内 0 结构笔刷）
+- 上轮 P1（roadLift 20→6）已实测否证：0.9487→0.9479、main 5827→5696，无拉动，已回退 20；本轮数据即该同一套 VMF+nav。
+
+### 12.4 局部修法评估（无安全离线局部 diff）
+
+- 断点两侧虽都是路板，但离线拿不到引擎 nav 实际判定的可攀角度与段接点邻接关系；**无法在不跑实机的情况下定位到「哪一块路板端头缺一段坡道」**。
+- 理论上的局部接法（不在本轮落码）：在 nav 检出 >18u 错台的两邻接路板之间补一小段楔形坡道/接头板，把两侧路板拉到同一 z 连续；这属于生成端路由/路面的运行时邻接功能，离线无法验证覆盖范围与并入区数。
+- 已知不采纳：P2 式「相邻格落差限幅 ≤18u/格」——island 是 disp 模式、格子 ≈5.6m≈220u（coord2map.mjs:1198-1206），逐格限幅会把双峰山体压成馒头，复核后不照原样落码。
+
+### 12.5 地形档位建议（设计决策，仅 `style==="island"` 生效；待组织者裁定）
+
+> 以下为档位级参数方向，不是逐格削平；离线无法预测并入区数，需一次 `-Only 7` 复测确认。锚点文件 `tool/lib/terrain-proc.mjs`。
+
+| 档位 | 位置 | 现参数 → 建议 | 期望 effect | 代价/风险 |
+|---|---|---|---|---|
+| T1（首选，低风险） | 134–145 行 crag / crag2 权重 | crag 0.17→0.10、crag2 0.08→0.04 | 压低坡面高频碎岩小断崖/台阶，高地邻接格落差趋缓，减少被切成孤岛的路板；双峰 peak 项不动 | 山体毛边略减，远看更平滑 |
+| T2（备选） | 129–130 行峰体高斯宽度 | peakA 0.145→0.18、peakB 0.105→0.13 | 把窄尖峰侧坡摊缓，缩短陡坎水平距离内的高差 | 山体剪影变圆，石山感下降 |
+| T3（整体档位） | island 覆盖块 `terrainAmp` 32→28 | 整体起伏缩放一档 | 全局高差收窄，错台量级下降 | 山体气势减弱；属设计取舍 |
+
+- 不建议动 `cliffBand`（152–153 行海岸陡坎）：五个孤立簇在内陆高地 z558~863，不在海岸带。
+- 不建议再调 `terrainFeature`（上轮 150m 被裁定回退：打回 vbsp bounds 且未验证）。
+
+### 12.6 一次 `-Only 7` 复测判读法
+
+1. 落 T1（或裁定档位）后跑 `batch15.ps1 -Root D:\L4D2_Work\_r563_final -Only 7`。
+2. 读 `island_c1\nav_stats.json`：`main / areas / main_ratio`——≥0.95 即过线；并入任一簇（rank6 19 / rank4·5 23 / rank3 28 / rank2 42）即达标。
+3. 期望算数（按当前 6009 区、main 5696）：
+   - 并入 rank6(19)→5715，ratio **0.9511**；rank4/5(23)→5719，**0.9517**；rank3(28)→5724，**0.9526**；rank2(42)→5738，**0.9549**。
+4. 画面核对：NE（rank4/5/6，x800–1975 y1750–2375）、SW（rank3，x-1425..-1150 y-2125..-1725）、西（rank2，x-675..-250 y-1825..-1475）方向，看路板间是否仍有 >18u 直立陡坎；若 T1 后仍孤立且断面在路板端头，再评估 12.4 的运行时接头板方案。
+5. 缺失实机证据：引擎生成后接点处 walkable 表面标高、坡度与 nav 邻接判定（离线 VMF 只能给笔刷 bbox/顶面 z，拿不到可攀角度）。
+
+```json
+{"line":"island_c1","round":6,"verdict":"diagnosis","changes":[],"gate_after":{"nav_main_ratio":0.9479,"areas":6009,"edges":26433,"components":42,"main_area":5696,"need_main":5709},"offline_findings":{"pairs":[{"rank":2,"size":42,"iso":441,"main":440,"gap_u":25,"dz":25,"surface":"road"},{"rank":3,"size":28,"iso":547,"main":804,"gap_u":25,"dz":-30,"surface":"road"},{"rank":4,"size":23,"iso":505,"main":1414,"gap_u":25,"dz":-30,"surface":"road"},{"rank":5,"size":23,"iso":506,"main":1773,"gap_u":25,"dz":-30,"surface":"road"},{"rank":6,"size":19,"iso":573,"main":1089,"gap_u":25,"dz":-35,"surface":"road"}],"cluster_struct_brushes":0,"bridge_plate_in_gap":false,"barrier_hypothesis":{"terrain_grade":0.70,"miter_joint_gap":0.20,"platform_wall":0.10}},"patch_draft":{"local_connector":"离线无安全局部 diff；运行时邻接接头板待实机评估","terrain_gear":{"T1":"crag 0.17->0.10, crag2 0.08->0.04 (首选)","T2":"peakA 0.145->0.18, peakB 0.105->0.13","T3":"terrainAmp 32->28"}},"rejoin_arithmetic":{"rank6_19":"0.9511","rank4_5_23":"0.9517","rank3_28":"0.9526","rank2_42":"0.9549"},"blocked":"五个断点均为高地坡面错台（road 覆面），簇内 0 结构/桥板；离线未坐实是坡陡还是 miter 缝，地形档位 T1 待组织者裁定后一次 -Only 7 复测。"}
+```
