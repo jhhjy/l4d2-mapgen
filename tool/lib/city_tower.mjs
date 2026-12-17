@@ -412,8 +412,10 @@ function buildStairs(doc, ctx) {
       const startY = even ? y0 : y1;          // 起跑边
       const endY = even ? y1 : y0;            // 到顶边
       const rampHalf = even ? [x0, x0 + HALF] : [x1 - HALF, x1];
-      // 起跑平台（全宽，顶面齐 zLo）：接本层核心筒楼面
-      addBox(x0, Math.min(startY, startY + PLAT), zLo - 16, x1, Math.max(startY, startY + PLAT), zLo, stairMats);
+      // 起跑平台（全宽，顶面齐 zLo）：按方向写死，不能用 min/max（奇数层会放到井外 ±420）。
+      // 偶数：起跑 y[-360,-300]；奇数：起跑 y[300,360]。
+      const sp0 = even ? y0 : y1 - PLAT, sp1 = even ? y0 + PLAT : y1;
+      addBox(x0, sp0, zLo - 16, x1, sp1, zLo, stairMats);
       // 坡道半幅：按方向收进 PLAT。偶数南→北：y[-300,300]；奇数北→南：y[-300,300]。
       // 不能用 min/max——奇数层 startY=+360/endY=-360 会把范围拉成 ±420 冲出核心筒撞墙。
       const ry0 = even ? (startY + PLAT) : (endY + PLAT);
@@ -421,8 +423,9 @@ function buildStairs(doc, ctx) {
       const rampZA = even ? zLo : zHi;        // 起跑边端标高
       const rampZB = even ? zHi : zLo;
       ramp(rampHalf[0], ry0, rampHalf[1], ry1, rampZA, rampZB, zLo - 8);
-      // 到顶平台（全宽，顶面齐 zHi）：接上层核心筒楼面；不额外加盖压住坡道
-      addBox(x0, Math.min(endY - PLAT, endY), zHi - 16, x1, Math.max(endY - PLAT, endY), zHi, stairMats);
+      // 到顶平台（全宽，顶面齐 zHi）：偶数 y[300,360]；奇数 y[-360,-300]。
+      const tp0 = even ? y1 - PLAT : y0, tp1 = even ? y1 : y0 + PLAT;
+      addBox(x0, tp0, zHi - 16, x1, tp1, zHi, stairMats);
     }
     // 8F → 天台（924u）：坡道梯到 8F 为止；天台由电梯 6 停靠层直达，梯段在此收头
     addBox(x0, y0, floorZ("F8"), x1, y1, floorZ("F8") + 16, stairMats);
