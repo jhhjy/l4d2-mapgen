@@ -76,6 +76,9 @@ desktop.ini
 /reports/**/*.bsp
 /reports/**/*.nav
 /reports/**/*.vmf
+# R564 例外：设计图纸（reports/figures/*.png，6 张共约 1.3MB）随设计文档入库，GitHub 上可直接看图
+!/reports/figures/
+!/reports/figures/*.png
 # 生成物与旁路备份：生成的 vmt/vtf 与旧 .bak 快照不入库（历史由 git 承载）
 /tool/generated/
 *.bak_r517*
