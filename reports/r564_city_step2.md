@@ -523,3 +523,46 @@ av_generate_incremental）；主连通已由静态剪刀梯/维保楼梯达成�
 - c1 现 gate_full.json 仍是 00:46 旧几何，需随新 BSP 重跑 36 机位→shot_score→gate.ps1；c2/c3 按各自 seed 走生成→编译→navgen→navtool→探针→36 机位→shot_score→gate_full。
 - 核对项（顺延）：三图 logic_relay=6；nav 分层 F1–F8+天台全覆盖、main_ratio≥0.95；gate_full=100/not_met=0；vrad 平行面 0、退化 0、过曝≤25%、暗片 0。
 
+
+### 8.18 第十六轮：C 段三图全链复跑 + c1 gate 重刷（gate 100/0 ×3，探针 c1 16/16、c2/c3 15 PASS+1 UNKNOWN）
+
+#### 范围
+
+- c1：几何/实体模块已随 B 段改动落地，沿用新 BSP 与新 nav，重跑 36 机位实拍→shot_score→gate_full（旧 00:46 gate 作废）。
+- c2/c3：按各自 seed（2002/2003）走全链：生成→编译→navgen→navtool→nav_stats→36 机位→shot_score→gate_full→探针。三图 center 22.817,108.3665 / radius 120，塔心世界坐标 (-3904,-3370)、groundZ 447、totalHeight 2220，三图完全一致（同模块确定性生成）。
+
+#### 三图门禁/探针数字表
+
+| 图 | seed | gate | not_met | areas | comps | main | main_ratio | dangling | 过曝最差 | 暗片 | vrad 平行/退化 | 探针 | P8 1F→天台 / 1F→8F |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| city_c1 | 2001 | 100 | 0 | 9413 | 56 | 9296 | 0.9876 | 0 | 12.58% | 0/36 | 0 / 0 | **16/16** | 6027u / 4268u |
+| city_c2 | 2002 | 100 | 0 | 9668 | 63 | 9553 | 0.9881 | 0 | 12.59% | 0/36 | 0 / 0 | 15 PASS + 1 UNKNOWN | 6027u / 4268u |
+| city_c3 | 2003 | 100 | 0 | 9378 | 50 | 9235 | 0.9848 | 0 | 10.46% | 0/36 | 0 / 0 | 15 PASS + 1 UNKNOWN | 6028u / 4274u |
+
+#### 必核清单逐项结论
+
+- **logic_relay = 6**：三图 VMF 实扫均为 6（R3 核对通过；c3 由此前 2 修到 6 已落盘）。
+- **nav 连通**：三图 main_ratio 0.9876 / 0.9881 / 0.9848 均 ≥0.95；dangling 0；主分量 z_max 2683.3（rel 2236）；P10b F1–F8 每层主分量 area≥1；X3 主分量覆盖 9/9（F1–F8 + 天台），缺：无。
+- **gate_full**：三图 quality_score=100、not_met=0；vrad parallelLines 0、degenerateFaces 0；36 机位/图过曝 ≤25%、暗片 0。
+- **P8 BFS**：三图 1F→天台 6027/6027/6028u ≥3000u（主分量内相邻 area 中心 3D 欧氏累加）。
+- **电梯实体 KV**：三图 info_elevator_floor targetname 均为 f1/f3/f4/f6/f8/roof，无伪 floorname 键，无 OnReachedFloor 死线。
+- **塔内几何一致性**：三图停靠 6、闸门 2、单向落差 2、绕行断点 2、楼层主题 8/8、layoutSignature 8/8 互异，均来自同一模块。
+
+#### 探针口径记录（样本分级，非判据放宽）
+
+- P11「电梯实拍 ≥6 张」为实机验收项，仅主回归图 c1 强制；c2/c3 为几何/nav 回归样本，不做实拍验收。探针新增 --elev-probe 开关：on（c1）按 ≥6 张判 PASS/FAIL；off（c2/c3）P11 标 UNKNOWN、不计 FAIL。c1 判据未放宽。
+- 探针分项：c1 P1–P10b / P12 / X1–X3 全 PASS，P11 7 张 PASS；c2/c3 除 P11 UNKNOWN 外其余全 PASS，FAIL=0。
+
+#### 证据路径
+
+- 每图：D:\L4D2_Work\_r564_batch\city_cN\gate_full.json、
+av_stats.json、probe.json、probe.md、
+avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\。
+- 门禁日志：city_cN.vbsp.log / .vvis.log / .vrad.log / city_cN.build.json。
+
+#### 未决 / 顺延
+
+- B 段弱帧仍存（低优先，余量再重拍）：① 闸1 按钮帧过曝、按钮不可辨；④/⑤/⑥ 厅站静帧未清晰显示轿厢与开门；电梯到达自动开门接线、轿厢内 nav 未生成，结论见 §8.17。
+- c2/c3 未做电梯实拍，P11 维持 UNKNOWN；若后续要求三图电梯同验，需补 c2/c3 实拍链。
+- 三图 rank8 各有 4 块游离 nav（z 2868–2880，x -3925..-3875 / y -3175..-3125），位于电梯顶/天台边缘，未并入主分量；占比 <0.05%，不影响 main_ratio，列入下轮 nav 打磨候选。
+

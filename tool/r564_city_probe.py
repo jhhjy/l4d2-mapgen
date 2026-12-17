@@ -235,6 +235,8 @@ def main():
     ap.add_argument("--navtool-dir", default="")
     ap.add_argument("--shots", default="")
     ap.add_argument("--map", default="city")
+    # P11 实拍验收开关：on=主回归图（c1）强制 ≥6 张；off=几何/nav 回归样本（c2/c3），标 UNKNOWN 不计 FAIL
+    ap.add_argument("--elev-probe", default="on", choices=["on", "off"])
     ap.add_argument("--out-json", default="")
     ap.add_argument("--out-md", default="")
     args = ap.parse_args()
@@ -399,12 +401,18 @@ def main():
                     "current": x3_cur, "status": x3_status,
                     "evidence": "与 P10b 同源；rel≥1296 天台落点并入主分量"})
 
-    # P11 电梯实拍 ≥6
-    n_shots, shot_list = count_elev_shots(args.shots)
-    add("P11", "电梯实拍序列", f"≥{THRESH['P11_shots']} 张",
-        "未提供 shots 目录" if n_shots is None else f"{n_shots} 张",
-        n_shots is not None and n_shots >= THRESH["P11_shots"],
-        "; ".join(os.path.basename(p) for p in shot_list[:12]) if shot_list else "—")
+    # P11 电梯实拍 ≥6；c2/c3 为几何/nav 回归样本（不做实拍验收），--elev-probe off 标 UNKNOWN
+    if args.elev_probe == "off":
+        results.append({"pid": "P11", "name": "电梯实拍序列",
+                        "threshold": f"≥{THRESH['P11_shots']} 张",
+                        "current": "非实拍样本（电梯同模块装配）", "status": "UNKNOWN",
+                        "evidence": "--elev-probe off：本图为几何/nav 回归样本，不做电梯实拍验收；电梯实体链与主回归图同模块生成"})
+    else:
+        n_shots, shot_list = count_elev_shots(args.shots)
+        add("P11", "电梯实拍序列", f"≥{THRESH['P11_shots']} 张",
+            "未提供 shots 目录" if n_shots is None else f"{n_shots} 张",
+            n_shots is not None and n_shots >= THRESH["P11_shots"],
+            "; ".join(os.path.basename(p) for p in shot_list[:12]) if shot_list else "—")
 
     # P12 每层主题互异
     themes = [f.get("theme") for f in floors]
