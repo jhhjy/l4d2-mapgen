@@ -46,7 +46,8 @@ namespace L4D2MapGenConsole
         private const string DefaultRepo = @"D:\L4D2_Work\repo";
         private const string DefaultRoot = @"D:\L4D2_Work\_r563_final";
         private const string GameDir    = @"D:\SteamLibrary\steamapps\common\Left 4 Dead 2";
-        private const string PyExe      = @"C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe";
+        // Python 解释器：按当前用户的 LocalAppData 动态拼接（不写死用户名，公开仓库不泄露本机信息）
+        private static readonly string PyExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Python\Python312\python.exe");
         // 批跑脚本等外部脚本所在的固定目录（与 tool/batch15.ps1 里引用的路径保持一致）
         private const string VerifyDir  = @"D:\L4D2_Work\_r526\verify";
         private const string NavToolPy  = @"D:\L4D2_Work\_r526\navtool\navtool.py";

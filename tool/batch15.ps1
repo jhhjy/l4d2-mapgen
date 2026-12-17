@@ -17,7 +17,12 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $repo   = Split-Path -Parent $PSScriptRoot
-$py     = 'C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe'
+# Python 解释器：按当前用户目录动态拼出（不写死用户名，公开仓库不泄露本机信息）；缺失时回退到 PATH 里的 python
+$py     = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+if (-not (Test-Path -LiteralPath $py)) {
+  $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+  if ($pyCmd -and $pyCmd.Source) { $py = $pyCmd.Source }
+}
 $game   = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
 $mapsIn = Join-Path $game 'left4dead2\maps'
 $plan   = 'D:\L4D2_Work\_r526\pending\_r534_wedge_fix\shots_v6\plan_v6_b1.json'
