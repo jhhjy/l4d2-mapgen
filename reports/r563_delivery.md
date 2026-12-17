@@ -128,9 +128,27 @@ mission txt 沿用仓库已有 `missions\*_campaign.txt` 的口径（`"Map"` + `
 
 ---
 
-## 4. 第四阶段：GitHub 源码仓库交付
+## 4. 第四阶段：GitHub 源码仓库交付（已推送）
 
-（详见文末 §4.x 的 push 记录，本节在 push 后回填）
+- 仓库：`https://github.com/jhhjy/l4d2-mapgen.git`（remote origin）
+- 网络：本机 git 里配的 `http.proxy/https.proxy = http://127.0.0.1:7897` 当前不通（`git ls-remote` 报 `Failed to connect to github.com:443 over proxy 127.0.0.1`）；**用 `-c http.proxy= -c https.proxy=` 直连**即可（凭据由本机 `credential.helper=helper-selector` 提供，`GIT_TERMINAL_PROMPT=0` 下无交互提示、push 成功）
+- 本轮推送（2026-12-17 22:14 前后）：
+  1. `git -c http.proxy= -c https.proxy= push -u origin feat/disp-terrain` → `* [new branch] feat/disp-terrain -> feat/disp-terrain`
+  2. `git checkout main` → `git merge --ff-only feat/disp-terrain`（main 原在 `00ad46f`，是 HEAD 的祖先，fast-forward 到 `696b92a`）
+  3. `git -c http.proxy= -c https.proxy= push origin main` → `7c802be..696b92a  main -> main`（exit 0）
+- 远端核对（`git ls-remote origin`）：
+  ```
+  696b92a7b747d07a15db54aba492d67974591086  HEAD
+  696b92a7b747d07a15db54aba492d67974591086  refs/heads/feat/disp-terrain
+  696b92a7b747d07a15db54aba492d67974591086  refs/heads/main
+  ```
+  即 main = feat/disp-terrain = 远端 HEAD = 本机 HEAD = `696b92a`；工作树干净（`git status --short` 无输出）。
+- 本轮最后 3 个提交（都在远端）：
+  - `9c269b6` island_c1 三件套只算不画 + 路板抬升 6u，nav 0.9487→0.982 gate_full 100（15/15 全绿）
+  - `d8fbb97` 新增 C# 桌面控制台 Console/（WinForms 单文件、全中文注释…）
+  - `696b92a` R563 收尾：15 图放量全绿 + 打包 manifest + 控制台冒烟修复 + 精修计划登记（本报告 `reports/r563_delivery.md` 与 `reports/r564_after_delivery_plan.md` 在此提交）
+- 仓库里**不含**：`D:\L4D2_Work\_r563_final` / `_r563_pack` 的二进制产物（bsp / vpk / png）、`Console\bin\*.exe`（`.gitignore` 已有 `/Console/bin/`）、`_r563_recheck` 下的复核脚本（都在 D 盘工作目录）。
+- 遗留登记（未在本轮做）：`reports\r564_after_delivery_plan.md` 里的「逐类精修（city → metro）」仅登记、未启动；maze 的 `Math.random()` 非确定性见 §1.3。
 
 ---
 
