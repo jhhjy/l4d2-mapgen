@@ -372,7 +372,9 @@ function layoutForFloor(doc, ctx) {
   return { signature: sig.join("|") };
 }
 
-// —— 剪刀楼梯：两梯分列核心筒对角；折返双跑 + 中间平台， riser≤16u、梯段净宽≥64u ——
+// —— 剪刀坡道梯：两梯分列核心筒东西；每层单跑、半幅 115u、南北向交替（剪刀梯）——
+// 坡度：标准层升 144u / 跑长 600u ≈13.5°；F1→F2 升 288u / 600u ≈25.6°。
+// 两端 60u 全宽平台接核心筒楼面；坡道只用半幅，另一半留给上下层对向跑通过。
 function buildStairs(doc, ctx) {
   const { wx, wy, wz, addBox, r, rng, breakA, breakB } = ctx;
   const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
@@ -381,8 +383,8 @@ function buildStairs(doc, ctx) {
     A: { x0: -360, y0: -360, x1: -130, y1: 360, brk: breakA },
     B: { x0: 130,  y0: -360, x1: 360, y1: 360, brk: breakB },
   };
-  const TAN28 = 0.532;   // 28° 坡度：run = rise / tan28
-  const LAND = 64;       // 折返平台净宽 ≥56u
+  const PLAT = 60;     // 两端平台进深（全宽）
+  const HALF = 115;    // 坡道半幅宽（≥56u）
 
   const floorZ = (id) => FLOORS.find((f) => f.id === id)?.z0 ?? 0;
   const stops = FLOORS.map((f) => f.id);
@@ -399,8 +401,8 @@ function buildStairs(doc, ctx) {
 
   for (const [, well] of Object.entries(wells)) {
     const { x0, y0, x1, y1, brk } = well;
-    for (let i = 0; i + 1 < stops.length; i++) {
-      const fLo = stops[i], fHi = stops[i + 1];
+    for (let k = 0; k + 1 < stops.length; k++) {
+      const fLo = stops[k], fHi = stops[k + 1];
       const isBreak = brk[0] === fLo && brk[1] === fHi;
       const zLo = floorZ(fLo), zHi = floorZ(fHi);
       if (isBreak) {
@@ -408,18 +410,21 @@ function buildStairs(doc, ctx) {
         addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
         continue;
       }
-      // 折返双跑：每跑升 Δz/2，水平跑长按 28° 斜率算；中平台从第一跑末端连到第二跑起步（无空档）
-      const rise1 = (zHi - zLo) / 2;
-      const L = Math.min(Math.ceil(rise1 / TAN28), (y1 - y0) / 2);
-      const mid = zLo + rise1;
-      // 第一跑（+Y）：zLo → mid
-      ramp(x0, y0, x1, y0 + L, zLo, mid, zLo - 8);
-      // 连续中平台：y[y0+L, y1-L] 顶面齐 mid，两侧坡道首尾相接不掉空档
-      addBox(x0, y0 + L, mid - 16, x1, y1 - L, mid, stairMats);
-      // 第二跑（-Y）：mid → zHi
-      ramp(x0, y1 - L, x1, y1, mid, zHi, mid - 8);
-      // 顶层平台：铺到上层楼板并向核心筒楼面搭接 ≥48u
-      addBox(x0, y1 - L - 48, zHi - 16, x1, y1, zHi, stairMats);
+      // 第 k 层方向交替：偶数层南→北（用西半幅），奇数层北→南（用东半幅）
+      const even = k % 2 === 0;
+      const startY = even ? y0 : y1;          // 起跑边
+      const endY = even ? y1 : y0;            // 到顶边
+      const rampHalf = even ? [x0, x0 + HALF] : [x1 - HALF, x1];
+      // 起跑平台（全宽，顶面齐 zLo）：接本层核心筒楼面
+      addBox(x0, Math.min(startY, startY + PLAT), zLo - 16, x1, Math.max(startY, startY + PLAT), zLo, stairMats);
+      // 坡道半幅：y 从起跑边 +PLAT 到到顶边 -PLAT，顶面 zLo 线性升到 zHi
+      const ry0 = Math.min(startY + PLAT, endY - PLAT);
+      const ry1 = Math.max(startY + PLAT, endY - PLAT);
+      const rampZA = even ? zLo : zHi;        // 起跑边端标高
+      const rampZB = even ? zHi : zLo;
+      ramp(rampHalf[0], ry0, rampHalf[1], ry1, rampZA, rampZB, zLo - 8);
+      // 到顶平台（全宽，顶面齐 zHi）：接上层核心筒楼面；不额外加盖压住坡道
+      addBox(x0, Math.min(endY - PLAT, endY), zHi - 16, x1, Math.max(endY - PLAT, endY), zHi, stairMats);
     }
     // 8F → 天台（924u）：坡道梯到 8F 为止；天台由电梯 6 停靠层直达，梯段在此收头
     addBox(x0, y0, floorZ("F8"), x1, y1, floorZ("F8") + 16, stairMats);
