@@ -311,23 +311,31 @@ function layoutForFloor(doc, ctx) {
 
   const propSpot = (x, y, i) => addProp(models[i % models.length], x, y, z0, r(rng() * 360));
 
+  // 核心筒 736×736（|x|,|y|≤C+8=368）内只允许：核心四面墙、电梯井构件、坡道/平台、断点填实。
+  // 所有主题道具/隔断一律布置到外围环带（|x|>368 或 |y|>368），不得压进电梯井/坡道井 A(x[-360,-130])/B(x[130,360])。
   if (theme === "lobby") {
-    // 大堂：开敞，不做隔墙；接待台 + 长椅 + 绿植
+    // 大堂：开敞，不做隔墙；接待台 + 长椅 + 绿植（全部置于南/北外围环带）
     sig.push("open:reception+bench+plant");
-    addDetail(-160, -320, z0, 160, -260, z0 + 72, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 接待台
-    propSpot(-300, 200, 0); propSpot(300, 200, 1); propSpot(-300, -100, 2); propSpot(300, -100, 3);
+    addDetail(-160, -700, z0, 160, -640, z0 + 72, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 接待台（南环带）
+    propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
   } else if (theme === "cubicle") {
-    // 格子间：8 个开敞工位区，矮隔断 53u（1.35m），走廊被隔断切分需绕行
+    // 格子间：8 个开敞工位区，矮隔断 53u（1.35m）；工位全部落在南/北环带（|y|=560>368）
     sig.push("maze:8xlow-partition-53u-desk-maze");
-    const cells = [ [-560,-560], [-180,-560], [180,-560], [560,-560], [-560,180], [-180,180], [180,180], [560,180] ];
+    const cells = [ [-560,-560], [-180,-560], [180,-560], [560,-560], [-560,560], [-180,560], [180,560], [560,560] ];
     cells.forEach(([x, y], i) => {
       addDetail(x - 120, y - 60, z0, x + 120, y - 48, z0 + 53, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
       propSpot(x, y, i);
     });
   } else if (theme === "meeting") {
-    // 会议/老板：4 间到顶隔墙房间，门洞 56u
+    // 会议/老板：4 间到顶隔墙房间，只占外围四角（每间 432×432），墙不进核心筒、不横穿坡道井
     sig.push("4x-full-partition:2-meeting+2-boss");
-    const rooms = [ [-H, -H, -40, -40], [40, -H, H, -40], [-H, 40, -40, H], [40, 40, H, H] ];
+    const M = C + 8; // 核心筒边界外 8u
+    const rooms = [
+      [-H,  M, -M, H],   // 西北  x[-800,-368], y[368,800]
+      [ M,  M,  H, H],   // 东北  x[368,800],  y[368,800]
+      [ M, -H,  H, -M],  // 东南  x[368,800],  y[-800,-368]
+      [-H, -H, -M, -M],  // 西南  x[-800,-368], y[-800,-368]
+    ];
     rooms.forEach(([x0, y0, x1, y1], i) => {
       wallXWithDoor(y0, x0, x1, (x0 + x1) / 2, z0, z1);
       wallXWithDoor(y1, x0, x1, (x0 + x1) / 2, z0, z1);
@@ -336,34 +344,39 @@ function layoutForFloor(doc, ctx) {
       propSpot((x0 + x1) / 2, (y0 + y1) / 2, i);
     });
   } else if (theme === "server") {
-    // 服务器/档案：窄通道 + 成排机柜列，档案密集架；不做等分小房间
+    // 服务器/档案：机柜列分列西/东外环带（|x|=660>368），不横穿核心筒
     sig.push("aisle:rack-rows+archive-stacks-narrow-1.2-1.6m");
-    for (let k = 0; k < 4; k++) {
-      const y = -520 + k * 300;
-      addDetail(-560, y - 24, z0, 560, y + 24, z0 + 120, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 机柜列
-      propSpot(-400, y, k); propSpot(400, y, k + 1);
-    }
+    const rows = [ [-660,-300], [-660,0], [-660,300], [660,0] ];
+    rows.forEach(([x, y], k) => {
+      addDetail(x - 60, y - 24, z0, x + 60, y + 24, z0 + 120, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 机柜列
+      propSpot(x, y, k);
+    });
   } else if (theme === "restaurant") {
-    // 餐厅：打通成大空间 + 开放吧台，只保留少量隔墙
+    // 餐厅：大空间 + 开放吧台；吧台置北环带，餐桌沿南/北环带摆放
     sig.push("open:big-space+open-bar-counter");
-    addDetail(-520, 240, z0, 520, 300, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 吧台
-    for (let k = 0; k < 5; k++) propSpot(-360 + k * 180, -120, k);
+    addDetail(-520, 640, z0, 520, 700, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 吧台（北环带）
+    const spots = [ [-300,500], [-100,500], [100,500], [300,500], [0,-560] ];
+    spots.forEach(([x, y], k) => propSpot(x, y, k));
   } else if (theme === "equipment") {
-    // 设备/避难：机组 + 水箱 + 配电柜不规则遮挡 + 可行走管廊夹层
+    // 设备/避难：机组分列西/东外环带；管廊夹层也走西侧环带，不横跨核心筒
     sig.push("irregular:pipe-unit-obstacles+mezzanine-walkway");
-    const units = [ [-560,-520], [-200,-560], [200,-520], [560,-560], [-400,200], [300,240] ];
+    const units = [ [-660,-520], [-660,-120], [-660,320], [660,-520], [660,120], [660,320] ];
     units.forEach(([x, y], i) => { addDetail(x - 80, y - 80, z0, x + 80, y + 80, z0 + 140, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot(x, y, i); });
-    // 管廊夹层（可行走，标高 72）
-    addBox(-560, -60, z0 + 72, 560, 60, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+    // 管廊夹层（可行走，标高 72）——西侧环带
+    addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
   } else if (theme === "atlobby") {
-    // 空中大堂：开敞大厅，少隔墙，候梯厅开敞 + 玻璃幕墙
+    // 空中大堂：开敞大厅，候梯厅开敞 + 西翼玻璃幕墙；候梯座椅分列西/东/北环带
     sig.push("open:large-hall+open-elevator-lobby+curtain-wall");
-    addDetail(-H + W, -H + W, z0, -H + 120, H - W, z1, { top: MAT.glass, side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" }); // 玻璃幕墙
-    propSpot(-200, 0, 0); propSpot(200, 0, 1); propSpot(0, 260, 2);
+    addDetail(-H + W, -H + W, z0, -H + 120, H - W, z1, { top: MAT.glass, side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" }); // 玻璃幕墙（西翼环带）
+    propSpot(-600, 0, 0); propSpot(600, 0, 1); propSpot(0, 500, 2);
   } else if (theme === "observation") {
-    // 观景前厅：闸机/展板切成蛇形动线
+    // 观景前厅：闸机/展板蛇形动线，分列西/东/北环带，不压核心筒
     sig.push("serpentine:queue-barriers+display-boards");
-    const bars = [ [-400,-200,-80,-200], [-80,-40,240,-40], [240,-200,560,-200], [-400,120,-80,120], [240,160,560,160] ];
+    const bars = [
+      [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
+      [600,-220,720,-200],   [600,160,720,180],     // 东环带
+      [-120,500,240,520],                              // 北环带
+    ];
     bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); });
   }
   return { signature: sig.join("|") };
@@ -427,8 +440,10 @@ function buildStairs(doc, ctx) {
       const tp0 = even ? y1 - PLAT : y0, tp1 = even ? y1 : y0 + PLAT;
       addBox(x0, tp0, zHi - 16, x1, tp1, zHi, stairMats);
     }
-    // 8F → 天台（924u）：坡道梯到 8F 为止；天台由电梯 6 停靠层直达，梯段在此收头
-    addBox(x0, y0, floorZ("F8"), x1, y1, floorZ("F8") + 16, stairMats);
+    // 8F → 天台（924u）：坡道梯到 8F 为止，天台由电梯 6 停靠层直达。
+    // 注意：此处不得再加盖全井收头板——板底 1152 会压住 F8 到顶平台与坡道上半段，
+    // 净空只剩约 64u（<72u 生存者船体），nav 洪水在坡道 rel≈1088 断流。
+    // 井道上方由核心筒四面墙（1152→1296）围护，1296 以上为实心填实塔身。
   }
 }
 
@@ -574,7 +589,7 @@ function buildGates(doc, ctx) {
   // 备选保底：3F 老板间一份"门禁卡"（可拾取道具，实现成本高时仅作注释占位实体）
   addEntity("weapon_first_aid_kit_spawn", {
     targetname: "boss_keycard_f3",
-    origin: `${wx(-300)} ${wy(-300)} ${wz(432 + 8)}`,
+    origin: `${wx(-560)} ${wy(-560)} ${wz(432 + 8)}`,
     angles: "0 0 0",
   });
 }

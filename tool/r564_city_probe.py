@@ -161,6 +161,8 @@ def main():
     ap.add_argument("--stats", default="")
     ap.add_argument("--gate", default="")
     ap.add_argument("--nav", default="")
+    # 可选：navtool --polys 导出的 JSON（含 center/comp_rank），用于 P10b/X3 分层连通统计
+    ap.add_argument("--nav-polys", default="")
     ap.add_argument("--shots", default="")
     ap.add_argument("--map", default="city")
     ap.add_argument("--out-json", default="")
@@ -264,6 +266,61 @@ def main():
         f"nav={nav_ratio} gate={gate_score} not_met={gate_not_met}",
         p10_ok, "nav_stats.main_ratio；gate_full.quality_score/counts.not_met")
 
+    # —— P10b / X3：塔内分层连通（楼梯侧 F1–F8 各层并入主分量；天台单列待电梯）——
+    polys = load_json(args.nav_polys)
+    tower_cx, tower_cy = 0, 0
+    tower_gz = 0
+    if tower:
+        tower_cx, tower_cy = tower.get("center", [0, 0])
+        tower_gz = tower.get("groundZ", 0)
+    FOOT_HALF = 380  # 塔内采样半径（覆盖核心筒 ±360 + 平台外挑）
+
+    def floor_bucket(a):
+        """把一个 area 中心映射到楼层桶名；不在塔内或高于 F8 归 roof/None。"""
+        dx = a["center"][0] - tower_cx
+        dy = a["center"][1] - tower_cy
+        if abs(dx) > FOOT_HALF or abs(dy) > FOOT_HALF:
+            return None
+        rel = a["center"][2] - tower_gz
+        for f in floors:
+            if f["z0"] <= rel < f["z1"]:
+                return f["id"]
+        return "roof" if rel >= 1296 else None
+
+    floor_main = {f["id"]: 0 for f in floors}
+    floor_main["roof"] = 0
+    if polys:
+        for a in polys.get("areas", []):
+            bid = floor_bucket(a)
+            if bid and a.get("comp_rank") == 1:
+                floor_main[bid] += 1
+
+    if polys is None:
+        # 未提供 nav 多边形：不判 FAIL，标 UNKNOWN，避免误杀生成端
+        p10b_status = "UNKNOWN"
+        p10b_cur = "未提供 --nav-polys"
+        x3_status = "UNKNOWN"
+        x3_cur = "未提供 --nav-polys"
+    else:
+        stair_missing = [f["id"] for f in floors if floor_main[f["id"]] <= 0]
+        p10b_ok = not stair_missing
+        p10b_status = "PASS" if p10b_ok else "FAIL"
+        p10b_cur = "主分量 area：" + " / ".join(f"{k}={floor_main[k]}" for k in
+                                              [f["id"] for f in floors])
+        # X3：F1–F8 + 天台共 9 个落点，主分量覆盖数（天台待电梯子系统返工，单列）
+        covered = sum(1 for k in floor_main if floor_main[k] > 0)
+        x3_status = "PASS" if covered >= 9 else "FAIL"
+        x3_cur = f"主分量覆盖 {covered}/9 层；缺：" + ("、".join(k for k in floor_main if floor_main[k] <= 0) or "无")
+
+    results.append({"pid": "P10b", "name": "塔内分层并入主分量（楼梯 F1–F8）",
+                    "threshold": "F1–F8 每层主分量 area≥1",
+                    "current": p10b_cur, "status": p10b_status,
+                    "evidence": "nav-polys 中心 xy∈±380、按楼层 rel 桶统计；天台待电梯返工"})
+    results.append({"pid": "X3", "name": "主分量塔内楼层覆盖",
+                    "threshold": "F1–F8 + 天台 全覆盖",
+                    "current": x3_cur, "status": x3_status,
+                    "evidence": "与 P10b 同源；天台 rel≥1296 零 area 属电梯子系统开放项"})
+
     # P11 电梯实拍 ≥6
     n_shots, shot_list = count_elev_shots(args.shots)
     add("P11", "电梯实拍序列", f"≥{THRESH['P11_shots']} 张",
@@ -301,11 +358,13 @@ def main():
                     "evidence": "几何关系待实机 nav/目视复核；此为生成端结构口径"})
 
     n_pass = sum(1 for r in results if r["status"] == "PASS")
+    n_unknown = sum(1 for r in results if r["status"] == "UNKNOWN")
+    n_fail = sum(1 for r in results if r["status"] == "FAIL")
     summary = {"map": args.map, "total": len(results), "pass": n_pass,
-                "fail": len(results) - n_pass, "results": results}
+                "unknown": n_unknown, "fail": n_fail, "results": results}
 
     # 控制台汇总
-    print(f"== R564-city 探针 [{args.map}] PASS {n_pass}/{len(results)} ==")
+    print(f"== R564-city 探针 [{args.map}] PASS {n_pass}/{len(results)}（UNKNOWN {n_unknown} / FAIL {n_fail}） ==")
     for r in results:
         print(f"  {r['pid']:4s} {r['status']:4s} {r['name']}: {r['current']} （阈值 {r['threshold']}）")
 
@@ -325,8 +384,8 @@ def main():
         with open(args.out_md, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
-    # 退出码：有 FAIL 返回 1（便于门禁串联），否则 0
-    sys.exit(1 if n_pass < len(results) else 0)
+    # 退出码：有 FAIL 返回 1（便于门禁串联）；UNKNOWN 视为待补数据，不判失败
+    sys.exit(1 if n_fail > 0 else 0)
 
 
 if __name__ == "__main__":
