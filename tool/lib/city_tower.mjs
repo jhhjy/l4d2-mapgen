@@ -36,10 +36,10 @@ const FLOORS = [
   { id: "F8", z0: 1152, z1: 1296, theme: "observation",rooms: 4, label: "8F 观景前厅" },
 ];
 
-// 单向落差洞口登记：楼层 -> [hx, hy]（96×96 开口，楼板分四块留出真洞口）
+// 单向落差洞口登记：楼层 -> [hx, hy]（96×96 开口，落在外围空角，避开电梯井/坡道井）
 const DROP_HOLES = {
-  F2: [-220, 220],   // D2：2F → 1F
-  F4: [220, -220],   // D1：4F → 3F
+  F2: [-640, -640],   // D2：2F → 1F（西南角空场）
+  F4: [640, 640],     // D1：4F → 3F（东北角空场）
 };
 
 // 电梯停靠层（设计 §3.5）：2F/5F/7F 不停
@@ -189,25 +189,22 @@ export function buildCityTower(doc, ctx) {
     return out;
   }
 
-  // 按洞口切楼板：hole=[hx,hy] 时留 96×96 单向落差真开口；核心筒内挖电梯井/梯井洞口
+  // 按洞口切楼板：统一矩形切洞——先切落差 96×96 真开口，再切电梯井/两个坡道井；
+  // 外围环廊/房间整片铺（核心筒以外），核心筒剩余楼面逐块铺。
   function emitSlab(z0, hole, mats) {
-    if (hole) {
-      const [hx, hy] = hole, hh = 48;
-      addBox(-H, -H, z0 - 8, hx - hh, H, z0, mats);            // 西条
-      addBox(hx + hh, -H, z0 - 8, H, H, z0, mats);           // 东条
-      addBox(hx - hh, hy + hh, z0 - 8, hx + hh, H, z0, mats);  // 北条
-      addBox(hx - hh, -H, z0 - 8, hx + hh, hy - hh, z0, mats); // 南条
-      return;
-    }
     // 外围环廊 + 房间：整片铺（核心筒以外）
     addBox(-H, -H, z0 - 8, -C, H, z0, mats);
     addBox(C, -H, z0 - 8, H, H, z0, mats);
     addBox(-C, -H, z0 - 8, C, -C, z0, mats);
     addBox(-C, C, z0 - 8, C, H, z0, mats);
-    // 核心筒：楼板挖开电梯井与两个梯井，剩余楼面逐块铺
-    let coreRects = [[-C, -C, C, C]];
-    for (const h of SHAFT_HOLES) coreRects = cutRects(coreRects, h);
-    for (const [x0, y0, x1, y1] of coreRects) {
+    // 核心筒矩形：先切落差洞，再切电梯井/坡道井
+    let rects = [[-C, -C, C, C]];
+    if (hole) {
+      const [hx, hy] = hole, hh = 48;
+      rects = cutRects(rects, [hx - hh, hy - hh, hx + hh, hy + hh]);
+    }
+    for (const h of SHAFT_HOLES) rects = cutRects(rects, h);
+    for (const [x0, y0, x1, y1] of rects) {
       if (x1 - x0 > 4 && y1 - y0 > 4) addBox(x0, y0, z0 - 8, x1, y1, z0, mats);
     }
   }
@@ -434,10 +431,10 @@ function buildStairs(doc, ctx) {
 // —— 单向落差：4F 楼板 96×96 洞口落 3F；2F 洞口落 1F ——
 function buildDrops(doc, ctx) {
   const { addBox, addDetail, wallMats, r } = ctx;
-  // 洞口位置放在环廊偏东，避开楼梯井与电梯井
+  // 洞口位置放在外围空角（±640），避开电梯井/坡道井；与 DROP_HOLES 登记一致
   const drops = [
-    { zSlab: 720, x: 220, y: -220 },  // D1：4F→3F
-    { zSlab: 432, x: -220, y: 220 },  // D2：2F→1F
+    { zSlab: 720, x: 640, y: 640 },   // D1：4F→3F（东北角）
+    { zSlab: 432, x: -640, y: -640 }, // D2：2F→1F（西南角）
   ];
   // 楼板已是整块；用 NODRAW 薄板无法"挖洞"，这里在洞口下方补一块落台缓冲，
   // 洞口两侧加挡边（防止玩家走过头直接滑落），并在统计里登记洞口供探针/nav 核对。
