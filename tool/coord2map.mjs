@@ -4433,6 +4433,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               _light: "170 190 215 170", _distance: "1100", _lightHDR: "-1 -1 -1 1",
             });
           }
+          // 【R563 第八轮·厅角壁灯】四角再补 4 盏低位壁灯（zF+210，170 亮 / 480 距，贴角 110u）：
+          //   metro_c2 的 D2_l(4912.5,4787.5,-608) 朝北墙打在「墙面海报框」(hx+520, hy+HD-41, 140×10×190) 上
+          //   mean 33.78（c1 第七轮 D4_l 同一位置 32.97）：上面那 4 盏 zF+330 角灯被 y=hy±(HD-150) 的
+          //   吊顶风管挡住（射线 4696→4857 在 y=4747 处 z=-487 落在风管 -510..-474 内）。
+          //   这 4 盏放到风管以下（zF+210=-558），专照四角墙面/海报框。
+          for (const [ux3, uy3] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            doc.entity("light", {
+              origin: `${r2(hx + ux3 * (HW - 110))} ${r2(hy + uy3 * (HD - 110))} ${r2(zF + 210)}`,
+              _light: "235 240 255 170", _distance: "480",
+            });
+          }
           // 墙面广告灯箱（四面各两块，贴在墙内侧）+ 一盏小灯给一点反光
           // 高度也压到吊顶以下（zF+210..330），否则会戳穿吊顶
           const _adMat = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
