@@ -518,12 +518,12 @@ function buildElevator(doc, ctx) {
     spawnflags: "0",
   }, cabBoxes, "metal/metalwall003a");
 
-  // 6 个停靠层 info_elevator_floor（origin 落在站台面上方 16u）
+  // 6 个停靠层 info_elevator_floor：楼层标识 = 实体 targetname（MoveToFloor 参数按名匹配），
+  // origin 落在站台面上方 16u。注意：不能把六个楼层都挂到电梯 targetname 上，否则判 bad floor。
   stops.forEach((s) => {
     addEntity("info_elevator_floor", {
-      targetname: en,
+      targetname: s.floorName,
       origin: `${wx(ecx)} ${wy(ecy)} ${wz(s.z + 16)}`,
-      floorname: s.floorName,
     });
   });
 
@@ -536,7 +536,11 @@ function buildElevator(doc, ctx) {
       origin: `${wx(btnX)} ${wy(btnY)} ${wz(s.z + 40)}`,
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
       StartDisabled: i === 0 ? "1" : "0", // 1F 呼梯按钮先禁用，闸1 合闸后 Enable
-    }, [["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"]]);
+    }, [
+      ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
+      // 铃：func_elevator 只发 OnReachedTop/OnReachedBottom，无 OnReachedFloor；按按钮呼梯即响
+      ["OnPressed", `${en}_bell`, "PlaySound", "", "0", "-1"],
+    ]);
     // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞
     const doorPanel = [
       [ecx - doorW / 2, ny0 + 2, s.z, ecx + doorW / 2, ny1 - 2, s.z + doorH],
@@ -557,7 +561,10 @@ function buildElevator(doc, ctx) {
       parentname: en,
       origin: `${wx(0)} ${wy(-60)} ${wz(z0 + 64)}`,
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
-    }, [["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"]]);
+    }, [
+      ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
+      ["OnPressed", `${en}_bell`, "PlaySound", "", "0", "-1"],
+    ]);
   });
 
   // 轿厢门（随电梯 parent）：北壁开口处单扇 brush
@@ -569,13 +576,20 @@ function buildElevator(doc, ctx) {
   }, [[ecx - doorW / 2, cabHalf - 14, z0, ecx + doorW / 2, cabHalf - 2, z0 + doorH]],
     "metal/metalwall003a");
 
-  // 到层提示音（plats/elevbell1.wav），origin 在厢内
+  // 到层提示音（plats/elevbell1.wav），origin 在厢内；由按钮 OnPressed 触发（见上）
   addEntity("ambient_generic", {
     targetname: `${en}_bell`,
     origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0 + 64)}`,
     message: "plats/elevbell1.wav",
     volume: "6", spawnflags: "1",
-  }, [["OnReachedFloor", `${en}_bell`, "PlaySound", "", "0", "-1"]]);
+  });
+
+  // 轿厢顶灯（parent 电梯，随轿厢升降；厢内无固定楼层灯，否则轿厢升到高处会留悬空光）
+  addEntity("light", {
+    parentname: en,
+    origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0 + cabH - 12)}`,
+    _light: "255 240 210 220", _distance: "320", _lightHDR: "-1 -1 -1 1",
+  });
 }
 
 // —— 闸门：闸1 配电室合闸 → 启用 1F 呼梯；闸2 监控室 → 解锁 6F→7F 防火门 ——

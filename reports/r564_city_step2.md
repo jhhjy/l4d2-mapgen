@@ -486,3 +486,40 @@ av_generate_incremental。本图电梯为剪刀梯 A/B 的平行备选，主连�
 - 旧 gate_full.json（00:46 旧几何）已作废，c1 需随几何重跑 gate_full；c2/c3 按 c1 同参数（各自 seed）走 生成→编译→navgen→navtool→nav_stats→探针→36 机位→shot_score→gate.ps1。
 - 核对项（顺延）：三图 logic_relay=6；nav 分层 F1–F8 + 天台全覆盖、main_ratio≥0.95；gate_full=100 / not_met=0；vrad 平行面 0、退化 0、过曝≤25%、暗片 0。
 
+
+### 8.17 第十五轮：电梯实机首验（楼层名根因修复 + 轿厢灯 + P11 实拍 7 张）
+
+#### 本轮定位并修复的实体缺陷
+
+1. **info_elevator_floor 楼层标识挂错（真根因，实机日志佐证）**：六站楼层实体原 	argetname=city_tower_elevator、另写非标准 loorname；而 unc_elevator 的 MoveToFloor <参数> 按楼层实体 **targetname** 匹配（VDC《info_elevator_floor》：Name(targetname) 为楼层标识）。首轮日志连打 Elevator tried to move to bad floor 'f1'/'f4'/'f8'/'roof'，电梯不到层。修复：六站 	argetname 改为 1/f3/f4/f6/f8/roof，删除无效 loorname 键。复测日志 **bad floor 0**，楼层被正确识别（日志列出 Floor 2 'f3' … Floor 7 'roof'）。
+2. **到层铃死线清理**：unc_elevator 只发 OnReachedTop/OnReachedBottom，无 OnReachedFloor；原挂在 _bell 上的 OnReachedFloor→PlaySound 是死线。改为厅外/厢内按钮 OnPressed→bell PlaySound（共 12 条），移除死输出。
+3. **轿厢顶灯**：轿厢无固定楼层灯，加一盏 light（parent 电梯随轿厢升降，255 240 210 220 / 距离 320）；厢内帧平均亮度由 42.9 升到 94.8，不再全黑。
+
+#### 实机证据（city_c1 seed 2001，仪器化副本 sgmb_city_c1.bsp，不改成品 bsp）
+
+| 项 | 数值 / 结论 | 证据路径 |
+|---|---|---|
+| 编译门禁 | vbsp/vvis/vrad rc=0；vrad parallelLines 0、degenerateFaces 0；bsp 19,287,828 B | _r564_batch\city_c1\city_c1.build.json / city_c1.vbsp.log / .vvis.log / .vrad.log |
+| 电梯日志 | bad floor 0；无 crash/assert/missing model；仅剩电梯内 nav「no matching navigation areas」告警（已知项） | left4dead2\console.log（04:18 轮） |
+| P11 实拍 | **7 张 ≥6**；探针全量 **16/16 PASS** | _r564_batch\city_c1\shots\elev\（elev_plan.json + run_elev.json）；probe.json / probe.md |
+| 探针分层 | P10b F1=99/F2=24/F3=20/F4=41/F5=13/F6=39/F7=24/F8=18；X3 9/9；P8 1F→天台 6027u / 1F→8F 4268u | 
+av_stats.json / 
+avgen\city_c1.gen.nav |
+
+7 机位序列：①6F 闸1 按钮 ②1F 电梯厅+呼梯按钮 ③轿厢内 ④4F 厅门/轿厢 ⑤8F 到层 ⑥天台厅门 ⑦天台观景回望。视角由 point_viewcontrol_multiplayer 链注入，电梯动作用定时 nt_fire 驱动（MoveToFloor f1/f4/f8/roof、gate1_relay Trigger），命令经 point_servercommand 下发；机位与命令时间表落 sgmb_city_c1.bsp.sched.json。
+
+#### 未决 / 弱帧（不粉饰）
+
+- **① 闸1 按钮帧过曝**：机位落在维保坡道斜面附近，按钮不可辨识；需下轮把机位改到 6F 可行走面、贴按钮水平视高。
+- **④/⑤/⑥ 厅站帧**：厅门/轿厢在静帧里不够分明，未能从画面确证「轿厢准点停靠、厅门/厢门自动打开、人可进出」；日志层面电梯命令已解析不报错。门仍为独立 unc_door，未接电梯到达自动开；是否需补 OnReachedFloor（挂在各 info 楼层实体上，非电梯）开门，待实机交互判定。
+- **电梯内 nav 未生成**：自动 
+av_generate 不覆盖 func_elevator 内部（VDC：逐层 
+av_mark_walkable + 
+av_generate_incremental）；主连通已由静态剪刀梯/维保楼梯达成，电梯内 nav 暂不阻断主链路。
+- 轿厢内南壁边缘有少量室外砾石面穿模，属待修封闭缝。
+
+#### C. c2/c3 全链复跑 + c1 gate 重刷（本轮未做，顺延）
+
+- c1 现 gate_full.json 仍是 00:46 旧几何，需随新 BSP 重跑 36 机位→shot_score→gate.ps1；c2/c3 按各自 seed 走生成→编译→navgen→navtool→探针→36 机位→shot_score→gate_full。
+- 核对项（顺延）：三图 logic_relay=6；nav 分层 F1–F8+天台全覆盖、main_ratio≥0.95；gate_full=100/not_met=0；vrad 平行面 0、退化 0、过曝≤25%、暗片 0。
+
