@@ -85,3 +85,7 @@ desktop.ini
 # 顶层新增的版本与路径指针必须入库
 !/TOOL_VERSION
 !/paths.json
+# ===== 九、C# 桌面控制台（Console/）=====
+# 只收源码、编译脚本与说明；bin/ 下的 exe 是本地构建产物（*.exe 也会被上面的通配拦掉）
+!/Console/
+/Console/bin/
