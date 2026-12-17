@@ -414,9 +414,10 @@ function buildStairs(doc, ctx) {
       const rampHalf = even ? [x0, x0 + HALF] : [x1 - HALF, x1];
       // 起跑平台（全宽，顶面齐 zLo）：接本层核心筒楼面
       addBox(x0, Math.min(startY, startY + PLAT), zLo - 16, x1, Math.max(startY, startY + PLAT), zLo, stairMats);
-      // 坡道半幅：y 从起跑边 +PLAT 到到顶边 -PLAT，顶面 zLo 线性升到 zHi
-      const ry0 = Math.min(startY + PLAT, endY - PLAT);
-      const ry1 = Math.max(startY + PLAT, endY - PLAT);
+      // 坡道半幅：按方向收进 PLAT。偶数南→北：y[-300,300]；奇数北→南：y[-300,300]。
+      // 不能用 min/max——奇数层 startY=+360/endY=-360 会把范围拉成 ±420 冲出核心筒撞墙。
+      const ry0 = even ? (startY + PLAT) : (endY + PLAT);
+      const ry1 = even ? (endY - PLAT) : (startY - PLAT);
       const rampZA = even ? zLo : zHi;        // 起跑边端标高
       const rampZB = even ? zHi : zLo;
       ramp(rampHalf[0], ry0, rampHalf[1], ry1, rampZA, rampZB, zLo - 8);
