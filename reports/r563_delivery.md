@@ -149,6 +149,7 @@ mission txt 沿用仓库已有 `missions\*_campaign.txt` 的口径（`"Map"` + `
   - `696b92a` R563 收尾：15 图放量全绿 + 打包 manifest + 控制台冒烟修复 + 精修计划登记（本报告 `reports/r563_delivery.md` 与 `reports/r564_after_delivery_plan.md` 在此提交）
 - 仓库里**不含**：`D:\L4D2_Work\_r563_final` / `_r563_pack` 的二进制产物（bsp / vpk / png）、`Console\bin\*.exe`（`.gitignore` 已有 `/Console/bin/`）、`_r563_recheck` 下的复核脚本（都在 D 盘工作目录）。
 - 遗留登记（未在本轮做）：`reports\r564_after_delivery_plan.md` 里的「逐类精修（city → metro）」仅登记、未启动；maze 的 `Math.random()` 非确定性见 §1.3。
+- 回填说明：本节写完后又提交了一次报告回填（`7cf0278`，把上面这段 push 记录写进本文件），`main` 与 `feat/disp-terrain` 两个分支都被 fast-forward 到同一点后再 push；之后 `main` 只会多出「本节回填」这一条文档提交，代码内容与 `696b92a` 完全一致。
 
 ---
 
