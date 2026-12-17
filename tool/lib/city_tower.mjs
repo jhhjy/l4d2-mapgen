@@ -382,19 +382,23 @@ function buildStairs(doc, ctx) {
     B: { x0: 130,  y0: 130,  x1: 350,  y1: 350, brk: breakB },
   };
   const rise = 16;          // 踏步抬升 ≤18u（nav 台阶判定下限以内）
-  const run = 28;           // 踏步水平跑面
+  const run = 16;           // 踏步水平跑面：16 升 16 跑 ≈45°，Source 常规、nav 可走
   const w = 64;             // 梯段净宽 ≥56u
 
   const floorZ = (id) => FLOORS.find((f) => f.id === id)?.z0 ?? 0;
   const stops = FLOORS.map((f) => f.id);
 
-  // 单跑踏步：从 (sx0,sy0) 沿 y 方向爬到 zTop，返回末级 y 坐标
-  function flight(well, sx0, sx1, sy0, sy1, zBase, zTop) {
-    const steps = Math.max(1, Math.ceil((zTop - zBase) / rise));
+  // 单跑踏步：dir=+1 沿 +Y 从 sy0 推进；dir=-1 沿 -Y 从 sy1 回撤（第二跑方向必须相反）
+  function flight(sx0, sx1, sy0, dir, steps, zBase) {
     for (let s = 0; s < steps; s++) {
       const zT = zBase + (s + 1) * rise;
-      const ya = sy0 + s * run;
-      addBox(sx0, ya, zBase, sx1, Math.min(ya + run, sy1), zT, stairMats);
+      if (dir > 0) {
+        const ya = sy0 + s * run;
+        addBox(sx0, ya, zBase, sx1, ya + run, zT, stairMats);
+      } else {
+        const ya = sy0 - s * run;
+        addBox(sx0, ya - run, zBase, sx1, ya, zT, stairMats);
+      }
     }
   }
 
@@ -409,15 +413,19 @@ function buildStairs(doc, ctx) {
         addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
         continue;
       }
-      const mid = zLo + (zHi - zLo) / 2;
-      // 第一跑（西半幅，沿 +Y）到中间平台
-      flight(well, x0, x0 + w, y0, y1 - w, zLo, mid);
-      // 中间平台（折返）
-      addBox(x0, y1 - w, mid - 16, x1, y1, mid, stairMats);
-      // 第二跑（东半幅，沿 -Y）爬到上层楼板
-      flight(well, x1 - w, x1, y1 - w, y0, mid, zHi);
-      // 顶层平台与上层楼板搭接
-      addBox(x0, y0, zHi - 16, x1, y0 + w, zHi, stairMats);
+      // 总级数按总升高均分；第一跑 n1 级、第二跑 n2 级，跑面都在梯井进深内
+      const n = Math.round((zHi - zLo) / rise);
+      const n1 = Math.floor(n / 2), n2 = n - n1;
+      const mid = zLo + n1 * rise;
+      // 第一跑（西半幅，+Y）到中间平台
+      flight(x0, x0 + w, y0, +1, n1, zLo);
+      // 中间平台：从第一跑末级 y 到井道远端，顶面齐 mid（与末级严丝合缝，不掉空档）
+      addBox(x0, y0 + n1 * run, mid - 16, x1, y1, mid, stairMats);
+      // 第二跑（东半幅，-Y）折返爬到上层
+      flight(x1 - w, x1, y1, -1, n2, mid);
+      // 顶层平台：铺满井道洞口并向核心筒楼面搭接 ≥48u，与上层楼板形成连续可走面
+      addBox(x0, y0, zHi - 16, x1, y1, zHi, stairMats);
+      addBox(x0, y0 - 48, zHi - 16, x1, y0, zHi, stairMats);
     }
     // 8F → 天台（924u）：折跑直梯，5 跑逐级抬到天台
     const z8 = floorZ("F8"), zR = TOWER.roofZ;
