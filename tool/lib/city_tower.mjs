@@ -378,8 +378,7 @@ function layoutForFloor(doc, ctx) {
     sig.push("serpentine:queue-barriers+display-boards");
     const bars = [
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
-      [600,-220,720,-200],   [600,160,720,180],     // 东环带
-      [600,300,720,320],                              // 东环带（北环带让位 8F→天台维保楼梯）
+      [-720,-700,-600,-680], [-200,-700,-120,-680], [400,-700,520,-680], // 南环带（东/北外环带让位 8F→天台维保楼梯）
     ];
     bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); });
   }
@@ -627,44 +626,56 @@ function buildRooftop(doc, ctx) {
   const zStart = FLOORS.find((f) => f.id === "F8").z0;   // 1152，F8 楼面
   const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
 
-  // 天台楼板：先切电梯井洞（±120），再切维保楼梯到达口洞（顶平台 x[-530,-370] y[400,600]）
+  // 天台楼板：先切电梯井洞（±120）；再切维保楼梯洞——
+  // 顶平台 P3 足迹（x[520,784] y[-784,-270]）+ R3 坡道整条足迹（x[640,784] y[-270,500]），
+  // 保证坡道上方净空 ≥72u，不被天台板压成低净空过道。
   const ELEV_HOLE = [-120, -120, 120, 120];
-  const STAIR_HOLE = [-530, 400, -370, 600];
+  const STAIR_HOLES = [[520, -784, 784, -270], [640, -270, 784, 500]];
   let rects = [[-TOWER.half, -TOWER.half, TOWER.half, TOWER.half]];
   rects = cutRects(rects, ELEV_HOLE);
-  rects = cutRects(rects, STAIR_HOLE);
+  for (const h of STAIR_HOLES) rects = cutRects(rects, h);
   for (const q of rects) {
     if (q[2] - q[0] > 4 && q[3] - q[1] > 4) {
       addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
     }
   }
 
-  // ── 维保楼梯 3 跑：1152→1508→1864→2220，每跑升 356、水平 740（≈25.7°，≤已走通的 F1→F2 25.6°）──
-  // 独占北外环带（y 400..600，x -530..530），不压核心筒/电梯井/坡道井。
-  const XL = -370, XR = 370, YB0 = 400, YB1 = 600;
-  const zs = [zStart, 1508, 1864, zR];
-  // 四个平台：起跑（东）、中 1（西）、中 2（东）、顶（西，顶面 == 天台板 2220）
-  addBox(XR, YB0, zs[0] - 16, 530, YB1, zs[0], stairMats);
-  addBox(-530, YB0, zs[1] - 16, XL, YB1, zs[1], stairMats);
-  addBox(XR, YB0, zs[2] - 16, 530, YB1, zs[2], stairMats);
-  addBox(-530, YB0, zs[3] - 16, XL, YB1, zs[3], stairMats);
-  // 楔刷坡道：行走方向沿 x，坡面在 x 方向升降（xL 端 zL、xR 端 zR）；
-  // run1 东→西（南半幅 y400..515）；run2 西→东（北半幅 y485..600）；run3 东→西（南半幅）
-  function ramp(xL, zL, xR, zR, y0, y1) {
+  // ── 维保楼梯 3 跑（仅占外环带，平面足迹两两不相交；每跑 baseZ=低端−8，避免上层坡道体横在可行走面上方）──
+  // 外环带边界：北 y488..784、东 x488..784；F8 环廊 |x|≤488 / |y|≤488 不被楼梯占用。
+  // P0 起跑(东北角落) → R1 北半幅1 西升 → P1 西平台 → R2 北半幅2 东升 → P2 东平台 → R3 东带南升 → P3 顶平台(东南角落)
+  const Z0 = zStart;                       // 1152，F8 楼面
+  const Z1 = 1508, Z2 = 1864, Z3 = zR;    // 每跑升 356、水平 770（≈24.8°，≤已走通 F1→F2 25.6°）
+  // 四个平台（顶面齐各层标高，厚 16）；P2 与 P0 同足迹，层间净空 712u ≥200u
+  addBox(520, 500, Z0 - 16, 784, 784, Z0, stairMats);   // P0 起跑（东北外角落）
+  addBox(-784, 500, Z1 - 16, -250, 784, Z1, stairMats); // P1 西平台
+  addBox(520, 500, Z2 - 16, 784, 784, Z2, stairMats);   // P2 东平台（叠 P0 上方）
+  addBox(520, -784, Z3 - 16, 784, -270, Z3, stairMats);  // P3 顶平台（东南外角落，顶面 == 天台板 2220）
+
+  // 楔刷坡道：rampX 沿 x 升降；rampY 沿 y 升降；baseZ 取本跑低端标高−8（与核心梯同口径）
+  function rampX(xL, zL, xR, zR, y0, y1, baseZ) {
     doc.wedge([
       { x: wx(xL), y: wy(y0), z: wz(zL) },
       { x: wx(xR), y: wy(y0), z: wz(zR) },
       { x: wx(xR), y: wy(y1), z: wz(zR) },
       { x: wx(xL), y: wy(y1), z: wz(zL) },
-    ], wz(zStart - 8), stairMats);
+    ], wz(baseZ), stairMats);
   }
-  ramp(XR, zs[0], XL, zs[1], 400, 515);   // run1 东低→西高，南半幅
-  ramp(XL, zs[1], XR, zs[2], 485, 600);   // run2 西低→东高，北半幅
-  ramp(XR, zs[2], XL, zs[3], 400, 515);   // run3 东低→西高，南半幅
-  // 围护薄墙：北缘 + 西端；东端起跑口朝 F8 环廊敞开（56 宽以上通道）
-  addBox(-530, 592, zStart, 530, 600, zR, wallMats);
-  addBox(-530, YB0, zStart, -514, YB1, zR, wallMats);
-  addBox(514, YB0, zStart, 530, YB1, zR, wallMats);
+  function rampY(x0, x1, yL, zL, yH, zH, baseZ) {
+    doc.wedge([
+      { x: wx(x0), y: wy(yL), z: wz(zL) },
+      { x: wx(x1), y: wy(yL), z: wz(zL) },
+      { x: wx(x1), y: wy(yH), z: wz(zH) },
+      { x: wx(x0), y: wy(yH), z: wz(zH) },
+    ], wz(baseZ), stairMats);
+  }
+  rampX(520, Z0, -250, Z1, 500, 640, Z0 - 8);   // R1 东低→西高，北半幅1（y500..640）
+  rampX(-250, Z1, 520, Z2, 648, 784, Z1 - 8);   // R2 西低→东高，北半幅2（y648..784）
+  rampY(640, 784, 500, Z2, -270, Z3, Z2 - 8);  // R3 北低→南高，东外环带（x640..784）
+
+  // 围护薄墙：仅贴塔体外缘与西端；朝 F8 环廊的内角落起跑口敞开（≥56 宽通道）
+  addBox(-784, 776, Z0, 784, 784, Z3, wallMats);  // 北外缘
+  addBox(776, -784, Z0, 784, 784, Z3, wallMats);  // 东外缘
+  addBox(-784, 500, Z0, -768, 784, Z1, wallMats); // P1 西端
 
   // 五处分区：楼梯顶间落在顶平台正上方；电梯机房避开井道 ±120 开口
   const zones = [
@@ -672,7 +683,7 @@ function buildRooftop(doc, ctx) {
     { name: "电梯机房", x: 0, y: 220, m: "roof" },
     { name: "水箱间", x: -480, y: 360, m: "roof" },
     { name: "冷却塔平台", x: 480, y: 360, m: "roof" },
-    { name: "楼梯顶间", x: -450, y: 500, m: "roof" },
+    { name: "楼梯顶间", x: 650, y: -520, m: "roof" },
   ];
   const models = MODELS.roof;
   zones.forEach((z, i) => {
