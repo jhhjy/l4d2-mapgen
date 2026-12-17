@@ -150,8 +150,12 @@ export function buildCityTower(doc, ctx) {
   // 外墙四面（世界层实心，封死塔身不开放段）
   addBox(-H, -H, 0, -H + W, H, shellTop, wallMats);   // 西
   addBox(H - W, -H, 0, H, H, shellTop, wallMats);    // 东
-  addBox(-H, -H, 0, H, -H + W, shellTop, wallMats);   // 南
-  addBox(-H, H - W, 0, H, H, shellTop, wallMats);      // 北
+  addBox(-H, H - W, 0, H, H, shellTop, wallMats);    // 北
+  // 南墙：1F 主入口门洞（56u 净宽 × 72u 净高），连通街面与大堂；门洞两侧上墙 + 过梁
+  const doorGap = DW / 2, doorH = 72;
+  addBox(-H, -H, 0, -doorGap, -H + W, shellTop, wallMats);   // 南墙左段
+  addBox(doorGap, -H, 0, H, -H + W, shellTop, wallMats);      // 南墙右段
+  addBox(-doorGap, -H, doorH, doorGap, -H + W, shellTop, wallMats); // 门洞过梁
   // 基座厚板（埋入地形，避免悬空）
   addBox(-H, -H, -24, H, H, 0, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
 
@@ -163,8 +167,30 @@ export function buildCityTower(doc, ctx) {
   // ────────────────────────────────────────────────────────────────────
   const floorMeta = [];
 
-  // 按洞口切楼板：hole=[hx,hy] 时留 96×96 真开口；coreOpen=true 时核心筒范围留空（挑空中空）
-  function emitSlab(z0, hole, coreOpen, mats) {
+  // 竖向井道洞口：电梯井 + 剪刀梯 A/B（每层楼板必须挖空，楼梯/电梯才能穿出本层）
+  const SHAFT_HOLES = [
+    [-120, -120, 120, 120],   // 电梯轿厢井道
+    [-350, -350, -130, -130], // 梯井 A（西北）
+    [130, 130, 350, 350],     // 梯井 B（东南）
+  ];
+
+  // 矩形挖洞：把一张楼板矩形按每个洞口切分成不重叠的剩余矩形
+  function cutRects(rects, h) {
+    const out = [];
+    const [hx0, hy0, hx1, hy1] = h;
+    for (const r of rects) {
+      const [x0, y0, x1, y1] = r;
+      if (hx1 <= x0 || hx0 >= x1 || hy1 <= y0 || hy0 >= y1) { out.push(r); continue; }
+      if (x0 < hx0) out.push([x0, y0, hx0, y1]);
+      if (x1 > hx1) out.push([hx1, y0, x1, y1]);
+      if (y0 < hy0) out.push([Math.max(x0, hx0), y0, Math.min(x1, hx1), hy0]);
+      if (y1 > hy1) out.push([Math.max(x0, hx0), hy1, Math.min(x1, hx1), y1]);
+    }
+    return out;
+  }
+
+  // 按洞口切楼板：hole=[hx,hy] 时留 96×96 单向落差真开口；核心筒内挖电梯井/梯井洞口
+  function emitSlab(z0, hole, mats) {
     if (hole) {
       const [hx, hy] = hole, hh = 48;
       addBox(-H, -H, z0 - 8, hx - hh, H, z0, mats);            // 西条
@@ -173,25 +199,27 @@ export function buildCityTower(doc, ctx) {
       addBox(hx - hh, -H, z0 - 8, hx + hh, hy - hh, z0, mats); // 南条
       return;
     }
-    if (coreOpen) {
-      // 核心筒上方留空（大堂挑高），只铺外围与环廊
-      addBox(-H, -H, z0 - 8, -C, H, z0, mats);
-      addBox(C, -H, z0 - 8, H, H, z0, mats);
-      addBox(-C, -H, z0 - 8, C, -C, z0, mats);
-      addBox(-C, C, z0 - 8, C, H, z0, mats);
-      return;
+    // 外围环廊 + 房间：整片铺（核心筒以外）
+    addBox(-H, -H, z0 - 8, -C, H, z0, mats);
+    addBox(C, -H, z0 - 8, H, H, z0, mats);
+    addBox(-C, -H, z0 - 8, C, -C, z0, mats);
+    addBox(-C, C, z0 - 8, C, H, z0, mats);
+    // 核心筒：楼板挖开电梯井与两个梯井，剩余楼面逐块铺
+    let coreRects = [[-C, -C, C, C]];
+    for (const h of SHAFT_HOLES) coreRects = cutRects(coreRects, h);
+    for (const [x0, y0, x1, y1] of coreRects) {
+      if (x1 - x0 > 4 && y1 - y0 > 4) addBox(x0, y0, z0 - 8, x1, y1, z0, mats);
     }
-    addBox(-H, -H, z0 - 8, H, H, z0, mats);
   }
 
   FLOORS.forEach((fl, fi) => {
     const { z0, z1, theme } = fl;
     const roomMats = boxMats;
-    // 楼板：1F 整块地面；2F 核心挑空；F2/F4 留单向落差真洞口
+    // 楼板：1F 整块地面；F2/F4 留单向落差真洞口；核心筒每层铺板（楼梯落点需可站楼面）
     if (fl.id === "F1") {
       addBox(-H, -H, z0 - 8, H, H, z0, roomMats);
     } else {
-      emitSlab(z0, DROP_HOLES[fl.id] || null, fl.id === "F2", roomMats);
+      emitSlab(z0, DROP_HOLES[fl.id] || null, roomMats);
     }
     // 核心筒墙（四面，各留一处门洞通环廊）
     const coreDoorGap = 0;
@@ -219,12 +247,11 @@ export function buildCityTower(doc, ctx) {
     floorMeta.push({
       id: fl.id, theme, label: fl.label, rooms: fl.rooms,
       z0, z1, layoutSignature: layout.signature,
-      coreOpen: fl.id === "F2",   // 2F 核心挑空（大堂上空），供探针 X2 核对
+      coreOpen: false,   // 核心筒每层铺板，楼梯/电梯厅落点连续，供探针 X2 核对
     });
   });
 
-  // 1F 挑高封顶：288 高度处核心上空封到 3F 楼板（避免"大堂上空漏封顶"穿帮）
-  addBox(-C, -C, 288, C, C, 432, ceilMats);
+  // 1F 大堂顶板由 2F 核心铺板（288）覆盖，不再单独填实核心上空，避免堵死 F2 核心筒。
 
   // ────────────────────────────────────────────────────────────────────
   // 3. 剪刀楼梯 A/B：1F→8F，8F→天台；两处断点堵死
@@ -345,49 +372,62 @@ function layoutForFloor(doc, ctx) {
   return { signature: sig.join("|") };
 }
 
-// —— 剪刀楼梯：两梯分列核心筒对角；断点处不铺踏步并填实体杂物 ——
+// —— 剪刀楼梯：两梯分列核心筒对角；折返双跑 + 中间平台， riser≤16u、梯段净宽≥64u ——
 function buildStairs(doc, ctx) {
   const { wx, wy, wz, addBox, r, rng, breakA, breakB } = ctx;
   const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
-  // 梯井 A：西北；梯井 B：东南（核心筒内对角）
+  // 梯井 A：西北；梯井 B：东南（核心筒内对角，避开 ±120 电梯井）
   const wells = {
-    A: { x0: -320, y0: -320, x1: -60, y1: -60, brk: breakA },
-    B: { x0: 60,  y0: 60,  x1: 320,  y1: 320, brk: breakB },
+    A: { x0: -350, y0: -350, x1: -130, y1: -130, brk: breakA },
+    B: { x0: 130,  y0: 130,  x1: 350,  y1: 350, brk: breakB },
   };
-  const stepRise = 16, stepRun = 32, nSteps = 9; // 每层 144 = 9×16；跑面 32
+  const rise = 16;          // 踏步抬升 ≤18u（nav 台阶判定下限以内）
+  const run = 28;           // 踏步水平跑面
+  const w = 64;             // 梯段净宽 ≥56u
 
   const floorZ = (id) => FLOORS.find((f) => f.id === id)?.z0 ?? 0;
   const stops = FLOORS.map((f) => f.id);
 
-  for (const [key, well] of Object.entries(wells)) {
+  // 单跑踏步：从 (sx0,sy0) 沿 y 方向爬到 zTop，返回末级 y 坐标
+  function flight(well, sx0, sx1, sy0, sy1, zBase, zTop) {
+    const steps = Math.max(1, Math.ceil((zTop - zBase) / rise));
+    for (let s = 0; s < steps; s++) {
+      const zT = zBase + (s + 1) * rise;
+      const ya = sy0 + s * run;
+      addBox(sx0, ya, zBase, sx1, Math.min(ya + run, sy1), zT, stairMats);
+    }
+  }
+
+  for (const [, well] of Object.entries(wells)) {
+    const { x0, y0, x1, y1, brk } = well;
     for (let i = 0; i + 1 < stops.length; i++) {
       const fLo = stops[i], fHi = stops[i + 1];
-      const isBreak = well.brk[0] === fLo && well.brk[1] === fHi;
+      const isBreak = brk[0] === fLo && brk[1] === fHi;
       const zLo = floorZ(fLo), zHi = floorZ(fHi);
       if (isBreak) {
         // 断点：实体杂物/起火封堵，井道填满到上层（不放通）
-        addBox(well.x0, well.y0, zLo, well.x1, well.y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+        addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
         continue;
       }
-      for (let s = 0; s < nSteps; s++) {
-        const zTop = zLo + (s + 1) * stepRise;
-        const ya = well.y0 + s * stepRun;
-        addBox(well.x0, ya, zLo, well.x0 + (well.x1 - well.x0) / 2, ya + stepRun, zTop, stairMats);
-        const yb = well.y1 - (s + 1) * stepRun;
-        addBox(well.x0 + (well.x1 - well.x0) / 2, yb, zLo, well.x1, yb + stepRun, zTop, stairMats);
-      }
-      // 楼梯平台（上层楼板边）
-      addBox(well.x0, well.y1 - 48, zHi - 16, well.x1, well.y1, zHi, stairMats);
+      const mid = zLo + (zHi - zLo) / 2;
+      // 第一跑（西半幅，沿 +Y）到中间平台
+      flight(well, x0, x0 + w, y0, y1 - w, zLo, mid);
+      // 中间平台（折返）
+      addBox(x0, y1 - w, mid - 16, x1, y1, mid, stairMats);
+      // 第二跑（东半幅，沿 -Y）爬到上层楼板
+      flight(well, x1 - w, x1, y1 - w, y0, mid, zHi);
+      // 顶层平台与上层楼板搭接
+      addBox(x0, y0, zHi - 16, x1, y0 + w, zHi, stairMats);
     }
-    // 8F → 天台（924u 单独 4–5 跑）：折跑直梯
+    // 8F → 天台（924u）：折跑直梯，5 跑逐级抬到天台
     const z8 = floorZ("F8"), zR = TOWER.roofZ;
-    const runs = 5, rise = (zR - z8) / runs, run = 64;
+    const runs = 5, r2 = (zR - z8) / runs;
     for (let s = 0; s < runs; s++) {
-      const zTop = z8 + (s + 1) * rise;
-      const ya = well.y0 + s * run;
-      addBox(well.x0, ya, z8, well.x1, ya + run, zTop, stairMats);
+      const zT = z8 + (s + 1) * r2;
+      const ya = y0 + s * ((y1 - y0) / runs);
+      addBox(x0, ya, z8, x1, ya + (y1 - y0) / runs, zT, stairMats);
     }
-    addBox(well.x0, well.y1 - 48, zR - 16, well.x1, well.y1, zR, stairMats);
+    addBox(x0, y1 - 48, zR - 16, x1, y1, zR, stairMats);
   }
 }
 

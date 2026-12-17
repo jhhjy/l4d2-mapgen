@@ -458,6 +458,10 @@ const opt = {
   clouds: flag(args["clouds"], false),   // 第33批：动态云层（实验性，--clouds 开启）
   verbose: !!args.verbose,
 };
+// 【R564 R3】城市主题（非 metro/island/farm/maze）固定带救援关：
+//   旧逻辑按 finaleChance=0.18 概率抽签，c3 seed 未中签导致 4 个基线救援关 relay 没落盘，
+//   三图继电器链不一致。这里对城市主题强制 finaleRescue，保证三张回归图救援关实体齐全。
+if (!opt.metro && !opt.island && !opt.farm && !opt.maze) opt.finaleRescue = true;
 // 【R517 编辑点 4/7】确定性随机流：**同 seed 必同图**是本生成器的硬性不变量。
 // 任何随机调用必须走 rngFor(tag)，禁止裸用全局随机函数（不得不随机的入口须标 [R517 已替换]）。
 // 每个调用点用**自己的 tag** 派生独立流：rngFor(tag) = mulberry32(base ^ hashTag(tag))，
