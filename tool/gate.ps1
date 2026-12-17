@@ -356,8 +356,12 @@ if ($Shots -and (Test-Path -LiteralPath $Shots)) {
   # 会与历史基线差 0.6（实测 D6_02 下：旧 40.3 PASS / 新 39.67 FAIL），正好跨过 40 这条线。
   $scorePy = Join-Path $PSScriptRoot 'lightprobe\shot_score.py'
   $scoreJson = [System.IO.Path]::GetTempFileName() + '.json'
-  $pyExe = 'C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe'
-  if (-not (Test-Path -LiteralPath $pyExe)) { $pyExe = 'python' }
+  # Python 解释器按当前用户目录动态解析（公开仓库不写死用户名）；缺失回退 PATH 的 python
+  $pyExe = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+  if (-not (Test-Path -LiteralPath $pyExe)) {
+    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ($pyCmd -and $pyCmd.Source) { $pyExe = $pyCmd.Source } else { $pyExe = 'python' }
+  }
   $scoreOut = & $pyExe $scorePy $Shots --json $scoreJson 2>&1
   if (Test-Path -LiteralPath $scoreJson) {
     $sc = Get-Content -LiteralPath $scoreJson -Raw | ConvertFrom-Json
