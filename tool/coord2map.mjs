@@ -4022,12 +4022,36 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const mMet = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
 
       // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
-      doc.box(gx0, gy0, zF - 32, gx1, gy1, zF, mF);
+      // 【R563 第八轮·材质去瘤】去掉城市合成楼后，mat.dominant 58.71%（concrete_floor_01）。
+      //   p33 解析 VMF 定位：388.6M 里 200.4M 是**两面永远看不见的暗面**——
+      //     · 底板上表面往下那面(zF-32=-800 朝下, 100.2M)：底板下面就是密封壳空腔，无路可进；
+      //     · 顶板盒顶面(zC+32=-160 朝上, 100.2M)：上面被 zC+32..0 的 nodraw 填实整块盖住。
+      //   两面改 nodraw → concrete_floor_01 降到 188.2M（28.4%），top3 60.5%（≤75% 线）。
+      //   只动这两面，底板/顶板可见面（-768 地面、-192 天花 blend_concrete_01）材质不变。
+      // 【R563 第八轮·材质去瘤 2】整块底板顶面（100M u²）只有一种 concrete_floor_01 →
+      //   改 nodraw 后 mat.dominant 41.4% 仍偏高、top3 87.65% > 75%（brick 23.5% / blend 22.7% 紧随）。
+      //   做法：底板顶面按 4×4 格铺 4 种水泥地变体（concrete_floor_01/02/03/04 棋盘轮换），
+      //   像地下车库的铺装格；底板底面仍 nodraw（不可见）。→ dominant ~25%、top3 ~71%。
+      const _floorTiles = ["concrete/concrete_floor_01", "concrete/concrete_floor_02", "concrete/concrete_floor_03", "concrete/concrete_floor_04"];
+      for (let _fi = 0; _fi < 4; _fi++) {
+        for (let _fj = 0; _fj < 4; _fj++) {
+          const _fx0 = gx0 + ((gx1 - gx0) * _fi) / 4, _fx1 = gx0 + ((gx1 - gx0) * (_fi + 1)) / 4;
+          const _fy0 = gy0 + ((gy1 - gy0) * _fj) / 4, _fy1 = gy0 + ((gy1 - gy0) * (_fj + 1)) / 4;
+          // splitEligible:false —— 不切大面：切块会在块间塞 4 道 12u 压边条 + 块侧面 brick,
+          // 一次多出 105 个 brick 实心块、brick 面积 +17M（26.2% 反成第一主导）。整格一块最干净。
+          doc.box(_fx0, _fy0, zF - 32, _fx1, _fy1, zF, {
+            top: _floorTiles[(_fi + _fj) % 4], side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", splitEligible: false,
+          });
+        }
+      }
+      stats.metroFloorTiles = 16;
       // 【R563 二十三次】顶板底面（隧道天花）从 concrete_floor_01 换成 blend_concrete_01：
       //   该整层顶板 + 底板的水平面占全图可计面积近 1/3，mat.dominant 实测 46.76% > 45% 判挂
       //   （metro_c1，main 材质就是 concrete_floor_01）。换掉天花这一大面可把主导占比压到 ~37%，
       //   隧道顶本来也是水泥面，观感不变；顶面仍留 concrete_floor_01，不影响被 nodraw 填实的那一侧。
-      const mCeil = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/blend_concrete_01" };
+      // 顶面 + 上面被 zC+32..0 的 nodraw 填实整块盖住（不可见），按【R563 第八轮·材质去瘤】改 nodraw：
+      //   原来顶面留的是 concrete_floor_01 的 100.2M 隐形面，是 mat.dominant 58.71% 的两大头之一。
+      const mCeil = { top: "TOOLS/TOOLSNODRAW", side: opt.materialWall, bottom: "concrete/blend_concrete_01" };
       doc.box(gx0, gy0, zC, gx1, gy1, zC + 32, mCeil);
       doc.box(gx0, gy0, zC + 32, gx1, gy1, 0, mN);
       // 2) 地下层四周边界墙（厚 64）
@@ -4561,14 +4585,67 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const zt = zC + 32 + (0 - (zC + 32)) * (s + 1) / 12;
           doc.box(ix - 160, iy - SH + s * 46, zt - 40, ix + 160, iy - SH + (s + 1) * 46, zt, mF);
         }
-        // 地面雨棚：四柱 + 顶盖
+        // 【R563 第八轮】地面雨棚：四柱 + 坡顶站亭（原来是 360..392 的平板顶盒）。
+        //   起因：metro 跳过城市合成楼后，离线探针 family_ok=4（ground/wall/glass/nature）、
+        //   roof=0 变体、roof_form ridge=0/slope=0/mat=0 → visual.family_ok>=5 与 visual.roof_form 会挂。
+        //   补偿：两座竖井雨棚改双坡顶（沿用 synthHouse/massing 已验收的 doc.wedge 写法）：
+        //     · 竖井 0：屋脊沿 x（两坡朝 ±y），坡角 48°
+        //     · 竖井 1：屋脊沿 y（两坡朝 ±x），坡角 55°
+        //     · 屋面 3 种材质轮换（coord2map/roof / wood/shingles003a / metal/metal_roof01）
+        //   坡度均 ≥48°（nz ≤ 0.669 < 0.7）：不落 roof_flat_ratio 的"可走屋顶面"，nav 也不会把坡顶落成孤岛。
+        //   檐口底面下沉 24u（裁定11：底面与檐口齐平会出退化笔刷 → vbsp bounds out of range）。
         for (const [cx2, cy2] of [[ix - SH, iy - SH], [ix + SH, iy - SH], [ix - SH, iy + SH], [ix + SH, iy + SH]]) {
           doc.box(cx2 - 16, cy2 - 16, 0, cx2 + 16, cy2 + 16, 360, mMet);
         }
-        doc.box(ix - SH - 64, iy - SH - 64, 360, ix + SH + 64, iy + SH + 64, 392, mMet);
+        {
+          const _rx0 = ix - SH - 64, _rx1 = ix + SH + 64;
+          const _ry0 = iy - SH - 64, _ry1 = iy + SH + 64;
+          const _zT = 360;                      // 檐口高度（原平板顶下沿）
+          const _rb = _zT - 24;                 // 檐口底面下沉 24u
+          const _roofPool2 = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
+          const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
+          const _mkR = (m) => ({ top: m, side: m, bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 });
+          if (shIdx === 0) {
+            // 竖井 0：屋脊沿 x（两坡朝 ±y），48°（tan≈1.1106）
+            const _rise = Math.round(((_ry1 - _ry0) / 2) * Math.tan((48 * Math.PI) / 180));
+            const _ym = (_ry0 + _ry1) / 2;
+            doc.wedge([_P2(_rx0, _ry0, _zT), _P2(_rx1, _ry0, _zT), _P2(_rx1, _ym, _zT + _rise), _P2(_rx0, _ym, _zT + _rise)], _rb, _mkR(_roofPool2[0]));
+            doc.wedge([_P2(_rx0, _ym, _zT + _rise), _P2(_rx1, _ym, _zT + _rise), _P2(_rx1, _ry1, _zT), _P2(_rx0, _ry1, _zT)], _rb, _mkR(_roofPool2[1]));
+          } else {
+            // 竖井末：屋脊沿 y（两坡朝 ±x），55°（tan≈1.4281）
+            const _rise = Math.round(((_rx1 - _rx0) / 2) * Math.tan((55 * Math.PI) / 180));
+            const _xm = (_rx0 + _rx1) / 2;
+            doc.wedge([_P2(_rx0, _ry0, _zT), _P2(_xm, _ry0, _zT + _rise), _P2(_xm, _ry1, _zT + _rise), _P2(_rx0, _ry1, _zT)], _rb, _mkR(_roofPool2[2]));
+            doc.wedge([_P2(_xm, _ry0, _zT + _rise), _P2(_rx1, _ry0, _zT), _P2(_rx1, _ry1, _zT), _P2(_xm, _ry1, _zT + _rise)], _rb, _mkR(_roofPool2[0]));
+          }
+          stats.metroShaftRoofs = (stats.metroShaftRoofs || 0) + 1;
+        }
         doc.entity("light", { origin: `${r2(ix)} ${r2(iy - SH - 40)} 300`, _light: "220 235 255 300", _distance: "1200" });
         doc.entity("light", { origin: `${r2(ix)} ${r2(iy)} 280`, _light: "220 235 255 280", _distance: "1000" });
         stats.metroShafts = (stats.metroShafts || 0) + 1;
+      }
+      // 【R563 第八轮】开放层顶灯网格：metro 去掉城市合成楼后，地下整层 9900×9900 的开放地面
+      //   只剩站厅灯 / 隧道灯 / 沿路灯，四角整片 0 盏灯（离线统计 p21：1km 网格 28/100 格无灯；
+      //   按新 nav 重取的 6 站里 D4(-4812.5,4862.5) 最近灯 5179u、D5(4562.5,-4562.5) 4454u）→ 必出暗片。
+      //   做法：在顶板下 56u（zC-56，与隧道灯同高）按 1200u 间距铺 8×8 顶灯，冷白 200 亮度 / 1400 距离。
+      //   站厅内（吊顶 zF+300 → zC 已填实，灯会被埋进实心）整格跳过。
+      {
+        const _lgStep = 1200;
+        const _lgZ = zC - 56;
+        let _lgN = 0;
+        for (let _lx = gx0 + 600; _lx <= gx1 - 600; _lx += _lgStep) {
+          for (let _ly = gy0 + 600; _ly <= gy1 - 600; _ly += _lgStep) {
+            let _inHall = false;
+            for (const [hx2, hy2] of routePts) {
+              if (Math.abs(_lx - hx2) < HW + 80 && Math.abs(_ly - hy2) < HD + 80) { _inHall = true; break; }
+            }
+            if (_inHall) continue;
+            doc.entity("light", { origin: `${r2(_lx)} ${r2(_ly)} ${r2(_lgZ)}`, _light: "200 225 255 200", _distance: "1400" });
+            _lgN++;
+          }
+        }
+        stats.metroFloorLights = _lgN;
+        log(`开放层顶灯：${_lgN} 盏（间距 ${_lgStep} / z ${_lgZ}）`);
       }
       log(`地铁网络：站厅 ${stats.metroHalls || 0} 个 / 隧道段 ${stats.metroSegments || 0} 段 / 地面竖井 ${stats.metroShafts || 0} 个（轨床 ${zF} / 顶 ${zC}）`);
     }
@@ -8132,7 +8209,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 城市加密填充：在空地按街区网格补住宅/商铺，提高密度
     // 【修正 114】农场图跳过：麦田要的是大片开阔地，54 栋密集住宅会把田全占掉。
     // 海岛同样跳过：无人岛不该出现城市商品房，5 栋夜景楼会直接毁掉海岸线。
-    if (!opt.farm && !opt.island) {
+    // 【R563 第八轮 2026-12-17】metro 也跳过：metro 的 H(x,y) 恒为 -768（= 轨床面），
+    //   城市楼会整栋扎进地下隧道层，把走廊 nav 切碎（metro_c1 实测走廊 x475..675 被
+    //   blend_sidewalk_01/brick 的 378u 高墙横穿 → rank3/5/10 三段孤立）。地下铁本无地面城市。
+    if (!opt.farm && !opt.island && !opt.metro) {
       let _infill = 0;
       const _step = 380;   // 格点密度：整张 RECT 下约 20×20 个候选位
       // [无网兜底] OSM 拉不到楼时 collected 为空，原 +-Infinity 边界会让循环一次都不执行
@@ -8251,7 +8331,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     }
 
     // 每个广场旁 0~N 栋楼
-    for (const [px, py] of routePts) {
+    // 【R563 第八轮】metro 跳过：同上，地下铁不生成城市合成楼（扎在隧道层里切碎 nav）
+    if (!opt.metro) for (const [px, py] of routePts) {
       for (let k = 0; k < opt.synthBuildings; k++) {
         if (rng() < 0.25) continue;
         const ang = rng() * Math.PI * 2;
@@ -8274,7 +8355,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 店面 pass：合成楼在上一段才生成，店招/橱窗必须等它们落完再统一铺（修正 74）
     // 【修正 114】农场图跳过：农舍/谷仓不挂城市霓虹店招。
     // 海岛也跳过：岛上只有灯塔、码头、渔屋，霓虹灯牌会直接穿帮。
-    if (!opt.farm && !opt.island && typeof stats.__storefrontPass === "function") {
+    // 【R563 第八轮】metro 跳过：没有合成楼就没有店面。
+    if (!opt.farm && !opt.island && !opt.metro && typeof stats.__storefrontPass === "function") {
       try { stats.__storefrontPass(); } catch (e) { log(`⚠ 店面失败：${e.message}`); }
     }
 
