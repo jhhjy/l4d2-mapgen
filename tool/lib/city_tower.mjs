@@ -167,11 +167,11 @@ export function buildCityTower(doc, ctx) {
   // ────────────────────────────────────────────────────────────────────
   const floorMeta = [];
 
-  // 竖向井道洞口：电梯井 + 剪刀梯 A/B（每层楼板必须挖空，楼梯/电梯才能穿出本层）
+  // 竖向井道洞口：电梯井 + 坡道梯 A（西整条）/ B（东整条）；每层楼板必须挖空，坡道/电梯才能穿出本层
   const SHAFT_HOLES = [
     [-120, -120, 120, 120],   // 电梯轿厢井道
-    [-350, -350, -130, -130], // 梯井 A（西北）
-    [130, 130, 350, 350],     // 梯井 B（东南）
+    [-360, -360, -130, 360],  // 坡道梯 A（西侧整条）
+    [130, -360, 360, 360],    // 坡道梯 B（东侧整条）
   ];
 
   // 矩形挖洞：把一张楼板矩形按每个洞口切分成不重叠的剩余矩形
@@ -376,30 +376,25 @@ function layoutForFloor(doc, ctx) {
 function buildStairs(doc, ctx) {
   const { wx, wy, wz, addBox, r, rng, breakA, breakB } = ctx;
   const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
-  // 梯井 A：西北；梯井 B：东南（核心筒内对角，避开 ±120 电梯井）
+  // 坡道梯井：A 西侧整条、B 东侧整条；对角错开，避开 ±120 电梯井
   const wells = {
-    A: { x0: -350, y0: -350, x1: -130, y1: -130, brk: breakA },
-    B: { x0: 130,  y0: 130,  x1: 350,  y1: 350, brk: breakB },
+    A: { x0: -360, y0: -360, x1: -130, y1: 360, brk: breakA },
+    B: { x0: 130,  y0: -360, x1: 360, y1: 360, brk: breakB },
   };
-  const rise = 16;          // 踏步抬升 ≤18u（nav 台阶判定下限以内）
-  const run = 16;           // 踏步水平跑面：16 升 16 跑 ≈45°，Source 常规、nav 可走
-  const w = 64;             // 梯段净宽 ≥56u
+  const TAN28 = 0.532;   // 28° 坡度：run = rise / tan28
+  const LAND = 64;       // 折返平台净宽 ≥56u
 
   const floorZ = (id) => FLOORS.find((f) => f.id === id)?.z0 ?? 0;
   const stops = FLOORS.map((f) => f.id);
 
-  // 单跑踏步：dir=+1 沿 +Y 从 sy0 推进；dir=-1 沿 -Y 从 sy1 回撤（第二跑方向必须相反）
-  function flight(sx0, sx1, sy0, dir, steps, zBase) {
-    for (let s = 0; s < steps; s++) {
-      const zT = zBase + (s + 1) * rise;
-      if (dir > 0) {
-        const ya = sy0 + s * run;
-        addBox(sx0, ya, zBase, sx1, ya + run, zT, stairMats);
-      } else {
-        const ya = sy0 - s * run;
-        addBox(sx0, ya - run, zBase, sx1, ya, zT, stairMats);
-      }
-    }
+  // 一条坡道楔刷：顶面从 (y0,zA) 斜升到 (y1,zB)，底面压到 baseZ（点序对齐既有屋顶坡道先例）
+  function ramp(x0, y0, x1, y1, zA, zB, baseZ) {
+    doc.wedge([
+      { x: wx(x0), y: wy(y0), z: wz(zA) },
+      { x: wx(x1), y: wy(y0), z: wz(zA) },
+      { x: wx(x1), y: wy(y1), z: wz(zB) },
+      { x: wx(x0), y: wy(y1), z: wz(zB) },
+    ], wz(baseZ), stairMats);
   }
 
   for (const [, well] of Object.entries(wells)) {
@@ -413,29 +408,21 @@ function buildStairs(doc, ctx) {
         addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
         continue;
       }
-      // 总级数按总升高均分；第一跑 n1 级、第二跑 n2 级，跑面都在梯井进深内
-      const n = Math.round((zHi - zLo) / rise);
-      const n1 = Math.floor(n / 2), n2 = n - n1;
-      const mid = zLo + n1 * rise;
-      // 第一跑（西半幅，+Y）到中间平台
-      flight(x0, x0 + w, y0, +1, n1, zLo);
-      // 中间平台：从第一跑末级 y 到井道远端，顶面齐 mid（与末级严丝合缝，不掉空档）
-      addBox(x0, y0 + n1 * run, mid - 16, x1, y1, mid, stairMats);
-      // 第二跑（东半幅，-Y）折返爬到上层
-      flight(x1 - w, x1, y1, -1, n2, mid);
-      // 顶层平台：铺满井道洞口并向核心筒楼面搭接 ≥48u，与上层楼板形成连续可走面
-      addBox(x0, y0, zHi - 16, x1, y1, zHi, stairMats);
-      addBox(x0, y0 - 48, zHi - 16, x1, y0, zHi, stairMats);
+      // 折返双跑：每跑升 Δz/2，水平跑长按 28° 斜率算；中平台从第一跑末端连到第二跑起步（无空档）
+      const rise1 = (zHi - zLo) / 2;
+      const L = Math.min(Math.ceil(rise1 / TAN28), (y1 - y0) / 2);
+      const mid = zLo + rise1;
+      // 第一跑（+Y）：zLo → mid
+      ramp(x0, y0, x1, y0 + L, zLo, mid, zLo - 8);
+      // 连续中平台：y[y0+L, y1-L] 顶面齐 mid，两侧坡道首尾相接不掉空档
+      addBox(x0, y0 + L, mid - 16, x1, y1 - L, mid, stairMats);
+      // 第二跑（-Y）：mid → zHi
+      ramp(x0, y1 - L, x1, y1, mid, zHi, mid - 8);
+      // 顶层平台：铺到上层楼板并向核心筒楼面搭接 ≥48u
+      addBox(x0, y1 - L - 48, zHi - 16, x1, y1, zHi, stairMats);
     }
-    // 8F → 天台（924u）：折跑直梯，5 跑逐级抬到天台
-    const z8 = floorZ("F8"), zR = TOWER.roofZ;
-    const runs = 5, r2 = (zR - z8) / runs;
-    for (let s = 0; s < runs; s++) {
-      const zT = z8 + (s + 1) * r2;
-      const ya = y0 + s * ((y1 - y0) / runs);
-      addBox(x0, ya, z8, x1, ya + (y1 - y0) / runs, zT, stairMats);
-    }
-    addBox(x0, y1 - 48, zR - 16, x1, y1, zR, stairMats);
+    // 8F → 天台（924u）：坡道梯到 8F 为止；天台由电梯 6 停靠层直达，梯段在此收头
+    addBox(x0, y0, floorZ("F8"), x1, y1, floorZ("F8") + 16, stairMats);
   }
 }
 
