@@ -354,3 +354,45 @@ addBox(x0, tp0, zHi - 16, x1, tp1, zHi, stairMats);
 4. 上述三项需在电梯子系统返工（井道填实避让轿厢通道、井道墙切厅门洞 + 墙体 brush 门、轿厢可升至天台），再做 P11 电梯序列实拍；探针 P10b/X3 中「天台并入主分量」判据在电梯返工前保持 FAIL/UNKNOWN，不计入楼梯链回退。
 
 **本轮仍未完成**：探针加严 P10b/X3（分层连通并入主分量，楼梯侧 F1–F8 已满足，天台待电梯）、P8 navtool 实算 1F→天台最短路径 ≥3000u；P11 电梯实拍 ≥6 张；c2/c3 全链复跑；R3 relay 数量全链确认。
+
+### 8.14 第十二轮：电梯子系统返工 + 8F→天台静态维保楼梯（坡向修正；天台 nav 仍 0，依据 VDC 记录）
+
+**改动清单（`tool/lib/city_tower.mjs`，行号以本轮工作树为准）**
+
+1. **停靠标高**（46–53）：`ELEV_STOPS.z = [0, 432, 576, 864, 1152, 2220]`，取楼面标高；2F/5F/7F 不停。
+2. **`buildElevator`（470–580）**：
+   - 轿厢地板盒 `[z0-16, z0]`，地板上表面 == 停靠楼面、零台阶；厢壁/顶板以 z0 为基准，`cabH=128`（476、503–509）。
+   - 井道西/东/南三面 0→2360 实心；北面分段留 56×72 门洞（485–500）。
+   - 轿厢 `func_elevator` 带 6 块 brush（地板/四壁/顶板/碰撞垫），513–520。
+   - 6 站 `info_elevator_floor`（523–529）；厅门 `func_door` 带 56×12×72 brush 面板（542–551）；厢门 brush（565–571）；厅外/厢内按钮 origin 落可行走面上方（533–537、556–561）；到层铃 origin 厢内（574–579）。
+3. **1296–2220 填实避让电梯井**（179–182）：原整块填实改 4 块拼，中央 ±120 留空贯通到 2220，轿厢可上至天台。
+4. **`buildRooftop`（624–684）**：天台板先切电梯井洞 ±120（631–634），再切维保楼梯到达口洞 `[-530,400,-370,600]`（635），逐块铺。
+5. **维保楼梯 3 跑**（642–662）：1152→1508→1864→2220，每跑升 356 / 水平 740（≈25.7°，≤已走通 F1→F2 的 25.6°）；四平台 + 三跑楔刷 + 三面围护；五区重排（楼梯顶间落顶平台正上方、电梯机房避开井道开口）。
+
+**本轮修复的真实几何 bug（子代理定位）**：维保梯楔刷初版把升降挂在 y 方向、行走方向 x 不爬升（`ramp` 初版顶点高度只随 y 变）；已改为沿 x 升降。diag30 实测三跑两端顶面 z：run1 左 1508 / 右 1152，run2 左 1508 / 右 1864，run3 左 2220 / 右 1864（证据 `work\diag30.py`、`work\run_diag30.ps1`）。
+
+**离线审计证据**：
+- 离线副本 `_r564_step2\diag13\city_c1.vmf`；diag14 井道/井洞/楼梯井边界/核心筒残留审计（`work\diag14.py`、`work\run_diag14.ps1`）：北墙 6 站门洞判定命中为边界贴合的墙段/立柱（band 内无封死实心）；天台 ±120 井洞上方 6 块为井壁/门柱，非楼板；核心筒残留 2 块在 rel -44→34（地面以下，不挡 1152 起梯段）。
+- 编译门禁：vbsp/vvis/vrad rc=0；vrad parallelLines 0 / degenerateFaces 0；静态门禁全 PASS（`_r564_batch\city_c1\gate_static.results.json`）；solids 7848（`gen.brush_planes_unique` PASS，dupPlanes=0）。
+
+**navgen 实测**（city_c1 seed 2001，navgen 86.3s；证据 `_r564_batch\city_c1\navgen\city_c1.gen.nav`、`nav_stats.json`）：
+
+| 项 | 数值 |
+|---|---|
+| nav 区域 / 分量数 | 9174 / 55 |
+| 主分量 area / main_ratio | 9060 / **0.9876**（≥0.95） |
+| dangling 引用 | 0 |
+| 主分量 z_max | **1599.0u（rel=1152，F8 楼面）** |
+| 天台 rel≥1296 / 世界 z≥2660 | **0 area** |
+
+分层落点（探针 P10b，主分量）：F1=99 / F2=24 / F3=20 / F4=41 / F5=13 / F6=39 / F7=24 / F8=18；天台 0。探针结果 PASS 13/16；FAIL 3 = X3 roof、P11 实拍、X2（X2 为既有开放项）。
+
+**根因与依据（判据不放宽）**：
+- `nav_generate` 洪泛从玩家出生点向外 flood-fill，只有静态几何上可从出生点走到的表面才出 area（VDC《Nav Mesh Editing》：https://developer.valvesoftware.com/wiki/Nav_Mesh_Editing ）。
+- `func_elevator` 为动态载具，自动 `nav_generate` 不生成电梯内 nav；官方需逐层摆轿厢 `nav_mark_walkable` + `nav_generate_incremental`（VDC《L4D Level Design/Elevators》：https://developer.valvesoftware.com/wiki/L4D_Level_Design/Elevators ）。
+- 本仓证据链：入口墙封死时 1F 无 nav，开门洞后 1F 出 area；F3+ 由坡道修通才逐层出 area；本轮静态维保楼梯三跑坡向已修对，但洪泛仍未沿上坡道落 area，天台仍 0。
+- **下一轮诊断（不盲改）**：① 在南外环带空腔另加一条 25° 试验坡道（仅诊断 VMF，不进仓库），区分「北外环带局部遮挡/净空问题」还是「高层坡道洪水不落 area」；② 若仍不落，按 VDC 走手工 `nav_mark_walkable` 路线（F8→天台步道逐层 seed + incremental）。X3 roof 判据保持要求，不放宽。
+
+**未完成（移交下一轮）**：P8 实算 1F→8F BFS 最短路径（电梯/步道 nav 链路成立后替换下界估算）；c2/c3 全链复跑 + relay=6 核对（R3）；P11 电梯序列实拍 ≥6 张；维保坡道上半段 nav 不落 area 的定位。
+
+**观察项（R8）**：本轮 solids 7848，超出早期 5000 笔刷预算口径；当前 `gen.brush_planes_unique`/vbsp 门禁均 PASS，未触发编译错误，后续随塔内构件精简复核笔刷预算。

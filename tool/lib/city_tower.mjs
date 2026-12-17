@@ -42,9 +42,9 @@ const DROP_HOLES = {
   F4: [640, 640],     // D1：4F → 3F（东北角空场）
 };
 
-// 电梯停靠层（设计 §3.5）：2F/5F/7F 不停
+// 电梯停靠层（设计 §3.5）：2F/5F/7F 不停；z 取楼面标高（轿厢地板上表面与楼面齐平，零台阶）
 const ELEV_STOPS = [
-  { key: "stop_1", z: 16,   floor: "1F",  floorName: "f1" },
+  { key: "stop_1", z: 0,    floor: "1F",  floorName: "f1" },
   { key: "stop_2", z: 432,  floor: "3F",  floorName: "f3" },
   { key: "stop_3", z: 576,  floor: "4F",  floorName: "f4" },
   { key: "stop_4", z: 864,  floor: "6F",  floorName: "f6" },
@@ -74,6 +74,21 @@ const MAT = {
   glass: "glass/urban_glass_03",
   trim: "coord2map/shopfront",
 };
+
+// 矩形挖洞：把一张楼板矩形按每个洞口切分成不重叠的剩余矩形（模块作用域，供楼板与天台板复用）
+function cutRects(rects, h) {
+  const out = [];
+  const [hx0, hy0, hx1, hy1] = h;
+  for (const r of rects) {
+    const [x0, y0, x1, y1] = r;
+    if (hx1 <= x0 || hx0 >= x1 || hy1 <= y0 || hy0 >= y1) { out.push(r); continue; }
+    if (x0 < hx0) out.push([x0, y0, hx0, y1]);
+    if (x1 > hx1) out.push([hx1, y0, x1, y1]);
+    if (y0 < hy0) out.push([Math.max(x0, hx0), y0, Math.min(x1, hx1), hy0]);
+    if (y1 > hy1) out.push([Math.max(x0, hx0), hy1, Math.min(x1, hx1), y1]);
+  }
+  return out;
+}
 
 /**
  * 生成 T1 塔。
@@ -159,8 +174,12 @@ export function buildCityTower(doc, ctx) {
   // 基座厚板（埋入地形，避免悬空）
   addBox(-H, -H, -24, H, H, 0, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
 
-  // 不开放塔身（1296–2220）：核心筒内填实，防止 nav/玩家误入
-  addBox(-C, -C, TOWER.sealedZ, C, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+  // 不开放塔身（1296–2220）：核心筒四周填实，中央 ±120 电梯井留空贯通到天台。
+  // 四块拼：左右两条 + 上下两条，把电梯井道从填实里剔除，轿厢可上到 2220。
+  addBox(-C, -C, TOWER.sealedZ, -120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+  addBox(120, -C, TOWER.sealedZ, C, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+  addBox(-120, -C, TOWER.sealedZ, 120, -120, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+  addBox(-120, 120, TOWER.sealedZ, 120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
 
   // ────────────────────────────────────────────────────────────────────
   // 2. 标准层楼板 / 核心筒墙 / 外围房间隔墙 / 主题道具
@@ -173,21 +192,6 @@ export function buildCityTower(doc, ctx) {
     [-360, -360, -130, 360],  // 坡道梯 A（西侧整条）
     [130, -360, 360, 360],    // 坡道梯 B（东侧整条）
   ];
-
-  // 矩形挖洞：把一张楼板矩形按每个洞口切分成不重叠的剩余矩形
-  function cutRects(rects, h) {
-    const out = [];
-    const [hx0, hy0, hx1, hy1] = h;
-    for (const r of rects) {
-      const [x0, y0, x1, y1] = r;
-      if (hx1 <= x0 || hx0 >= x1 || hy1 <= y0 || hy0 >= y1) { out.push(r); continue; }
-      if (x0 < hx0) out.push([x0, y0, hx0, y1]);
-      if (x1 > hx1) out.push([hx1, y0, x1, y1]);
-      if (y0 < hy0) out.push([Math.max(x0, hx0), y0, Math.min(x1, hx1), hy0]);
-      if (y1 > hy1) out.push([Math.max(x0, hx0), hy1, Math.min(x1, hx1), y1]);
-    }
-    return out;
-  }
 
   // 按洞口切楼板：统一矩形切洞——先切落差 96×96 真开口，再切电梯井/两个坡道井；
   // 外围环廊/房间整片铺（核心筒以外），核心筒剩余楼面逐块铺。
@@ -284,7 +288,7 @@ export function buildCityTower(doc, ctx) {
   // 7. 天台 5 处空间：观景平台 / 电梯机房 / 水箱间 / 冷却塔平台 / 楼梯顶间
   // ────────────────────────────────────────────────────────────────────
   buildRooftop(doc, {
-    wx, wy, wz, addBox, addDetail, addProp, addEntity, wallMats, ceilMats, r, rng, MAT,
+    wx, wy, wz, addBox, addDetail, addProp, addEntity, wallMats, ceilMats, r, rng, MAT, doc,
   });
 
   // 回写统计元数据（探针读 gen.stats.json）
@@ -375,7 +379,7 @@ function layoutForFloor(doc, ctx) {
     const bars = [
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
       [600,-220,720,-200],   [600,160,720,180],     // 东环带
-      [-120,500,240,520],                              // 北环带
+      [600,300,720,320],                              // 东环带（北环带让位 8F→天台维保楼梯）
     ];
     bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); });
   }
@@ -464,32 +468,47 @@ function buildDrops(doc, ctx) {
 
 // —— 电梯：func_elevator 完整轿厢 + 6 层 info_elevator_floor + 按钮/门/铃 ——
 function buildElevator(doc, ctx) {
-  const { wx, wy, wz, addBox, addEntity, addProp, wallMats, ceilMats, r, rng, stops } = ctx;
+  const { wx, wy, wz, addBox, addEntity, wallMats, r, rng, stops } = ctx;
   const en = "city_tower_elevator";
   const ecx = 0, ecy = 0;
-  const cabHalf = 96;              // 轿厢半宽 192×192
-  const cabH = 128;                // 轿厢净高
-  const z0 = stops[0].z;
+  const shaft = 120;             // 井道半宽
+  const cabHalf = 96;            // 轿厢半宽 192×192
+  const cabH = 128;              // 轿厢净高（≥96u 船体 + 头顶余量）
+  const doorW = TOWER.doorW;     // 厅门净宽 56
+  const doorH = 72;              // 厅门净高 72
+  const shaftTop = 2360;         // 井道顶（机房/井道顶间，高出天台 140u）
+  const z0 = stops[0].z;          // 轿厢起始楼面（1F，地板上表面 == 0）
   const zTop = stops[stops.length - 1].z;
+  const zs = stops.map((s) => s.z);
 
-  // 静态井道墙（核心筒内，四面封到天台）
-  const shaft = 120;
-  addBox(-shaft, -shaft, 0, -shaft + 16, shaft, zTop, wallMats);
-  addBox(shaft - 16, -shaft, 0, shaft, shaft, zTop, wallMats);
-  addBox(-shaft, -shaft, 0, shaft, -shaft + 16, zTop, wallMats);
-  addBox(-shaft, shaft - 16, 0, shaft, shaft, zTop, wallMats);
+  // ── 静态井道墙：西/东/南三面封到 shaftTop；北面按停靠层分段，每站留 56×72 厅门洞 ──
+  addBox(-shaft, -shaft, 0, -shaft + 16, shaft, shaftTop, wallMats);          // 西
+  addBox(shaft - 16, -shaft, 0, shaft, shaft, shaftTop, wallMats);            // 东
+  addBox(-shaft, -shaft, 0, shaft, -shaft + 16, shaftTop, wallMats);          // 南
+  // 北墙分段：门洞 x∈[-28,28]、z∈[stop.z, stop.z+72]，其余全高实心
+  const ny0 = shaft - 16, ny1 = shaft;
+  let prevTop = 0;
+  stops.forEach((s) => {
+    // 门洞以下实心墙段
+    if (s.z > prevTop) addBox(-shaft, ny0, prevTop, shaft, ny1, s.z, wallMats);
+    // 门洞两侧立柱
+    addBox(-shaft, ny0, s.z, -doorW / 2, ny1, s.z + doorH, wallMats);
+    addBox(doorW / 2, ny0, s.z, shaft, ny1, s.z + doorH, wallMats);
+    prevTop = s.z + doorH;
+  });
+  // 最后一站门洞以上到井道顶
+  addBox(-shaft, ny0, prevTop, shaft, ny1, shaftTop, wallMats);
 
-  // 轿厢（≥9 solids：地板 + 4 壁 + 顶板 + 2 碰撞垫 + 后壁加强板）
+  // ── 轿厢：地板上表面 == 停靠楼面 z0（零台阶）；四壁 + 顶板 + 两块碰撞垫 ──
   const cabBoxes = [
-    [ecx - cabHalf, ecy - cabHalf, z0, ecx + cabHalf, ecy + cabHalf, z0 + 16],            // 地板
-    [ecx - cabHalf, ecy - cabHalf, z0 + 16, ecx - cabHalf + 16, ecy + cabHalf, z0 + cabH], // 西壁
-    [ecx + cabHalf - 16, ecy - cabHalf, z0 + 16, ecx + cabHalf, ecy + cabHalf, z0 + cabH], // 东壁
-    [ecx - cabHalf, ecy - cabHalf, z0 + 16, ecx + cabHalf, ecy - cabHalf + 16, z0 + cabH], // 南壁
-    [ecx - cabHalf, ecy + cabHalf - 16, z0 + 16, ecx + cabHalf, ecy + cabHalf, z0 + cabH],// 北壁
+    [ecx - cabHalf, ecy - cabHalf, z0 - 16, ecx + cabHalf, ecy + cabHalf, z0],            // 地板（顶面 z0）
+    [ecx - cabHalf, ecy - cabHalf, z0, ecx - cabHalf + 16, ecy + cabHalf, z0 + cabH],     // 西壁
+    [ecx + cabHalf - 16, ecy - cabHalf, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],      // 东壁
+    [ecx - cabHalf, ecy - cabHalf, z0, ecx + cabHalf, ecy - cabHalf + 16, z0 + cabH],     // 南壁
+    [ecx - cabHalf, ecy + cabHalf - 16, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],      // 北壁
     [ecx - cabHalf, ecy - cabHalf, z0 + cabH, ecx + cabHalf, ecy + cabHalf, z0 + cabH + 16], // 顶板
     [ecx - cabHalf, ecy - cabHalf, z0 - 3, ecx + cabHalf, ecy + cabHalf, z0 - 0.5],       // 碰撞垫 1
     [ecx - cabHalf - 32, ecy - cabHalf - 32, z0 - 3, ecx + cabHalf + 32, ecy + cabHalf + 32, z0 - 0.5], // 碰撞垫 2
-    [ecx - cabHalf + 16, ecy + cabHalf - 32, z0 + 16, ecx + cabHalf - 16, ecy + cabHalf - 16, z0 + cabH], // 后壁加强板
   ];
   doc.brushEntityMulti("func_elevator", {
     targetname: en,
@@ -500,7 +519,7 @@ function buildElevator(doc, ctx) {
     spawnflags: "0",
   }, cabBoxes, "metal/metalwall003a");
 
-  // 6 个停靠层 info_elevator_floor
+  // 6 个停靠层 info_elevator_floor（origin 落在站台面上方 16u）
   stops.forEach((s) => {
     addEntity("info_elevator_floor", {
       targetname: en,
@@ -509,42 +528,49 @@ function buildElevator(doc, ctx) {
     });
   });
 
-  // 厅外按钮（每停靠层）+ 厅门（双扇 func_door）
+  // 厅外按钮（北面候梯厅 y∈[120,360]，贴门侧）+ 带 brush 的厅门 func_door
   stops.forEach((s, i) => {
-    const hallX = shaft + 24;
+    const btnX = doorW / 2 + 16, btnY = shaft + 30;
     addEntity("func_button", {
       targetname: `${en}_hallbtn_${s.floorName}`,
       parentname: "",
+      origin: `${wx(btnX)} ${wy(btnY)} ${wz(s.z + 40)}`,
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
       StartDisabled: i === 0 ? "1" : "0", // 1F 呼梯按钮先禁用，闸1 合闸后 Enable
     }, [["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"]]);
-    // 厅门（双扇，朝环廊）
-    addEntity("func_door", {
+    // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞
+    const doorPanel = [
+      [ecx - doorW / 2, ny0 + 2, s.z, ecx + doorW / 2, ny1 - 2, s.z + doorH],
+    ];
+    doc.brushEntityMulti("func_door", {
       targetname: `${en}_halldoor_${s.floorName}`,
-      origin: `${wx(hallX)} ${wy(ecy)} ${wz(s.z + 16)}`,
+      origin: `${wx(ecx)} ${wy((ny0 + ny1) / 2)} ${wz(s.z + doorH / 2)}`,
       spawnflags: "0", speed: "8", wait: "2", lip: "8",
-      // 到层开门
-    }, [["OnOpen", en, "MoveToFloor", s.floorName, "0", "-1"]]);
+      distance: String(doorW),
+    }, doorPanel, "metal/metalwall003a",
+      [["OnOpen", en, "MoveToFloor", s.floorName, "0", "-1"]]);
   });
 
-  // 厢内按钮（parentname=电梯），选层直达
+  // 厢内按钮（parentname=电梯），选层直达，origin 落在厢内可行走面上方
   stops.forEach((s) => {
     addEntity("func_button", {
       targetname: `${en}_cabbtn_${s.floorName}`,
       parentname: en,
+      origin: `${wx(0)} ${wy(-60)} ${wz(z0 + 64)}`,
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
     }, [["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"]]);
   });
 
-  // 轿厢门（随电梯 parent）
-  addEntity("func_door", {
+  // 轿厢门（随电梯 parent）：北壁开口处单扇 brush
+  doc.brushEntityMulti("func_door", {
     targetname: `${en}_cabdoor`,
     parentname: en,
-    origin: `${wx(ecx)} ${wy(ecy - cabHalf)} ${wz(z0 + 16)}`,
-    spawnflags: "0", speed: "8", wait: "2", lip: "8",
-  });
+    origin: `${wx(ecx)} ${wy(ecx + cabHalf - 8)} ${wz(z0 + doorH / 2)}`,
+    spawnflags: "0", speed: "8", wait: "2", lip: "8", distance: String(doorW),
+  }, [[ecx - doorW / 2, cabHalf - 14, z0, ecx + doorW / 2, cabHalf - 2, z0 + doorH]],
+    "metal/metalwall003a");
 
-  // 到层提示音（plats/elevbell1.wav）
+  // 到层提示音（plats/elevbell1.wav），origin 在厢内
   addEntity("ambient_generic", {
     targetname: `${en}_bell`,
     origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0 + 64)}`,
@@ -594,23 +620,63 @@ function buildGates(doc, ctx) {
   });
 }
 
-// —— 天台 5 处空间 ——
+// —— 天台 5 处空间 + 8F→天台静态维保楼梯（nav 洪泛备用通道，电梯为快捷竖井）——
 function buildRooftop(doc, ctx) {
   const { wx, wy, wz, addBox, addDetail, addProp, addEntity, wallMats, ceilMats, r, rng, MAT } = ctx;
   const zR = TOWER.roofZ;
-  // 天台楼板
-  addBox(-TOWER.half, -TOWER.half, zR - 8, TOWER.half, TOWER.half, zR, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
-  // 五处分区：观景平台（南）/ 电梯机房（中北）/ 水箱间（西北）/ 冷却塔平台（东北）/ 楼梯顶间（西南）
+  const zStart = FLOORS.find((f) => f.id === "F8").z0;   // 1152，F8 楼面
+  const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
+
+  // 天台楼板：先切电梯井洞（±120），再切维保楼梯到达口洞（顶平台 x[-530,-370] y[400,600]）
+  const ELEV_HOLE = [-120, -120, 120, 120];
+  const STAIR_HOLE = [-530, 400, -370, 600];
+  let rects = [[-TOWER.half, -TOWER.half, TOWER.half, TOWER.half]];
+  rects = cutRects(rects, ELEV_HOLE);
+  rects = cutRects(rects, STAIR_HOLE);
+  for (const q of rects) {
+    if (q[2] - q[0] > 4 && q[3] - q[1] > 4) {
+      addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
+    }
+  }
+
+  // ── 维保楼梯 3 跑：1152→1508→1864→2220，每跑升 356、水平 740（≈25.7°，≤已走通的 F1→F2 25.6°）──
+  // 独占北外环带（y 400..600，x -530..530），不压核心筒/电梯井/坡道井。
+  const XL = -370, XR = 370, YB0 = 400, YB1 = 600;
+  const zs = [zStart, 1508, 1864, zR];
+  // 四个平台：起跑（东）、中 1（西）、中 2（东）、顶（西，顶面 == 天台板 2220）
+  addBox(XR, YB0, zs[0] - 16, 530, YB1, zs[0], stairMats);
+  addBox(-530, YB0, zs[1] - 16, XL, YB1, zs[1], stairMats);
+  addBox(XR, YB0, zs[2] - 16, 530, YB1, zs[2], stairMats);
+  addBox(-530, YB0, zs[3] - 16, XL, YB1, zs[3], stairMats);
+  // 楔刷坡道：行走方向沿 x，坡面在 x 方向升降（xL 端 zL、xR 端 zR）；
+  // run1 东→西（南半幅 y400..515）；run2 西→东（北半幅 y485..600）；run3 东→西（南半幅）
+  function ramp(xL, zL, xR, zR, y0, y1) {
+    doc.wedge([
+      { x: wx(xL), y: wy(y0), z: wz(zL) },
+      { x: wx(xR), y: wy(y0), z: wz(zR) },
+      { x: wx(xR), y: wy(y1), z: wz(zR) },
+      { x: wx(xL), y: wy(y1), z: wz(zL) },
+    ], wz(zStart - 8), stairMats);
+  }
+  ramp(XR, zs[0], XL, zs[1], 400, 515);   // run1 东低→西高，南半幅
+  ramp(XL, zs[1], XR, zs[2], 485, 600);   // run2 西低→东高，北半幅
+  ramp(XR, zs[2], XL, zs[3], 400, 515);   // run3 东低→西高，南半幅
+  // 围护薄墙：北缘 + 西端；东端起跑口朝 F8 环廊敞开（56 宽以上通道）
+  addBox(-530, 592, zStart, 530, 600, zR, wallMats);
+  addBox(-530, YB0, zStart, -514, YB1, zR, wallMats);
+  addBox(514, YB0, zStart, 530, YB1, zR, wallMats);
+
+  // 五处分区：楼梯顶间落在顶平台正上方；电梯机房避开井道 ±120 开口
   const zones = [
     { name: "观景平台", x: 0, y: -480, m: "roof" },
-    { name: "电梯机房", x: 0, y: 120, m: "roof" },
+    { name: "电梯机房", x: 0, y: 220, m: "roof" },
     { name: "水箱间", x: -480, y: 360, m: "roof" },
     { name: "冷却塔平台", x: 480, y: 360, m: "roof" },
-    { name: "楼梯顶间", x: -480, y: -360, m: "roof" },
+    { name: "楼梯顶间", x: -450, y: 500, m: "roof" },
   ];
   const models = MODELS.roof;
   zones.forEach((z, i) => {
-    // 分区矮墙/围护
+    // 分区矮墙/围护（楼梯顶间矮墙只贴顶平台外缘，不压到达口）
     addDetail(z.x - 160, z.y - 120, zR, z.x + 160, z.y - 100, zR + 72, wallMats);
     addProp(models[i % models.length], z.x, z.y, zR, r(rng() * 360));
   });
