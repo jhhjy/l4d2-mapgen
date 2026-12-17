@@ -40,7 +40,7 @@ STORY_H = 144.0       # 层高模数 128 + 16
 DESIGN = dict(
     # 地标塔总高（u）：三图各一档，均落在 30–50 倍玩家高（2160–3600u）内
     landmark=dict(city_c1=3000, city_c2=2800, city_c3=3300),
-    # 次高塔 = 地标 × 比例（60–80%）：T1=可进入楼（观景塔，电梯所在）
+    # 次高塔 = 地标 × 比例（60–80%）：T1=可进入楼（观景塔）= 每张 city 图的游玩主体
     secondary_ratio=[0.74, 0.68, 0.62],
     # 街道峡谷：两侧街墙 ≥1800u、沿街长度 ≥2400u、街宽 ≤900u（H/W = 2.0）
     canyon=dict(wall_h=1800, wall_len=2400, street_w=900),
@@ -48,17 +48,115 @@ DESIGN = dict(
     seg=dict(podium_top=220,    # 底商门头段 0–220u（招牌 132–156，雨棚 220）
              window_bay=96,     # 中段窗格开间 96u、窗 48×72u（小而密）
              ),
-    # 可进入楼 A1（= T1 观景塔，city_c1 口径 H=2220u）
+    # 可进入楼 T1（= 次高塔，city_c1 口径 H=2220u）：可玩 8 层 + 天台（每层 144u，1F 挑高 2 层）
     tower=dict(H=2220, fp=1600,
                z_lobby_top=288,   # 1F 大堂：挑高 2 层（0–288u）
-               z_offA_top=432,    # 2F 标准办公层 A：288–432u
-               z_offB_top=576,    # 3F 标准办公层 B：432–576u
-               z_mech_top=720,    # 4F 设备/避难层：576–720u
+               z8_top=1296,       # 1F–8F 可玩层顶 = 9×144u；9F–15F 塔身 1296–2160 + 60 塔冠 → 2220
                z_roof=2220),      # 天台观景层屋面 2220u（上方女儿墙/设备/天线）
-    # 电梯：func_elevator 轿厢外框 128×128，井道内净 96×96，门洞 64×100
+    # 电梯（客梯2，func_elevator）：轿厢外框 128×128、井道内净 96×96、门洞 64×100；6 停靠层（含天台）
     elev=dict(car=128, inner=96, door_w=64, door_h=100, speed=600,
-              stops=[("stop_1", 16, "1F 大堂"), ("stop_2", 432, "3F 办公层B"), ("stop_3", 2220, "天台·观景层")]),
+              stops=[("stop_1", 16, "1F 大堂"), ("stop_2", 432, "3F 会议/老板层"), ("stop_3", 576, "4F 服务器/档案层"),
+                     ("stop_4", 864, "6F 设备/避难层"), ("stop_5", 1152, "8F 观景前厅"), ("stop_6", 2220, "天台·观景平台")]),
 )
+
+# =====================================================================
+# 可玩剖面「单楼地图 · 内部路线复杂度」：可玩 8 层 + 天台，一层一主题
+#   房间按外围环带（N/S/E/W，312u 深，见 RING）等分摆放；坐标为楼层平面坐标（u）
+#   判据（P 系列）：可玩层 ≥6、房间 ≥25、cycle rank ≥3、竖向 ≥2、落差 ≥1、锁钥 ≥1、断点 ≥1、主线 ≥3000u
+# =====================================================================
+PLAY = dict(
+    floors=[
+        dict(key="1F", theme="大堂 / 门厅（挑高 2 层）", z0=0, z1=288, col="#f3e2c7",
+             bands=dict(N=["前台接待", "大堂主厅", "问讯/导视"],
+                        S=["消防控制室", "门厅（正门）", "保安值班室"],
+                        E=["休息等候区", "行李寄存"],
+                        W=["访客卫生间", "储物间"]),
+             note="电梯厅：断电，呼梯无反应；楼梯A/B 可上楼"),
+        dict(key="2F", theme="开敞格子间（隔断迷宫）", z0=288, z1=432, col="#dff0ff",
+             bands=dict(N=["格子间A", "格子间B", "打印复印间"],
+                        S=["格子间C", "格子间D", "电话间"],
+                        E=["小会议室"],
+                        W=["茶水角/文件柜"]),
+             note="隔断 1.35m（53u）迷宫；D2 塌陷 ↓ 1F"),
+        dict(key="3F", theme="会议 / 老板层", z0=432, z1=576, col="#e6f0e6",
+             bands=dict(N=["大会议室", "中会议室", "小会议室"],
+                        S=["老板间", "老板休息室", "秘书/助理间"],
+                        E=["接待前厅"],
+                        W=["茶水间"]),
+             note="老板间：门禁卡（可开 6F→7F 防火门）"),
+        dict(key="4F", theme="服务器 / 档案层（窄巷+机房）", z0=576, z1=720, col="#e9e9f4",
+             bands=dict(N=["服务器机房1", "服务器机房2", "监控室"],
+                        S=["档案库房", "档案整理室", "IT值班室"],
+                        E=["UPS/电池间"],
+                        W=["通风机房"]),
+             note="监控室：闸2（释放 6F→7F 防火门）；D1 塌楼板 ↓ 3F"),
+        dict(key="5F", theme="茶水 / 餐厅层", z0=720, z1=864, col="#eaf7e9",
+             bands=dict(N=["员工餐厅（西）", "员工餐厅（东）"],
+                        S=["配餐间", "厨房", "库房"],
+                        E=["休息厅"],
+                        W=["活动室"]),
+             note="楼梯B 5F→6F 起火 ×（改走楼梯A）"),
+        dict(key="6F", theme="设备 / 避难层（管道迷宫）", z0=864, z1=1008, col="#e2e2e2",
+             bands=dict(N=["避难区", "空调机房"],
+                        S=["配电室", "水泵房/水箱", "发电机房"],
+                        E=["风机房"],
+                        W=["管道夹层"]),
+             note="配电室：闸1 合闸 → 电梯通电"),
+        dict(key="7F", theme="空中大堂（换乘层）", z0=1008, z1=1152, col="#f6f0d9",
+             bands=dict(N=["换乘厅", "观景区"],
+                        S=["候梯休息室", "值班室"],
+                        E=["设备小间"],
+                        W=["卫生间"]),
+             note="6F→7F 防火门：闸2 释放后可通行"),
+        dict(key="8F", theme="观景前厅（塔冠入口）", z0=1152, z1=1296, col="#e8f4fb",
+             bands=dict(N=["观景前厅", "展陈间"],
+                        S=["观景控制室", "设备小间"],
+                        E=["上层楼梯厅"],
+                        W=["纪念品/售货"]),
+             note="楼梯 A/B → 天台（924u，58 级）"),
+    ],
+    roof_rooms=["观景平台", "电梯机房", "水箱间", "冷却塔平台", "楼梯顶间"],
+    stairsA=dict(label="剪刀楼梯 A", block=("3F", "4F"), why="塌落物堵死"),
+    stairsB=dict(label="剪刀楼梯 B", block=("5F", "6F"), why="起火"),
+    elev_stops=["1F", "3F", "4F", "6F", "8F", "RF"],
+    drops=[("D1", "4F", "3F", "塌楼板 96×96 洞口（−144u）"),
+           ("D2", "2F", "1F", "西南角地板塌陷（−144u）")],
+    locks=[("闸1", "6F 配电室", "电梯主电源合闸 → 呼梯按钮 Enable（电梯通电）"),
+           ("闸2", "4F 监控室", "电磁释放 → 6F→7F 防烟楼梯间防火门解锁")],
+    loops=["L1  1F–2F：大堂 → 楼梯A ↑ → 2F 环廊 → 楼梯B ↓ → 大堂",
+           "L2  2F–3F：2F 环廊 → 楼梯A ↑ → 3F → 楼梯B ↓ → 2F",
+           "L3  4F–5F：4F 环廊 → 楼梯A ↑ → 5F → 楼梯B ↓ → 4F",
+           "L4  6F–7F：6F 环廊 → 楼梯A ↑ → 7F → 楼梯B ↓ → 6F",
+           "L5  4F 塌楼板 ↓ 3F → 楼梯B ↑ 4F（落差 + 楼梯成环）",
+           "L6  电梯 – 楼梯：1F 电梯 → 3F → 楼梯A ↓ 2F → 楼梯B ↓ 1F",
+           "L7  每层环廊一圈（9 条：1F–8F + 天台）"],
+    mainline=[("1F 门厅 → 大堂 → 前台 → 电梯厅（试按，无反应）", 1090),
+              ("1F 电梯厅 → 楼梯 B 厅（1F）", 420),
+              ("楼梯 B：1F → 2F（144u 升，9 级 × 32u）", 386),
+              ("2F 格子间迷宫 A→B→C→D（1.35m 隔断绕行）", 2100),
+              ("2F 打印复印间 → 楼梯 A 厅", 260),
+              ("楼梯 A：2F → 3F", 386),
+              ("3F 大会议室 → 老板间（门禁卡）", 520),
+              ("3F 老板间 → 楼梯 B 厅", 380),
+              ("楼梯 B：3F → 4F", 386),
+              ("4F 服务器机房 1 → 监控室（闸2：释放 6F→7F 防火门）", 640),
+              ("4F 监控室 → 档案库房窄巷", 700),
+              ("4F 档案库房 → 楼梯 A 厅", 330),
+              ("楼梯 A：4F → 5F", 386),
+              ("5F 员工餐厅 → 配餐间 → 厨房", 520),
+              ("5F 厨房 → 楼梯 B 厅（起火，退回）", 240),
+              ("5F 楼梯 B 厅 → 环廊 → 楼梯 A 厅", 420),
+              ("楼梯 A：5F → 6F", 386),
+              ("6F 管道夹层 → 配电室（闸1：合闸，电梯通电）", 700),
+              ("6F 配电室 → 楼梯 A 厅", 380),
+              ("楼梯 A：6F → 7F（防火门已释放）", 386),
+              ("7F 换乘厅 → 观景区 → 楼梯 B 厅", 660),
+              ("楼梯 B：7F → 8F", 386),
+              ("8F 观景前厅 → 观景控制室 → 楼梯 A 厅", 660),
+              ("楼梯 A：8F → 天台（924u 升 = 58 级 × 16u）", 2366),
+              ("天台 楼梯顶间 → 观景平台（俯瞰点，终局）", 420)],
+)
+
 
 # 平面图核心筒布置（相对楼层中心，u）：x 向右为东，y 向上为北
 CORE = dict(size=720,
@@ -472,61 +570,67 @@ def fig2(outdir):
 # 图 3 · 竖向剖面图（可进入楼 T1）
 # =====================================================================
 def fig3(outdir):
-    T = DESIGN["tower"]
-    H = T["H"]; FP = T["fp"]
-    fig, ax = plt.subplots(figsize=(14, 17))
-    # 外轮廓
+    """竖向剖面图（可玩 8 层 + 天台）：一层一主题 + 电梯 6 停靠 + 剪刀楼梯 A/B（2 断点）+ 单向落差 D1 / D2 + 闸1 / 闸2。"""
+    T = DESIGN["tower"]; H = T["H"]; FP = T["fp"]
+    fl = PLAY["floors"]
+    fig, ax = plt.subplots(figsize=(15.5, 18.5))
     ax.add_patch(Rectangle((-FP / 2, 0), FP, H, facecolor="#f7f9fc", edgecolor="#1f6fb2", lw=2.0, zorder=1))
-    # 楼层填充
-    layers = [
-        (0, 16, "#bbbbbb", "结构楼板 16u"),
-        (16, T["z_lobby_top"], "#f3e2c7", "1F 大堂（挑高 2 层 = 272u 净高）"),
-        (T["z_lobby_top"], T["z_offA_top"], "#dff0ff", "2F 标准办公层 A"),
-        (T["z_offA_top"], T["z_offB_top"], "#dff0ff", "3F 标准办公层 B"),
-        (T["z_offB_top"], T["z_mech_top"], "#e2e2e2", "4F 设备 / 避难层"),
-    ]
-    for z0, z1, col, lab in layers:
-        ax.add_patch(Rectangle((-FP / 2, z0), FP, z1 - z0, facecolor=col, edgecolor="#556", lw=0.8, zorder=2))
-    ax.add_patch(Rectangle((-FP / 2, T["z_mech_top"]), FP, H - T["z_mech_top"], facecolor="#eef3f8",
-                           edgecolor="#556", lw=0.8, hatch="...", zorder=2))
-    ax.text(360, (T["z_mech_top"] + H) / 2, "5F–15F 上部塔身\n（外观层：窗格 + 竖肋，不开放）\n标高 %d – %d u" % (T["z_mech_top"], H),
-            ha="center", va="center", fontsize=10.5, color="#555",
-            bbox=dict(fc="white", ec="none", alpha=0.85, pad=3), zorder=8)
 
-    # ---- 电梯井（中央偏左）----
+    # ---- 8 层可玩层（每层主题色）----
+    for f in fl:
+        ax.add_patch(Rectangle((-FP / 2, f["z0"]), FP, f["z1"] - f["z0"], facecolor=f["col"], edgecolor="#556", lw=0.8, zorder=2))
+    zt = fl[-1]["z1"]          # 1296
+    ax.add_patch(Rectangle((-FP / 2, zt), FP, H - zt, facecolor="#eef3f8", edgecolor="#556", lw=0.8, hatch="...", zorder=2))
+    ax.text(430, (zt + H) / 2 + 100, "9F–15F 上部塔身（不开放）\n外观层：窗格 + 竖肋\n标高 %d – %d u（924u）+ 60u 塔冠" % (zt, H),
+            ha="center", va="center", fontsize=10, color="#555",
+            bbox=dict(fc="white", ec="none", alpha=0.9, pad=3), zorder=8)
+
+    # ---- 电梯井（客梯2，func_elevator）----
     ex = -180
     ax.add_patch(Rectangle((ex - 64, 0), 128, H - 16, facecolor="#d9ecff", edgecolor="#1f6fb2", lw=1.2, ls="--", zorder=3))
-    for name, z, lab in DESIGN["elev"]["stops"]:
-        ax.add_patch(Rectangle((ex - 64, z - 16), 128, 16, facecolor="#1f6fb2", edgecolor="none", zorder=5))
-        ax.plot([ex - 90, ex + 90], [z, z], color="#1f6fb2", lw=2.0, zorder=6)
-        ax.text(ex - 76, z + 10, "停靠 %s  %s  z=%du" % (name, lab, z),
-                fontsize=8.6, color="#134a78", ha="right", va="bottom", fontweight="bold",
-                bbox=dict(fc="white", ec="none", alpha=0.88, pad=1.5), zorder=8)
-        # 厅门
-        ax.plot([ex - 64, ex - 64], [z, z + 100], color="#134a78", lw=3.4, zorder=7)
-    # 轿厢（画在天台层）
+    for i, (name, z, lab) in enumerate(DESIGN["elev"]["stops"]):
+        ax.plot([ex - 88, ex + 88], [z, z], color="#1f6fb2", lw=2.0, zorder=6)
+        ax.plot([ex - 64, ex - 64], [z, z + 100], color="#134a78", lw=3.2, zorder=7)
+        ax.text(ex - 94, z + 4, "s%d" % (i + 1), fontsize=8.0, color="#134a78", ha="right", va="bottom", fontweight="bold", zorder=8)
     ax.add_patch(Rectangle((ex - 56, H - 16 - 104), 112, 104, facecolor="#9fd0f5", edgecolor="#134a78", lw=1.5, zorder=6))
-    ax.text(ex, H - 16 - 52, "轿厢\nfunc_elevator\n128×128 平台", ha="center", va="center", fontsize=7.5, color="#134a78")
-    ax.annotate("电梯井（竖井）\nfunc_elevator speed=600\n上/下：top/bottom 坐标\n停靠：MoveToFloor 参数=层名",
-                xy=(ex + 64, 1100), xytext=(ex + 250, 1150), fontsize=9, color="#134a78",
-                bbox=dict(fc="#eaf4ff", ec="#1f6fb2", lw=0.8, pad=2),
-                arrowprops=dict(arrowstyle="->", color="#1f6fb2", lw=1.0), zorder=9)
+    ax.text(ex, H - 16 - 52, "轿厢", ha="center", va="center", fontsize=8, color="#134a78", zorder=8)
+    ax.text(ex, 150, "电梯\n井", ha="center", va="center", fontsize=8, color="#134a78",
+            bbox=dict(fc="#eaf4ff", ec="none", alpha=0.9, pad=1), zorder=8)
 
-    # ---- 剪刀楼梯（中央偏右）----
+    # ---- 剪刀楼梯 A / B（两跑错位，1F – 天台）----
     sx = 200
-    ax.add_patch(Rectangle((sx - 96, 0), 192, T["z_mech_top"], facecolor="#e8f5e9", edgecolor="#2e7d32", lw=1.2, zorder=3))
-    zz = 16
-    k = 0
-    while zz < T["z_mech_top"] - 20:
-        zz2 = min(zz + 72, T["z_mech_top"])
+    ax.add_patch(Rectangle((sx - 96, 0), 192, H - 16, facecolor="#e8f5e9", edgecolor="#2e7d32", lw=1.2, zorder=3))
+    zz = 16; k = 0
+    while zz < H - 30:
+        zz2 = min(zz + 72, H - 16)
         x0 = sx - 70 if k % 2 == 0 else sx + 10
         ax.add_patch(Polygon([[x0, zz], [x0 + 60, zz], [x0 + 60, zz2], [x0, zz2]], closed=True,
-                             facecolor="#a5d6a7" if k % 2 == 0 else "#81c784", edgecolor="#2e7d32", lw=0.6, zorder=4))
+                             facecolor="#a5d6a7" if k % 2 == 0 else "#81c784", edgecolor="#2e7d32", lw=0.5, zorder=4))
         zz = zz2; k += 1
-    ax.annotate("剪刀楼梯（疏散）\n两跑错位：A 跑 1F-3F\nB 跑 2F-4F，中间设前室\n净宽 128u，踏步 16×32",
-                xy=(sx + 96, 400), xytext=(sx + 200, 420), fontsize=9, color="#1b5e20",
-                bbox=dict(fc="#eef8ee", ec="#2e7d32", lw=0.8, pad=2),
-                arrowprops=dict(arrowstyle="->", color="#2e7d32", lw=1.0), zorder=9)
+    # 断点：A 3F→4F 堵；B 5F→6F 起火
+    for zc, lab in ((504, "×A 3F→4F 堵（绕B）"), (936, "×B 5F→6F 起火（绕A）")):
+        ax.plot([sx, sx], [zc - 34, zc + 34], color="#c62828", lw=4.0, zorder=9)
+        ax.plot([sx - 24, sx + 24], [zc - 34, zc + 34], color="#c62828", lw=3.0, zorder=9)
+        ax.plot([sx - 24, sx + 24], [zc + 34, zc - 34], color="#c62828", lw=3.0, zorder=9)
+        ax.annotate(lab, xy=(sx + 96, zc), xytext=(sx + 110, zc + 40), fontsize=8.4, color="#b71c1c", va="center",
+                    bbox=dict(fc="#fff1f0", ec="#c62828", lw=0.8, pad=2),
+                    arrowprops=dict(arrowstyle="->", color="#c62828", lw=1.0), zorder=10)
+        ax.text(sx - 30, zc, "A" if zc < 600 else "B", fontsize=10, fontweight="bold", color="#b71c1c", ha="right", va="center", zorder=10)
+
+    # ---- 单向落差 D1 / D2 ----
+    for (z_hi, z_lo, lab) in ((576, 432, "D1 塌楼板 4F → 3F（−144u 单向）"), (288, 16, "D2 塌陷 2F → 1F（−144u 单向）")):
+        ax.annotate("", xy=(-560, z_lo), xytext=(-560, z_hi),
+                    arrowprops=dict(arrowstyle="-|>", color="#d84315", lw=2.2, ls="--"), zorder=9)
+        ax.text(-580, (z_hi + z_lo) / 2, lab, fontsize=7.6, color="#bf360c", ha="right", va="center",
+                bbox=dict(fc="#fff8e1", ec="none", alpha=0.9, pad=1.2), zorder=10)
+
+    # ---- 闸1 / 闸2 ----
+    ax.annotate("闸1  配电室（6F）合闸\n→ 电梯通电（呼梯按钮 Enable）", xy=(-300, 930), xytext=(-1380, 1010),
+                fontsize=8.2, color="#6a1b9a", bbox=dict(fc="#f3e5f5", ec="#8e24aa", lw=0.8, pad=2),
+                arrowprops=dict(arrowstyle="->", color="#8e24aa", lw=1.0), zorder=10)
+    ax.annotate("闸2  监控室（4F）释放\n→ 6F→7F 防火门解锁", xy=(-300, 650), xytext=(-1380, 560),
+                fontsize=8.2, color="#6a1b9a", bbox=dict(fc="#f3e5f5", ec="#8e24aa", lw=0.8, pad=2),
+                arrowprops=dict(arrowstyle="->", color="#8e24aa", lw=1.0), zorder=10)
 
     # ---- 天台 ----
     zr = H
@@ -541,31 +645,38 @@ def fig3(outdir):
     ax.plot([520, 490], [zr + 300, zr + 300], color="#333", lw=2.0, zorder=5)
     ax.plot([520, 550], [zr + 260, zr + 260], color="#333", lw=2.0, zorder=5)
     ax.text(560, zr + 250, "天线 / 避雷针\n（+380u）", fontsize=8.5, va="center")
-    ax.annotate("天台观景层 z=%du\n（屋顶俯瞰点：360° 视线）" % zr, xy=(0, zr), xytext=(0, zr + 620),
+    ax.annotate("天台观景层 z=%du：360° 俯瞰点 / 终局" % zr, xy=(0, zr), xytext=(0, zr + 640),
                 fontsize=11, ha="center", color="#0a5d38", fontweight="bold",
                 bbox=dict(fc="#eefaf3", ec="#0a8f4d", lw=1.0, pad=3),
                 arrowprops=dict(arrowstyle="->", color="#0a8f4d", lw=1.2), zorder=10)
 
     # ---- 左侧标高尺 ----
-    for zz in (0, 16, T["z_lobby_top"], T["z_offA_top"], T["z_offB_top"], T["z_mech_top"], H):
-        ax.plot([-FP / 2 - 90, -FP / 2], [zz, zz], color="#333", lw=0.8)
-        ax.text(-FP / 2 - 100, zz, "%d u" % zz, fontsize=9, ha="right", va="center")
-        ax.text(-FP / 2 - 250, zz, "(%.1f m)" % (zz * U_M), fontsize=7.5, ha="right", va="center", color="#666")
-    # 层名标注（右侧）
-    for z0, z1, lab in ((16, T["z_lobby_top"], "1F 大堂 · 挑高 2 层"),
-                        (T["z_lobby_top"], T["z_offA_top"], "2F 办公层 A（144u）"),
-                        (T["z_offA_top"], T["z_offB_top"], "3F 办公层 B（144u）"),
-                        (T["z_offB_top"], T["z_mech_top"], "4F 设备/避难层（144u）")):
-        ax.annotate(lab, xy=(FP / 2, (z0 + z1) / 2), xytext=(FP / 2 + 120, (z0 + z1) / 2),
-                    fontsize=9.5, va="center", ha="left",
-                    arrowprops=dict(arrowstyle="-", color="#555", lw=0.8))
+    ticks = [0, 16] + [f["z1"] for f in fl] + [H]
+    for zz in ticks:
+        ax.plot([-FP / 2 - 60, -FP / 2], [zz, zz], color="#333", lw=0.8)
+        ax.text(-FP / 2 - 70, zz, "%d" % zz, fontsize=8.5, ha="right", va="center")
 
-    ax.set_xlim(-1500, 1550); ax.set_ylim(-260, 3050)
+    # ---- 右侧层名（停靠层带 s# 标注）----
+    stops = DESIGN["elev"]["stops"]
+    stop_by_z = {z: ("s%d %s" % (i + 1, lab)) for i, (_n, z, lab) in enumerate(stops)}
+    for f in fl:
+        zc = 16 if f["key"] == "1F" else f["z0"]
+        tag = ("  ● " + stop_by_z[zc]) if zc in stop_by_z else ""
+        lab = "%s %s（%d–%du）%s" % (f["key"], f["theme"], f["z0"], f["z1"], tag)
+        ax.annotate(lab, xy=(FP / 2, (f["z0"] + f["z1"]) / 2), xytext=(FP / 2 + 70, (f["z0"] + f["z1"]) / 2),
+                    fontsize=8.6, va="center", ha="left", arrowprops=dict(arrowstyle="-", color="#555", lw=0.8))
+    ax.annotate("天台 观景 / 终局（z=%du）  ● %s" % (H, stop_by_z.get(H, "")),
+                xy=(FP / 2, H + 24), xytext=(FP / 2 + 70, H + 60),
+                fontsize=9.0, va="center", ha="left", color="#0a5d38", fontweight="bold",
+                arrowprops=dict(arrowstyle="-", color="#0a8f4d", lw=1.0))
+
+    ax.set_xlim(-1560, 2100); ax.set_ylim(-260, 3050)
     ax.set_aspect("equal", adjustable="box")
-    ax.set_xlabel("楼层宽度方向（u）· 剖面：可进入楼 T1 = city_c1 的次高塔（H=%du）" % H, fontsize=9.5)
+    ax.set_xlabel("楼层宽度方向（u）· 剖面：可进入楼 T1（次高塔，H=%du）= 每张 city 图的游玩主体（可玩 8 层 + 天台）" % H, fontsize=9.5)
     ax.set_ylabel("标高 z（u）", fontsize=11)
-    ax.set_title("图 3  竖向剖面图：大堂（挑高）→ 标准办公层 ×2 → 设备/避难层 → 上部塔身 → 天台观景层（含电梯井与停靠层）",
-                 fontsize=13, pad=12)
+    ax.set_title("图 3  竖向剖面图：1F 大堂 → 2F 格子间 → 3F 会议/老板 → 4F 服务器/档案 → 5F 茶水/餐厅 → 6F 设备/避难 → 7F 空中大堂 → 8F 观景前厅 → 天台\n"
+                 "（电梯 6 停靠 s1–s6 · 剪刀楼梯 A/B 1F–天台，A 断 3F→4F、B 断 5F→6F · 落差 D1/D2 · 闸1 电梯电源 · 闸2 防火门）",
+                 fontsize=11, pad=12)
     ax.grid(axis="y", color="#ececec", lw=0.4)
     ax.set_axisbelow(True)
     fig.tight_layout()
@@ -575,8 +686,10 @@ def fig3(outdir):
 
 
 # =====================================================================
-# 图 4 · 标准层平面图
+# 图 4 · 标准层平面图（2F 格子间层口径）
 # =====================================================================
+
+
 def fig4(outdir):
     """标准层平面图：1600×1600u 楼板；核心筒 720（20%），环廊 128，外围办公进深 312。"""
     fig, ax = plt.subplots(figsize=(15, 15))
@@ -650,7 +763,7 @@ def fig4(outdir):
     ax.text(-960, 425, "环廊 128u", fontsize=7.5, ha="right", color="#8a6d00")
     ax.text(0, -1065, "净高：办公区吊顶下 2.7m（106u）· 走廊 2.2m（87u）· 门洞净宽 56u / 高 104u · 层高 144u（3.66m）· 隔断 1.35m（53u）",
             ha="center", fontsize=8.5, color="#444")
-    ax.text(0, 1010, "图 4  标准层平面图（核心筒 + 电梯厅 + 环廊 + 外围办公区；门位 ○ 与净空）", ha="center", fontsize=14)
+    ax.text(0, 1010, "图 4  标准层平面图（2F 格子间层口径：核心筒 + 电梯厅 + 环廊 + 外围办公区；门位 ○ 与净空）", ha="center", fontsize=14)
 
     leg = [Rectangle((0, 0), 1, 1, fc=kind_col[k], ec="#333", label=l) for k, l in
            (("elev", "客梯"), ("fire", "消防电梯"), ("stair", "剪刀楼梯"), ("wc", "卫生间"), ("shaft", "管井"))]
@@ -670,56 +783,109 @@ def fig4(outdir):
 # =====================================================================
 # 图 5 · 可进入楼每层平面 + 路线（楼梯 / 电梯 / 环廊回路）
 # =====================================================================
+def _band_rects(band, names):
+    """把外围环带（N/S/E/W，312u 深）等分成 len(names) 个房间：返回 [(名字, x0, y0, x1, y1)]。"""
+    out = []
+    n = len(names)
+    for i, nm in enumerate(names):
+        if band == "N":
+            out.append((nm, -800 + 1600.0 * i / n, 488, -800 + 1600.0 * (i + 1) / n, 800))
+        elif band == "S":
+            out.append((nm, -800 + 1600.0 * i / n, -800, -800 + 1600.0 * (i + 1) / n, -488))
+        elif band == "E":
+            out.append((nm, 488, -488 + 976.0 * i / n, 800, -488 + 976.0 * (i + 1) / n))
+        elif band == "W":
+            out.append((nm, -800, -488 + 976.0 * i / n, -488, -488 + 976.0 * (i + 1) / n))
+    return out
+
+
 def fig5(outdir):
-    T = DESIGN["tower"]; O = T["fp"] / 2
-    floors = [("1F 大堂  z=0–288u（挑高 2 层）", ["前台", "闸机", "电梯厅", "楼层指引", "休息区", "消防控制室"], "#f3e2c7"),
-              ("2F 办公层 A  z=288–432u", ["格子间", "会议室", "茶水间", "卫生间"], "#dff0ff"),
-              ("3F 办公层 B  z=432–576u", ["格子间", "老板间", "机房", "打印区"], "#dff0ff"),
-              ("4F 设备/避难层  z=576–720u", ["空调机组", "风机", "水箱", "配电柜"], "#e2e2e2"),
-              ("天台 观景层  z=2220u", ["观景平台", "电梯机房", "冷却塔", "天线/女儿墙"], "#eefaf3")]
-    fig, axes = plt.subplots(1, 5, figsize=(27, 6.8))
-    for i, (ax, (title, items, col)) in enumerate(zip(axes, floors)):
-        ax.add_patch(Rectangle((-O, -O), 2 * O, 2 * O, facecolor=col, edgecolor="black", lw=1.6))
-        # 核心筒
-        ax.add_patch(Rectangle((-360, -360), 720, 720, facecolor="#f0f0f0", edgecolor="#333", lw=1.2, ls="--"))
-        # 电梯井（2 台客梯 + 消防电梯位置）
-        ax.add_patch(Rectangle((-340, -340), 490, 190, facecolor="#9fd0f5", edgecolor="#1f6fb2", lw=1.2))
-        ax.text(-95, -245, "电梯（停靠层）", fontsize=8.2, ha="center", va="center")
-        if i not in (1, 3):     # 停靠：1F / 3F / 天台
-            ax.plot(120, -170, marker="o", ms=10, mfc="none", mec="#d62728", mew=2.2, zorder=9)
-            ax.annotate("电梯停靠层", xy=(120, -340), xytext=(120, -430), ha="center", fontsize=7.8, color="#b71c1c",
-                        fontweight="bold")
-        # 楼梯
-        ax.add_patch(Rectangle((-340, 20), 300, 300, facecolor="#a5d6a7", edgecolor="#2e7d32", lw=1.0))
-        ax.text(-190, 170, "剪刀楼梯", fontsize=8.2, ha="center", va="center")
-        # 环廊（128 带）
-        ax.add_patch(Rectangle((-488, -488), 976, 976, facecolor="none", edgecolor="#c9a227", lw=2.6))
-        # 房间（外圈 6 个示意格）
-        spots = [(-640, 560), (-200, 610), (200, 610), (640, 560), (-640, -600), (640, -600)]
-        for k, nm in enumerate(items):
-            sx, sy = spots[k % len(spots)]
-            ax.add_patch(Rectangle((sx - 130, sy - 78), 260, 156, facecolor="white", edgecolor="#666", lw=0.8, alpha=0.92))
-            ax.text(sx, sy, nm, fontsize=7.6, ha="center", va="center")
-        # 环廊回路（橙色虚线）+ 方向箭头
-        loop = [(-488, -488), (488, -488), (488, 488), (-488, 488), (-488, -488)]
-        ax.plot([p[0] for p in loop], [p[1] for p in loop], color="#e67e22", lw=2.0, ls="--", zorder=8)
-        ax.annotate("", xy=(-488, 200), xytext=(-488, -200), arrowprops=dict(arrowstyle="-|>", color="#e67e22", lw=1.8))
-        ax.annotate("", xy=(200, -488), xytext=(-200, -488), arrowprops=dict(arrowstyle="-|>", color="#e67e22", lw=1.8))
-        if i > 0:
-            ax.annotate("↑ 电梯井", xy=(-95, -360), xytext=(-95, -560), ha="center", fontsize=7.5, color="#1f6fb2")
-        if i < 3:
-            ax.annotate("↑ 楼梯", xy=(-190, 320), xytext=(-190, 420), ha="center", fontsize=7.5, color="#2e7d32")
-        ax.set_title(title, fontsize=10.5)
-        ax.set_xlim(-820, 820); ax.set_ylim(-820, 820); ax.set_aspect("equal")
+    """可进入楼 T1 每层平面 + 路线（可玩 8 层 + 天台，3×3 九幅）：一层一主题 + 房间 / 电梯停靠 / 楼梯断点 / 落差 / 闸。"""
+    fl = PLAY["floors"]
+    stops = set(PLAY["elev_stops"])
+    fig, axes = plt.subplots(3, 3, figsize=(25, 25.5))
+    for idx, ax in enumerate(axes.flat):
+        if idx < 8:
+            f = fl[idx]
+            ax.add_patch(Rectangle((-800, -800), 1600, 1600, facecolor=f["col"], edgecolor="black", lw=1.6, zorder=1))
+            # 核心筒（虚线）
+            ax.add_patch(Rectangle((-360, -360), 720, 720, facecolor="#f2f2f2", edgecolor="#333", lw=1.0, ls="--", zorder=3, alpha=0.9))
+            # 剪刀楼梯 A / B
+            ax.add_patch(Rectangle((-340, 20), 140, 300, facecolor="#a5d6a7", edgecolor="#2e7d32", lw=0.9, zorder=4))
+            ax.add_patch(Rectangle((-180, 20), 140, 300, facecolor="#a5d6a7", edgecolor="#2e7d32", lw=0.9, zorder=4))
+            ax.text(-270, 170, "楼梯A", fontsize=7.4, ha="center", va="center", zorder=5)
+            ax.text(-110, 170, "楼梯B", fontsize=7.4, ha="center", va="center", zorder=5)
+            # 电梯（客梯2 = 可坐）
+            ax.add_patch(Rectangle((-170, -340), 150, 190, facecolor="#9fd0f5", edgecolor="#1f6fb2", lw=1.1, zorder=4))
+            ax.text(-95, -245, "电梯\n客梯2", fontsize=7.2, ha="center", va="center", zorder=5)
+            if f["key"] in stops:
+                ax.add_patch(Circle((-95, -245), 215, fill=False, ec="#d62728", lw=2.4, zorder=6))
+            ax.text(-95, -560, "● 停靠" if f["key"] in stops else "不调", fontsize=7.8, ha="center", va="center",
+                    color="#b71c1c" if f["key"] in stops else "#888", fontweight="bold", zorder=6)
+            # 环廊（128 环带，黄）
+            ax.add_patch(Rectangle((-488, -488), 976, 976, facecolor="none", edgecolor="#c9a227", lw=2.4, zorder=5))
+            # 环廊回路（橙虚线 + 箭头）
+            loop = [(-488, -488), (488, -488), (488, 488), (-488, 488), (-488, -488)]
+            ax.plot([p[0] for p in loop], [p[1] for p in loop], color="#e67e22", lw=1.8, ls="--", zorder=7)
+            ax.annotate("", xy=(-488, 140), xytext=(-488, -140), arrowprops=dict(arrowstyle="-|>", color="#e67e22", lw=1.6))
+            ax.annotate("", xy=(140, -488), xytext=(-140, -488), arrowprops=dict(arrowstyle="-|>", color="#e67e22", lw=1.6))
+            key = f["key"]
+            # 房间名后缀标记（锁 / 闸 / 单向落差所在房间）
+            marks = {("2F", "格子间C"): "（D2↓）", ("3F", "老板间"): "（门禁卡）", ("4F", "监控室"): "（闸2）",
+                     ("4F", "服务器机房1"): "（D1↓）", ("6F", "配电室"): "（闸1）"}
+            # 外围房间
+            for band, names in f["bands"].items():
+                for nm, x0, y0, x1, y1 in _band_rects(band, names):
+                    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="white", edgecolor="#555", lw=0.9, alpha=0.96, zorder=4))
+                    ax.text((x0 + x1) / 2, (y0 + y1) / 2, nm + marks.get((key, nm), ""), fontsize=7.6, ha="center", va="center", zorder=6)
+
+            # 楼梯断点 / 落差 / 闸 标记
+            if key == PLAY["stairsA"]["block"][0]:
+                ax.text(-270, 430, "× 楼梯A ↑4F 堵", fontsize=8.0, color="#c62828", ha="center", va="center",
+                        fontweight="bold", bbox=dict(fc="#fff1f0", ec="#c62828", lw=0.8, pad=1.5), zorder=9)
+            if key == PLAY["stairsB"]["block"][0]:
+                ax.text(-110, 430, "× 楼梯B ↑6F 起火", fontsize=8.0, color="#c62828", ha="center", va="center",
+                        fontweight="bold", bbox=dict(fc="#fff1f0", ec="#c62828", lw=0.8, pad=1.5), zorder=9)
+            if key == "1F":
+                ax.annotate("正门（入口）", xy=(0, -800), xytext=(0, -960), ha="center", fontsize=8.2, color="#1b5e20",
+                            fontweight="bold", arrowprops=dict(arrowstyle="-|>", color="#1b5e20", lw=1.6), zorder=10)
+            nroom = sum(len(v) for v in f["bands"].values())
+            ax.set_title("%s  %s   z %d–%du   （%d 室）" % (f["key"], f["theme"], f["z0"], f["z1"], nroom), fontsize=11.5)
+            ax.text(0, 900, f["note"], ha="center", fontsize=8.4, color="#333",
+                    bbox=dict(fc="#ffffff", ec="#bbb", lw=0.6, pad=1.6), zorder=10)
+        else:
+            # ---- 天台 观景 / 终局 ----
+            ax.add_patch(Rectangle((-800, -800), 1600, 1600, facecolor="#eef7f0", edgecolor="black", lw=1.8))
+            ax.add_patch(Rectangle((-800, -800), 1600, 1600, facecolor="none", edgecolor="#2e7d32", lw=6.0))
+            ax.text(-770, -760, "女儿墙 48u（1.22m）", fontsize=7.6, color="#2e7d32")
+            ax.add_patch(Rectangle((-620, -260), 1240, 900, facecolor="#d8f0dd", edgecolor="#2e7d32", lw=1.4, zorder=3))
+            ax.text(0, 180, "观景平台（360° 俯瞰点 / 终局）", fontsize=11, ha="center", va="center", color="#1b5e20", fontweight="bold", zorder=4)
+            ax.plot(0, -60, marker="o", ms=12, mfc="#d62728", mec="black", zorder=9)
+            ax.text(30, -120, "俯瞰点", fontsize=8.5, color="#b71c1c", fontweight="bold", zorder=10)
+            for (x0, y0, w, h, nm) in ((-760, -760, 300, 240, "电梯机房"), (-460, -760, 220, 240, "水箱间"),
+                                       (200, -760, 420, 240, "冷却塔平台"), (520, 560, 260, 220, "楼梯顶间")):
+                ax.add_patch(Rectangle((x0, y0), w, h, facecolor="#cfd8dc", edgecolor="#333", lw=1.0, zorder=4))
+                ax.text(x0 + w / 2, y0 + h / 2, nm, ha="center", va="center", fontsize=8.0, zorder=5)
+            ax.plot([700, 700], [420, 520], color="#333", lw=2.4, zorder=5)
+            ax.text(690, 380, "天线 / 避雷针", fontsize=7.6, ha="right", va="center")
+            ax.text(-300, -390, "● 电梯 stop_6 @z=2220（电梯机房前厅）", fontsize=8.0, color="#134a78", fontweight="bold", zorder=6)
+            ax.annotate("楼梯 A/B 自 8F 上行\n（924u，58 级）", xy=(650, 670), xytext=(300, 800), fontsize=7.8, color="#1b5e20",
+                        ha="center", arrowprops=dict(arrowstyle="-|>", color="#2e7d32", lw=1.4), zorder=10)
+            ax.set_title("天台  观景 / 终局   z=2220u   （5 处）", fontsize=11.5)
+            ax.text(0, 900, "360° 俯瞰点：≥2 街区网格 + 地标塔 + 天际线", ha="center", fontsize=8.4, color="#333",
+                    bbox=dict(fc="#ffffff", ec="#bbb", lw=0.6, pad=1.6), zorder=10)
+        ax.set_xlim(-820, 820); ax.set_ylim(-980, 950); ax.set_aspect("equal")
         ax.set_xticks([]); ax.set_yticks([])
 
-    fig.text(0.5, 0.958, "图 5  可进入楼（T1 观景塔 H=2220u，标准层 1600×1600u）每层平面与路线：电梯（1F / 3F / 天台三停靠）+ 楼梯（1F→4F）+ 环廊回路",
-             ha="center", fontsize=13.5)
-    fig.text(0.5, 0.03,
-             "动线：① 街道 → 1F 大堂（前台/闸机/电梯厅）→ 按呼梯按钮 func_button → 轿厢门+厅门开 → 进轿厢 → 内呼「天台」→ OnReachedFloor 到层提示 → 走出天台观景平台；"
-             "② 回程：天台风梯厅呼梯 → 3F 办公层 B → 环廊 → 剪刀楼梯下行至 1F 大堂；③ 楼梯为备用/绕行环：1F→2F→3F→4F 设备层（被堵的楼梯 = 强制改走电梯或绕侧室）；○ = 电梯停靠层（nav 需在井道 XY 内、与层高差 ≤30u）。",
-             ha="center", fontsize=8.6, wrap=True)
-    fig.tight_layout(rect=(0, 0.055, 1, 0.94))
+    nrooms = sum(sum(len(v) for v in f["bands"].values()) for f in fl)
+    fig.suptitle("图 5  可进入楼 T1 每层平面与路线（可玩 8 层 + 天台，一层一主题；%d 个房间/空间 + 天台 5 处）" % nrooms,
+                 fontsize=17, y=0.995)
+    cap = ("竖向动线（≥2 条，全部连通 1F–天台）：① 电梯·客梯2（func_elevator，6 停靠：s1 1F 大堂 / s2 3F 会议 / s3 4F 服务器 / s4 6F 设备 / s5 8F 观景前厅 / s6 天台）；"
+           "② 剪刀楼梯 A/B（1F–天台，两跑错位）。\n"
+           "断点：楼梯A 3F→4F 被塌落物堵 ×（绕楼梯B）、楼梯B 5F→6F 起火 ×（绕楼梯A）。  单向落差：D1 4F 塌楼板 ↓ 3F、D2 2F 塌陷 ↓ 1F。\n"
+           "锁钥：闸1 = 6F 配电室合闸 → 电梯通电；闸2 = 4F 监控室释放 → 6F→7F 防火门解锁；★3F 老板间门禁卡（可开 6F→7F 防火门）。  环廊回路（橙虚线）：每层一圈；红圈 = 电梯停靠层（nav 须在井道 XY 内、与层高差 ≤30u）。")
+    fig.text(0.5, 0.010, cap, ha="center", va="bottom", fontsize=9.2)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.975))
     p = os.path.join(outdir, "fig5_enterable_floor_routes.png")
     fig.savefig(p, dpi=125); plt.close(fig)
     print("saved", p)
@@ -792,6 +958,179 @@ def fig6(outdir):
     print("saved", pth)
 
 
+def _route_graph():
+    """楼层路线拓扑模型：节点 = 楼层(F) + 竖井停靠(SA=楼梯A / SB=楼梯B / EL=电梯)；边 = 门 / 楼梯段 / 电梯段 / 单向落差。
+    返回 (nodes, edges, stat)；stat 里 rank = E − N + c（环路秩 cycle rank）。"""
+    keys = ["1F", "2F", "3F", "4F", "5F", "6F", "7F", "8F", "RF"]
+    nodes = set()
+    edges = []
+    for k in keys:
+        for p in ("F", "SA", "SB"):
+            nodes.add(p + ":" + k)
+        edges.append(("F:" + k, "SA:" + k, "door"))
+        edges.append(("F:" + k, "SB:" + k, "door"))
+    ba, bb = PLAY["stairsA"]["block"], PLAY["stairsB"]["block"]
+    for i in range(len(keys) - 1):
+        a, b = keys[i], keys[i + 1]
+        if (a, b) != ba:
+            edges.append(("SA:" + a, "SA:" + b, "stair"))
+        if (a, b) != bb:
+            edges.append(("SB:" + a, "SB:" + b, "stair"))
+    stops = list(PLAY["elev_stops"])
+    for k in stops:
+        nodes.add("EL:" + k)
+        edges.append(("F:" + k, "EL:" + k, "door"))
+    for i in range(len(stops) - 1):
+        edges.append(("EL:" + stops[i], "EL:" + stops[i + 1], "elev"))
+    for _code, a, b, _txt in PLAY["drops"]:
+        edges.append(("F:" + a, "F:" + b, "drop"))
+    E = len(edges); N = len(nodes)
+    par = {n: n for n in nodes}
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    for u, v, _t in edges:
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            par[ru] = rv
+    c = len({find(n) for n in nodes})
+    return nodes, edges, dict(E=E, N=N, c=c, rank=E - N + c)
+
+
+def fig7(outdir):
+    """图 7 · 楼层路线拓扑图：节点 = 楼层 / 竖井停靠（楼梯A、楼梯B、电梯）；边 = 门 / 楼梯 / 电梯 / 单向落差；
+    标出可绕环路（L1–L7）、断点（A 3F→4F 堵、B 5F→6F 起火）、单向落差（D1、D2）、锁钥（闸1、闸2）与图论指标。"""
+    keys = ["1F", "2F", "3F", "4F", "5F", "6F", "7F", "8F", "RF"]
+    ypos = {k: i for i, k in enumerate(keys[:-1])}
+    ypos["RF"] = 9.4              # 8F → 天台 留出塔身段
+    ypos["8F"] = 7.0
+    for k in ("1F", "2F", "3F", "4F", "5F", "6F", "7F"):
+        ypos[k] = {"1F": 0.0, "2F": 1.0, "3F": 2.0, "4F": 3.0, "5F": 4.0, "6F": 5.0, "7F": 6.0}[k]
+    xs = {"SB": 1.0, "EL": 2.9, "SA": 4.8}
+    _nodes, _edges, st = _route_graph()
+
+    fig = plt.figure(figsize=(24, 15.0))
+    ax = fig.add_axes((0.02, 0.02, 0.96, 0.94))
+    ax.set_xlim(-2.2, 16.0); ax.set_ylim(-3.2, 10.9); ax.axis("off")
+
+    theme = {f["key"]: f["theme"] for f in PLAY["floors"]}
+    rooms = {f["key"]: [n for band in ("N", "E", "S", "W") for n in f["bands"][band]] for f in PLAY["floors"]}
+    rooms["RF"] = PLAY["roof_rooms"]
+    stops = set(PLAY["elev_stops"])
+
+    # ---- 楼层带 + 房间清单 ----
+    for k in keys:
+        y = ypos[k]
+        col = "#eef7f0" if k == "RF" else "#f7f9fc"
+        ax.add_patch(FancyBboxPatch((-1.5, y - 0.34), 13.6, 0.68, boxstyle="round,pad=0.01,rounding_size=0.10",
+                                    facecolor=col, edgecolor="#8899aa", lw=1.1, zorder=1))
+        ax.text(-1.35, y, k, fontsize=13, fontweight="bold", va="center", ha="left", zorder=5)
+        t = "%s · %d 室" % (theme.get(k, "天台 观景 / 终局"), len(rooms[k]))
+        ax.text(5.5, y + 0.10, t, fontsize=9.4, fontweight="bold", va="center", ha="left", zorder=5)
+        ax.text(5.5, y - 0.17, " | ".join(rooms[k]), fontsize=7.4, va="center", ha="left", color="#334", zorder=5)
+
+    # ---- 竖井（楼梯B / 电梯 / 楼梯A）----
+    for nm, x in (("剪刀楼梯 B", xs["SB"]), ("电梯（客梯2）", xs["EL"]), ("剪刀楼梯 A", xs["SA"])):
+        ax.text(x, 10.35, nm, ha="center", fontsize=11, fontweight="bold", color="#1b3a57")
+    ax.text(xs["SB"], 10.0, "1F–天台", ha="center", fontsize=8, color="#2e7d32")
+    ax.text(xs["EL"], 10.0, "6 停靠 s1–s6", ha="center", fontsize=8, color="#1f6fb2")
+    ax.text(xs["SA"], 10.0, "1F–天台", ha="center", fontsize=8, color="#2e7d32")
+
+    ba, bb = PLAY["stairsA"]["block"], PLAY["stairsB"]["block"]
+
+    # 楼梯 A / B：每层一对节点；段：正常=实线，断点=红虚线 ×
+    for shaft, x, blk, colr in (("SA", xs["SA"], ba, "#2e7d32"), ("SB", xs["SB"], bb, "#2e7d32")):
+        for k in keys:
+            ax.plot(x, ypos[k], marker="o", ms=7, mfc="white", mec=colr, mew=1.8, zorder=6)
+        for i in range(len(keys) - 1):
+            a, b = keys[i], keys[i + 1]
+            ya, yb = ypos[a], ypos[b]
+            if (a, b) == blk:
+                ax.plot([x, x], [ya + 0.14, yb - 0.14], color="#c62828", lw=3.0, ls=(0, (3, 2)), zorder=4)
+                ax.text(x + 0.10, (ya + yb) / 2, "×", color="#c62828", fontsize=20, fontweight="bold", ha="center", va="center", zorder=8)
+                ax.text(x + 0.30, (ya + yb) / 2, "%s %s→%s %s" % ("A" if shaft == "SA" else "B", a, b, PLAY["stairsA" if shaft == "SA" else "stairsB"]["why"]),
+                        fontsize=8.0, color="#b71c1c", ha="left", va="center",
+                        bbox=dict(fc="#fff1f0", ec="#c62828", lw=0.6, pad=1.2), zorder=9)
+            else:
+                ax.plot([x, x], [ya + 0.10, yb - 0.10], color=colr, lw=2.0, zorder=4)
+
+    # 电梯：6 停靠节点 + 连续井道（停靠之间连通）
+    st_list = list(PLAY["elev_stops"])
+    for k in st_list:
+        ax.plot(xs["EL"], ypos[k], marker="o", ms=9, mfc="#9fd0f5", mec="#1f6fb2", mew=1.8, zorder=7)
+    for i in range(len(st_list) - 1):
+        a, b = st_list[i], st_list[i + 1]
+        ax.plot([xs["EL"], xs["EL"]], [ypos[a] + 0.12, ypos[b] - 0.12], color="#1f6fb2", lw=2.6, zorder=4)
+    # 不停靠层的电梯井：细虚线穿过
+    for k in ("2F", "5F", "7F"):
+        ax.plot(xs["EL"], ypos[k], marker="x", ms=8, color="#9fb6c9", zorder=5)
+        ax.text(xs["EL"] + 0.08, ypos[k] - 0.22, "不停", fontsize=7.5, color="#78909c", zorder=5)
+
+    # ---- 单向落差 D1 / D2 ----
+    for code, a, b, txt in PLAY["drops"]:
+        xa = 6.9
+        ax.annotate("", xy=(xa, ypos[b] + 0.30), xytext=(xa, ypos[a] - 0.30),
+                    arrowprops=dict(arrowstyle="-|>", color="#d84315", lw=2.4, ls="--",
+                                    connectionstyle="arc3,rad=0.35"), zorder=8)
+        ax.text(xa + 0.25, (ypos[a] + ypos[b]) / 2, "%s %s（%s）%s" % (code, txt, "单向", " · L5" if code == "D1" else ""), fontsize=8.2, color="#bf360c",
+                ha="left", va="center", fontweight="bold",
+                bbox=dict(fc="#fff8e1", ec="#e65100", lw=0.6, pad=1.2), zorder=9)
+
+    # ---- 锁钥（闸1 / 闸2）----
+    ax.text(xs["EL"] - 0.15, ypos["6F"] + 0.36, "闸1 配电室(6F)：合闸 → 电梯通电", fontsize=8.4, color="#6a1b9a",
+            ha="left", va="bottom", bbox=dict(fc="#f3e5f5", ec="#8e24aa", lw=0.8, pad=1.4), zorder=10)
+    ax.annotate("", xy=(xs["EL"], ypos["6F"] + 0.12), xytext=(xs["EL"] + 0.45, ypos["6F"] + 0.48),
+                arrowprops=dict(arrowstyle="->", color="#8e24aa", lw=1.1), zorder=10)
+    ax.text(xs["SA"] - 0.25, ypos["7F"] + 0.38, "闸2 监控室(4F)：释放 → 6F→7F 防火门", fontsize=8.4, color="#6a1b9a",
+            ha="right", va="bottom", bbox=dict(fc="#f3e5f5", ec="#8e24aa", lw=0.8, pad=1.4), zorder=10)
+    ax.annotate("", xy=(xs["SA"], ypos["7F"] - 0.12), xytext=(xs["SA"] - 0.3, ypos["7F"] + 0.50),
+                arrowprops=dict(arrowstyle="->", color="#8e24aa", lw=1.1), zorder=10)
+    ax.text(xs["SA"], ypos["7F"] - 0.02, "门(闸2)", fontsize=7.4, color="#6a1b9a", ha="center", va="center",
+            bbox=dict(fc="white", ec="#8e24aa", lw=0.6, pad=0.8), zorder=9)
+    ax.text(xs["SB"], ypos["7F"] - 0.02, "门(闸2)", fontsize=7.4, color="#6a1b9a", ha="center", va="center",
+            bbox=dict(fc="white", ec="#8e24aa", lw=0.6, pad=0.8), zorder=9)
+
+    # ---- 环路标注（左侧）----
+    loop_tags = [("L1", 0.5), ("L2", 1.5), ("L3", 3.5), ("L4", 5.5)]
+    for tag, y in loop_tags:
+        ax.text(-1.95, y, tag, fontsize=11, fontweight="bold", color="#e67e22", ha="center", va="center",
+                bbox=dict(fc="#fff3e0", ec="#e67e22", lw=0.9, pad=1.6), zorder=10)
+    ax.text(-1.95, 4.5, "L6", fontsize=11, fontweight="bold", color="#e67e22", ha="center", va="center",
+            bbox=dict(fc="#fff3e0", ec="#e67e22", lw=0.9, pad=1.6), zorder=10)
+    # 塔身说明（8F → 天台 之间）
+    ax.text(xs["EL"] + 0.4, 8.2, "9F–15F 上部塔身（不开放，924u）\n电梯直通 · 楼梯 A/B 续行", fontsize=8.4, color="#607d8b", ha="left", va="center")
+
+    # ---- 底部：图例 + 环路 + 图论指标 ----
+    lx = -2.0
+    ax.plot([lx, lx + 0.5], [-1.05, -1.05], color="#2e7d32", lw=2.2); ax.text(lx + 0.6, -1.05, "楼梯段（可通）", fontsize=8.5, va="center")
+    ax.plot([lx + 2.3, lx + 2.8], [-1.05, -1.05], color="#1f6fb2", lw=2.6); ax.text(lx + 2.9, -1.05, "电梯段（可通）", fontsize=8.5, va="center")
+    ax.plot([lx + 4.4, lx + 4.9], [-1.05, -1.05], color="#c62828", lw=2.6, ls="--"); ax.text(lx + 5.0, -1.05, "断点（不可通）", fontsize=8.5, va="center")
+    ax.plot(lx + 6.5, -1.05, marker="o", ms=8, mfc="white", mec="#2e7d32", mew=1.8); ax.text(lx + 6.7, -1.05, "节点：楼层 / 竖井停靠", fontsize=8.5, va="center")
+    ax.plot([lx + 9.5, lx + 10.0], [-1.05, -1.05], color="#d84315", lw=2.4, ls="--"); ax.text(lx + 10.1, -1.05, "单向落差", fontsize=8.5, va="center")
+
+    txt = "可绕环路（≥3）：\n" + "\n".join(PLAY["loops"])
+    ax.text(-2.1, -1.45, txt, fontsize=8.6, va="top", ha="left", color="#333", linespacing=1.5)
+    sumlen = sum(x[1] for x in PLAY["mainline"])
+    stat = ("图论指标：节点 N=%d（F 层 %d + 楼梯A %d + 楼梯B %d + 电梯停靠 %d）· 边 E=%d · 连通分量 c=%d\n"
+            "→ 环路秩 cycle rank = E − N + c = %d − %d + %d = %d  （判据 ≥3 √）\n"
+            "断点 2（A 3F→4F、B 5F→6F）· 单向落差 2（D1 4F→3F、D2 2F→1F）· 锁钥 2（闸1 电梯电源、闸2 防火门）\n"
+            "主线（1F 入口 → 天台）：%d 段，Σ = %d u（≈%.0f m，≥3000u √，25 段途经的房间互不重复）"
+            % (st["N"], len(keys), len(keys), len(keys), len(st_list), st["E"], st["c"], st["E"], st["N"], st["c"], st["rank"],
+               len(PLAY["mainline"]), sumlen, sumlen * U_M))
+    ax.text(10.6, -1.45, stat, fontsize=9.0, va="top", ha="left", color="#1b3a57",
+            bbox=dict(fc="#f0f7ff", ec="#1f6fb2", lw=1.0, pad=4), linespacing=1.6)
+
+    fig.text(0.5, 0.985, "图 7  楼层路线拓扑图（T1 观景塔）：节点 = 楼层 / 竖井停靠 · 边 = 门 / 楼梯 / 电梯 / 单向落差 · 标出环路 L1–L7、断点、落差与锁钥",
+             ha="center", fontsize=15, fontweight="bold")
+    p = os.path.join(outdir, "fig7_route_topology.png")
+    fig.savefig(p, dpi=125); plt.close(fig)
+    print("saved", p)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=r"D:\L4D2_Work\_r563_final")
@@ -804,6 +1143,7 @@ def main():
     fig4(a.out)
     fig5(a.out)
     fig6(a.out)
+    fig7(a.out)
     print("ALL DONE ->", a.out)
 
 
