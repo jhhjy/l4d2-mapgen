@@ -5928,6 +5928,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 再给临街立面补玻璃橱窗与店招。全部是加性笔刷，不动既有几何。
     // 【修正 118d】农场跳过整套"城市街道三件套"：柏油车道 + 白路缘 + 中线虚线
     // 会盖在土路上，俯瞰时整条路变成红砖+白虚线，完全不像农场土路。
+    // 【R563 第九轮·island-only·连通性本质修复】海岛对城市「街道三件套」只算不画（见下方 _stPrism/_stWedge）：
+    // 实机断点剖析（reports/r563_island_c1_fix.md §14）证实：三件套车道板每 192u 才取一次
+    // 「段内最高地形 +8」做成一块平顶板，海岛山道单段爬升可达 40~58u，于是整条路变成
+    // 一级级台阶（相邻板落差 21~37u > nav 可攀 18u），nav 沿路被切成 39 个分量、main_ratio 0.9487。
+    // 注意：不能整段跳过 —— 5942 行 curbMat 的两次 pickGround 会消耗 rng，跳过会改变后续建筑/玻璃/屋顶布局
+    // （实测跳过版本 island 建筑 7 栋→2 栋、family_ok 5→4 类、roof mat 3→2）。所以循环照跑、只是不吐几何。
     if (!opt.metro && !opt.farm && rp.length >= 2) {
       try {
         const RW = u(10), CURB_W = u(0.8), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
@@ -5937,6 +5943,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
         let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0, nStreetDetail = 0, nVerge = 0;
+        // 【R563 第九轮·island-only·连通性本质修复】island 时把三件套的 doc.prism / doc.wedge 换成 no-op：
+        //   循环、计数、去重逻辑与 rng 消耗（curbMat 两次 pickGround）全部照旧 → 后续建筑/道具布局逐字节不变，
+        //   只是不再吐出台阶化的平顶板；海岛路面只剩 5m 主路面楔形板（H+roadLift，角点跟坡，连续）。
+        //   城市 / 迷宫 仍走原样（_stPrism = doc.prism）。
+        const _stPrism = opt.island ? (() => {}) : ((...a) => doc.prism(...a));
+        const _stWedge = opt.island ? (() => {}) : ((...a) => doc.wedge(...a));
         // 【R416 M2-11】斑马线同 z 去重：同材质、顶面 z 差 ≤0.2u 且真实重叠 >5% 的新板直接跳过。
         // 动机：两段路线在同一路口各铺一条斑马线时，会在同一平面上叠两层薄板 → z-fighting 闪烁。
         // R415 多边形级复核实测 highrise c3 有一对重叠 21,542.9 u²（占小板 29.53%），属真实缺陷。
@@ -6038,7 +6050,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 车道薄板仍保持 zt 不动——它本就该埋在路面下，抬起会与主路面共面产生新的 z-fighting。
             const zRoadTop = zt + 16;
             // 车道
-            doc.prism(ensureCCW([
+            _stPrism(ensureCCW([
               [sx + nx * RW / 2, sy + ny * RW / 2], [ex + nx * RW / 2, ey + ny * RW / 2],
               [ex - nx * RW / 2, ey - ny * RW / 2], [sx - nx * RW / 2, sy - ny * RW / 2],
             ]), _zBot, zt, roadMat);   // 【裁定20-G】底面用 _zBot（踩到最低地形），不再固定 zt-48
@@ -6046,7 +6058,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 路缘石（两侧各一条，比车道高 14）
             for (const s of [1, -1]) {
               const o = s * (RW / 2 + CURB_W / 2);
-              doc.prism(ensureCCW([
+              _stPrism(ensureCCW([
                 [sx + nx * (o - CURB_W / 2), sy + ny * (o - CURB_W / 2)], [ex + nx * (o - CURB_W / 2), ey + ny * (o - CURB_W / 2)],
                 [ex + nx * (o + CURB_W / 2), ey + ny * (o + CURB_W / 2)], [sx + nx * (o + CURB_W / 2), sy + ny * (o + CURB_W / 2)],
               ]), zt - 56, zRoadTop + CURB_H, curbMat);
@@ -6085,7 +6097,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 // 256u 折幅：用段内沿程坐标取模，保证跨段也是同一节奏
                 const _band = Math.floor((k * (len / n)) / 256) % 2;
                 const _m = { top: _paveMats[_band], side: _paveMats[_band], bottom: "TOOLS/TOOLSNODRAW" };
-                doc.prism(ensureCCW(_q), _zBot, _paveZ1, _m);   // 底面同路面板，踩到最低地形（裁定20-G）
+                _stPrism(ensureCCW(_q), _zBot, _paveZ1, _m);   // 底面同路面板，踩到最低地形（裁定20-G）
                 nPave++;
               }
             }
@@ -6121,7 +6133,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               if (Math.abs(_areaV) < 1000 || (s > 0 ? _areaV < 0 : _areaV > 0)) continue;
               // 上沿 = 人行道顶、外沿 = 地形 +2，底面踩到 zBot：楔形永远踩实，不产生悬空平台
               const _vergeMats = { top: "nature/dirt_ext_01", side: "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
-              doc.wedge([
+              _stWedge([
                 { x: _vq[0][0], y: _vq[0][1], z: _paveZ1 },
                 { x: _vq[1][0], y: _vq[1][1], z: _paveZ1 },
                 { x: _vq[2][0], y: _vq[2][1], z: Math.round(_gOut) + 2 },
@@ -6142,7 +6154,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               if (crossDup(lnPlaced, dashQuad, zRoadTop + 1, 0)) {
                 nDashSkip++;
               } else {
-                doc.prism(dashQuad.map((p) => [p[0], p[1]]), zRoadTop + 0.2, zRoadTop + 1, lineMat);
+                _stPrism(dashQuad.map((p) => [p[0], p[1]]), zRoadTop + 0.2, zRoadTop + 1, lineMat);
                 lnPlaced.push({ z: zRoadTop + 1, poly: dashQuad.map((p) => [p[0], p[1]]), area: polyArea2(dashQuad) });
                 nDash++;
               }
@@ -6159,7 +6171,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               if (crossDup(cwPlaced, cwQuad, zRoadTop + 2)) {
                 nCrossSkip++;
               } else {
-                doc.prism(cwQuad.map((p) => [p[0], p[1]]), zRoadTop + 1.2, zRoadTop + 2, crossMat);
+                _stPrism(cwQuad.map((p) => [p[0], p[1]]), zRoadTop + 1.2, zRoadTop + 2, crossMat);
                 cwPlaced.push({ z: zRoadTop + 2, poly: cwQuad.map((p) => [p[0], p[1]]), area: polyArea2(cwQuad) });
                 nCross++;
               }
@@ -7616,7 +7628,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【第五轮 P1 已证伪并回退】曾把 opt.island 路板抬升压到 6u（假设 20u 路沿唇坎 > nav 可攀 18u），
       // 实测 island_c1 nav.main_ratio 0.9487→0.9479（main 5827→5696，无拉动），且 island_c2/c3 的满分是在 20u 下取得，
       // 故回退为原口径：island 仍走 ROAD_LIFT=20，farm 2。详见 reports/r563_round5_queue.md §五。
-      const roadLift = opt.farm ? 2 : ROAD_LIFT;
+      // 【R563 第九轮·island-only·连通性本质修复】海岛三件套已整段跳过（见 5931 行守卫），
+      // 路板两侧直接是连续地形（disp，走廊内 = atS(s) 连续坡面）；此时唯一剩余的断点就是
+      // 路板自身「H+20」比地形高出 20u > nav StepHeight 18u 的唇坎。故 island 路板抬升取 6u（≤18u 可攀），
+      // 路板与两侧地形一次 stitch 成同一分量。城市/迷宫仍 ROAD_LIFT=20，农场 2。
+      // 第五轮 P1 曾单独压 6u 无拉动（0.9487→0.9479），那是因为当时三件套的平顶台阶板还在 —— 本轮三件套同步移除后才是净效果。
+      const roadLift = opt.farm ? 2 : (opt.island ? 6 : ROAD_LIFT);
       const roadM = (args["material-road"] === undefined) ? pickGround("road") : opt.materialRoad;
       const ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
       const nx = -uy, ny = ux;

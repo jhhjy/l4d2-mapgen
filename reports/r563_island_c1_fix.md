@@ -389,3 +389,81 @@ bounds=4 对应 vbsp.log 里 2 个编译段、每段 2 行 `Brush 19931: bounds 
 - static gate：20 PASS / 0 NOT_MET / 3 UNKNOWN（dominant 32.10% dirt_ext_02、top3 52.37%、distinct 24、family_ok 5、roof_form ridge2 slope3 mat3）→ 视觉家族未被 T1 打坏，坏的是 nav。
 - 处置：按主代理预案**回退**（`git checkout -- tool/lib/terrain-proc.mjs`），17:14:11 中止该批次（停 batch 7968 / shoot 28088 / left4dead2 26708），未留锁；T1 结论：**地形档位不是正确杠杆**，不再沿 T1/T2/T3 这条路试。
 - 断点补充离线证据（T1 的 nav 上）：孤立分量 z 相对地形高度 H(x,y) 的差 —— rank2 p50 **+105**、rank5 **+170**、rank6 **+66**、rank4 **+54**、rank3 **−126**；main p50 0（n=5450）。即多数孤立块**浮在地形之上 50~270u**（路板/平台/杂物堆顶一类），与「相邻路板之间地形陡坎」的旧假设不同。探针：`_r563_recheck\c1\p53_island_terrain.mjs`、`p66_dispsurf.py`、`p68_zvsH.mjs`、`p67_areas.json`。下一步按主代理指令改**实机定位 rank2–rank6 断点**。
+
+## §14 第九轮（R563）：main_ratio 0.9487 根因定位 —— 城市「街道三件套」的 192u 平顶板台阶（island-only 修复）
+
+### 14.1 干净基线（本轮 -Only 7，17:47:53 → 18:00:54，781 s）
+- 代码：commit fc84b47（无未提交改动），`D:\L4D2_Work\_r563_final\island_c1\`。
+- nav（17:51:12）：**areas 6142 / main 5827 / main_ratio 0.9487 / comps 39**（需 main ≥ 5835，差 8 个 area）。
+  底图已归档：`D:\L4D2_Work\_r563_recheck\c1\baseline_r9\island_c1.r9.nav`、`nav_stats.r9.json`。
+- gate_full（18:00:54）：**score 75，not_met=1（仅 nav.main_ratio）**；shot 36 帧、mean 131.46、最暗 79.59、过曝 2.83%、暗片 0。
+  → 视觉/材质/光照侧全绿，唯一阻塞就是 nav 连通。
+
+### 14.2 逐块断点定位（离线，按主代理要求的四字段）
+方法：用 VMF 里 disp 的 9×9 `distances` 重建真实地形高度 H（`p72_vmf_cache.py` → `p72_terrain_cache.json`，2025 个 disp 单元 + 3098 条实体），
+再对 nav 的孤立分量逐块比对角。
+| 块 | 坐标(x,y) zmean | 孤立区(z) ↔ 主分量最近区(z) | 落差 dz | 源对象（material ztop） | 分类 |
+|---|---|---|---|---|---|
+| rank2 63 区 | x[1350,1975] y[1900,2375] 706 | id664 (679) ↔ id371 (658)，间隙 25u | +21 | blacktop_ext_02 ztop 679（车道板）/ roadcrosswalk_overlay 658 | a 铺装板端头坎 |
+| rank3 51 区 | x[800,1225] y[1750,2175] 820 | id725 (804) ↔ id3119 (834) | −30 | blacktop_ext_02 804 / blacktop_ext_04 834 | a |
+| rank4 30 区 | x[−1425,−1150] y[−2125,−1725] 562 | id629 (558) ↔ id421 (521) | +37 | blacktop_ext_02 558 / roadcrosswalk_overlay 521 | a |
+| rank5 21 区 | x[1175,1425] y[1850,2225] 776 | id599 (774) ↔ id6954 (804) | −30 | blacktop_ext_02 774 / blacktop_ext_04 804 | a |
+| rank6 20 区 | x[−1250,−975] y[−2050,−1675] 601 | id10042 (601~607) ↔ id9970 (629) | −26.7 | blacktop_ext_02 599 / blend_blacktop_02 | a |
+| rank7 19 区 | x[1775,2000] y[3150,3450] 60~69 | id16374 (60~72) ↔ main (0.0) | +60 | wood_dock_pylon_01 60 | c 码头平台（孤立在海上，非本修法范围） |
+
+分带统计（`p79_bands.py`，按区中心到 route 折线距离）：**孤立区 315 个里 191 个落在距路线 ≤5.1 m 的车道板带内**，
+30 个在 5.1~12.7 m（人行道带），只有 84 个在 >22.9 m 的远处（码头等）。→ 病灶集中在沿线街道结构上。
+
+### 14.3 根因（不是地形，不是路板抬升，是「街道三件套」）
+- `tool/coord2map.mjs` 5931 起的「街道三件套」对任何非 metro/非 farm 主题沿 `rp=routePts` 铺：
+  10 m 车道板 + 路缘 + 256u 人行道分区带 + 路肩缓坡 + 中线虚线 + 斑马线。
+- 车道板是 **每 192u 一块的平顶 prism**，标高 `zt = round(段内 5 个采样点的 H 最大值) + 8`（6033 行）；
+  而海岛山道走廊地形是 `atS(s)` 的连续坡面，单段（192u）高差可达 **40~58u**（实测：车道板 ztop 679 → 640 → 595 逐块递降，每块自身是平的）。
+  → 整条路成了「一级级台阶」，相邻板顶落差 **21~37u > nav StepHeight 18u**（`nav.h GenerationStepSize=25 / StepHeight=18`），
+  nav 沿路被切成 39 个分量。各块 ztop 与 H 的关系反查：679 = H_max671.2+8、640 = 631.8+8、595 = 587+8 ✓。
+- 旁证：斑马线 overlay（`roadcrosswalk_overlay` 658/657.2，1u 厚）是按 `zRoadTop=zt+16` 悬在板面上方 18u 的（6040/6162 行），
+  进一步制造同一位置的两层 nav 面。
+- 为什么之前 P1（roadLift 20→6）没用：当时三件套还在，台阶是车道板造成的，与主路面楔形板抬升无关 → 0.9487→0.9479 无变化。
+
+### 14.4 修法（island-only，不动城市/迷宫/农场，不动门禁、不动 36 机位）
+1. `coord2map.mjs` 5931 行守卫加 `!opt.island`：**海岛不铺城市街道三件套**（海岛是 5 m 土路/山道 —— 与 7603 行
+   「海岛是土路/山道，不能套城市走廊满宽路板」同一设计口径；主机位/材质/家族不依赖三件套）。
+2. `coord2map.mjs` 7625 行：`roadLift = opt.farm ? 2 : (opt.island ? 6 : ROAD_LIFT)`：
+   三件套移除后，主路面楔形板（5 m 宽、按角点 H+roadLift 连续跟坡、4 角各不相同 → 是真正的斜坡面）成了唯一路面，
+   其顶面比走廊地形（atS 连续坡）高 20u > 18u 可攀 → 压到 6u，让路板与两侧地形 stitch 成同一分量。
+3. 两处改动都带中文注释与依据（§14 引用）。
+
+### 14.5 验证
+- 快速 nav 链：`D:\L4D2_Work\_r563_recheck\island\nav_r10a\`（navonly_island.ps1，gen→sanitize→build→navgen→navtool）。
+- 结果：见 §14.6（下）。
+
+### 14.6 实测
+（见本文件末尾 14.6 追加段）
+
+### 14.6 实测（island_c1，seed 2021，-Only 7 全链）
+| 轮次 | 代码 | nav areas / comps / main | main_ratio | 说明 |
+|---|---|---|---|---|
+| 基线 | fc84b47 | 6142 / 39 / 5827 | 0.9487 | 干净基线，score 75（仅 nav 未过） |
+| r10a 快链 | 跳过三件套 + roadLift 6 | 5340 / 36 / 5230 | **0.9794** | nav 过了，但 rng 流被改：facade 7→2 栋、family_ok 5→4 类、roof mat 3→2（gate_full 100 但 not_met=2）→ 不采纳 |
+| r10b 快链 | 三件套「只算不画」+ roadLift 6 | 5439 / 29 / 5341 | **0.9820** | rng 恢复：视觉探针 family_ok=5 / ridge 2 / slope 3 / mat 3；实体 1183、solids 3413 |
+| 终验 | 同上，`-Only 7` 全链（18:21:53 → 18:34:21，748 s） | 5439 / 29 / 5341 | **0.9820** | **gate_full score 100 / 24 项 23 PASS + 1 INFO / not_met 0 / unknown 0** |
+
+终验细项（`D:\L4D2_Work\_r563_final\island_c1\gate_full.json`，18:34:21）：
+- nav.main_ratio **0.982**（areas 5439 / edges 25694 / comps 29）
+- shot 36 张，整组 mean **128.03**，过曝 worst **1.58%**，最暗 **84.83**，暗片 **0**
+- mat：dominant 39.11%（nature/dirt_ext_02）/ top3 58.75% / distinct 21（三件套移出后仍 ≥18）
+- visual.family_ok **5 类**、roof_form ridge=2 / slope=3 / mat=3、facade 100%（7/7 栋）—— 与改前一致（rng 流未变）
+- geometry.door_clear 56.0u / 3 门；vbsp dup+bounds+notloaded = 0；vrad parallel warns 0；determinism golden match=3
+- batch_status.jsonl 新增一行：ok=true，score_full 100，notmet_full 0，sec 748
+
+### 14.7 关键教训（写进长期纪律）
+1) **改生成器的几何，必须连 rng 消耗一起看**：三件套块里 5942 行的两次 `pickGround("sidewalk")` 会推进 rng 流；
+   整段 `if` 跳过 → 后续建筑/玻璃/屋顶的随机布局全变（island 7 栋→2 栋、glass 家族消失、roof mat 3→2）。
+   正确做法：循环照跑（rng 不动），只把吐几何的 `doc.prism/doc.wedge` 在 island 下换成 no-op（`_stPrism/_stWedge`）。
+2) **三件套的平顶板只在平地（城市/迷宫）成立**：`zt = round(段内 5 采样点 H 最大值) + 8` 每 192u 一块 → 斜坡上必成台阶。
+   海岛是 5m 山道（主路面楔形板按角点 H+roadLift 连续跟坡），三件套既不合设计又是台阶源 → island-only 只算不画。
+3) **roadLift 单独压没用（第五轮 P1 0.9487→0.9479）**，是因为台阶源（三件套）还在；两处要一起改才净出 0.9487→0.982。
+
+### 14.8 放量前状态
+15/15 图 gate_full = 100（not_met 0）：island_c1 本文件 §14.6；其余 14 张见 `D:\L4D2_Work\_r563_final\<name>\gate_full.json`。
+下一步：第二阶段用终态代码按同一套链把 15 张图一次性全量重产（batch15.ps1 -Root D:\L4D2_Work\_r563_final，无 -Only）。
