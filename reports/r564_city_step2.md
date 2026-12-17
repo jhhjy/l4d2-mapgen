@@ -440,3 +440,49 @@ addBox(x0, tp0, zHi - 16, x1, tp1, zHi, stairMats);
 口径说明：中心距累加会略低于玩家真实步行路径（未扣转角/踏步展开），门槛不变；探针 P8 现仍显示下界估算口径，待下一轮把 BFS 接进探针替换。
 
 **未完成（移交下一轮）**：c2/c3 全链复跑 + `logic_relay`=6 核对（R3）；P11 电梯序列实拍 ≥6 张（先读 console.log、截图走 `tool/capture-game.ps1`、单实例）；探针 P8 切换为 BFS 实算口径；天台 5 区占位模型/矮墙与 F5 道具稀疏待实机复核。
+
+### 8.16 第十四轮：探针口径收尾（P8 BFS 实算 / X2 裁定修订）+ 电梯静态审计与实机阻塞记录
+
+#### A. 探针口径收尾（已闭环，复测 PASS 15/16）
+
+1. **P8 接入 Dijkstra 实算**（	ool/r564_city_probe.py fs_shortest，CLI 新增 --nav-file / --navtool-dir）：在主分量连通图内，边权 = 相邻 area 中心 3D 欧氏距离累加；下界估算仅作旁证，门槛 ≥3000u 不变。
+
+| 路径 | BFS 实算最短 | 门槛 | 判定 |
+|---|---|---|---|
+| 1F → 8F | **4267.8u** | ≥3000u | PASS |
+| 1F → 天台 | **6026.8u** | ≥3000u | PASS |
+
+口径说明：中心距累加略低于玩家真实步行路径（未扣转角/踏步展开），故不抬高门槛；旁证下界估算仍在证据行保留。
+
+2. **过期措辞清理**：P10b / X3 移除「天台待电梯返工」「电梯子系统开放项」等旧说明；现状为天台已并入主分量、X3 9/9 PASS。
+
+3. **X2 判据口径变更（主代理裁定，2026-12-18）**：原口径「2F 核心上空不铺板（coreOpen=True）」与本版设计不符——本版核心筒每层必须铺板，坡道两端平台与候梯厅落点都在核心铺板上，coreOpen=False 是正确态。新判据：1F z0=0/z1=288 净高 288 挑高、2F z0=288、coreOpen=False、2F 楼板全平面连续无悬空。	ool/lib/city_tower.mjs 未改；设计文档 eports/r564_city_design.md §5 判据表 X2 行已同步并附修订说明。
+
+4. **复测结果**（探针 _r564_batch\city_c1\probe.json / probe.md）：PASS **15/16**，唯一 FAIL = **P11 电梯实拍序列（0/6 张）**；X2 转 PASS，P10b / X3 / P8 均 PASS。
+
+#### B. 电梯实体静态审计（未实机执行；阻塞项与下一步）
+
+本轮未启动游戏做交互式电梯验证。审计基于 VMF 静态 KV（_r564_batch\city_c1\city_c1.vmf，诊断脚本 _r564_step2\work\diag37.py）：
+
+| 实体 | 现状 | 待验证/风险 |
+|---|---|---|
+| unc_elevator city_tower_elevator | bottom z447 / top z2667（rel 2220 天台面），speed 33、acceleration 33、spawnflags 0，带轿厢实体 brush | 轿厢载人上下、门槛封缝是否卡人，待实机 |
+| info_elevator_floor ×6 | f1/f3/f4/f6/f8/roof，原点 z=楼面+16，targetname 与电梯一致 | 楼层匹配，待实机到达判定 |
+| 厅外按钮 ×6 + 轿厢按钮 ×6 | OnPressed → levator.MoveToFloor(<floor>)；f1 厅外按钮 StartDisabled=1，由 gate1_relay Enable（闸机解锁后可用） | 按钮 Use 触发是否生效；spawnflags 1024（Use Activates 口径）待实机确认 |
+| 厅门 ×6 + 轿厢门 ×1 | unc_door；轿厢门 parent 电梯；厅门 OnOpen → MoveToFloor | **未发现「电梯到达→自动开门」的到达接线**，门仅在被激活/Use 时动作；是否需要给门接 OnReachedFloor 待实机判定 |
+| 轿厢铃 mbient_generic | plats/elevbell1.wav，OnReachedFloor→PlaySound | 铃响待实机 |
+
+**已知 nav 风险（VDC《L4D Level Design/Elevators》）**：unc_elevator 内 nav 不被自动 
+av_generate 覆盖，官方需把轿厢摆到各停靠层逐层 
+av_mark_walkable + 
+av_generate_incremental。本图电梯为剪刀梯 A/B 的平行备选，主连通已由静态楼梯达成（主分量 9296 area、天台 183 块），电梯内 nav 暂不阻断主链路。
+
+**阻塞原因（不粉饰）**：现有拍摄 harness（526_shoot36.ps1 / shoot_singles.ps1）视角依赖 BSP 内烘焙的相机站点；本图 VMF 内无 info_camera / info_teleport / 相机 pvc 实体，尚无电梯周边可落地视角；盲操 3D 视角不可靠，且按既定偏好实拍取景禁用 setpos（leaf 空洞全黑）。
+
+**下一步（移交下一轮）**：① 在生成器 city_tower.mjs 补电梯视角相机站点（或提供可在测试地图注入 setpos/setang 的测试 cfg），重编译 + navgen 后实机按序列拍 ≥6 张（1F 大堂望电梯厅/厅门 → 厅外按钮近景 → 轿厢内 → 到 6F/8F 开门 → 天台出梯 → 天台回望，可含一帧轿厢移动中途）；② 实拍前先读 console.log 确认无 error/crash/assert，单实例，截图走 	ool/capture-game.ps1，文件名含 elev/button/call/cab/floor/roof；③ 若电梯不动/门不开/按钮失效/卡人，记录 console.log 相关行 + 截图，先试 KV 小改（spawnflags/speed/top/bottom、按钮 Use 位），修不了在本节补根因。
+
+#### C. c2/c3 全链复跑 + c1 gate 重刷（本轮未做，顺延）
+
+- 旧 gate_full.json（00:46 旧几何）已作废，c1 需随几何重跑 gate_full；c2/c3 按 c1 同参数（各自 seed）走 生成→编译→navgen→navtool→nav_stats→探针→36 机位→shot_score→gate.ps1。
+- 核对项（顺延）：三图 logic_relay=6；nav 分层 F1–F8 + 天台全覆盖、main_ratio≥0.95；gate_full=100 / not_met=0；vrad 平行面 0、退化 0、过曝≤25%、暗片 0。
+

@@ -19,7 +19,9 @@ R564-city 第 2 步：T1 观景塔路线复杂度探针（P1–P12 + 两条专�
 """
 
 import argparse
+import heapq
 import json
+import math
 import os
 import re
 import sys
@@ -155,6 +157,71 @@ def count_elev_shots(shots_dir):
     return len(matched), matched
 
 
+def bfs_shortest(nav_file, navtool_dir, tower):
+    """
+    主分量内 Dijkstra 最短路径（边权 = 相邻 area 中心 3D 欧氏距离累加）。
+    返回 {"to8", "toroof", "n_main"}；导航文件/navtool 不可用时返回 None。
+    """
+    if not nav_file or not os.path.exists(nav_file):
+        return None
+    try:
+        if navtool_dir:
+            sys.path.insert(0, navtool_dir)
+        import navtool
+    except Exception:
+        return None
+    _header, areas, _n = navtool.parse_nav(nav_file)
+    comps, _edges, _dang = navtool.components_of(areas)
+    main_root = max(comps, key=lambda k: len(comps[k]))
+    main_idx = set(comps[main_root])
+    center = tower.get("center", [0, 0])
+    cx, cy = center[0], center[1]
+    gz = tower.get("groundZ", 0)
+
+    def ctr(a):
+        z = (a["nw"][2] + a["se"][2] + a["ne_z"] + a["sw_z"]) / 4
+        return ((a["nw"][0] + a["se"][0]) / 2, (a["nw"][1] + a["se"][1]) / 2, z)
+
+    def rel(a):
+        return ctr(a)[2] - gz
+
+    def inner(a):
+        x, y = ctr(a)[0] - cx, ctr(a)[1] - cy
+        return abs(x) <= 380 and abs(y) <= 380
+
+    src = [i for i in main_idx if inner(areas[i]) and 0 <= rel(areas[i]) < 288]
+    t8 = [i for i in main_idx if inner(areas[i]) and 1152 <= rel(areas[i]) < 1296]
+    troof = [i for i in main_idx if rel(areas[i]) >= 1296]
+    byid = {a["id"]: i for i, a in enumerate(areas)}
+
+    def neigh(i):
+        for d in navtool.DIRS:
+            for t in areas[i]["connect"][d]:
+                j = byid.get(t)
+                if j in main_idx:
+                    yield j
+
+    def dij(targets):
+        tset = set(targets)
+        dist = {i: 0.0 for i in src}
+        pq = [(0.0, i) for i in src]
+        while pq:
+            d, i = heapq.heappop(pq)
+            if d > dist.get(i, 1e30):
+                continue
+            if i in tset:
+                return d
+            ci = ctr(areas[i])
+            for j in neigh(i):
+                nd = d + math.dist(ci, ctr(areas[j]))
+                if nd < dist.get(j, 1e30):
+                    dist[j] = nd
+                    heapq.heappush(pq, (nd, j))
+        return None
+
+    return {"to8": dij(t8), "toroof": dij(troof), "n_main": len(main_idx)}
+
+
 def main():
     ap = argparse.ArgumentParser(description="R564-city 塔楼路线复杂度探针")
     ap.add_argument("--vmf", default="")
@@ -163,6 +230,9 @@ def main():
     ap.add_argument("--nav", default="")
     # 可选：navtool --polys 导出的 JSON（含 center/comp_rank），用于 P10b/X3 分层连通统计
     ap.add_argument("--nav-polys", default="")
+    # 可选：原始 .nav 文件 + navtool 目录，供 P8 Dijkstra 实算最短路径
+    ap.add_argument("--nav-file", default="")
+    ap.add_argument("--navtool-dir", default="")
     ap.add_argument("--shots", default="")
     ap.add_argument("--map", default="city")
     ap.add_argument("--out-json", default="")
@@ -234,12 +304,20 @@ def main():
         len(breaks) >= THRESH["P7_breaks"],
         "; ".join(f"{b['stair']} 梯 {b['between'][0]}→{b['between'][1]}（{b['reason']}）" for b in breaks))
 
-    # P8 主线长度（下界估算：塔高 + 每层横穿；实际路径以 navtool/实机为准）
+    # P8 主线长度：优先 nav 原始文件 Dijkstra 实算（主分量内中心欧氏累加）；
+    # 未提供导航文件时回退塔高+每层横穿的下界估算（旁证口径，门槛不变）。
     total_h = tower.get("totalHeight", 2220)
     est_len = float(total_h) + 1600.0 * len(floors)
-    add("P8", "主线步行长度", f"≥{THRESH['P8_min_len']:.0f}u", f"≈{est_len:.0f}u（下界估算）",
-        est_len >= THRESH["P8_min_len"],
-        "塔高 + 每层横穿估算；navtool 实测路径待实机闭环")
+    bfs = bfs_shortest(args.nav_file, args.navtool_dir, tower)
+    if bfs and bfs["toroof"] is not None:
+        p8_cur = (f"1F→天台 {bfs['toroof']:.0f}u / 1F→8F {bfs['to8']:.0f}u（BFS 实算，主分量 {bfs['n_main']} area）")
+        p8_ok = bfs["toroof"] >= THRESH["P8_min_len"]
+        p8_ev = "主分量 Dijkstra，边权=相邻 area 中心 3D 欧氏距离累加；中心距累加略低于真实步行路径，门槛 ≥3000u 不变；旁证下界估算 ≈%.0fu" % est_len
+    else:
+        p8_cur = f"≈{est_len:.0f}u（下界估算）"
+        p8_ok = est_len >= THRESH["P8_min_len"]
+        p8_ev = "nav 原始文件/navtool 未接入，按塔高+每层横穿估算；待实机闭环"
+    add("P8", "主线步行长度", f"≥{THRESH['P8_min_len']:.0f}u", p8_cur, p8_ok, p8_ev)
 
     # P9 门净宽 56u
     door_w = stats.get("doorClearWidth") if stats else None
@@ -266,7 +344,7 @@ def main():
         f"nav={nav_ratio} gate={gate_score} not_met={gate_not_met}",
         p10_ok, "nav_stats.main_ratio；gate_full.quality_score/counts.not_met")
 
-    # —— P10b / X3：塔内分层连通（楼梯侧 F1–F8 各层并入主分量；天台单列待电梯）——
+    # —— P10b / X3：塔内分层连通（F1–F8 + 天台各层并入主分量）——
     polys = load_json(args.nav_polys)
     tower_cx, tower_cy = 0, 0
     tower_gz = 0
@@ -307,19 +385,19 @@ def main():
         p10b_status = "PASS" if p10b_ok else "FAIL"
         p10b_cur = "主分量 area：" + " / ".join(f"{k}={floor_main[k]}" for k in
                                               [f["id"] for f in floors])
-        # X3：F1–F8 + 天台共 9 个落点，主分量覆盖数（天台待电梯子系统返工，单列）
+        # X3：F1–F8 + 天台共 9 个落点，主分量覆盖数
         covered = sum(1 for k in floor_main if floor_main[k] > 0)
         x3_status = "PASS" if covered >= 9 else "FAIL"
         x3_cur = f"主分量覆盖 {covered}/9 层；缺：" + ("、".join(k for k in floor_main if floor_main[k] <= 0) or "无")
 
-    results.append({"pid": "P10b", "name": "塔内分层并入主分量（楼梯 F1–F8）",
+    results.append({"pid": "P10b", "name": "塔内分层并入主分量（F1–F8）",
                     "threshold": "F1–F8 每层主分量 area≥1",
                     "current": p10b_cur, "status": p10b_status,
-                    "evidence": "nav-polys 中心 xy∈±380、按楼层 rel 桶统计；天台待电梯返工"})
+                    "evidence": "nav-polys 中心 xy∈±380、按楼层 rel 桶统计；天台并入主分量见 X3"})
     results.append({"pid": "X3", "name": "主分量塔内楼层覆盖",
                     "threshold": "F1–F8 + 天台 全覆盖",
                     "current": x3_cur, "status": x3_status,
-                    "evidence": "与 P10b 同源；天台 rel≥1296 零 area 属电梯子系统开放项"})
+                    "evidence": "与 P10b 同源；rel≥1296 天台落点并入主分量"})
 
     # P11 电梯实拍 ≥6
     n_shots, shot_list = count_elev_shots(args.shots)
@@ -341,21 +419,22 @@ def main():
                     "current": f"{len(set(sigs))}/{len(sigs)}", "status": "PASS" if x1_ok else "FAIL",
                     "evidence": "signature: " + ", ".join(str(s) for s in sigs)})
 
-    # —— 专项检查 X2：1F 挑高 288u 与 2F 楼板关系无穿帮 ——
-    # 规则：1F 上空挑高至 288；2F 核心筒范围 coreOpen（不铺二楼可站楼板）；
-    # 挑空区由 3F 楼板封顶；2F 外围/环廊楼板必须存在（不留悬空可站层）。
+    # —— 专项检查 X2：1F 挑高 288u 与 2F 核心铺板关系 ——
+    # 本版口径（主代理裁定 2026-12-18）：核心筒每层必须铺板，坡道两端平台/候梯厅落点都在核心铺板上，
+    # coreOpen=False 为正确态；1F 上空挑高至 288，2F z0=288，2F 楼板全平面连续、无悬空可站层。
     f1 = next((f for f in floors if f["id"] == "F1"), None)
     f2 = next((f for f in floors if f["id"] == "F2"), None)
     x2_notes = []
     if f1:
-        x2_notes.append(f"1F 标高 {f1['z0']}–{f1['z1']}（挑高 288）")
+        x2_notes.append(f"1F 标高 {f1['z0']}–{f1['z1']}（净高 288 挑高）")
     if f2:
-        x2_notes.append(f"2F 核心挑空={f2.get('coreOpen')}")
-    x2_ok = bool(f1 and f2 and f1["z1"] == 288 and f2.get("coreOpen") is True)
+        x2_notes.append(f"2F 标高 {f2['z0']}–{f2['z1']} coreOpen={f2.get('coreOpen')}（核心铺板）")
+    x2_ok = bool(f1 and f2 and f1["z0"] == 0 and f1["z1"] == 288 and
+                 f2["z0"] == 288 and f2.get("coreOpen") is False)
     results.append({"pid": "X2", "name": "1F 挑高 288u 楼层关系",
-                    "threshold": "2F 核心上空不铺板 / 挑空区封顶 / 无悬空楼板",
+                    "threshold": "1F 净高 288 挑高；2F coreOpen=False 核心铺板；楼板连续无悬空",
                     "current": "; ".join(x2_notes), "status": "PASS" if x2_ok else "FAIL",
-                    "evidence": "几何关系待实机 nav/目视复核；此为生成端结构口径"})
+                    "evidence": "结构口径：F1 0–288、F2 z0=288、coreOpen=False；楼板连续/无悬空待实机 nav/目视复核"})
 
     n_pass = sum(1 for r in results if r["status"] == "PASS")
     n_unknown = sum(1 for r in results if r["status"] == "UNKNOWN")
