@@ -1000,3 +1000,50 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 4. 外墙板间色差/竖向纹理贴图层次；室内四材质光照对比度；synth 布罩 prop 模型分类。
 5. concrete_floor_01 4 面定位；materials_index used/unused 标记按本轮 VMF 刷新；nav 复跑（main_share ≥0.95）；degenerate 1 归零；两个 prop 模型分类错误收口。
 6. 216 机位 plan 需按新塔心 -3404 重算；四条零画质损失提速口径（StepSec 10 像素比对 / host_timescale / 并行 vbsp+vvis / 单轮装 216 相机）待材质达标后 A/B。
+
+---
+
+## 8.29 R567 第四至八轮 b4→b8：材质闭环、幕墙贴图 cladding + 亮窗盒落地、拆 F3 旧装饰块（2026-12-18 23:00 – 2026-12-19 01:45）
+
+### AJ. 轮次总览（b4→b8 一条线）
+| 轮次 | 图内改动 | 编译/实拍 | 结论 |
+| --- | --- | --- | --- |
+| b4/b5 | 材质线：facade_concrete v5（窄流挂+板顶流痕+骨料粒）、wall_interior v3（微水泥大板墙、P50 190/span31）、ceiling_tile 提亮（P50 197）；boxMats 拆分、盒底 NODRAW、prop 报错清零 | b5 十站实拍 | 外墙/内墙/天花材质达标；8F 候梯厅黑帧结案（机位 z 少算 447，落在 5F 暗间） |
+| b6 | VMF 重生成：`boxMats` 侧墙改内墙漆、`METAL/ALU` 盒底 NODRAW、junk 池两模型剔除 | b6 编译成功；NAV 主连通 98.67%（areas 7596 / comps 46 / outside 101）；b6 八站实拍 | texel/uv 口径纠偏完成；无 parallelLines |
+| b7b | 外立面两级方案：**整幅幕墙贴图 cladding（6 刷）+ 几何亮窗盒（135 刷）**——`tool/make_r567_towerfacade.py` 烘 2048² 三张 `tower_facade_{e,south,w}`（板缝/对拉孔/流挂/窗洞阴影/24 格窗位 baked），窗材质 `tower_win_{dark,blind,broken,lit,lit_cool}` 共 5 张；旧 958 刷浮雕窗段整段替换 | b7b 编译（vbsp 7s / vvis 18s / vrad 75s，bsp 37,046,056B，brushes 8033/8192）；8 站实拍（shots\b7_verify） | 窗格/亮窗/破窗/百叶全部可读；**暴露 4 站 pitch 符号错（4 站实际俯视）+ F3 带旧装饰块遮挡** |
+| b8 | ① 拆旧装饰块：根因＝`layoutForFloor` meeting 主题调 `wallXWithDoor/wallYWithDoor` 未传内墙材质（默认 `wallMats`＝外墙 facade 0.25），且外侧两面墙与塔壳重叠凸出 8u；改为只建内隔墙并传 `intWallMats`（内墙漆）。② 修正 pitch 符号（Source 正=俯、负=仰）后 9 站复拍 | b8 编译成功（见 AL）；NAV 重生成（见 AM）；b8 九站实拍（shots\b8_verify） | 旧装饰块清零（VMF 扫描 0 命中，世界层刷 2210→2194）；仰视/转角窗格效果达标；会议室新内墙生效 |
+
+### AK. 外立面新方案细节（b7b/b8）
+- 贴图：`tower_facade_e` / `tower_facade_south` / `tower_facade_w`（2048²，周期 576u，PPU 3.5556，pp=0.28125 u/px）：4 行×6 开间（每开间 96×144u，窗 48×96u）；24 格窗位按 PATTERN_E 烘入 dark 17 / blind 4 / broken 3；窗洞内阴影、窗台高光、过梁微暗、板缝剖面、对拉孔 4 个/板、流挂线、窗下积灰带、板底色差 ±8.5%。南面 F1-a 一排 3 格盲板对准门洞轴——与 `blankBays=[0]` 逻辑一致。
+- 几何：cladding 6 把 func_detail 刷（西/东/北整幅 + 南拆 3 段留门洞），凸出塔壳外 2u、内嵌 1u；亮窗盒 135 把（warm 85 / cool 50，抽样比 0.1411），48×96×3u 凸出幕墙外表面 2u，`tower_win_lit`(暖) / `tower_win_lit_cool`(冷) UnlitGeneric 自发光。
+- gen 统计：`facadeWindows.method="cladding+baked-tex+lit-brushes"`，cells 957，skippedDoor 3，cells 相位 phasesOk true，cMod 24、fz 15、baz0 −720、deltaX 20.409、deltaY −14。
+- 材质文件：VTF 在 `.gitignore`（不入库），VMT 入库；VTF/VMT 均已同时部署 repo `materials\coord2map\` 与游戏 `left4dead2\materials\coord2map\`。
+
+### AL. b8 生成与编译（D:\L4D2_Work\_r567_b8\gen\）
+- gen：exit 0，8.3s；VMF 14,051,420B；world brushes 2194（b7b 2210，−16）；VMF 扫描「facade+ceiling_tile 且 z∈gz+[432,576]」旧盒 **0 命中**，新内墙漆隔墙 24 命中。
+- build.ps1（city_c1.build.json）：vbsp 7s（clusters 3302 / portals 10440）；vvis fast 17s（avgVisible 1997 / visDataBytes 2,382,069）；vrad 75s；**parallelLines 0**、degenerateFaces 1（与 b6/b7b 同，存量）；vrad 预算 brushes 8017/8192（97.9%）、brushsides 52676/65536（80.4%）；bsp 36,874,112B。
+
+### AM. b8 NAV 重生成（工具链修复 + 结果）
+- 工具链：`navgen_c1.ps1`（外部按键通道）本轮实测不可用（console.log 无 nav_generate 痕迹，180s 未落盘）→ 走 `tool\r511_make_navharness.ps1`（夹具编译 156s，夹具 bsp 36,875,084B）+ `tool\r511_navharness_run.ps1`（游戏内 point_servercommand 触发）。
+- 修复 `r511_navharness_run.ps1` 两处 PS5.1 兼容缺陷（本轮改动，全中文注释）：① `Join-Path $Game 'maps\campaign\' + $Map + '.nav'` 被当成多余位置参数报错 → 括号包成单表达式；② `Get-Content -AsByteStream` 仅 pwsh7 可用 → 改 `[IO.File]::ReadAllBytes()` 取前 16 字节。
+- 运行结果（D:\L4D2_Work\_r567_b8\navharness_run_b8.log）：NAV_READY 64.4s；NAV_BYTES 14,615,408，magic 0xFEEDFACE；夹具 bsp 生成后 dict_in_bsp=True（POST_BSP_BYTES 38,369,036，宽限 12s 等写回）；`r512_nav_patch_bspsize.mjs` 把 NAV 头 bsp_size 对齐正式 bsp：old 36,875,084 → new 36,874,112（NAV_PATCH_OK=1）。产物 `navgen\city_c1.gen.nav` 已装回游戏 `maps\sgmb_city_c1.nav`，游戏 `maps\sgmb_city_c1.bsp` = b8 干净版（36,874,112B）。
+- 连通性（`tool\r494_nav_gate.py` → `nav_stats.json`）：**areas 7686 / components 47 / main_share 0.9867（98.67%） / outside_main 102**；对照 b6（7596 / 46 / 0.9867 / 101），主连通率持平（≥0.95 ✓）；连通块 47>8 为 city 合成街区固有（b6 同口径 46，阈值 8 为旧口径，未在本轮改判）。
+
+### AN. b8 九站实拍与判读（shots\b8_verify，plan_b8.json，r526_shoot36.ps1 -FirstSec 72 -StepSec 12，181.8s，9/9）
+| 站 | mean | dark% | over% | 判读 |
+| --- | --- | --- | --- | --- |
+| ext_far（西墙近中景） | 113.0 | 1.1 | 0.0 | 板缝/对拉孔/流挂/窗台阴影/百叶/破窗可读，窗格与亮窗盒对位准确 |
+| west_lookup（街面仰 ~40°） | 103.3 | 2.1 | 0.0 | 14 层整面窗阵透视收束自然，暖/冷亮窗随机分布不突兀，**原旧装饰块区干净** |
+| west_up（近底陡仰 ~70°） | 103.4 | 0.5 | 0.0 | 窗列向上排布到塔冠，无穿帮/无漏面，天空背景干净 |
+| sw_corner（西南角对角仰视） | 103.7 | 0.9 | 0.1 | 双立面转角相位连续、板缝对齐；整塔比例与邻楼对比成立（外观最好一帧） |
+| south_door（南立面正对微仰） | 95.6 | 1.0 | 0.2 | 窗阵整齐、首层 3 格盲板按设计对准门洞轴；**入口前地面土丘遮挡门洞下半部**（遗留） |
+| synth_far（临街合成楼） | 61.5 | 15.9 | 1.0 | 仰视小巷纵深，两侧楼+树可读；布罩怪 prop、右侧橱窗过亮（遗留） |
+| meet_in（F3 会议室室内） | 102.0 | 0.4 | 0.0 | 新内墙漆隔墙生效（微水泥大板+板缝），水磨石地面/矿棉天花正常，门洞敞开可见其他房间 |
+| elev（8F 候梯厅） | 108.9 | 0.0 | 0.0 | 室内回归：微水泥墙+拉丝金属门套+轿厢内可见 |
+| in_ring（5F 环廊朝北） | 75.0 | 0.1 | 0.0 | 左内墙漆 / 右 facade 内露墙面 / 水磨石 / 天花偏暗（已知） |
+
+### AO. b8 全量门禁（gate_full.json，`tool\gate.ps1` 实跑）与遗留
+- 结果：**quality_score 60，PASS 12 / NOT_MET 0 / UNKNOWN 3 / INFO 1**；shot.overexposed 最差 0.57%（9 张）、too_dark 0/9（最暗 mean 60.0 合成楼）、light.brush_luma 零 25.2% / 均亮 116.9 / 13044 面、vrad parallel 0、portal 10440≤32768、determinism 3/3 match。
+- 3 个 UNKNOWN 均为**探针脚本路径失效**（非图的问题）：`mat.*/roof/door` 缺 `D:\L4D2_Work\_r526\qprobe\qprobe.py`、`nav.main_ratio` 缺 `D:\L4D2_Work\_r526\navtool\navtool.py`（_r526 目录已不存在）、`visual.family/roof` 视觉探针未产出；nav 主连通已另行用 r494_nav_gate.py 实测 0.9867（见 AM）。
+- 遗留（承接 §8.28 AI 并更新）：① 南入口前地面土丘压住门洞下半（地形 H 在入口轴线未压平）；② synth 棚布怪 prop 与橱窗过亮；③ 幕墙暖米色偏黄（主代理裁定：保留，与冷灰邻楼成主次对比）；④ 破窗 4 层一循环的轻微重复；⑤ 幕墙 VTF 不入库（.gitignore），克隆后需 `python tool\make_r567_towerfacade.py` 重新烘焙部署；⑥ qprobe/navtool 缺位待补或改 gate.ps1 路径；⑦ 216 机位 plan 按塔心 -3404 重算；c2/c3、metro 未开始；四条提速未跑。
+- 本地提交：`73791ff R567: 塔楼外立面改幕墙贴图+亮窗盒方案…`（16 files，未 push）；随后提交本报告与 r511 脚本修复。

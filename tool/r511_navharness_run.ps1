@@ -74,7 +74,8 @@ try {
 
     # 装夹具 BSP、删旧 NAV、清 console
     Copy-Item -LiteralPath $HarnessBsp -Destination $GameBsp -Force
-    foreach ($n in @($GameNav, (Join-Path $Game 'maps\campaign\' + $Map + '.nav'))) {
+    # 【修正】Join-Path 第二段必须是单个表达式（原写法 `'a\' + $Map + '.nav'` 在 PS5.1 下被当成多余位置参数报错）
+    foreach ($n in @($GameNav, (Join-Path $Game ('maps\campaign\' + $Map + '.nav')))) {
         if (Test-Path -LiteralPath $n) { Remove-Item -LiteralPath $n -Force }
     }
     if (Test-Path -LiteralPath $ConsoleLog) { Remove-Item -LiteralPath $ConsoleLog -Force }
@@ -153,7 +154,8 @@ try {
     if (-not $navReady) { throw 'NAV 未在预算内落盘' }
 
     # 校验 NAV 头（magic 0xFEEDFACE）
-    $hdr = Get-Content -LiteralPath $GameNav -AsByteStream -TotalCount 16
+    # 【修正】原 `-AsByteStream` 仅 pwsh7 可用，PS5.1 会报参数不存在 → 直接读文件取前 16 字节
+    [byte[]]$hdr = ([IO.File]::ReadAllBytes($GameNav))[0..15]
     $magic = [BitConverter]::ToUInt32($hdr, 0)
     $navSize = (Get-Item -LiteralPath $GameNav).Length
     Say ("NAV_BYTES={0} magic={1} bsp_size_in_nav={2} bsp_bytes={3}" -f $navSize, $magic, [BitConverter]::ToInt32($hdr, 12), (Get-Item -LiteralPath $GameBsp).Length)
@@ -169,7 +171,8 @@ try {
         $raw = [IO.File]::ReadAllBytes($GameBsp)
         $hasDict = [Text.Encoding]::ASCII.GetString($raw).Contains('stringtable_dictionary')
         Say ("POST_BSP_BYTES={0} dict_in_bsp={1}" -f $bspNow, $hasDict)
-        $hdr2 = Get-Content -LiteralPath $GameNav -AsByteStream -TotalCount 16
+        # 【修正】同上：PS5.1 兼容读法
+        [byte[]]$hdr2 = ([IO.File]::ReadAllBytes($GameNav))[0..15]
         Say ("POST_NAV_BSP_SIZE={0}" -f [BitConverter]::ToInt32($hdr2, 12))
     } else {
         Say 'POST_BSP_MISSING=1'
