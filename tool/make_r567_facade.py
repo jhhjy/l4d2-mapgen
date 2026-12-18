@@ -200,6 +200,38 @@ def make_facade(rng):
         a = (ramp * hann * rng.uniform(0.06, 0.11)).astype(np.float32)
         alb[sy:y1, idx] *= (1.0 + a[..., None])
 
+    # 8b) 窄流挂线【v5 新增】：真实预制板最抢眼的细节是缝口/孔下"细而深"的水线（2~5px 宽、30~220px 长），
+    #     比宽羽化雨痕更锐利，mip 之后仍能留一条深色竖线；共 110 道（60% 自横缝口，40% 自某颗螺栓孔下缘）
+    for i in range(110):
+        if rng.random() < 0.60:
+            sx = int(rng.integers(4, W - 4))
+            sy = int(rng.integers(0, n)) * PANEL + 3
+        else:
+            px_ = int(rng.integers(0, n)); py_ = int(rng.integers(0, n))
+            fx_ = (0.28, 0.72)[int(rng.integers(0, 2))]
+            fy_ = (0.28, 0.72)[int(rng.integers(0, 2))]
+            sx = int(px_ * PANEL + fx_ * PANEL) + int(rng.integers(-1, 2))
+            sy = int(py_ * PANEL + fy_ * PANEL) + 6
+        sw = int(rng.integers(2, 6))
+        sl = int(rng.integers(30, 220))
+        y1 = min(H, sy + sl)
+        idx = np.arange(sx - sw // 2, sx - sw // 2 + sw) % W
+        ramp = np.linspace(1.0, 0.0, y1 - sy)[:, None] ** 0.85
+        hann = np.hanning(sw + 2)[1:-1][None, :] if sw > 1 else np.ones((1, 1), np.float32)
+        a = (ramp * hann * rng.uniform(0.12, 0.28)).astype(np.float32)
+        alb[sy:y1][:, idx] *= (1.0 - a[..., None])
+
+    # 8c) 板顶流痕带【v5 新增】：每块板顶缘 16px 内向下渐隐压暗（水从横缝口漫出、先在缝下积污，最多 9%）
+    for py in range(n):
+        ys = py * PANEL + 3
+        ye = ys + 16
+        ramp = np.linspace(1.0, 0.0, ye - ys)[:, None, None] ** 1.4
+        alb[ys:ye, :] *= (1.0 - 0.09 * ramp)
+
+    # 8d) 高频骨料粒【v5 新增】：1~2px 颗粒（±3.5%），打破 v4 大尺度云斑的"喷枪柔光"感
+    fine2 = periodic_noise(W, H, rng, beta=0.3, lo=110)
+    alb *= (0.965 + 0.070 * fine2)[..., None]
+
     # 9) 板底积灰带【v4 加深】：每块板最下 18% 高度渐暗（最多 11%）
     for py in range(n):
         ys = py * PANEL + int(PANEL * 0.82)
