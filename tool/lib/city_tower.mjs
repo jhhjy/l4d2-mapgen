@@ -62,7 +62,7 @@ const MODELS = {
   equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
   atlobby: ["models/props_mall/mall_bench.mdl", "models/props_interiors/sofa_chair01.mdl", "models/props_foliage/mall_big_plant01.mdl", "models/props_mall/information_desk.mdl"],
   observation: ["models/props_mall/mall_display_06.mdl", "models/props_mall/mall_display_07.mdl", "models/props_mall/mall_bench.mdl", "models/props_c17/furnituretable001a.mdl"],
-  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_wasteland/coolingtank02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl"],
+  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl"],
 };
 
 // 复用基线编译已通过的材质
@@ -74,6 +74,22 @@ const MAT = {
   glass: "glass/urban_glass_03",
   trim: "coord2map/shopfront",
 };
+
+// 只能以 prop_physics 出现的模型：写成 prop_static 会被 vbsp 静默删除（日志原文
+// "must be used on a dynamic entity (i.e. prop_physics). Deleted."）。名单来自本轮
+// 实测编译日志逐条核对，新增报错模型照此补。判定为子串匹配。
+const PHYSICS_ONLY_MODELS = [
+  "props_interiors/chair_office2.mdl",
+  "props_office/computer_monitor_01.mdl",
+  "props_c17/furnituretable001a.mdl",
+  "props_c17/furniturechair001a.mdl",
+  "props/cs_office/computer_caseb.mdl",
+  "props/cs_office/file_cabinet1.mdl",
+  "props_interiors/chair_cafeteria.mdl",
+  "props_de_train/lockers001a.mdl",
+  "props_unique/generator_switch_01.mdl",
+];
+const isPhysicsOnly = (mdl) => typeof mdl === "string" && PHYSICS_ONLY_MODELS.some((k) => mdl.includes(k));
 
 // 矩形挖洞：把一张楼板矩形按每个洞口切分成不重叠的剩余矩形（模块作用域，供楼板与天台板复用）
 function cutRects(rects, h) {
@@ -115,6 +131,8 @@ export function buildCityTower(doc, ctx) {
   const boxMats = { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" };
   const wallMats = { top: MAT.wall, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" };
   const ceilMats = { top: MAT.ceil, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
+  // 楼板盒：顶面地板、侧面墙、底面（=下一层天花）用可见天花材质，避免抬头被 NODRAW 剔除透视到上层/天空
+  const slabMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil };
 
   const solids = { shells: 0, details: 0, props: 0, entities: 0 };
 
@@ -135,9 +153,11 @@ export function buildCityTower(doc, ctx) {
     doc.entity(classname, kv, outputs || null);
     solids.entities++;
   }
-  // 工具：放一个已核对模型的静态道具（原点抬高 4u，避免落在楼板面被判埋进实体）
+  // 工具：放一个已核对模型的静态道具（原点抬高 4u，避免落在楼板面被判埋进实体）；
+  // 物理专用模型自动改判 prop_physics，否则 vbsp 会静默删除实体。
   function addProp(model, x, y, z, yaw, solid = 6) {
-    addEntity("prop_static", {
+    const cls = isPhysicsOnly(model) ? "prop_physics" : "prop_static";
+    addEntity(cls, {
       model, origin: `${wx(x)} ${wy(y)} ${wz(z + 4)}`,
       angles: `0 ${r(yaw || 0)} 0`, skin: "0", solid: String(solid),
     });
@@ -176,10 +196,10 @@ export function buildCityTower(doc, ctx) {
 
   // 不开放塔身（1296–2220）：核心筒四周填实，中央 ±120 电梯井留空贯通到天台。
   // 四块拼：左右两条 + 上下两条，把电梯井道从填实里剔除，轿厢可上到 2220。
-  addBox(-C, -C, TOWER.sealedZ, -120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
-  addBox(120, -C, TOWER.sealedZ, C, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
-  addBox(-120, -C, TOWER.sealedZ, 120, -120, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
-  addBox(-120, 120, TOWER.sealedZ, 120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+  addBox(-C, -C, TOWER.sealedZ, -120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil });
+  addBox(120, -C, TOWER.sealedZ, C, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil });
+  addBox(-120, -C, TOWER.sealedZ, 120, -120, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil });
+  addBox(-120, 120, TOWER.sealedZ, 120, C, shellTop, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil });
 
   // ────────────────────────────────────────────────────────────────────
   // 2. 标准层楼板 / 核心筒墙 / 外围房间隔墙 / 主题道具
@@ -215,12 +235,11 @@ export function buildCityTower(doc, ctx) {
 
   FLOORS.forEach((fl, fi) => {
     const { z0, z1, theme } = fl;
-    const roomMats = boxMats;
-    // 楼板：1F 整块地面；F2/F4 留单向落差真洞口；核心筒每层铺板（楼梯落点需可站楼面）
+    // 楼板：1F 整块地面（底面埋地，NODRAW 即可）；F2–F8 楼板底面=下一层天花，用 slabMats 可见材质
     if (fl.id === "F1") {
-      addBox(-H, -H, z0 - 8, H, H, z0, roomMats);
+      addBox(-H, -H, z0 - 8, H, H, z0, boxMats);
     } else {
-      emitSlab(z0, DROP_HOLES[fl.id] || null, roomMats);
+      emitSlab(z0, DROP_HOLES[fl.id] || null, slabMats);
     }
     // 核心筒墙（四面，各留一处门洞通环廊）
     const coreDoorGap = 0;
@@ -235,14 +254,14 @@ export function buildCityTower(doc, ctx) {
       wx, wy, wz, H, C, W, DW, r, rng, MAT,
     });
 
-    // 层顶灯光（每层 2 盏顶灯，避免室内全黑）
-    addEntity("light", {
-      origin: `${wx(-300)} ${wy(0)} ${wz(z1 - 24)}`,
-      _light: "255 240 210 260", _distance: "760", _lightHDR: "-1 -1 -1 1",
-    });
-    addEntity("light", {
-      origin: `${wx(300)} ${wy(0)} ${wz(z1 - 24)}`,
-      _light: "255 240 210 260", _distance: "760", _lightHDR: "-1 -1 -1 1",
+    // 层顶灯光：每层 4 盏顶灯（四象限 ±400,±400），覆盖外围房间与环廊；
+    // 原 2 盏落在核心筒附近，外围 312u 房间被隔墙挡光偏暗，本轮加密提亮度。
+    const floorLights = [[-400, -400], [400, -400], [-400, 400], [400, 400]];
+    floorLights.forEach(([lx, ly]) => {
+      addEntity("light", {
+        origin: `${wx(lx)} ${wy(ly)} ${wz(z1 - 24)}`,
+        _light: "255 240 214 280", _distance: "880", _lightHDR: "-1 -1 -1 1",
+      });
     });
 
     floorMeta.push({
@@ -308,7 +327,7 @@ export function buildCityTower(doc, ctx) {
 
 // —— 楼层平面布局：每层房间数量、隔断位置、道具布置都不同 ——
 function layoutForFloor(doc, ctx) {
-  const { fl, addBox, addDetail, addProp, wallXWithDoor, wallYWithDoor, H, C, W, DW, r, rng, MAT } = ctx;
+  const { fl, addBox, addDetail, addProp, addEntity, wallXWithDoor, wallYWithDoor, wx, wy, wz, H, C, W, DW, r, rng, MAT } = ctx;
   const theme = fl.theme, z0 = fl.z0, z1 = fl.z1;
   const sig = [];
   const models = MODELS[theme] || MODELS.lobby;
@@ -322,13 +341,16 @@ function layoutForFloor(doc, ctx) {
     sig.push("open:reception+bench+plant");
     addDetail(-160, -700, z0, 160, -640, z0 + 72, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 接待台（南环带）
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
+    addProp(models[3], -300, 420, z0, 0); addProp(models[3], 300, 420, z0, 0);
   } else if (theme === "cubicle") {
     // 格子间：8 个开敞工位区，矮隔断 53u（1.35m）；工位全部落在南/北环带（|y|=560>368）
     sig.push("maze:8xlow-partition-53u-desk-maze");
     const cells = [ [-560,-560], [-180,-560], [180,-560], [560,-560], [-560,560], [-180,560], [180,560], [560,560] ];
     cells.forEach(([x, y], i) => {
       addDetail(x - 120, y - 60, z0, x + 120, y - 48, z0 + 53, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+      // 每工位配套：办公桌 + 办公椅（沿 y 错开，不压隔板）
       propSpot(x, y, i);
+      addProp(models[(i + 1) % models.length], x, y + 30, z0, r(rng() * 360));
     });
   } else if (theme === "meeting") {
     // 会议/老板：4 间到顶隔墙房间，只占外围四角（每间 432×432），墙不进核心筒、不横穿坡道井
@@ -345,7 +367,15 @@ function layoutForFloor(doc, ctx) {
       wallXWithDoor(y1, x0, x1, (x0 + x1) / 2, z0, z1);
       wallYWithDoor(x0, y0, y1, (y0 + y1) / 2, z0, z1);
       wallYWithDoor(x1, y0, y1, (y0 + y1) / 2, z0, z1);
-      propSpot((x0 + x1) / 2, (y0 + y1) / 2, i);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      propSpot(cx, cy, i);
+      addProp(models[1], cx - 44, cy, z0, 90);
+      addProp(models[1], cx + 44, cy, z0, 270);
+      // 会议室为到顶封闭房，楼层四象限灯被隔墙挡住，室内另补一盏顶灯
+      addEntity("light", {
+        origin: `${wx(cx)} ${wy(cy)} ${wz(z1 - 24)}`,
+        _light: "255 240 214 210", _distance: "300", _lightHDR: "-1 -1 -1 1",
+      });
     });
   } else if (theme === "server") {
     // 服务器/档案：机柜列分列西/东外环带（|x|=660>368），不横穿核心筒
@@ -354,25 +384,36 @@ function layoutForFloor(doc, ctx) {
     rows.forEach(([x, y], k) => {
       addDetail(x - 60, y - 24, z0, x + 60, y + 24, z0 + 120, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 机柜列
       propSpot(x, y, k);
+      addProp(models[(k + 1) % models.length], x, y + 30, z0, r(rng() * 360));
     });
   } else if (theme === "restaurant") {
     // 餐厅：大空间 + 开放吧台；吧台置北环带，餐桌沿南/北环带摆放
     sig.push("open:big-space+open-bar-counter");
     addDetail(-520, 640, z0, 520, 700, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 吧台（北环带）
     const spots = [ [-300,500], [-100,500], [100,500], [300,500], [0,-560] ];
-    spots.forEach(([x, y], k) => propSpot(x, y, k));
+    spots.forEach(([x, y], k) => { propSpot(x, y, k); addProp(models[1], x, y + 28, z0, 180); });
   } else if (theme === "equipment") {
     // 设备/避难：机组分列西/东外环带；管廊夹层也走西侧环带，不横跨核心筒
     sig.push("irregular:pipe-unit-obstacles+mezzanine-walkway");
     const units = [ [-660,-520], [-660,-120], [-660,320], [660,-520], [660,120], [660,320] ];
-    units.forEach(([x, y], i) => { addDetail(x - 80, y - 80, z0, x + 80, y + 80, z0 + 140, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot(x, y, i); });
+    units.forEach(([x, y], i) => { addDetail(x - 80, y - 80, z0, x + 80, y + 80, z0 + 140, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot(x, y, i); addProp(models[(i + 2) % models.length], x, y + 90, z0, r(rng() * 360)); });
     // 管廊夹层（可行走，标高 72）——西侧环带
     addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
   } else if (theme === "atlobby") {
     // 空中大堂：开敞大厅，候梯厅开敞 + 西翼玻璃幕墙；候梯座椅分列西/东/北环带
     sig.push("open:large-hall+open-elevator-lobby+curtain-wall");
-    addDetail(-H + W, -H + W, z0, -H + 120, H - W, z1, { top: MAT.glass, side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" }); // 玻璃幕墙（西翼环带）
+    // 西翼玻璃幕墙：半透明玻璃面 + 金属竖梃/上下横梁（几何分格，不只是实心贴图板）。
+    // 玻璃盒西侧面缩进外墙 8u，避免与西外墙共面贴死被 vbsp 合并出退化面；竖梃截面 ≥16u 防薄条退化。
+    addDetail(-H + W + 8, -H + W, z0, -H + 120, H - W, z1, { top: MAT.glass, side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" });
+    // 竖梃：沿西墙等距 120u 一根（截面 16u，金属壁板），从楼面到层顶
+    for (let py = -H + 96; py <= H - 96; py += 120) {
+      addDetail(-H + 104, py - 8, z0, -H + 120, py + 8, z1, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+    }
+    // 上/下横梁：压住玻璃面顶边与底边
+    addDetail(-H + 104, -H + W, z0, -H + 120, H - W, z0 + 16, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+    addDetail(-H + 104, -H + W, z1 - 16, -H + 120, H - W, z1, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
     propSpot(-600, 0, 0); propSpot(600, 0, 1); propSpot(0, 500, 2);
+    addProp(models[2], -520, 0, z0, 0); addProp(models[2], 520, 0, z0, 0); addProp(models[2], 100, 500, z0, 0);
   } else if (theme === "observation") {
     // 观景前厅：闸机/展板蛇形动线，分列西/东/北环带，不压核心筒
     sig.push("serpentine:queue-barriers+display-boards");
@@ -380,7 +421,7 @@ function layoutForFloor(doc, ctx) {
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
       [-720,-700,-600,-680], [-200,-700,-120,-680], [400,-700,520,-680], // 南环带（东/北外环带让位 8F→天台维保楼梯）
     ];
-    bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); });
+    bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); addProp(models[(i+1) % models.length], (x0+x1)/2, (y0+y1)/2 + 26, z0, r(rng()*360)); });
   }
   return { signature: sig.join("|") };
 }
@@ -390,7 +431,7 @@ function layoutForFloor(doc, ctx) {
 // 两端 60u 全宽平台接核心筒楼面；坡道只用半幅，另一半留给上下层对向跑通过。
 function buildStairs(doc, ctx) {
   const { wx, wy, wz, addBox, r, rng, breakA, breakB } = ctx;
-  const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
+  const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.ceil };
   // 坡道梯井：A 西侧整条、B 东侧整条；对角错开，避开 ±120 电梯井
   const wells = {
     A: { x0: -360, y0: -360, x1: -130, y1: 360, brk: breakA },
@@ -578,6 +619,11 @@ function buildElevator(doc, ctx) {
       spawnflags: "0", speed: "8", wait: "2", lip: "8",
       distance: String(doorW),
     }, doorPanel, "metal/metalwall003a");
+    // 候梯厅顶灯（厅门北侧 y≈170，各层一盏；补楼层四象限灯照不到的电梯厅幽暗区）
+    addEntity("light", {
+      origin: `${wx(ecx)} ${wy(shaft + 50)} ${wz(s.z + 72)}`,
+      _light: "255 240 214 230", _distance: "360", _lightHDR: "-1 -1 -1 1",
+    });
   });
 
   // 厢内按钮（parentname=电梯），选层直达，origin 落在厢内可行走面上方
@@ -663,7 +709,7 @@ function buildRooftop(doc, ctx) {
   const { wx, wy, wz, addBox, addDetail, addProp, addEntity, wallMats, ceilMats, r, rng, MAT } = ctx;
   const zR = TOWER.roofZ;
   const zStart = FLOORS.find((f) => f.id === "F8").z0;   // 1152，F8 楼面
-  const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
+  const stairMats = { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.ceil };
 
   // 天台楼板：先切电梯井洞（±120）；再切维保楼梯洞——
   // 顶平台 P3 足迹（x[520,784] y[-784,-270]）+ R3 坡道整条足迹（x[640,784] y[-270,500]），
@@ -675,7 +721,7 @@ function buildRooftop(doc, ctx) {
   for (const h of STAIR_HOLES) rects = cutRects(rects, h);
   for (const q of rects) {
     if (q[2] - q[0] > 4 && q[3] - q[1] > 4) {
-      addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
+      addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil });
     }
   }
 

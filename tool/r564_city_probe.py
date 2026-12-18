@@ -43,8 +43,10 @@ THRESH = {
     "P11_shots": 6,            # 电梯实拍 ≥6 张
 }
 
-# 电梯序列实拍关键词（P11 在 shots 目录内按文件名匹配）
+# 电梯序列实拍关键词（P11 在 shots 目录内按文件名匹配，回退口径）
 ELEV_SHOT_KEYS = ["elev", "button", "floor", "roof", "call", "cab"]
+# 电梯序列机位 tag（来自 plan/run json 的 tag 字段）：轿厢内 / 厅外按钮 / 井道仰视
+ELEV_TAGS = {"cab", "hall_btn", "shaft_up"}
 
 
 def load_json(path):
@@ -145,7 +147,10 @@ def build_route_graph(floors, stops, breaks):
 
 
 def count_elev_shots(shots_dir):
-    """统计电梯序列实拍张数：目录内图片文件名命中任一关键词即计入。"""
+    """统计电梯序列实拍张数。
+    优先口径：读同目录（含上级）run_*.json，按 tag ∈ ELEV_TAGS 计数（轿厢/厅外按钮/井道）；
+    回退口径：图片文件名命中 ELEV_SHOT_KEYS 任一关键词。两者合并去重。
+    """
     if not shots_dir or not os.path.isdir(shots_dir):
         return None, []
     imgs = []
@@ -153,7 +158,23 @@ def count_elev_shots(shots_dir):
         for fn in files:
             if fn.lower().endswith((".png", ".jpg", ".jpeg", ".tga")):
                 imgs.append(os.path.join(root, fn))
-    matched = [p for p in imgs if any(k in os.path.basename(p).lower() for k in ELEV_SHOT_KEYS)]
+
+    # 1) run json 按 tag 归集电梯帧（file 路径）
+    tag_files = set()
+    for root, _dirs, files in os.walk(shots_dir):
+        for fn in files:
+            if fn.lower().startswith("run_") and fn.lower().endswith(".json"):
+                try:
+                    data = json.load(open(os.path.join(root, fn), encoding="utf-8-sig"))
+                    for s in data.get("shots", []):
+                        if s.get("tag") in ELEV_TAGS and s.get("file"):
+                            tag_files.add(os.path.normcase(s["file"]))
+                except (OSError, ValueError, KeyError):
+                    continue
+
+    # 2) 文件名关键词回退
+    name_files = [p for p in imgs if any(k in os.path.basename(p).lower() for k in ELEV_SHOT_KEYS)]
+    matched = list({os.path.normcase(p) for p in tag_files} | {os.path.normcase(p) for p in name_files})
     return len(matched), matched
 
 

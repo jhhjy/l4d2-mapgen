@@ -660,3 +660,52 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - rank8 游离 nav、轿厢南壁砾石来源未最终定位，随 B2 一并处理。
 
 
+### 8.21 第十九轮：方向变更——取景体系重做 + 场景可看性补强 + 天花板透视修复 + 玻璃材质运用（离线阶段，未交付实拍）
+
+#### 0. 裁定归属与纪律（先声明）
+- **用户原话反馈**：「为什么你的拍摄一直在地面」「楼内、楼檐、外景，什么都看不到」「门、窗、内部景像没有看吗」；已授权「允许进行大规模改动」。
+- **主代理逐帧诊断（c1 现 216 张 R564 别名帧）**：① 「前」等方向是固定 yaw，不是朝目标看；② 机位是设计坐标而非 VMF 实际门/窗/房间锚点，大量贴墙贴脸；③ 外景被雾/远景/天空盒吃掉或未生成；④ 室内道具/灯光/窗洞不足，且悬空道具穿帮。**整批旧 216 帧判无效（旧计划帧作废）**。
+- **纪律（硬约束）**：主代理看图通过前，本报告及任何交付不得写「实拍完成 / 取景已重排」；R565 五组材质在模仿板过审、MD5 全部 SAME 前，不得写「材质已生效」。本轮仅离线代码/脚本改造 + 一次几何编译验证，不构成交付实拍。
+- 与 R565 材质子代理分工：材质文件与其生成脚本归 R565；本轮只做 VMF 材质名分配、窗洞/窗框/幕墙几何对齐。
+
+#### 1. 取景体系重做（任务 1，已落盘跑通）
+- 新增 `tool/lightprobe/make_plan_lookat.py`（中文注释）：从 `gen.stats.json` 的 `cityTower`（center/groundZ/floors/elevatorStops）读塔常量，布 36 个锚点，每个机位 = 视点 eye + 注视目标 look-at + 水平 FOV 90~100 + 视高（楼面 +64u）；由 eye/look 几何自动换算引擎 yaw/pitch（pvc 注入只接受 yaw/pitch），不再固定六向盲拍。
+- 类别覆盖（36 锚点 × 6 向 = 216 帧）：interior 8（F1–F8 各 1）/ door 5（主入口外·大堂内看入口·8F 候梯厅·3F 候梯厅·轿厢门）/ window 5（7F 西翼幕墙 + 8F 观景四向）/ eave 3（标准层腰线·裙楼檐口·塔冠女儿墙）/ exterior 7（街道四向仰视 T1 + 远景塔间 + 街道纵深）/ roof 4（设备区·水箱区·天台东西缘看天际线）/ elevator 4（轿厢内·候梯厅·井道仰视·轿厢侧壁）。
+- 已在 c1 stats 上跑通：`plan_lookat.json` 216 相机，yaw/pitch 抽查合理（室内主向 pitch≈0.6 微俯，注视中心略高）。
+- 待办：出图后自动预筛（墙面占比/空洞/纯天空阈值），纯墙/纯天空帧判 FAIL 重拍；锚点后续可由 city_tower.mjs 收集写回 `stats.cityTower.anchors` 供生成器读取（任务 #27）。
+
+#### 2. 天花板透视修复（根因主代理定位，源码已改）
+- 根因：楼板底面原为 `TOOLS/TOOLSNODRAW`，抬头被 NODRAW 剔除，直接透视到上层/封堵塔身/天空（8F 实拍头顶一片蓝灰即此因）。
+- 修法（`tool/lib/city_tower.mjs`）：新增 `slabMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil }`；应用到 F2–F8 楼板（`emitSlab`）、天台板、封堵塔身四块底面（z=sealedZ=1296，=8F 天花）、两处楼梯 `stairMats` 底面；轿厢顶板为金属壁板可见，未改；1F 地面底面埋地不管。
+- 验收待重编：补拍抬头帧——1F 大堂抬头、2F–8F 每层仰角约 +45°、候梯厅抬头、轿厢内抬头、8F 抬头看塔冠天花；全部不得见天空/上层/空洞；gate_full 100、vrad 平行面 0 不回退。
+
+#### 3. 玻璃/窗材质分区轮换（源码已改，待材质部署复验）
+- 现状：`MAT.glass` 仅 7F 西翼一处；其余外窗为 `coord2map/window_glass` 贴片。
+- 改动（`tool/coord2map.mjs`）：临街窗格/上部疏窗接入 `winPool` 轮换池——`window_glass` 0.60 / `window_lit_warm` 0.13 / `window_lit_cool` 0.10 / `window_boarded` 0.17（亮窗合计 23%，受控以防过曝超门禁 25%）；按立面/rng 分区，禁止整栋同一张窗贴图平铺。
+- 改动（`city_tower.mjs`）：7F 西翼玻璃幕墙由实心贴图板改为「半透明玻璃面 + 金属竖梃（每 120u 一根，截面 16u）+ 上/下横梁」几何分格；玻璃盒西侧面缩进外墙 8u，避免与西外墙共面被 vbsp 合并出退化面。
+- 待办：8F 观景前厅落地玻璃窗墙、3F 老板间玻璃隔断、电梯厅/轿厢门金属 + 玻璃视窗，待 c1 样板帧确认视线后落地；VMT 检查（$envmap cubemap 不黑、透明排序与背面剔除、亮窗 UnlitGeneric 不过曝、新材质进 materials_index 白名单）。
+
+#### 4. 材质部署 MD5 核对清单（重编前置，本轮实测）
+- 口径：repo `materials/coord2map` vs 游戏 `left4dead2/materials/coord2map` 逐文件 MD5，全 SAME 才开拍。
+- **DIFF（4 项，R565 部署脚本修好前不重编实拍）**：`facade_concrete.vmt`、`facade_concrete.vtf`、`roof.vmt`、`roof.vtf`（法线 `_n.vtf` 已 SAME，albedo/脚本仍是旧）。
+- **SAME**：`brick.vmt/.vtf`、`window_glass.vmt/.vtf`、`shopfront.vmt/.vtf`、`window_lit_warm/cool`、`window_boarded`、`window_glass_lit2` 及对应法线。
+- 核对脚本：本轮一次性 PowerShell `Get-FileHash MD5` 比对；后续固化进部署校验清单，与新材质面数分布、gate_full、实拍 contact sheet 一并交付。
+
+#### 5. 本次几何编译验证（非交付基线，材质旧贴图未生效）
+- 触发：源码改动后 `run_c1_build.ps1` 重生成 → vbsp → vvis -fast → vrad -both → 静态门禁。
+- 静态门禁 `gate_static.json`：20 PASS / 3 UNKNOWN（nav、shot 需引擎侧生成，未判 FAIL）/ 1 INFO；`light.vrad_parallel_warns=0` PASS；`geometry.door_clear=56.0u` PASS；材质 dominant 15.83%。
+- **未决（任务 #33）**：本次 vrad 报 `1 degenerate faces`（旧基线 0）；VMF 层面面积/法线 srctools 扫描无近零候选（最小面 40 sq u、法线长 1.0）。已加固 7F 幕墙几何，待重编复测退化面归零；若仍退化再定位 brush。
+- 城市既有道具 `cardboard_box05.mdl`、`brokenglass_piece.mdl` 被 vbsp 静默删除（prop_static 需改 prop_physics/$staticprop），属基线已知项；本轮 city_tower `PHYSICS_ONLY_MODELS` 名单不覆盖主流程道具池。
+
+#### 6. 场景可看性补强进度（任务 #32 + 室内）
+- 外景：已诊断——`env_fog_controller` fogstart 1839 / fogend 6130 / fogmaxdensity 0.85 / farz 6469 / fogcolor 130 117 107；VMF 无 sky_camera / 3D skybox；2D 天空 `sky_l4d_c1_2_hdr`；周边楼群实体坐标分布 ±4700。待核塔周 1500u 内楼密度，必要时补远景楼群/天际线剪影、调雾起终点与天空盒层次。
+- 室内：各层主题道具 + 四象限顶灯 + 候梯厅灯 + 会议室封闭灯已在前轮落地；悬空件（air_conditioner001 支架下垂整机悬空等）待实拍帧逐件核对支撑面与锚点。
+- 穿模排查：轿厢南壁「砾石」离线排查 64 个 swamp_rock/concretebags 模型 z 446~475 贴地，无一个侵入电梯井 ±160；来源未定位，待实拍帧目检确认（任务 #15）。
+
+#### 7. 顺延与下一步
+- c2 旧计划实拍（固定六向/设计坐标）已中途停止释放游戏槽位；c3 不启旧计划。c1 样板通过后，c2/c3 复用同一 look-at 计划与新材质回归。
+- 待 R565 五组材质 MD5 转 SAME → 重编 c1 全链（生成→编译→navgen→navtool→注入 look-at 计划→实拍→shot_score→gate_full→探针）→ 出抬头帧 + 玻璃专项帧 → 生成 contact sheet（文件名+类别）+ 12~16 张精选原图绝对路径交主代理亲审（门≥3、窗≥3、室内≥4、楼檐≥2、外景/俯瞰≥3）。
+- 纪律复核：本轮仅本地工作树改动，未 push；编译/游戏单实例；跑游戏前先读 console.log 无 error/crash/assert；-novid；截图只走 capture-game 链；实拍禁 setpos。
+
+
+

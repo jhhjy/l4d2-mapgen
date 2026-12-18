@@ -6225,9 +6225,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 【修正 79】楼体窗格：33 栋楼全是"砖墙 + 几条竖缝"，这是街景最空的根因。
         // 按每条已登记的立面，铺 3 层 × 每 4 m 一扇的窗（1200×100 的窗洞感），
         // 只铺临街 60 m 内的立面，总窗数封顶 520 块，避免顶点数继续往上顶。
-        const winMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
-        // 【修正 103】亮灯窗：夜里整条街窗全是同一块暗玻璃，天际线死板。约 1/4 窗换暖色亮窗（只换材质，不增面数）。
-        const winMatLit = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
+        // 窗材质轮换池（R565 写实窗玻）：暗窗 window_glass 为主，混暖亮/冷亮/封板，
+        // 避免整栋同一张窗贴图平铺；亮窗为 UnlitGeneric，占比受控以免过曝超门禁 25%。
+        const winPool = [
+          ["coord2map/window_glass", 0.60],
+          ["coord2map/window_lit_warm", 0.13],
+          ["coord2map/window_lit_cool", 0.10],
+          ["coord2map/window_boarded", 0.17],
+        ];
+        const pickWinMat = () => {
+          const r = rng(); let acc = 0;
+          for (const [m, w] of winPool) { acc += w; if (r <= acc) return { top: "metal/metalwall003a", side: m, bottom: "TOOLS/TOOLSNODRAW" }; }
+          return { top: "metal/metalwall003a", side: winPool[0][0], bottom: "TOOLS/TOOLSNODRAW" };
+        };
         let nWin = 0;
         let nGlass = 0, nSign = 0, nShopLight = 0, nNeon = 0;
         const edges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(6));
@@ -6357,7 +6367,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 doc.prism(ensureCCW([
                   [x0, y0], [x1, y1],
                   [x1 + e.nx * ((e.t || 16) + 4), y1 + e.ny * ((e.t || 16) + 4)], [x0 + e.nx * ((e.t || 16) + 4), y0 + e.ny * ((e.t || 16) + 4)],
-                ]), zz, zz + _winH, (rng() < 0.24 ? winMatLit : winMat));
+                ]), zz, zz + _winH, pickWinMat());
                 nWin++;
               }
             }
@@ -6398,8 +6408,6 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 实拍里正对镜头就是三面大砖墙。给临街立面 15 m 以上继续铺"疏窗"：
         // 竖向每 3.6 m 一层、横向每 5.2 m 一扇，尺寸 1.8×2.4 m，硬上限 300 扇。
         {
-          const _uMat = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };
-          const _uMatLit = { top: "metal/metalwall003a", side: "coord2map/window_glass", bottom: "TOOLS/TOOLSNODRAW" };   // 亮灯窗
           const _uwW = u(1.8), _uwH = u(2.4), _uwStepX = u(5.2), _uwStepZ = u(3.6);
           let nUW = 0;
           for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
@@ -6418,7 +6426,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 doc.prism(ensureCCW([
                   [x0, y0], [x1, y1],
                   [x1 + e.nx * ((e.t || 16) + 4), y1 + e.ny * ((e.t || 16) + 4)], [x0 + e.nx * ((e.t || 16) + 4), y0 + e.ny * ((e.t || 16) + 4)],
-                ]), zz, zz + _uwH, (rng() < 0.3 ? _uMatLit : _uMat));
+                ]), zz, zz + _uwH, pickWinMat());
                 nUW++;
               }
             }
