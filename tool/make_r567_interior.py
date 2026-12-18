@@ -154,21 +154,21 @@ def ring_stain(alb, rng, cx, cy, r, tint=(0.90, 0.84, 0.72), strength=0.55, ring
 # 【主代理 22:58 重做】b3 实拍判读：旧版乳胶漆只靠低频云斑+褐斑，进游戏后被 mip 洗成"脏抹布"，
 # 环廊左墙观感差。改为"浅暖灰微水泥大板墙"：2 列×1 行（每块 512×1024px ≈ 1.3m×2.6m），
 # 明确的板缝（在 0.1 uv = 2.6m/铺 下板缝仍清晰可读，给出建筑尺度），板面为细腻微水泥抹面质感，
-# 整体提亮到 P50≈188，不再用大块褐黄霉斑。
+# 整体提亮到 P50≈190；【v3 23:25】云纹压到 ±5%（b4 实拍：±13% 在暖暗光下像迷彩），对比靠板缝/色差/颗粒
 WALL_COL = 512   # 竖缝步距（px，1024 宽 = 2 列）
 WALL_ROW = 1024  # 横缝步距（px，1024 高 = 1 行）
 
 
 def make_wall_interior(rng):
-    base = np.array([0.760, 0.748, 0.720], np.float32)   # 浅暖灰微水泥
+    base = np.array([0.775, 0.770, 0.752], np.float32)   # 浅暖灰微水泥（中性偏亮）
     alb = np.ones((H, W, 3), np.float32) * base
     height = np.ones((H, W), np.float32) * 0.62
 
     # 板面微水泥抹面质感：大尺度极轻云（±3.2%）+ 中尺度抹刀晕（±4%）+ 细颗粒（±3%）
     macro = periodic_noise(W, H, rng, beta=2.0, lo=1, hi=5)
-    alb *= (0.935 + 0.130 * macro)[..., None]
+    alb *= (0.958 + 0.084 * macro)[..., None]
     mid = periodic_noise(W, H, rng, beta=1.6, lo=8, hi=40)
-    alb *= (0.925 + 0.150 * mid)[..., None]
+    alb *= (0.945 + 0.110 * mid)[..., None]
     # 横向抹刀拖痕：各向异性（只留水平方向低频细条），非常淡
     an = rng.standard_normal((H, W)).astype(np.float32)
     F = np.fft.fft2(an)
@@ -177,26 +177,26 @@ def make_wall_interior(rng):
     F *= np.exp(-2.0 * (np.pi * (fy / 22.0)) ** 2) * np.exp(-2.0 * (np.pi * (fx / 2.2)) ** 2)
     trowel = np.real(np.fft.ifft2(F)).astype(np.float32)
     trowel /= max(trowel.std(), 1e-6)
-    alb *= (1.0 + 0.030 * np.clip(trowel, -2.5, 2.5))[..., None]
+    alb *= (1.0 + 0.024 * np.clip(trowel, -2.5, 2.5))[..., None]
     st = periodic_noise(W, H, rng, beta=0.4, lo=64)
-    alb *= (0.955 + 0.090 * st)[..., None]
+    alb *= (0.962 + 0.076 * st)[..., None]
     height += (st - 0.5) * 0.22 + (mid - 0.5) * 0.10
 
     # 每块板微弱色差（±1.6%，偏暖/偏冷各半）—— 2 列 × 2 行（纵向 2.6m 一格循环）
     for r in range(2):
         for c in range(2):
             y0, x0 = r * 512, c * WALL_COL
-            tint = 1.0 + rng.uniform(-0.030, 0.030)
+            tint = 1.0 + rng.uniform(-0.056, 0.056)
             warm = np.array([1.0, rng.uniform(0.996, 1.003), rng.uniform(0.985, 0.998)], np.float32)
             alb[y0:y0 + 512, x0:x0 + WALL_COL] *= tint * warm
             # 板内左上略亮、右下略暗（抹面自然倾斜，±1.2%）
             gy = np.linspace(1.0, -1.0, 512, dtype=np.float32)[:, None]
             gx = np.linspace(1.0, -1.0, WALL_COL, dtype=np.float32)[None, :]
-            alb[y0:y0 + 512, x0:x0 + WALL_COL] *= (1.0 + 0.020 * (0.5 * gx + 0.5 * gy))[..., None]
+            alb[y0:y0 + 512, x0:x0 + WALL_COL] *= (1.0 + 0.030 * (0.5 * gx + 0.5 * gy))[..., None]
 
     # 细密微孔（微水泥压光时的小气泡）：稀疏 1px 暗点
     pores = rng.random((H, W)) < 0.0022
-    alb[pores] *= 0.82
+    alb[pores] *= 0.78
 
     # 板缝：竖缝 x=0/512、横缝 y=0（循环点）。3px 暗槽 + 1px 亮倒角 + 缝侧柔和过渡
     xs = np.arange(W, dtype=np.float32)[None, :]
@@ -208,17 +208,17 @@ def make_wall_interior(rng):
         bevel_hi = (d > 1.5) & (d <= 3.0)
         soft = (d > 3.0) & (d <= 9.0)
         if is_v:
-            alb[:, groove[0, :]] *= 0.60
+            alb[:, groove[0, :]] *= 0.52
             alb[:, bevel_hi[0, :]] *= 1.055
             w = np.clip(1.0 - (d - 3.0) / 6.0, 0, 1) ** 1.5 * (d > 3.0) * (d <= 9.0)
-            alb *= (1.0 - 0.075 * w)[..., None]
+            alb *= (1.0 - 0.10 * w)[..., None]
             height[:, groove[0, :]] = 0.18
             height[:, bevel_hi[0, :]] = 0.78
         else:
-            alb[groove[:, 0], :] *= 0.60
+            alb[groove[:, 0], :] *= 0.52
             alb[bevel_hi[:, 0], :] *= 1.06
             w = np.clip(1.0 - (d - 3.0) / 6.0, 0, 1) ** 1.5 * (d > 3.0) * (d <= 9.0)
-            alb *= (1.0 - 0.085 * w)[..., None]          # 横缝下方投影略重（顶光）
+            alb *= (1.0 - 0.12 * w)[..., None]          # 横缝下方投影略重（顶光）
             height[groove[:, 0], :] = 0.18
             height[bevel_hi[:, 0], :] = 0.78
 
