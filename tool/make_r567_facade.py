@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-R567 外立面混凝土 v2 生成器（主代理亲自版）
-—— 取代 R565 的 facade_concrete：那一版在 1.2m 板宽下等于「6.5cm 黑圆点 + 1.4cm 黑缝」，
-实拍一上墙就读成波点墙纸。v2 按真实现浇清水混凝土外墙做：
-  · 对拉螺栓孔缩到 3cm 级（6~7px @ 1024），只给浅凹阴影，不做黑点、不做锈斑方块；
-  · 板缝改成细缝（暗线 ×0.85 量级）+ 缝下一线受光，不再用 3px ×0.48 的粗黑线；
-  · 加入水平浇筑层线（略有起伏）、竖向雨痕（低反差、自缝口向下渐隐）、缝口泛碱白痕、
-    板底积灰带、每块板 2~3% 的冷暖色差、极少量气孔/砂粒、两条发丝裂缝、一处修补块；
-  · 大尺度明暗用「周期场」（FFT 滤波）生成 —— 贴图四方连续，平铺不出现低频接缝条纹。
+R567 外立面混凝土生成器（主代理亲自版）—— 当前 v4（2026-12-18 深夜，R567 实拍后返工）
+—— 演进：v1 波点墙纸 → v2 细缝弱对比 → v3 加宽缝 (±4% 板差) → v4 强对比。
+v4 的实拍依据（22:06/22:11 两轮 9 站验证帧）：v3 在 4.06 texel/u 下投屏并叠 vrad 光照后，
+板缝完全看不见、板间色差看不出，整面墙读成"米灰光板 + 稀疏圆点"（用户评：观感很一般）。
+v4 对照实拍预制板立面（嵌缝胶槽 / 凹缝 + 崩边受光）重做：
+  · 板缝近黑：竖缝 7px 梯度 (-3..+3) = 0.92/0.68/0.42/0.26/0.46/0.80/1.10，横缝 6px；凹槽高度 0 → 法线也出阴影线；
+  · 板间色差 ±9% 明度 + 独立冷暖倾向（相邻板可辨）；
+  · 螺栓孔 d≈8.4px、孔心 0.42→0.32 背光、下缘 1.10 受光；
+  · 雨痕 120 道（0.09~0.20）、泛碱 30 道、板底积灰带 18% 高度 ×11%；
+  · 其余保留：竖向水洗带 / 水平浇筑层线 / 气孔砂粒 / 发丝裂缝 / 修补块 / 周期低频。
 产出：facade_concrete.png（albedo）+ facade_concrete_n.png（法线），1024×1024，sRGB / 切线空间。
 判据（沿用 R565 外观门禁）：P50 140~165，P5–P95 跨度 ≥ 50。
 """
@@ -98,59 +100,67 @@ def make_facade(rng):
     alb *= (0.93 + 0.14 * macro)[..., None]     # 大尺度块状（弱化，避免"云斑墙纸"）
     alb *= (0.93 + 0.14 * mid)[..., None]       # 中尺度：抹面不均
 
-    # 2) 板间色差：±2.5% 明度 + 极轻冷暖（每块板独立）
+    # 2) 板间色差【v4 加强】：±9% 明度 + 独立冷暖倾向（每块板独立）。
+    #    R567 实拍教训：v3 的 ±4% 在 vrad 光照压缩后几乎看不出分块，整面墙读成一张"灰纸"。
+    #    参考实拍预制板立面（Dreamstime precast 近景 / VUB prefab gevelpanelen）：相邻板肉眼可辨深浅。
     for py in range(n):
         for px in range(n):
-            tint = 1.0 + rng.uniform(-0.040, 0.040)   # 【v3】板间色差 ±4%（远看能分出"一块一块"的板）
-            warm = np.array([1.0, rng.uniform(0.993, 1.005), rng.uniform(0.986, 1.0)], np.float32)
+            tint = 1.0 + rng.uniform(-0.090, 0.090)
+            wu = rng.uniform(-1.0, 1.0)               # 暖/冷倾向（-1 偏冷，+1 偏暖）
+            warm = np.array([1.0 + 0.020 * wu, 1.0, 1.0 - 0.022 * wu], np.float32)
             alb[py * PANEL:(py + 1) * PANEL, px * PANEL:(px + 1) * PANEL] *= tint * warm
 
     # 3) 细微颗粒：骨料/水化不均（周期场高频层，线性叠加 ±3%）
     fine = periodic_noise(W, H, rng, beta=0.9, lo=40)
     alb *= (0.97 + 0.06 * fine)[..., None]
 
-    # 4) 板缝【v3 加宽加深】：
-    #   实拍反馈：v2 的 2px ×0.82~0.86 细线在 4.8m/1024px 的贴图密度下投到 1280 宽屏幕只有 ~1px，读不出来；
-    #   真实现浇板接缝是 1.5~2cm 的凹槽（暗槽 + 槽边崩角受光），远看是一道清晰暗线。
-    #   → 竖缝 4px：0.86/0.72/0.58/0.80 + 右 1px 受光 1.05；横缝 3px：0.80/0.60/0.84 + 下 1px 受光 1.04。
+    # 4) 板缝【v4 强对比】：
+    #    R567 实拍教训：v3 的 5px 缝（0.58~0.90）在 4.06 texel/u 投到屏幕并叠 vrad 光照后完全看不见，
+    #    远看只剩"散点"。参考实拍预制板缝（嵌缝胶槽/凹缝）：是一道近乎纯黑的清晰暗线 + 一侧受光崩边。
+    #    → 竖缝：(-3,0.95) (-2,0.68) (-1,0.42) (0,0.26) (1,0.46) (2,0.78) (3,1.10)；
+    #      横缝：(-2,0.70) (-1,0.44) (0,0.26) (1,0.48) (2,0.82) (3,1.10)；右侧/下侧 1px 受光边。
     for px in range(n):
         x = px * PANEL
-        for k, v in [(-2, 0.90), (-1, 0.74), (0, 0.58), (1, 0.80), (2, 1.05)]:
+        for k, v in [(-3, 0.92), (-2, 0.68), (-1, 0.42), (0, 0.26), (1, 0.46), (2, 0.80), (3, 1.10)]:
             alb[:, (x + k) % W] *= v
-        height[:, (x - 1) % W] = 0.45
+        height[:, (x - 2) % W] = 0.55
+        height[:, (x - 1) % W] = 0.25
         height[:, x % W] = 0.0
-        height[:, (x + 1) % W] = 0.35
-        height[:, (x + 2) % W] = 0.75
+        height[:, (x + 1) % W] = 0.25
+        height[:, (x + 2) % W] = 0.60
+        height[:, (x + 3) % W] = 0.90
     for py in range(n):
         y = py * PANEL
-        for k, v in [(-1, 0.82), (0, 0.60), (1, 0.86), (2, 1.04)]:
+        for k, v in [(-2, 0.70), (-1, 0.44), (0, 0.26), (1, 0.48), (2, 0.82), (3, 1.10)]:
             alb[(y + k) % H, :] *= v
-        height[(y - 1) % H, :] = 0.45
+        height[(y - 2) % H, :] = 0.55
+        height[(y - 1) % H, :] = 0.25
         height[y % H, :] = 0.0
-        height[(y + 1) % H, :] = 0.40
-        height[(y + 2) % H, :] = 0.78
+        height[(y + 1) % H, :] = 0.25
+        height[(y + 2) % H, :] = 0.62
+        height[(y + 3) % H, :] = 0.90
 
-    # 5) 对拉螺栓孔【v3 加深】：d≈7.2px（约 3.4cm），孔内压到 0.56~0.66（真孔是背光的暗点），
-    #   孔下缘一线受光 1.08、上缘 0.90；不做纯黑、不做锈斑方块。
+    # 5) 对拉螺栓孔【v4】：d≈8.4px（≈3.3cm），孔内压到 0.36~0.48（深凹背光），
+    #   孔下缘一线受光 1.10、上缘 0.84；比 v3 略大略深，远看是一组有节奏的"锚点"而不是浮在表面的圆点。
     for py in range(n):
         for px in range(n):
-            for fy in (0.30, 0.70):
-                for fx in (0.30, 0.70):
+            for fy in (0.28, 0.72):
+                for fx in (0.28, 0.72):
                     cy = int(py * PANEL + fy * PANEL)
                     cx = int(px * PANEL + fx * PANEL)
-                    r = 3.6
-                    yy, xx = np.mgrid[-8:9, -8:9]
+                    r = 4.2
+                    yy, xx = np.mgrid[-9:10, -9:10]
                     d = np.sqrt(xx ** 2 + yy ** 2)
-                    ys0, xs0 = cy - 8, cx - 8
+                    ys0, xs0 = cy - 9, cx - 9
                     hole = d <= r
-                    ring = (d > r) & (d <= r + 1.6)
-                    # 孔内：暗点（中心更深一点），孔上缘略暗、下缘略亮
-                    shade = 0.64 - 0.07 * (yy / 8.0) - 0.05 * np.clip(1 - d / r, 0, 1)
-                    sub = alb[ys0:ys0 + 17, xs0:xs0 + 17]
+                    ring = (d > r) & (d <= r + 1.8)
+                    # 孔内：中心最暗（背光锥形），孔下缘略亮，上缘略暗
+                    shade = 0.42 - 0.10 * (yy / 9.0) - 0.08 * np.clip(1 - d / r, 0, 1)
+                    sub = alb[ys0:ys0 + 19, xs0:xs0 + 19]
                     sub[hole] *= shade[hole][:, None]
-                    ringv = np.where(yy > 0, 1.08, 0.90)
+                    ringv = np.where(yy > 0, 1.10, 0.84)
                     sub[ring] *= ringv[ring][:, None]
-                    hh = height[ys0:ys0 + 17, xs0:xs0 + 17]
+                    hh = height[ys0:ys0 + 19, xs0:xs0 + 19]
                     hh[hole] = 0.0
                     hh[ring] = 0.45
 
@@ -163,39 +173,39 @@ def make_facade(rng):
                 alb[yy, x] *= 0.972
                 height[yy, x] = min(height[yy, x], 0.82)
 
-    # 7) 竖向雨痕：自横缝缝口起、向下渐隐、低反差（0.05~0.11），宽度 8~26px 羽化
-    for _ in range(64):
+    # 7) 竖向雨痕【v4 加量加深】：自横缝缝口起、向下渐隐，0.09~0.20，宽度 6~30px 羽化（共 120 道）
+    for _ in range(120):
         sx = int(rng.integers(0, W))
-        sw = int(rng.integers(8, 28))
+        sw = int(rng.integers(6, 30))
         sy = int(rng.integers(0, n)) * PANEL + 2
-        sl = int(rng.integers(70, 460))
+        sl = int(rng.integers(70, 480))
         y1 = min(H, sy + sl)
         x0, x1 = sx - sw // 2, sx + sw // 2
         idx = np.arange(x0, x0 + sw) % W
         ramp = np.linspace(1.0, 0.0, y1 - sy)[:, None] ** 1.5
         hann = np.hanning(sw)[None, :]
-        a = (ramp * hann * rng.uniform(0.05, 0.11)).astype(np.float32)
+        a = (ramp * hann * rng.uniform(0.09, 0.20)).astype(np.float32)
         alb[sy:y1, idx] *= (1.0 - a[..., None])
 
-    # 8) 泛碱白痕：少数缝口向下流出的浅色水垢（0.04~0.08 提亮），比雨痕更短更窄
-    for _ in range(22):
+    # 8) 泛碱白痕：少数缝口向下流出的浅色水垢（0.06~0.11 提亮），比雨痕更短更窄（共 30 道）
+    for _ in range(30):
         sx = int(rng.integers(0, W))
         sw = int(rng.integers(4, 12))
         sy = int(rng.integers(0, n)) * PANEL + 1
-        sl = int(rng.integers(30, 150))
+        sl = int(rng.integers(30, 160))
         y1 = min(H, sy + sl)
         idx = np.arange(sx - sw // 2, sx - sw // 2 + sw) % W
         ramp = np.linspace(1.0, 0.0, y1 - sy)[:, None] ** 2.0
         hann = np.hanning(sw)[None, :]
-        a = (ramp * hann * rng.uniform(0.04, 0.08)).astype(np.float32)
+        a = (ramp * hann * rng.uniform(0.06, 0.11)).astype(np.float32)
         alb[sy:y1, idx] *= (1.0 + a[..., None])
 
-    # 9) 板底积灰带：每块板最下 14% 高度渐暗（最多 7%）
+    # 9) 板底积灰带【v4 加深】：每块板最下 18% 高度渐暗（最多 11%）
     for py in range(n):
-        ys = py * PANEL + int(PANEL * 0.86)
+        ys = py * PANEL + int(PANEL * 0.82)
         ye = min(H, (py + 1) * PANEL)
         ramp = np.linspace(0.0, 1.0, ye - ys)[:, None, None] ** 1.6
-        alb[ys:ye, :] *= (1.0 - 0.07 * ramp)
+        alb[ys:ye, :] *= (1.0 - 0.11 * ramp)
 
     # 10) 气孔 / 砂粒：稀疏单像素，避免"喷砂涂料"感
     pore = rng.random((H, W)) < 0.006

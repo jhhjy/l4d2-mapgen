@@ -76,6 +76,21 @@ SPEC = {
         "surfaceprop": "metal", "kind": "metal",
         "phong": (24, 0.18, (0.55, 0.57, 0.60)),
     },
+    # 【R567 第三批·门窗】主代理 12-18 深夜生成（make_r567_doors.py，--src D:\L4D2_Work\_r567_doors）
+    # door_steel：喷塑钢质防火门板（哑光弱高光）；frame_alu：深灰喷粉铝合金框（金属带 envmap）；
+    # door_wood：胡桃木饰面门板（缎面清漆，中等高光 + 微暖反光）。
+    "door_steel": {
+        "surfaceprop": "metal", "kind": "matte",
+        "phong": (10, 0.07, (0.62, 0.62, 0.62)),
+    },
+    "frame_alu": {
+        "surfaceprop": "metal", "kind": "metal",
+        "phong": (30, 0.22, (0.50, 0.52, 0.55)),
+    },
+    "door_wood": {
+        "surfaceprop": "wood", "kind": "matte",
+        "phong": (30, 0.14, (0.55, 0.48, 0.40)),
+    },
 }
 
 
