@@ -8034,7 +8034,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         : (opt.maze
           ? _mazeMats[Math.abs(Math.round((x0 + y0) / 40)) % _mazeMats.length]
           : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length]);
-      const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: 1.0 };
+      // 【R567 裁定·纠偏】uv 口径 = 世界单位/纹素：原来 1.0 是给 512px 官方整面贴图的口径（512u≈13m，约 4 层）；
+  //   城市线池子已换成 1024px 自研立面（facade_concrete 4×4 板 / window_glass 3×2 窗 / brick 8×N 块），
+  //   1.0 会把 1024px 铺成 26m（单板 6.5m）→ 改 0.25：6.5m 一铺，预制板 1.6m、窗格 2.2×3.2m、砌块 81cm，
+  //   三种 1024 材质在这个尺度下都成立；非城市主题（农舍/迷宫等用官方 512px 立面）保持 1.0 不动。
+  const _fnFacadeUV = isCityTheme ? 0.25 : 1.0;
+  const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: _fnFacadeUV };
       // 楼基取四角最低地形，绝不悬空
       // 取 footprint 内最高/最低地形：地板必须高过最高点（否则地形戳穿地板），
       // 再用"地基"从最低点补到地板高度（否则楼会悬空）
@@ -8081,7 +8086,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 108】winMats 加 uv:2.2：窗口笔刷本身是"16%~78% 楼高"的一条长竖窗，
       // 贴图默认 0.25 缩放时 256px 要铺 26m，整条窗只有一两格纹理 → 看着像一块巨型玻璃板。
       // 把 uv 提到 2.2，256px 铺约 116 units（≈2.9m），一条长窗上就叠出一整排窗户。
-      const winMats = { top: opt.materialWindow, side: opt.materialWindow, bottom: "TOOLS/TOOLSNODRAW", lightmap: opt.lightmapDetail, uv: 2.2 };
+      // 【R567 裁定·纠偏】城市线 opt.materialWindow 已是 1024px 的 coord2map/window_glass（3×2 窗格/张），
+  //   原 uv 2.2 是给 256px 官方窗带的口径（256*2.2≈563u≈14m → 叠出一排窗）；对 1024px 自研窗会铺成 57m（一格窗 19m 宽）。
+  //   改 0.15：1024*0.15=154u≈3.9m，窗格 1.3×2.0m、两层楼高 3.9m，正合写字楼；非城市主题保持 2.2。
+  const _fnWinUV = isCityTheme ? 0.15 : 2.2;
+  const winMats = { top: opt.materialWindow, side: opt.materialWindow, bottom: "TOOLS/TOOLSNODRAW", lightmap: opt.lightmapDetail, uv: _fnWinUV };
       // 一段外墙 + 中间一扇合法窗洞（96~112 宽 × 96 高，窗台 72）。
       // 做法：分块 box 拼出洞口（等价于 Hammer 的 clip 切轮廓），绝不 carve → 几何 100% 合法。
       const wallSpanY = (wy, a, b) => {

@@ -949,3 +949,54 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - 外墙 v4 板缝可读性未达标；室内四材质光照对比度不足；floor/ceil 俯仰符号待核。
 - concrete_floor_01 4 面待定位；index used/unused 标记待刷新。
 - nav 未复跑；degenerate 1 未归零；216 机位未铺；四条零画质损失提速口径待材质达标后 A/B。
+
+---
+
+## 8.28 R567 第三轮 b3：uv 小值口径纠偏重生成、编译与十站实拍（2026-12-18 22:50–22:57）
+
+### AE. 重生成与 uv 分布复核
+- 第二次 gen（`gen_b3b.log`，exit=0，平面 46414 / 唯一顶点 ≈111394 警告）。主代理在 `coord2map.mjs` 8037/8092 补 `_fnFacadeUV = isCityTheme ? 0.25 : 1.0`、`_fnWinUV = isCityTheme ? 0.15 : 2.2`（非城市主题原口径不动）；子代理在 `city_tower.mjs` 622 轿厢 cabBoxes 7.5→0.075。
+- `stat_uv.py` 复核新 VMF：**4.06 / 6.5 / 7.5 旧大值口径全部绝迹**；目标口径达标项：
+  - `metal_panel` 0.075×386（全清，7.5 残留归零 ✓）
+  - `frame_alu` 0.02×284 ✓；`door_steel` 0.04×48 ✓；`shopfront` 0.08×210 ✓；`wall_interior` 0.1×504 ✓；`roof` 0.12×300 ✓
+- 残留零头（主代理已标不阻塞，下一轮理）：
+  - `facade_concrete` 0.25×1906 + 0.092×460：0.092×460 来自 boxMats 共用 uv（top 水磨石 / side facade / bottom 天花），side 的 facade 被按 0.092 铺；下一轮外墙盒改 facadeMats 0.25，不共用 boxMats。
+  - `window_glass` 0.25×400 + 0.15×216：0.25×400 为合成楼立面幕墙整面（主代理在 `_fnFacadeUV` 折中口径，0.25 铺 6.5m，3×2 窗格各 2.2×3.2m 成立）；0.15×216 为墙洞小窗盒。
+  - `ceiling_tile` 0.075×12 / 0.02×12：METAL_MATS / ALU_MATS 的 bottom 共用金属/铝 uv，盒底会是 19cm / 5cm 迷你吊顶格；若底面可见需改 bottom 为 TOOLS/TOOLSNODRAW 或单独 uv，勿混尺度。
+  - `floor_terrazzo` 0.092×136 + 0.1×120；`ceiling_tile` 0.092×188 + 0.1×105 + 0.25×6；`brick` 0.25×5012 + 0.5×1360。
+- 旧料残留（audit_old2.py，仍待清）：concrete_floor_01 4、urban_glass_03 283（保留待定）、yellow02 72（霓虹保留）、street_overlay_parkingstripe 120、metal_roof01 14、ground_grass02 16、urban_tilewall01a 32、shingles003a 26。
+
+### AF. b3 编译三阶段（`city_c1.build.json`）
+- vbsp rc=0 / 7s；vvis -fast rc=0 / 16s（clusters 3206 / portals 9937，在限内；avgVisible 1904）；vrad -both rc=0 / 71s。
+- **parallelLines 0**（硬判据 ✓）；degenerateFaces 1（既有遗留 #33，未归零）；bsp 35,859,064 B。日志无 MAX_MAP_PLANES、无 bounds out of range。nav 未随本轮几何复跑，旧 nav 不可复用。
+
+### AG. b3 十站预筛（`shots/b3_verify/`，run_wide.json / shots_screen.csv / sheet_01.png）
+预筛口径同前：mean<25 或 p_dark>0.85 判 BLACK；p_any250>0.25 判 HOT；中心梯度比<0.55 判 WALL。本轮 **OK 9 / BLACK 1 / HOT 0 / WALL 0 / DUP 0**，gate.pass=false（唯一黑帧 elev）。
+
+| 站 | 世界坐标 | 判定 | mean | p_dark | p_any250 | 主材质 |
+|---|---|---|---|---|---|---|
+| ext_near 西墙近景 | (-4268,-3370,519) | OK | 125.7 | 0.004 | 0.003 | facade_concrete |
+| ext_mid 西墙中景 | (-4404,-3370,519) | OK | 132.4 | 0.000 | 0.013 | facade_concrete |
+| ext_far 西墙远景 | (-4564,-3370,519) | OK | 132.6 | 0.002 | 0.014 | facade_concrete |
+| ext_up 街道仰视 | (-4300,-3370,483) | OK | 130.7 | 0.000 | 0.006 | facade_concrete |
+| elev 候梯厅 | (-3404,-3170,1239) | **BLACK** | 4.4 | 0.973 | 0.000 | metal_panel |
+| in_wall 看内墙 | (-2924,-3370,1239) | OK | 67.2 | 0.108 | 0.000 | wall_interior |
+| in_floor 俯视 | (-2924,-3370,1239) | OK | 80.7 | 0.001 | 0.001 | floor_terrazzo |
+| in_ceil 仰视 | (-2924,-3370,1239) | OK | 106.8 | 0.000 | 0.002 | ceiling_tile |
+| in_ring 环廊北向 | (-2924,-3370,1239) | OK | 80.9 | 0.002 | 0.004 | wall_interior |
+| synth_far 合成楼远景 | (1617,100,515) | OK | 37.2 | 0.363 | 0.009 | facade_concrete |
+
+### AH. 目检结论（对照 b2 九帧）
+- **外墙 uv 小值口径纠偏生效（首要目标达成）**：b2 近/中景是灰褐光板 + 散点螺栓孔、板缝网格洗没；b3 near（1.6m）板条横竖分格 + 两排锚孔成排、竖向水渍纹理可读；mid/far/up 板网整齐，底部人字铺砖清晰。旧方向写反导致的放大糊板已消除。残留美术问题：板间色差偏小、竖向纹理偏弱，属贴图层次，列入下一轮美术优化，不再是 uv 尺度问题。
+- **floor/ceil 俯仰观感互换——根因定为 plan pitch 符号与 Source 口径相反，非材质反贴**：wall 平视帧（pitch0）实证脚下近地面为水磨石碎石、头顶天花为矿棉方格，地面/天花材质各就各位。离线分组（`scan_floor_ceil.py`）佐证楼板顶面水磨石、楼板底面矿棉归属正确。Source 视角 pitch 为**正=低头（俯）、负=仰头（仰）**；现有 plan 把俯拍写 -35、仰拍写 +35，符号恰好颠倒，导致俯拍机位实际仰头见天花、仰拍机位实际低头见地面。下一轮 plan 对调两站 pitch 符号（floor +35 / ceil -35）后复拍验证。
+- **合成楼远景站首次落位**：离线聚类（`ext_facade.py`）选格(3,1) x[1449,1785] y[272,748]；`scan_synth_ground.py` 核验楼南/东侧 z443 地面顶面在位；`point_in_box.py` 核验视点 (1617,100,515) 落 0 实心刷、处于地面上方 72u。实拍帧为小巷纵深：左侧近处混凝土锚孔墙、右侧布罩道具与蕨类、远景白楼 + 红砖墙；mean37.2 偏暗但非黑，外墙远景可读。布罩道具形态怪异（充气垫/牡蛎状）属 prop 模型分类遗留，另列。
+- **elev 黑区定位增量（未闭环）**：本轮离线实体审计（`scan_elev_lights.py`）发现 8F 候梯厅（视点 z1239）区域内**无独立灯光实体**；每层 4 盏顶灯挂在 ±400 象限环廊/外围房间（`city_tower.mjs` 296–302），井道厅内被隔墙/厅门墙遮光，井道本身无灯。帧内纯黑噪点（mean4.4 暗97.3%）与 b2 一致。尚不能区分「厅内缺光被墙封死」与「void leaf / 封闭盒可见性」两条根因；下一轮专项：先在 8F 候梯厅厅内补一盏灯（天花下 z1280 附近）重编译 vrad 复拍 elev——若点亮则缺光，若仍黑则按可见性/leaf 方向查井道北壁门洞与环廊连通面。
+- 室内内墙 wall_interior 暗褐、乳胶漆纹理弱，光照不均；in_wall 帧中央黑色敞开洞口为核心筒楼梯井/电梯井方向黑区，两侧浅灰铝门套 frame_alu 已生效。
+
+### AI. 本轮遗留（增量，供下一批队列）
+1. **floor/ceil plan pitch 符号对调**（+35 / -35）后复拍，验证俯仰观感归位。
+2. **elev 可见性/光照专项**：先补厅内灯区分缺光 vs void leaf；核查候梯厅是否被核心筒四面墙围合成封闭 leaf、井道北壁门洞与环廊是否缺连通面。
+3. facade 0.092×460 共用 boxMats 拆分；ceiling 0.075×12 / 0.02×12 金属/铝盒底改 NODRAW 或单独 uv。
+4. 外墙板间色差/竖向纹理贴图层次；室内四材质光照对比度；synth 布罩 prop 模型分类。
+5. concrete_floor_01 4 面定位；materials_index used/unused 标记按本轮 VMF 刷新；nav 复跑（main_share ≥0.95）；degenerate 1 归零；两个 prop 模型分类错误收口。
+6. 216 机位 plan 需按新塔心 -3404 重算；四条零画质损失提速口径（StepSec 10 像素比对 / host_timescale / 并行 vbsp+vvis / 单轮装 216 相机）待材质达标后 A/B。

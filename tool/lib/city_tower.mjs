@@ -619,7 +619,7 @@ function buildElevator(doc, ctx) {
     bottom: `${wx(ecx)} ${wy(ecy)} ${wz(z0)}`,
     speed: "33", acceleration: "33",
     spawnflags: "0",
-  }, cabBoxes, "coord2map/metal_panel", elevOut, 7.5);
+  }, cabBoxes, "coord2map/metal_panel", elevOut, 0.075);
 
   // 6 个停靠层 info_elevator_floor：楼层标识 = 实体 targetname（MoveToFloor 参数按名匹配）。
   // 中间层到达时由本实体 OnReachedFloor 开该层厅门 + 轿厢门并响铃；roof/f1 见电梯本体输出。
