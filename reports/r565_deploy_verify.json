@@ -10,6 +10,7 @@
       "status": "SAME",
       "repo_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
       "game_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
+      "repo_size": 306,
       "action": "verify"
     },
     {
@@ -17,6 +18,7 @@
       "status": "SAME",
       "repo_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
       "game_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -24,6 +26,7 @@
       "status": "SAME",
       "repo_md5": "8f1ee258895fca7673e242ad6ec86e2b",
       "game_md5": "8f1ee258895fca7673e242ad6ec86e2b",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -31,20 +34,23 @@
       "status": "SAME",
       "repo_md5": "e599cb96b9e637a4da38fff75ad7adaf",
       "game_md5": "e599cb96b9e637a4da38fff75ad7adaf",
-      "action": "verify"
+      "repo_size": 327,
+      "action": "copy"
     },
     {
       "file": "facade_concrete.vtf",
       "status": "SAME",
       "repo_md5": "f414a574a95c736c1b9a8745d2ea85f3",
       "game_md5": "f414a574a95c736c1b9a8745d2ea85f3",
-      "action": "verify"
+      "repo_size": 699280,
+      "action": "copy"
     },
     {
       "file": "facade_concrete_n.vtf",
       "status": "SAME",
       "repo_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
       "game_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -52,20 +58,23 @@
       "status": "SAME",
       "repo_md5": "34e0de7a6f5d0ee814168984fc22a69d",
       "game_md5": "34e0de7a6f5d0ee814168984fc22a69d",
-      "action": "verify"
+      "repo_size": 330,
+      "action": "copy"
     },
     {
       "file": "roof.vtf",
       "status": "SAME",
       "repo_md5": "c9341fe1355e74580685ffda9fb6efae",
       "game_md5": "c9341fe1355e74580685ffda9fb6efae",
-      "action": "verify"
+      "repo_size": 699280,
+      "action": "copy"
     },
     {
       "file": "roof_n.vtf",
       "status": "SAME",
       "repo_md5": "a91376c43c66334217ed68c7809110c3",
       "game_md5": "a91376c43c66334217ed68c7809110c3",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -73,6 +82,7 @@
       "status": "SAME",
       "repo_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
       "game_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
+      "repo_size": 340,
       "action": "verify"
     },
     {
@@ -80,6 +90,7 @@
       "status": "SAME",
       "repo_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
       "game_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -87,6 +98,7 @@
       "status": "SAME",
       "repo_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
       "game_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -94,6 +106,7 @@
       "status": "SAME",
       "repo_md5": "fdbff12315c60daef7a4a727eccb0631",
       "game_md5": "fdbff12315c60daef7a4a727eccb0631",
+      "repo_size": 321,
       "action": "verify"
     },
     {
@@ -101,6 +114,7 @@
       "status": "SAME",
       "repo_md5": "692947b688444c612c226f06c25e9e2b",
       "game_md5": "692947b688444c612c226f06c25e9e2b",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -108,6 +122,7 @@
       "status": "SAME",
       "repo_md5": "60591278f758e1b8f44b7a272c5cf240",
       "game_md5": "60591278f758e1b8f44b7a272c5cf240",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -115,6 +130,7 @@
       "status": "SAME",
       "repo_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
       "game_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
+      "repo_size": 125,
       "action": "verify"
     },
     {
@@ -122,6 +138,7 @@
       "status": "SAME",
       "repo_md5": "f2c73062732f937ab1150f060be1e7c7",
       "game_md5": "f2c73062732f937ab1150f060be1e7c7",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -129,6 +146,7 @@
       "status": "SAME",
       "repo_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
       "game_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
+      "repo_size": 125,
       "action": "verify"
     },
     {
@@ -136,6 +154,7 @@
       "status": "SAME",
       "repo_md5": "02a96199847b9a669216d9e32ef82688",
       "game_md5": "02a96199847b9a669216d9e32ef82688",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -143,6 +162,7 @@
       "status": "SAME",
       "repo_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
       "game_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
+      "repo_size": 171,
       "action": "verify"
     },
     {
@@ -150,6 +170,7 @@
       "status": "SAME",
       "repo_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
       "game_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -157,6 +178,7 @@
       "status": "SAME",
       "repo_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
       "game_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
+      "repo_size": 1398336,
       "action": "verify"
     },
     {
@@ -164,6 +186,7 @@
       "status": "SAME",
       "repo_md5": "ec80b4cae7e418617ce6af6a7768aa03",
       "game_md5": "ec80b4cae7e418617ce6af6a7768aa03",
+      "repo_size": 386,
       "action": "verify"
     },
     {
@@ -171,6 +194,7 @@
       "status": "SAME",
       "repo_md5": "46dbbbaca0d343b5068327dc4b420438",
       "game_md5": "46dbbbaca0d343b5068327dc4b420438",
+      "repo_size": 699280,
       "action": "verify"
     },
     {
@@ -178,6 +202,7 @@
       "status": "SAME",
       "repo_md5": "64f48565d6a2a4f7ed43c576798c1b48",
       "game_md5": "64f48565d6a2a4f7ed43c576798c1b48",
+      "repo_size": 1398336,
       "action": "verify"
     }
   ]

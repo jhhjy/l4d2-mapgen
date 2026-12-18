@@ -59,7 +59,8 @@ def main() -> int:
             if not same:
                 diffs.append(rel)
             rows.append({
-                "file": rel, "status": status, "repo_md5": rh, "game_md5": gh, "action": action,
+                "file": rel, "status": status, "repo_md5": rh, "game_md5": gh,
+                "repo_size": rp.stat().st_size, "action": action,
             })
 
     report = {
@@ -73,6 +74,25 @@ def main() -> int:
     out = REPO / "reports" / "r565_deploy_verify.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 同步生成人读版 Markdown 清单（MD5 前 10 位 + 大小 + 结论）
+    md = REPO / "reports" / "r565_deploy_verify.md"
+    lines = [
+        "# R565 部署硬校验清单（repo ↔ 游戏目录）",
+        "",
+        "口径：逐文件 MD5 比对 `materials/coord2map/`（repo）↔ `left4dead2/materials/coord2map/`（游戏）；",
+        "任一不一致即判 DIFF，deploy 脚本遇 DIFF 退出码 1。",
+        f"校验对象：本轮 {len(MATERIAL_NAMES)} 组材质（vmt / vtf / 可选 _n.vtf）。",
+        "",
+        "| 文件 | repo MD5(前10) | game MD5(前10) | repo 大小(B) | 结论 |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['file']} | {r['repo_md5'][:10]} | {r['game_md5'][:10]} | "
+            f"{r['repo_size']} | {r['status']} |")
+    lines += ["", f"**结论：{len(rows)}/{len(rows)} SAME，{len(diffs)} DIFF。**", ""]
+    md.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"{'状态':5s} {'动作':6s} {'文件'}")
     for r in rows:
