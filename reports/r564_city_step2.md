@@ -790,3 +790,92 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - nav 主块 z_max=647，高层（>647）未进主连通（既有电梯 nav 遗留，电梯层无匹配 nav area）。
 - degenerate 面 1 未归零；rank8 游离 nav、轿厢南壁穿模、悬空道具逐件核对仍在清单。
 - 216 未铺；StepSec 10 逐像素 A/B、host_timescale 验证、并行只并 vbsp+vvis 待验证帧通过后启动。
+
+### 8.25 R566b 同步段修复复核 + 新材质首拍（主代理修 HQ 被盖回坑）
+
+> 背景：主代理定位上轮"糊墙"根因之一——`coord2map.mjs` 生成材质同步段只按文件大小不同就把 `tool/generated/materials/coord2map/*` 拷进游戏目录，而 generated 里残留旧版 256² facade/roof，把已部署的 HQ 版反盖回。已修：同步段以 repo `materials/coord2map` 为唯一真源，repo 同名一律跳过 generated；VPK 打包段同样以 repo 覆盖 stage 旧版。
+
+##### L. 重新生成与材质复核（任务 #47 完成）
+- 保留本轮既有改动：city 生成 `--curbs --crosswalks`、钳制 `_margin=1320`、外墙 `FACADE_UV=4.06`、地面外扩 OUT_E=520；seed 2001 / center 22.817,108.3665 / radius 120。
+- 生成 rc=0；人行横道 2 条；笔刷 2165/5000，实体 1529；坐标半幅 4948u（<16384）。
+- **修复生效验证**：generated 残留旧版 `facade_concrete.vtf` 262,247B；游戏侧仍为 repo HQ 4,194,524B，MD5 `988C5F4728E0446071DAA3C1926C0BB9`，game↔repo 一致（未被 generated 盖回）。
+- vtf 实况（srctools `VTF.read`）：`facade_concrete.vtf` / `_n.vtf` 均 **1024²、主格式 BGR888、mip 10**；brick 同格式。非 DXT 压缩丢细节。
+- vmt：`$basetexture`/`$bumpmap` 齐全，`$phong 1`、`$phongexponent 10`、`$phongboost 0.08`。
+
+##### M. 编译（任务 #48 完成，vbsp 不崩不爆 planes）
+- 三阶段 rc=0：vbsp 7s、vvis -fast 15s、vrad -both 72s；bsp 32,763,352B。
+- 日志无 MAX_MAP_PLANES、无 bounds out of range；degenerate 1（既有遗留 #33）、parallel 0。
+- 两个 prop_static 模型错误（`cardboard_box05.mdl` 须动态实体、`brokenglass_piece.mdl` 须 $staticprop）被删/未加载，属道具模型分类遗留，不阻塞编译。
+
+##### N. 三站验证帧预筛（任务 #49 完成，3/3 ok）
+- plan：西墙 near 64u（-4268,-3370,519，pitch 36.9）、mid 200u（-4404,-3370,519，pitch 16.4）、far 360u（-4564,-3370,519，pitch 12.1），FOV 95；pvc 接力恢复 Disable（未传 --no-disable），`--markers` 打点。
+- 预筛结果（`shots/b1_verify/run_wide.json`）：**ok 3 / black 0 / overexposed 0 / contaminated 0**；mean 112.9~119.5，暗部 0%，过曝 ≤0.3%，抢前台全成功。
+  - near `…_-4268_-3370_519_前.png` mean 119.5 / p_dark 0.0 / p_any250 0.003
+  - mid `…_-4404_-3370_519_前.png` mean 112.9 / p_dark 0.0 / p_any250 0.002
+  - far `…_-4564_-3370_519_前.png` mean 114.6 / p_dark 0.0 / p_any250 0.003
+- **目检（诚实记录）**：三站脚下人行道人字铺砖连续，近/中/远景均无悬空黑（地面外推生效）；但墙面仍呈灰褐底 + 稀疏黑点，板缝网格与 2×2 螺栓孔列不清晰，与 HQ 预览（冷浅灰、板缝清晰、孔阵规整）观感不符。离线复核：主塔西外壳面 x=-4188，facade_concrete uv=4.06，y[-4170,-2570] z[447,2667]；正西视线高度内无高层邻楼遮挡。vtf 格式正常，非压缩丢细节；糊墙根因待 v2 贴图重设计（主代理进行中：现版 1.2m 板宽下 6.5cm 黑点 + 1.4cm 黑缝仍偏波点墙）与光照对比度进一步定位。
+
+##### O. 未决 / 遗留（本轮增量）
+- 墙面 v1 观感未达标：板节奏/孔列立体感待 v2 贴图上线后复拍；干净立面视点仍建议引擎内上帝视角实地确认。
+- nav 未随本轮重编复跑：maps 内 nav 对齐旧 bsp（27,325,896），新 bsp 32,763,352；几何已变，旧 nav 不可复用，待夹具链复跑 + bsp_size patch + main_share 审计（≥0.95）。
+- curb 几何（ground_curb）计数 0：城市道路 wedge=0，curb 未触发；crosswalk overlay 已出 2 处。
+- 216 仍未铺；四条零画质损失提速口径（一次启动装完 216 相机 + ExpectShots 216；StepSec 10 先逐像素 A/B；host_timescale 可选验证；并行只并 vbsp+vvis）待墙面 v2 达标后启动。
+
+### 8.26 R567 地面池 + 第二批室内材质接线、电梯残留修复、9 帧验证
+
+> 背景：主代理入库 R567 第一批地面池（ground_asphalt/sidewalk a/b/c、ground_soil、ground_crosswalk、ground_curb）与第二批室内材质（wall_interior 乳胶漆、floor_terrazzo 水磨石、ceiling_tile 矿棉板、metal_panel 拉丝钢），均 1024² BGR888 未压缩，repo+game 已同步。本轮完成源码接线、残留旧料清理、编译与验证帧拍摄。
+
+##### P. 地面池切换结果（旧官方地面全部归零）
+- 城市主题 `GROUND_POOLS` 分支：road=ground_asphalt a/b/c，sidewalk/plaza=ground_sidewalk a/b/c，grass/detail 保留原官方池；其它主题（island/farm/maze/metro）池不动。
+- 本轮最终 VMF（seed 2001，总面数 46,416）自研地面计数：
+  - ground_asphalt_a 3892 / b 4066 / c 296；ground_sidewalk_a 3282 / b 4024 / c 4556；ground_soil 4544；ground_crosswalk 67；ground_curb 680。
+  - 旧官方地面名（blend_sidewalk_01 / blend_blacktop_01·02 / blacktop_ext_01·02·04 / dirt_ext_01 / roadcrosswalk_overlay）计数 **全 0**。
+- 城市线残留硬编码一并补齐：地形基底、街道车道、人行道分区带、路肩缓坡、主路面、通道掩体矮墙、命令行默认 materialGround/Road/Yard、ROUTE_MATS 路网类别映射（asphalt/concrete/dirt/boardwalk/shoulder）。
+
+##### Q. 第二批室内材质接线（tool/lib/city_tower.mjs）
+- MAT 映射重定向：floor→floor_terrazzo；wallAlt→metal_panel；ceil→ceiling_tile；wallInterior→wall_interior；wall 仍 facade_concrete；glass/trim 不动。
+- 新增 `intWallMats`（top=MAT.floor / side=MAT.wallInterior / bottom=MAT.ceil，uv 4.9）：核心筒四面隔墙、电梯井道墙、楼梯侧墙切内墙乳胶漆；天台女儿墙外缘保持外墙材质。
+- UV 标定（默认 0.25=1024px 铺 4096u≈78m，糊成一片）：boxMats/slabMats uv 6.5（水磨石 4 块≈0.72m/块，矿棉板 4 块≈0.74m/块）；intWallMats uv 4.9（整张 1024 铺≈3.95m，约一层墙高）；metal_panel/wallAlt 盒 uv 7.5（1024 铺 2.6m，2×2 板各 1.3m）。
+- 模块级提升：metalMats/metalDetail 原为 buildCityTower 局部，layoutForFloor/buildStairs 跨函数引用报 `metalDetail is not defined`；已提升为模块级常量 METAL_MATS/METAL_DETAIL（纯依赖 MAT），删除函数局部定义。
+- 室内四材质本轮 VMF 计数：ceiling_tile 323、floor_terrazzo 268、metal_panel 434、wall_interior 552。
+
+##### R. 电梯三处金属料 + 城市金属件 + 踏步残留修复（改前后计数）
+- 主代理定位：电梯仍是旧金属料 city_tower.mjs 三处 `metal/metalwall003a`（轿厢 cabBoxes、厅门 doorPanel、轿厢门）。本轮全部切 `coord2map/metal_panel`，并按 brushEntityMulti 第 6 参数传 uvScale=7.5（不传等于白换）。
+- urban_upgrade.mjs 城市线金属件（屋顶栏杆、天桥桥面侧、河桥/曲线河桥桥栏、地铁通风井）由 metalwall003a 换 metal_panel，材质对象补 `uv: 7.5`；该文件内仅剩 L173 一处 `if(false)` 死代码块，不生成几何，保留。
+- 审计定位 blend_concrete_01 408 面：全部在外部城市楼群一层门廊踏步/缓坡（z 431/415/403 三级，差 16u），城市分支顶面换 ground_sidewalk_c，其它主题保留官方料；改后 blend_concrete_01 计数 **408→0**。
+- 残留旧料（本轮未清，留待下一批门/窗框材质一并处理）：metal/metalwall003a 224 面（外部合成楼结构柱/钢梁/电梯轿厢/护栏等内部构件，分布在 coord2map.mjs 城市楼群段）；glass/urban_glass_03 283 面（大堂/隔断玻璃，主代理裁定保留）；tile/yellow02 72 面（霓虹竖招牌/灯箱装饰，保留）。
+
+##### S. 编译结果（三阶段 rc=0，vbsp 不崩不爆 planes）
+- vbsp 7s / vvis -fast 16s / vrad -both 71s；bsp **35,723,892 B**。
+- clusters 3206 / portals 9937（在限内）；degenerate 1（既有遗留 #33）、parallel 0；日志无 MAX_MAP_PLANES、无 bounds out of range。
+- 两个 prop_static 模型错误（cardboard_box05 须动态实体、brokenglass_piece 须 $staticprop）被删，属道具分类遗留，不阻塞。
+- nav 未随本轮几何复跑：maps 内 nav 对齐旧 bsp，新 bsp 已变，旧 nav 不可复用，待夹具链复跑 + bsp_size patch + main_share 审计（≥0.95）。
+
+##### T. 9 帧验证预筛清单（shots/b1_verify，r565_screen_shots + run_wide.json）
+预筛口径：mean<25 或 p_dark>0.85 判 BLACK；p_hot>0.25 判 HOT；中心梯度比<0.55 判 WALL；感知哈希距离≤4 判 DUP。本轮 **OK 7 / BLACK 1 / WALL 1**，无 HOT / DUP。
+
+| 站 | 文件（目录 `D:\L4D2_Work\_r564_batch\city_c1\shots\b1_verify\`） | 判定 | mean | p_dark | p_hot |
+|---|---|---|---|---|---|
+| ext_near 西墙近景 | `sgmb_city_c1_verify_shot_R567_near_-4268_-3370_519_前.png` | OK | 123.0 | 0.003 | 0.001 |
+| ext_mid 西墙中景 | `sgmb_city_c1_verify_shot_R567_mid_-4404_-3370_519_前.png` | OK | 112.4 | 0.0 | 0.0 |
+| ext_far 西墙远景 | `sgmb_city_c1_verify_shot_R567_far_-4564_-3370_519_前.png` | OK | 113.0 | 0.0 | 0.0 |
+| street_up 街道仰视 | `sgmb_city_c1_verify_shot_R567_up_-4300_-3370_483_前.png` | OK | 115.0 | 0.0 | 0.0 |
+| lobby_elev 候梯厅 | `sgmb_city_c1_verify_shot_R567_elev_-3404_-3170_1239_前.png` | **BLACK** | 4.4 | 1.0 | 0.0 |
+| in_wall 看内墙 | `sgmb_city_c1_verify_shot_R567_wall_-2984_-3370_1239_前.png` | OK | 43.2 | 0.317 | 0.0 |
+| in_floor 俯视水磨石 | `sgmb_city_c1_verify_shot_R567_floor_-2984_-3370_1239_前.png` | **WALL** | 64.4 | 0.0 | 0.0 |
+| in_ceil 仰视天花 | `sgmb_city_c1_verify_shot_R567_ceil_-2984_-3370_1239_前.png` | OK | 93.7 | 0.0 | 0.0 |
+| in_ring 环廊另一方向 | `sgmb_city_c1_verify_shot_R567_ring_-2984_-3370_1239_前.png` | OK | 72.6 | 0.0 | 0.0 |
+
+##### U. 目检结论（诚实记录，旧 v2 观感结论已作废）
+- **外墙 facade v3**：贴图本体（`_r567_facade/facade_prev.jpg`）4×4 板、板缝网格、每板 2×2 螺栓孔、冷中浅灰、淋痕颗粒清晰；但实拍近/中/远景墙面仍呈灰褐底 + 稀疏黑点，板缝网格在引擎内被光照/雾洗弱，孔点偏稀偏小，未达预览观感。地面人行道人字铺砖连续、缝内青苔纹理清晰可读，无悬空黑。v3 缝/孔已较 v2 加宽（竖缝 4px 暗槽、横缝 3px、螺栓孔 3.6px、板间色差 ±4%），板节奏/孔列立体感仍待下一轮贴图密度与室内外光照对比度进一步定位。
+- **室内四材质**：远端金属面板（metal_panel）竖纹是本轮最清晰的新材质；内墙 wall_interior 左右两墙一暗一明，浅色乳胶漆 + 稀疏黑点，纹理细节弱；水磨石 floor_terrazzo 灰褐大块色斑，4×4 地砖缝在弱光下不清，局部脏斑；矿棉板 ceiling_tile 偏暗，颗粒点可见，T 型龙骨网格不清。共性问题：**室内光照偏弱且不均**，地面/天花/墙的材质纹理在弱光下对比度不足，砖缝/板缝/龙骨被洗没。
+- **候梯厅 BLACK**：离线几何核验，8F 井道北壁（y=120）、核心筒北墙（y=360）、水磨石地面、矿棉天花俱全，空间存在；纯黑噪点为核心筒内候梯走廊漏光黑区（四象限灯只照环廊，内走廊未补光），非视点穿模。下批室内灯补光后重拍。
+- **门 / 窗现状与视觉缺口**（供下一批材质批次排期）：
+  - **门**：主塔电梯厅门、轿厢门本轮已切 metal_panel（uv 7.5）；城市合成楼内部门/电梯仍有 metalwall003a 残留。视觉缺口：室内门目前是一块平板金属/旧料，**缺专属门板分格、门框收口、门把手/铰链细节**；下一批优先级最高即「室内门与门框」。
+  - **窗**：主塔/城市楼窗走 window_glass 616、window_lit_cool 48、window_lit_warm 28、window_boarded 68；大堂/隔断玻璃 urban_glass_03 283（保留）。视觉缺口：**外墙窗框无专属材质**，玻璃与墙之间缺窗框料收口；下一批「外墙窗框」。
+- 拍帧链路问题已修：4 个楼内站同 origin 时图名按 x/y/z 生成互相覆盖（首拍只剩 1 张）；已把 pvc 末段改为 tag（wall/floor/ceil/ring），文件名区分，二轮 9 张齐全。
+
+##### V. 未决 / 遗留（本轮增量）
+- 外墙 v3 板缝/孔列引擎内可读性未达标；室内四材质光照对比度不足；候梯走廊漏光黑区待补灯。
+- 224 面外部合成楼 metalwall003a 残留待下批门/窗框一并清理；index 的 used/unused 标记基于旧扫描，6 个新材质虽已登记（missing=0），used_count 待下次扫描刷新。
+- nav 未复跑；degenerate 1 未归零；216 机位未铺；四条零画质损失提速口径待室内/外墙材质达标后启动 A/B。

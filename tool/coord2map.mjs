@@ -5985,9 +5985,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const PAVE_W = 256;   // 【R530 裁定19·3b】人行道铺装带宽度 = 256u（6.5 m），分区折幅也按 256u
         // 【R567】城市车道薄板用自研沥青 a；其它主题保留官方 blacktop_ext_02
         const roadMat = { top: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", side: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
-        const curbMat = { top: pickGround("sidewalk"), side: pickGround("sidewalk"), bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】路缘改池选
+        // 【R567】城市路缘石用自研 ground_curb；两次 pickGround 空耗保留以维持 rng 流（注释上方约束：跳过会改后续建筑/玻璃/屋顶布局），其它主题池选
+        const _curbA = pickGround("sidewalk"), _curbB = pickGround("sidewalk");
+        const curbMat = isCityTheme
+          ? { top: "coord2map/ground_curb", side: "coord2map/ground_curb", bottom: "TOOLS/TOOLSNODRAW" }
+          : { top: _curbA, side: _curbB, bottom: "TOOLS/TOOLSNODRAW" };
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
-        const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R567】城市斑马线用自研 ground_crosswalk；其它主题保留官方 roadcrosswalk_overlay
+        const crossMat = isCityTheme
+          ? { top: "coord2map/ground_crosswalk", side: "coord2map/ground_crosswalk", bottom: "TOOLS/TOOLSNODRAW" }
+          : { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
         let nRoad = 0, nCurb = 0, nDash = 0, nCross = 0, nCrossSkip = 0, nDashSkip = 0, nPave = 0, nStreetDetail = 0, nVerge = 0;
         // 【R563 第九轮·island-only·连通性本质修复】island 时把三件套的 doc.prism / doc.wedge 换成 no-op：
         //   循环、计数、去重逻辑与 rng 消耗（curbMat 两次 pickGround）全部照旧 → 后续建筑/道具布局逐字节不变，
@@ -6965,7 +6972,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const px = rp[i][0], py = rp[i][1];
         if (!inRect([px, py])) continue;
         doc.entity("info_overlay", {
-          material: "concrete/roadcrosswalk_overlay",
+          material: isCityTheme ? "coord2map/ground_crosswalk" : "concrete/roadcrosswalk_overlay",
           startu: "0", endu: "0.5", startv: "0", endv: "0.5",
           BasisOrigin: `${r2(px)} ${r2(py)} ${r2(H(px, py) + opt.roadHeight + 1)}`,
           BasisU: "1 0 0", BasisV: "0 1 0", BasisNormal: "0 0 1",
@@ -8079,8 +8086,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 全部进 func_detail，不增 leaf / portal。
       {
         doc.beginDetail();
-        const _stoopMats = { top: "concrete/blend_concrete_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
-        const _rampMats = { top: "concrete/blend_concrete_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+        const _stoopTop = isCityTheme ? "coord2map/ground_sidewalk_c" : "concrete/blend_concrete_01";
+        const _stoopMats = { top: _stoopTop, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+        const _rampMats = { top: _stoopTop, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
         const _STEP_N = 3;                       // 踏步级数（16u 一级 = 48u）
         const _zStep = gz - 16 * _STEP_N;        // 第三级踏步顶面
         const _gOut = Math.round(gMin);           // 门外地面基准 = footprint 最低地形

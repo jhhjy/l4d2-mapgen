@@ -3773,7 +3773,7 @@
     }
   },
   "coord2map": {
-    "count": 113,
+    "count": 119,
     "names": [
       "asphalt",
       "barn_door",
@@ -3784,6 +3784,7 @@
       "barn_white",
       "barn_wood",
       "brick",
+      "ceiling_tile",
       "city_asphalt",
       "city_asphalt_c3",
       "city_asphalt_dark",
@@ -3833,7 +3834,10 @@
       "facade_tile",
       "farm_road",
       "farm_rut",
+      "floor_terrazzo",
       "grass",
+      "ground_asphalt_c",
+      "ground_sidewalk_c",
       "hazard_stripe",
       "hull_plate",
       "island_concrete",
@@ -3853,6 +3857,7 @@
       "maze_rock",
       "maze_vent",
       "maze_wall_metal",
+      "metal_panel",
       "metro_ceiling",
       "metro_facade",
       "metro_floor",
@@ -3879,6 +3884,7 @@
       "sidewalk_tile",
       "snow",
       "station_sign",
+      "wall_interior",
       "wheat_brick",
       "wheat_grass",
       "wheat_road",
@@ -3899,6 +3905,7 @@
       "materials/coord2map/barn_white",
       "materials/coord2map/barn_wood",
       "materials/coord2map/brick",
+      "materials/coord2map/ceiling_tile",
       "materials/coord2map/city_asphalt",
       "materials/coord2map/city_asphalt_c3",
       "materials/coord2map/city_asphalt_dark",
@@ -3948,7 +3955,10 @@
       "materials/coord2map/facade_tile",
       "materials/coord2map/farm_road",
       "materials/coord2map/farm_rut",
+      "materials/coord2map/floor_terrazzo",
       "materials/coord2map/grass",
+      "materials/coord2map/ground_asphalt_c",
+      "materials/coord2map/ground_sidewalk_c",
       "materials/coord2map/hazard_stripe",
       "materials/coord2map/hull_plate",
       "materials/coord2map/island_concrete",
@@ -3968,6 +3978,7 @@
       "materials/coord2map/maze_rock",
       "materials/coord2map/maze_vent",
       "materials/coord2map/maze_wall_metal",
+      "materials/coord2map/metal_panel",
       "materials/coord2map/metro_ceiling",
       "materials/coord2map/metro_facade",
       "materials/coord2map/metro_floor",
@@ -3994,6 +4005,7 @@
       "materials/coord2map/sidewalk_tile",
       "materials/coord2map/snow",
       "materials/coord2map/station_sign",
+      "materials/coord2map/wall_interior",
       "materials/coord2map/wheat_brick",
       "materials/coord2map/wheat_grass",
       "materials/coord2map/wheat_road",
@@ -4015,7 +4027,7 @@
       "window_lit"
     ],
     "used_count": 8,
-    "unused_count": 105,
+    "unused_count": 111,
     "unused_names": [
       "asphalt",
       "barn_door",
@@ -4026,6 +4038,7 @@
       "barn_white",
       "barn_wood",
       "brick",
+      "ceiling_tile",
       "city_asphalt",
       "city_asphalt_c3",
       "city_asphalt_dark",
@@ -4070,7 +4083,10 @@
       "facade_plaster",
       "facade_tile",
       "farm_road",
+      "floor_terrazzo",
       "grass",
+      "ground_asphalt_c",
+      "ground_sidewalk_c",
       "hazard_stripe",
       "hull_plate",
       "island_concrete",
@@ -4090,6 +4106,7 @@
       "maze_rock",
       "maze_vent",
       "maze_wall_metal",
+      "metal_panel",
       "metro_ceiling",
       "metro_facade",
       "metro_floor",
@@ -4115,6 +4132,7 @@
       "sidewalk_tile",
       "snow",
       "station_sign",
+      "wall_interior",
       "wheat_brick",
       "wheat_grass",
       "wheat_road",
@@ -4126,14 +4144,18 @@
   },
   "project_owned": {
     "note": "本项目自建材质白名单；准入=VMT 实体存在 且 $basetexture 指向的 VTF 实体存在",
-    "count": 6,
+    "count": 10,
     "names": [
       "coord2map/facade_concrete",
       "coord2map/roof",
       "coord2map/window_glass",
       "coord2map/shopfront",
       "coord2map/brick",
-      "coord2map/metro_tactile_yellow"
+      "coord2map/metro_tactile_yellow",
+      "coord2map/window_lit_warm",
+      "coord2map/window_lit_cool",
+      "coord2map/window_boarded",
+      "coord2map/curtain_glass"
     ],
     "entries": [
       {
@@ -4176,6 +4198,34 @@
         "vmt": "materials/coord2map/metro_tactile_yellow.vmt",
         "vtf": "materials/coord2map/metro_tactile_yellow.vtf",
         "basetexture": "coord2map/metro_tactile_yellow",
+        "verified": true
+      },
+      {
+        "name": "coord2map/window_lit_warm",
+        "vmt": "materials/coord2map/window_lit_warm.vmt",
+        "vtf": "materials/coord2map/window_lit_warm.vtf",
+        "basetexture": "coord2map/window_lit_warm",
+        "verified": true
+      },
+      {
+        "name": "coord2map/window_lit_cool",
+        "vmt": "materials/coord2map/window_lit_cool.vmt",
+        "vtf": "materials/coord2map/window_lit_cool.vtf",
+        "basetexture": "coord2map/window_lit_cool",
+        "verified": true
+      },
+      {
+        "name": "coord2map/window_boarded",
+        "vmt": "materials/coord2map/window_boarded.vmt",
+        "vtf": "materials/coord2map/window_boarded.vtf",
+        "basetexture": "coord2map/window_boarded",
+        "verified": true
+      },
+      {
+        "name": "coord2map/curtain_glass",
+        "vmt": "materials/coord2map/curtain_glass.vmt",
+        "vtf": "materials/coord2map/curtain_glass.vtf",
+        "basetexture": "coord2map/curtain_glass",
         "verified": true
       }
     ],
