@@ -709,3 +709,46 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 
 
 
+
+#### 8.22 R566 地面材质重编 + 首批验证帧（2026-12-18，未 push）
+- **编译**：新地面材质池接入后重编 c1，`city_c1.bsp` 27,173,012 B；vbsp rc=0/8s、vvis -fast rc=0/17s、vrad -both rc=0/72s；`degenerateFaces=1`（遗留未归零，任务 #33）、`parallelLines=0`。
+- **nav 复用**：材质池切换不改几何/分区/seed，沿用既有 nav；头 `bsp_size` 经 `r512_nav_patch_bspsize.mjs` 由 26,590,872 重签对齐 27,173,012（NAV_PATCH_OK），避免引擎判过期自动重建。
+- **VMF 地面材质计数**：`ground_asphalt_a` 3136 / `ground_asphalt_b` 3472 / `ground_sidewalk_a` 2208 / `ground_sidewalk_b` 4016 / `ground_soil` 3824；`ground_crosswalk` 0、`ground_curb` 0（本轮几何未生成斑马线/路缘石，记遗留）。
+- **验证帧（3 站，2K，单轮启动）**：`shots\b1_verify\`，plan `plan_verify.json`（南墙近景 1.5m / 中景 6m / 街面俯看）。r565 预筛结果：**DUP=1、OK=2**，无 BLACK/HOT/WALL。
+  - `wall_near`（-3904,-4230,511，pitch 43.0）OK mean 108.5 / 暗 0% / 过曝 1%。
+  - `wall_mid`（-3904,-4410,511，pitch 13.1）**DUP** mean 108.4：与近景感知哈希距离 ≤4，画面几乎一致。
+  - `ground`（-3504,-4370,511，pitch -5.7）OK mean 120.8 / 暗 0% / 过曝 1%。
+- **DUP 根因排查（离线实体核对）**：verify bsp 内两站 pvc 参数确不同——origin y `-4230` vs `-4410`、pitch `43.0` vs `13.1`、yaw 均 90；实体写入正确。实拍俯仰/画面却一致，判定 **mid 站 pvc 未接管**（`--no-disable` 接力在 multiplayer 变体上不稳定，上一台未释放、下一台 Enable 未抢占；ground 站切成功，呈间歇性）。归任务 #34（216 单链 ExpectShots 卡死）一并解决。
+- **目检异常（待主代理裁定，不铺 216）**：
+  1. `ground` 帧外墙布满规则重复的「圆点 + 横向拉手」成行图案，疑旧 `facade_concrete` 混凝土模板贴图本身或纹理平铺/缩放错误；待回 VMF 定位该墙所用材质（srctools 2.7.0 VTF 解码 API 未通，暂未能直接预览贴图）。
+  2. 两个外墙机位均被困在入口门廊夹墙内，未拍到主塔外墙立面；1.5m/6m 近中景对比不成立（机位设计需外推到主塔墙面正前方开阔处）。
+  3. 地面沥青颗粒、裂纹可见；人行道浅色块与沥青拼接边界偏硬；未见斑马线/路缘石（计数 0）。
+- **sv_cheats / nav_save**：shoot36 启动参数已带 `+sv_cheats 1`（line 150）。本次链路未跑 nav，nav_save 拦截未实测；console 另有两条 `Can't use cheat cvar nav_show_area_info / rr_thenany_score_slop ... unless sv_cheats set to 1`，系地图 OnMapSpawn 早期执行、早于 sv_cheats 生效，与本轮实拍无关。待正式跑 nav 前需复查 console 不再报 cheat 拒绝。
+- **纪律**：本轮仅本地工作树，未 push；编译/游戏单实例；进图前清 console.log；-novid；截图只走 shoot36 链；未改动 `materials/coord2map` 下任何 ground_* 文件。
+
+#### 8.23 三项裁定落地：接力修复复验 / 墙面图案定位 / 机位与地面范围（2026-12-18，未 push）
+##### A. pvc 接力（任务 #38 完成）
+- 恢复「站间显式 Disable + 下一站 Enable」：注入器调用不再传 `--no-disable`（mk_chain36 默认即写 Disable t_on+10，下一站 t_on+12 Enable，留 2s 空档）；`--markers` 在每站 t_on 同时打 `MARK <pvc>`，shoot36 `-UseMarker` 等 MARK 出现再抓帧，等不到记站号。
+- 实体离线核对：near angles 36.9/90、mid 13.7/90 写入正确；logic_auto outputs 含 near Enable60/Disable70、mid Enable72/Disable82 与对应 MARK。
+- **两站复验通过**：南墙首拍 near/mid 画面已不再 DUP（预筛 OK=2，无 BLACK/HOT/WALL），pvc 接力接管正常。上轮 DUP 根因 = `--no-disable` 下上一站未释放、下一站 Enable 未抢占（间歇性）。
+
+##### B. 墙面「圆点+横向拉手」图案（任务 #39 进行中）
+- 比对 HQ 预览：`facade_concrete.png` 为 4 列×4 行混凝土模板板，板内 2×2 圆点螺栓孔 + 竖向淋痕；`brick.png` 为红砖墙无孔。实拍灰底圆点墙 **确认为 facade_concrete**，非 brick。
+- 贴图实况：游戏侧 `facade_concrete.vtf` 256²（DXT，262,247B）；主塔外墙走 city_tower addBox→prism，未传 `mats.uv`，axis scale 默认 0.25。
+- **MD5 复验**：`facade_concrete.vmt` DIFF、`facade_concrete.vtf` DIFF，仅 `facade_concrete_n.vtf` SAME——游戏侧 albedo/VMT 仍是旧版（VMT `$bumpmap ""` 空，仓库侧带 `_n` 法线 + phong），仓库新版尚未部署，立面立体感/纹理待部署后复验。
+- UV 待标定：主代理口径单块板约 1.2m 宽 × 0.9~1.2m 高；256² 贴图 4×4 板。axis scale 与世界尺度换算在本侧未取到权威公式，未擅自定 uv 值；需在干净立面上 A/B 实测板尺寸后收敛（内墙用无孔无板缝简化版，待 R565 出 façade_interior 或复用 brick）。
+
+##### C. 机位与地面范围（任务 #40 进行中）
+- 南墙正前方 64~360u 街面被城市道具塞满：报废车 `cara_95sedan_wrecked` @ rel(-6,-1134) 贴南墙视点仅 26u，另有机油桶/消防栓/锥桶/轮胎/报刊亭；首拍中景前景黑块即该车背面/未照明面。
+- 四面墙外 400u 内道具计数：**西墙 0**、北墙 3、南墙 7、东墙 7。改试西墙方向：
+  - 近景 rel(-864,0,72)（距墙 64u≈1.6m）：贴到主塔西立面，墙面板缝/孔列 + 脚下人行道铺路砖连续，合格（mean 80.8）。
+  - 中景 rel(-1160,0,72)（距墙 360u≈7.3m）：整面墙可见，但**脚下地面在 relx≈-907~-1076 之外断开，底部大片悬空黑**（leaf 空洞/未渲染）。
+  - 复测中景 rel(-1000,0,72)（距墙 200u≈3.8m）：地面铺路砖连续铺满、无悬空黑（mean 80.2 / 暗 0%），合格。**地面连续可用距离 ≤200u（3.8m）**；主代理目标 6~8m 中景需先外推城市地面/人行道铺展范围。
+- 离线几何/道具扫描只能排除明显撞车与道具；西墙外 276u 处亦有高体楼，最终开阔视点建议引擎内上帝视角实地确认（3D 盲操不可靠）。
+
+##### D. crosswalk / curb 几何缺失（任务 #41 完成）
+- 根因：`coord2map.mjs` `curbsOn`/`crosswalks` 默认关（`--curbs`/`--crosswalks` 未传），本轮生成命令（batch15.ps1 line 84-93）未开这两个开关，故 VMF `ground_crosswalk=0`、`ground_curb=0` 属**几何未生成**，非 bug。
+- 备注：line 252 注释薄缘石曾致 vbsp 崩溃；是否在 city 主题开这两个开关，待主代理裁定（开启前需复编译验证不崩 vbsp、不顶 MAX_MAP_PLANES）。
+
+##### E. 待决（不铺 216）
+- 外墙 UV 板尺寸 A/B 标定；西墙中景地面连续范围；facade_concrete 仓库新版部署复验；干净立面帧出来后再按四条提速口径铺 216。
