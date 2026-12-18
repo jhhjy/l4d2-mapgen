@@ -1141,3 +1141,11 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 1. 屋顶平证 / 视觉家族探针仍缺（2 UNKNOWN）。
 2. 216 机位 plan 需按新塔心/新立面重算排期；city_c2、city_c3 可复用本套材质与塔楼（gz 各自取 +40 与 bakeFz 对应重烘）。
 3. 组织者 o_000By7iDhYo 仍 idle 未回复；仅本地提交不 push。
+
+### BC. R567-b11 追加：仓库内视觉探针 r567_visual_probe.py（收掉 visual.family/roof UNKNOWN 2026-12-19 05:05 – 05:15）
+- 背景：`_r526\pending\_visual_probe.py` 已不在本机，`visual.family/roof` 长期 UNKNOWN。
+- 新增 `tool/r567_visual_probe.py`（**纯标准库**：re/math/json，不依赖 srctools/PIL——本机 PATH 的 python 为 3.13 无 srctools，装了 srctools 的 3.12 不在 PATH；旧脚本曾因此静默失败）。VMF 的 side 块为扁平键值，逐块正则取 `material` 与 `plane` 三点算单位法线，0.2s 跑完 14MB VMF。
+- 口径（写死脚本头注释，阈值沿用 gate.ps1 未动）：① 家族 6 类（glass/metal/ground/facade/interior/structure），每类 ≥2 个不同材质变体算 ok，ok_count≥5 PASS；② 屋顶形态：材质含 roof/shingle 的斜坡面（0.02<|nz|<0.985），ridge_dirs＝法线水平方位按 x/y 轴分类数、slope_bands＝坡度 5° 分箱数、roof_materials＝不同屋顶材质数，判据 ridge≥2 / slope≥2 / mat≥3。
+- b11 实测（`_r567_b11\visual_probe.json`）：**family 6 类**（glass 6 变体 / metal 6 / ground 10 / facade 8 / interior 6 / structure 6）；**屋顶 ridge=2 slope=2 mat=3**（轴 x/y；坡度箱 35°/40°；材质 coord2map/roof、metal/metal_roof01、wood/shingles003a；斜坡面 72 面）→ 两项 **PASS**。
+- `tool/gate.ps1` 视觉段改优先调用 `r567_visual_probe.py`，旧 `_r526` 路径仅兜底。
+- b11 gate 复跑（`_r567_b11\gate_full.json`）：**PASS 21 / NOT_MET 0 / UNKNOWN 1 / INFO 1（共 23 项）；QUALITY_SCORE 85/100**。唯一 UNKNOWN 为 `roof.flat_ratio<=5%`（缺 qprobe，屋顶平证不自称达标）；`visual.family_ok>=5 PASS 6 类`、`visual.roof_form PASS ridge=2 slope=2 mat=3`、`visual.facade_coverage INFO 100%（36/36 栋）`。

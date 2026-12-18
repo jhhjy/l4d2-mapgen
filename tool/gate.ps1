@@ -210,9 +210,15 @@ if ($mFogEnd.Success -and $mFarz.Success -and $maxCoord -gt 0) {
 } else { Add-Result "fog.*" "UNKNOWN" "-" "缺 fogend/farz 或 brushAudit.maxCoord（先跑 coord2map 生成 sidecar）" }
 
 # ---------- 1b) 视觉三项（B①家族覆盖 / B②屋顶形态 / B③立面细节覆盖） ----------
+# 【R567-b11 修复】原视觉探针 _visual_probe.py 在 D:\L4D2_Work\_r526\pending（已不存在）；
+#   改优先调用仓库内实现 tool\r567_visual_probe.py（家族 6 族 ≥2 变体、屋顶形态三数，口径见脚本头注释），
+#   旧路径仅作兜底。阈值未动。
 $vp = Join-Path $env:TEMP ("vis_" + [guid]::NewGuid().ToString("N") + ".json")
+$vprobeRepo = Join-Path $PSScriptRoot "r567_visual_probe.py"
+$vprobeOld = Join-Path $PSScriptRoot "..\..\_r526\pending\_visual_probe.py"
 $ErrorActionPreference = "Continue"
-& python (Join-Path $PSScriptRoot "..\..\_r526\pending\_visual_probe.py") $Vmf $vp 2>$null | Out-Null
+if (Test-Path -LiteralPath $vprobeRepo) { & python $vprobeRepo $Vmf $vp 2>$null | Out-Null }
+elseif (Test-Path -LiteralPath $vprobeOld) { & python $vprobeOld $Vmf $vp 2>$null | Out-Null }
 $ErrorActionPreference = "Stop"
 $vis = if (Test-Path -LiteralPath $vp) { Get-Content -LiteralPath $vp -Raw | ConvertFrom-Json } else { $null }
 if ($vis) {
