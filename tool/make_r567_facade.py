@@ -101,50 +101,56 @@ def make_facade(rng):
     # 2) 板间色差：±2.5% 明度 + 极轻冷暖（每块板独立）
     for py in range(n):
         for px in range(n):
-            tint = 1.0 + rng.uniform(-0.025, 0.025)
-            warm = np.array([1.0, rng.uniform(0.995, 1.004), rng.uniform(0.988, 1.0)], np.float32)
+            tint = 1.0 + rng.uniform(-0.040, 0.040)   # 【v3】板间色差 ±4%（远看能分出"一块一块"的板）
+            warm = np.array([1.0, rng.uniform(0.993, 1.005), rng.uniform(0.986, 1.0)], np.float32)
             alb[py * PANEL:(py + 1) * PANEL, px * PANEL:(px + 1) * PANEL] *= tint * warm
 
     # 3) 细微颗粒：骨料/水化不均（周期场高频层，线性叠加 ±3%）
     fine = periodic_noise(W, H, rng, beta=0.9, lo=40)
     alb *= (0.97 + 0.06 * fine)[..., None]
 
-    # 4) 板缝：竖缝 2px 暗线（×0.84）+ 右侧 1px 受光（×1.04）；横缝 1px（×0.88）+ 下缘 1px 受光
+    # 4) 板缝【v3 加宽加深】：
+    #   实拍反馈：v2 的 2px ×0.82~0.86 细线在 4.8m/1024px 的贴图密度下投到 1280 宽屏幕只有 ~1px，读不出来；
+    #   真实现浇板接缝是 1.5~2cm 的凹槽（暗槽 + 槽边崩角受光），远看是一道清晰暗线。
+    #   → 竖缝 4px：0.86/0.72/0.58/0.80 + 右 1px 受光 1.05；横缝 3px：0.80/0.60/0.84 + 下 1px 受光 1.04。
     for px in range(n):
         x = px * PANEL
-        alb[:, (x - 1) % W] *= 0.86
-        alb[:, x % W] *= 0.82
-        alb[:, (x + 1) % W] *= 1.04
-        height[:, (x - 1) % W] = 0.55
+        for k, v in [(-2, 0.90), (-1, 0.74), (0, 0.58), (1, 0.80), (2, 1.05)]:
+            alb[:, (x + k) % W] *= v
+        height[:, (x - 1) % W] = 0.45
         height[:, x % W] = 0.0
+        height[:, (x + 1) % W] = 0.35
+        height[:, (x + 2) % W] = 0.75
     for py in range(n):
         y = py * PANEL
-        alb[(y - 1) % H, :] *= 0.90
-        alb[y % H, :] *= 0.86
-        alb[(y + 1) % H, :] *= 1.03
-        height[(y - 1) % H, :] = 0.55
+        for k, v in [(-1, 0.82), (0, 0.60), (1, 0.86), (2, 1.04)]:
+            alb[(y + k) % H, :] *= v
+        height[(y - 1) % H, :] = 0.45
         height[y % H, :] = 0.0
+        height[(y + 1) % H, :] = 0.40
+        height[(y + 2) % H, :] = 0.78
 
-    # 5) 对拉螺栓孔：d≈6.4px（约 3cm），浅凹 + 下缘一线受光，不做黑点不做锈斑
+    # 5) 对拉螺栓孔【v3 加深】：d≈7.2px（约 3.4cm），孔内压到 0.56~0.66（真孔是背光的暗点），
+    #   孔下缘一线受光 1.08、上缘 0.90；不做纯黑、不做锈斑方块。
     for py in range(n):
         for px in range(n):
             for fy in (0.30, 0.70):
                 for fx in (0.30, 0.70):
                     cy = int(py * PANEL + fy * PANEL)
                     cx = int(px * PANEL + fx * PANEL)
-                    r = 3.2
-                    yy, xx = np.mgrid[-7:8, -7:8]
+                    r = 3.6
+                    yy, xx = np.mgrid[-8:9, -8:9]
                     d = np.sqrt(xx ** 2 + yy ** 2)
-                    ys0, xs0 = cy - 7, cx - 7
+                    ys0, xs0 = cy - 8, cx - 8
                     hole = d <= r
-                    ring = (d > r) & (d <= r + 1.5)
-                    # 孔内：浅凹阴影（不压死），孔上缘略暗、下缘略亮
-                    shade = 0.80 - 0.05 * (yy / 7.0)
-                    sub = alb[ys0:ys0 + 15, xs0:xs0 + 15]
+                    ring = (d > r) & (d <= r + 1.6)
+                    # 孔内：暗点（中心更深一点），孔上缘略暗、下缘略亮
+                    shade = 0.64 - 0.07 * (yy / 8.0) - 0.05 * np.clip(1 - d / r, 0, 1)
+                    sub = alb[ys0:ys0 + 17, xs0:xs0 + 17]
                     sub[hole] *= shade[hole][:, None]
-                    ringv = np.where(yy > 0, 1.05, 0.95)
+                    ringv = np.where(yy > 0, 1.08, 0.90)
                     sub[ring] *= ringv[ring][:, None]
-                    hh = height[ys0:ys0 + 15, xs0:xs0 + 15]
+                    hh = height[ys0:ys0 + 17, xs0:xs0 + 17]
                     hh[hole] = 0.0
                     hh[ring] = 0.45
 

@@ -98,8 +98,8 @@
     {
       "file": "facade_concrete.vtf",
       "status": "SAME",
-      "repo_md5": "68be0ab7a60f4243e9817a2baff6b9cc",
-      "game_md5": "68be0ab7a60f4243e9817a2baff6b9cc",
+      "repo_md5": "21a21953559dd6212d163f790f34c67f",
+      "game_md5": "21a21953559dd6212d163f790f34c67f",
       "repo_size": 4194524,
       "action": "verify",
       "owned": true
@@ -107,8 +107,8 @@
     {
       "file": "facade_concrete_n.vtf",
       "status": "SAME",
-      "repo_md5": "f8537f9009017fdc888f4e9c91f6875f",
-      "game_md5": "f8537f9009017fdc888f4e9c91f6875f",
+      "repo_md5": "35dce795bb50520d31df98a2b4f74d00",
+      "game_md5": "35dce795bb50520d31df98a2b4f74d00",
       "repo_size": 4194524,
       "action": "verify",
       "owned": true

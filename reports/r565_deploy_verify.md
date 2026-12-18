@@ -15,8 +15,8 @@
 | curtain_glass.vtf | c4b9f13302 | c4b9f13302 | 4194524 | SAME |
 | curtain_glass_n.vtf | 6030d0cc7b | 6030d0cc7b | 4194524 | SAME |
 | facade_concrete.vmt | aadd957c51 | aadd957c51 | 311 | SAME |
-| facade_concrete.vtf | 68be0ab7a6 | 68be0ab7a6 | 4194524 | SAME |
-| facade_concrete_n.vtf | f8537f9009 | f8537f9009 | 4194524 | SAME |
+| facade_concrete.vtf | 21a2195355 | 21a2195355 | 4194524 | SAME |
+| facade_concrete_n.vtf | 35dce795bb | 35dce795bb | 4194524 | SAME |
 | floor_terrazzo.vmt | 9593b6ba4e | 9593b6ba4e | 305 | SAME |
 | floor_terrazzo.vtf | eaaa49c72b | eaaa49c72b | 4194524 | SAME |
 | floor_terrazzo_n.vtf | c215c1740e | c215c1740e | 4194524 | SAME |
@@ -87,7 +87,7 @@
 
 **结论：79/79 SAME，0 DIFF。**
 
-## 复验记录 2026-12-18 21:47:43
+## 复验记录 2026-12-18 21:51:05
 
 - 同步文件数：79；SAME：79；DIFF：0
 - 本次重拷：0 个；DIFF 清单：无
