@@ -1,6 +1,14 @@
 "LightmappedGeneric"
 {
-    "$basetexture" "coord2map/roof"
-    "$surfaceprop" "concrete"
-    "$bumpmap" ""
+	"$basetexture" "coord2map/roof"
+	"$bumpmap" "coord2map/roof_n"
+	"$surfaceprop" "metal"
+	"$ssbump" "1"
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongboost" "0.15"
+	"$phongtint" "[0.5 0.52 0.54]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"$envmap" "env_cubemap"
+	"%keywords" "l4d2,city,facade"
 }

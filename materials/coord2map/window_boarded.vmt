@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/window_boarded"
+	"$bumpmap" "coord2map/window_boarded_n"
+	"$surfaceprop" "wood"
+	"%keywords" "l4d2,city,facade"
+}

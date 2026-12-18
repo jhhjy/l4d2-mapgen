@@ -1,0 +1,184 @@
+{
+  "repo_mat": "D:\\L4D2_Work\\repo\\materials\\coord2map",
+  "game_mat": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\materials\\coord2map",
+  "total": 25,
+  "diff_count": 0,
+  "diffs": [],
+  "rows": [
+    {
+      "file": "brick.vmt",
+      "status": "SAME",
+      "repo_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
+      "game_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
+      "action": "verify"
+    },
+    {
+      "file": "brick.vtf",
+      "status": "SAME",
+      "repo_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
+      "game_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
+      "action": "verify"
+    },
+    {
+      "file": "brick_n.vtf",
+      "status": "SAME",
+      "repo_md5": "8f1ee258895fca7673e242ad6ec86e2b",
+      "game_md5": "8f1ee258895fca7673e242ad6ec86e2b",
+      "action": "verify"
+    },
+    {
+      "file": "facade_concrete.vmt",
+      "status": "SAME",
+      "repo_md5": "e599cb96b9e637a4da38fff75ad7adaf",
+      "game_md5": "e599cb96b9e637a4da38fff75ad7adaf",
+      "action": "verify"
+    },
+    {
+      "file": "facade_concrete.vtf",
+      "status": "SAME",
+      "repo_md5": "f414a574a95c736c1b9a8745d2ea85f3",
+      "game_md5": "f414a574a95c736c1b9a8745d2ea85f3",
+      "action": "verify"
+    },
+    {
+      "file": "facade_concrete_n.vtf",
+      "status": "SAME",
+      "repo_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
+      "game_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
+      "action": "verify"
+    },
+    {
+      "file": "roof.vmt",
+      "status": "SAME",
+      "repo_md5": "34e0de7a6f5d0ee814168984fc22a69d",
+      "game_md5": "34e0de7a6f5d0ee814168984fc22a69d",
+      "action": "verify"
+    },
+    {
+      "file": "roof.vtf",
+      "status": "SAME",
+      "repo_md5": "c9341fe1355e74580685ffda9fb6efae",
+      "game_md5": "c9341fe1355e74580685ffda9fb6efae",
+      "action": "verify"
+    },
+    {
+      "file": "roof_n.vtf",
+      "status": "SAME",
+      "repo_md5": "a91376c43c66334217ed68c7809110c3",
+      "game_md5": "a91376c43c66334217ed68c7809110c3",
+      "action": "verify"
+    },
+    {
+      "file": "shopfront.vmt",
+      "status": "SAME",
+      "repo_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
+      "game_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
+      "action": "verify"
+    },
+    {
+      "file": "shopfront.vtf",
+      "status": "SAME",
+      "repo_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
+      "game_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
+      "action": "verify"
+    },
+    {
+      "file": "shopfront_n.vtf",
+      "status": "SAME",
+      "repo_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
+      "game_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
+      "action": "verify"
+    },
+    {
+      "file": "window_glass.vmt",
+      "status": "SAME",
+      "repo_md5": "fdbff12315c60daef7a4a727eccb0631",
+      "game_md5": "fdbff12315c60daef7a4a727eccb0631",
+      "action": "verify"
+    },
+    {
+      "file": "window_glass.vtf",
+      "status": "SAME",
+      "repo_md5": "692947b688444c612c226f06c25e9e2b",
+      "game_md5": "692947b688444c612c226f06c25e9e2b",
+      "action": "verify"
+    },
+    {
+      "file": "window_glass_n.vtf",
+      "status": "SAME",
+      "repo_md5": "60591278f758e1b8f44b7a272c5cf240",
+      "game_md5": "60591278f758e1b8f44b7a272c5cf240",
+      "action": "verify"
+    },
+    {
+      "file": "window_lit_warm.vmt",
+      "status": "SAME",
+      "repo_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
+      "game_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
+      "action": "verify"
+    },
+    {
+      "file": "window_lit_warm.vtf",
+      "status": "SAME",
+      "repo_md5": "f2c73062732f937ab1150f060be1e7c7",
+      "game_md5": "f2c73062732f937ab1150f060be1e7c7",
+      "action": "verify"
+    },
+    {
+      "file": "window_lit_cool.vmt",
+      "status": "SAME",
+      "repo_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
+      "game_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
+      "action": "verify"
+    },
+    {
+      "file": "window_lit_cool.vtf",
+      "status": "SAME",
+      "repo_md5": "02a96199847b9a669216d9e32ef82688",
+      "game_md5": "02a96199847b9a669216d9e32ef82688",
+      "action": "verify"
+    },
+    {
+      "file": "window_boarded.vmt",
+      "status": "SAME",
+      "repo_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
+      "game_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
+      "action": "verify"
+    },
+    {
+      "file": "window_boarded.vtf",
+      "status": "SAME",
+      "repo_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
+      "game_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
+      "action": "verify"
+    },
+    {
+      "file": "window_boarded_n.vtf",
+      "status": "SAME",
+      "repo_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
+      "game_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
+      "action": "verify"
+    },
+    {
+      "file": "curtain_glass.vmt",
+      "status": "SAME",
+      "repo_md5": "ec80b4cae7e418617ce6af6a7768aa03",
+      "game_md5": "ec80b4cae7e418617ce6af6a7768aa03",
+      "action": "verify"
+    },
+    {
+      "file": "curtain_glass.vtf",
+      "status": "SAME",
+      "repo_md5": "46dbbbaca0d343b5068327dc4b420438",
+      "game_md5": "46dbbbaca0d343b5068327dc4b420438",
+      "action": "verify"
+    },
+    {
+      "file": "curtain_glass_n.vtf",
+      "status": "SAME",
+      "repo_md5": "64f48565d6a2a4f7ed43c576798c1b48",
+      "game_md5": "64f48565d6a2a4f7ed43c576798c1b48",
+      "action": "verify"
+    }
+  ]
+}

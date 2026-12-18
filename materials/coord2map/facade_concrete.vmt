@@ -1,6 +1,13 @@
 "LightmappedGeneric"
 {
-    "$basetexture" "coord2map/facade_concrete"
-    "$surfaceprop" "concrete"
-    "$bumpmap" ""
+	"$basetexture" "coord2map/facade_concrete"
+	"$bumpmap" "coord2map/facade_concrete_n"
+	"$surfaceprop" "concrete"
+	"$ssbump" "1"
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "0.08"
+	"$phongtint" "[0.6 0.6 0.6]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"%keywords" "l4d2,city,facade"
 }
