@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/ground_soil"
+	"$bumpmap" "coord2map/ground_soil_n"
+	"$surfaceprop" "dirt"
+	"%keywords" "l4d2,city,ground"
+}

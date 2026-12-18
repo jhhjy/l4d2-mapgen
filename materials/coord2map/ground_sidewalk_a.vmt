@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/ground_sidewalk_a"
+	"$bumpmap" "coord2map/ground_sidewalk_a_n"
+	"$surfaceprop" "concrete"
+	"%keywords" "l4d2,city,ground"
+}

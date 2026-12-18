@@ -512,7 +512,8 @@ const GEN_MAT_DIR = join("tool", "generated", "materials", "coord2map");
 if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
   if (args["material-building"] === undefined) opt.materialBuilding = "coord2map/facade_tile";
   if (args["material-ground"] === undefined) opt.materialGround = "concrete/blacktop_ext_01";
-  if (args["material-road"] === undefined) opt.materialRoad = "coord2map/asphalt";
+  // 【R566】城市车行道换成自研沥青（灌缝带 + 真实裂缝），其他类型保持原口径
+  if (args["material-road"] === undefined) opt.materialRoad = (opt.cityFull || opt.cityBand > 0) ? "coord2map/ground_asphalt_a" : "coord2map/asphalt";
   if (args["material-grass"] === undefined) opt.materialGrass = "coord2map/grass";
 }
 
@@ -3585,7 +3586,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 【R528 裁定10-B④】位移地形也要走同一套 256u 分区池，否则整片地形回到单一材质
             // （实测 disp 单材质时 top1=75.39%，把材质多样性一次打回原形）。
             if (Number.isFinite(x) && Number.isFinite(y)) {
-              const pool = ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"];
+              const pool = (opt.cityFull || opt.cityBand > 0
+              // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
+              // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
+              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "concrete/blend_sidewalk_01"]
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
               for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -3613,7 +3618,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 所以问题在"地形池里放了两个 dirt 变体"(占 1/3 配额) + 取模偏置，
           // 不在院子。这里：池里只留 1 个自然变体，索引改成乘除取整消除 % 偏置。
           topFor: (xa, ya) => {
-            const pool = ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"];
+            const pool = (opt.cityFull || opt.cityBand > 0
+              // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
+              // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
+              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "concrete/blend_sidewalk_01"]
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
             for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -10973,6 +10982,8 @@ main().catch((e) => {
   if (opt.verbose) console.error(e.stack);
   process.exit(1);
 });
+
+
 
 
 

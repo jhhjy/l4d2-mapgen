@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/ground_curb"
+	"$bumpmap" "coord2map/ground_curb_n"
+	"$surfaceprop" "concrete"
+	"$phong" "1"
+	"$phongexponent" "8"
+	"$phongboost" "0.06"
+	"$phongtint" "[0.52 0.52 0.52]"
+	"$phongfresnelranges" "[0.06 0.25 0.6]"
+	"%keywords" "l4d2,city,ground"
+}

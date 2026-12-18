@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/ground_crosswalk"
+	"$bumpmap" "coord2map/ground_crosswalk_n"
+	"$surfaceprop" "concrete"
+	"$phong" "1"
+	"$phongexponent" "7"
+	"$phongboost" "0.04"
+	"$phongtint" "[0.55 0.55 0.55]"
+	"$phongfresnelranges" "[0.06 0.25 0.6]"
+	"%keywords" "l4d2,city,ground"
+}
