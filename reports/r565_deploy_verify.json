@@ -1,161 +1,450 @@
 {
   "repo_mat": "D:\\L4D2_Work\\repo\\materials\\coord2map",
   "game_mat": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\materials\\coord2map",
-  "total": 25,
+  "total": 61,
   "diff_count": 0,
   "diffs": [],
   "rows": [
     {
       "file": "brick.vmt",
       "status": "SAME",
-      "repo_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
-      "game_md5": "7ea9b2bdf6a662d4b5b2c6e247c4d849",
-      "repo_size": 306,
-      "action": "verify"
+      "repo_md5": "0f415460b80472c20f5226bc9b8f1082",
+      "game_md5": "0f415460b80472c20f5226bc9b8f1082",
+      "repo_size": 290,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "brick.vtf",
       "status": "SAME",
-      "repo_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
-      "game_md5": "d4a8baaf25e7c0a9afa2eb043600553c",
-      "repo_size": 699280,
-      "action": "verify"
+      "repo_md5": "22c52908e1505ddcfe4a54a54b15cbde",
+      "game_md5": "22c52908e1505ddcfe4a54a54b15cbde",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "brick_n.vtf",
       "status": "SAME",
-      "repo_md5": "8f1ee258895fca7673e242ad6ec86e2b",
-      "game_md5": "8f1ee258895fca7673e242ad6ec86e2b",
-      "repo_size": 1398336,
-      "action": "verify"
+      "repo_md5": "f35513b85c8e1ea9bd28a4aed5bb491c",
+      "game_md5": "f35513b85c8e1ea9bd28a4aed5bb491c",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "curtain_glass.vmt",
+      "status": "SAME",
+      "repo_md5": "1d43f72f98bb24e1d24ed3bb99b087f7",
+      "game_md5": "1d43f72f98bb24e1d24ed3bb99b087f7",
+      "repo_size": 370,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "curtain_glass.vtf",
+      "status": "SAME",
+      "repo_md5": "c4b9f13302e258512e5b5eaf8625aac9",
+      "game_md5": "c4b9f13302e258512e5b5eaf8625aac9",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "curtain_glass_n.vtf",
+      "status": "SAME",
+      "repo_md5": "6030d0cc7b3f071afab7f6b02eacd579",
+      "game_md5": "6030d0cc7b3f071afab7f6b02eacd579",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "facade_concrete.vmt",
       "status": "SAME",
-      "repo_md5": "e599cb96b9e637a4da38fff75ad7adaf",
-      "game_md5": "e599cb96b9e637a4da38fff75ad7adaf",
-      "repo_size": 327,
-      "action": "copy"
+      "repo_md5": "aadd957c5124f0731742f42132f0684d",
+      "game_md5": "aadd957c5124f0731742f42132f0684d",
+      "repo_size": 311,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "facade_concrete.vtf",
       "status": "SAME",
-      "repo_md5": "f414a574a95c736c1b9a8745d2ea85f3",
-      "game_md5": "f414a574a95c736c1b9a8745d2ea85f3",
-      "repo_size": 699280,
-      "action": "copy"
+      "repo_md5": "988c5f4728e0446071daa3c1926c0bb9",
+      "game_md5": "988c5f4728e0446071daa3c1926c0bb9",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "facade_concrete_n.vtf",
       "status": "SAME",
-      "repo_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
-      "game_md5": "418992bcb1c41b3bbbfdd8f5daab9cfd",
-      "repo_size": 1398336,
-      "action": "verify"
+      "repo_md5": "86bda34f7cd4d8d989d7ba5d1730a12e",
+      "game_md5": "86bda34f7cd4d8d989d7ba5d1730a12e",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "ground_asphalt_a.vmt",
+      "status": "SAME",
+      "repo_md5": "85b59f1d73a424bbd93238ad7057ce3c",
+      "game_md5": "85b59f1d73a424bbd93238ad7057ce3c",
+      "repo_size": 313,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_a.vtf",
+      "status": "SAME",
+      "repo_md5": "03505ab0d589773d2317ac45f9ddc53f",
+      "game_md5": "03505ab0d589773d2317ac45f9ddc53f",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_a_n.vtf",
+      "status": "SAME",
+      "repo_md5": "c5cd51a50caa1b1bd47403eb00022ceb",
+      "game_md5": "c5cd51a50caa1b1bd47403eb00022ceb",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_b.vmt",
+      "status": "SAME",
+      "repo_md5": "eddf7eaa17e2ee208c81b5b3cb74e25a",
+      "game_md5": "eddf7eaa17e2ee208c81b5b3cb74e25a",
+      "repo_size": 313,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_b.vtf",
+      "status": "SAME",
+      "repo_md5": "a50df7d57af60074f34af23ac242f581",
+      "game_md5": "a50df7d57af60074f34af23ac242f581",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_b_n.vtf",
+      "status": "SAME",
+      "repo_md5": "314f2414c78010ca93d67d8ceaf313e4",
+      "game_md5": "314f2414c78010ca93d67d8ceaf313e4",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_crosswalk.vmt",
+      "status": "SAME",
+      "repo_md5": "694085d1b7af7a29c4ecd0f2d626e7fa",
+      "game_md5": "694085d1b7af7a29c4ecd0f2d626e7fa",
+      "repo_size": 316,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_crosswalk.vtf",
+      "status": "SAME",
+      "repo_md5": "94a47b6c92582b9435f2be388019567b",
+      "game_md5": "94a47b6c92582b9435f2be388019567b",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_crosswalk_n.vtf",
+      "status": "SAME",
+      "repo_md5": "8112115d9939b5083486cac33a47acf4",
+      "game_md5": "8112115d9939b5083486cac33a47acf4",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_curb.vmt",
+      "status": "SAME",
+      "repo_md5": "4215b22a94c632e5e3ddf6de4004ece7",
+      "game_md5": "4215b22a94c632e5e3ddf6de4004ece7",
+      "repo_size": 306,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_curb.vtf",
+      "status": "SAME",
+      "repo_md5": "bdac3fba0636443317327355b7b38af5",
+      "game_md5": "bdac3fba0636443317327355b7b38af5",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_curb_n.vtf",
+      "status": "SAME",
+      "repo_md5": "a871300d66ce73798f7f7c8ad930cf11",
+      "game_md5": "a871300d66ce73798f7f7c8ad930cf11",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_a.vmt",
+      "status": "SAME",
+      "repo_md5": "d509b13033216576835ff0202bfd8cca",
+      "game_md5": "d509b13033216576835ff0202bfd8cca",
+      "repo_size": 181,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_a.vtf",
+      "status": "SAME",
+      "repo_md5": "1b8bb538a5629b8490c2f99c837d1181",
+      "game_md5": "1b8bb538a5629b8490c2f99c837d1181",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_a_n.vtf",
+      "status": "SAME",
+      "repo_md5": "8830ea368180e9d1c3b5baab129f6897",
+      "game_md5": "8830ea368180e9d1c3b5baab129f6897",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_b.vmt",
+      "status": "SAME",
+      "repo_md5": "9e400b23effeb7a0e6462473a999f9c5",
+      "game_md5": "9e400b23effeb7a0e6462473a999f9c5",
+      "repo_size": 181,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_b.vtf",
+      "status": "SAME",
+      "repo_md5": "0d7cd45a20a1e1f3ec3b6a9c28616fff",
+      "game_md5": "0d7cd45a20a1e1f3ec3b6a9c28616fff",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_b_n.vtf",
+      "status": "SAME",
+      "repo_md5": "42b7c745f066319941e728a3ccac58cf",
+      "game_md5": "42b7c745f066319941e728a3ccac58cf",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_soil.vmt",
+      "status": "SAME",
+      "repo_md5": "ea289ed9dbfe5d07b32ce47c3a42d368",
+      "game_md5": "ea289ed9dbfe5d07b32ce47c3a42d368",
+      "repo_size": 165,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_soil.vtf",
+      "status": "SAME",
+      "repo_md5": "034b2e914fb6fafdb9b1146979f4571d",
+      "game_md5": "034b2e914fb6fafdb9b1146979f4571d",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_soil_n.vtf",
+      "status": "SAME",
+      "repo_md5": "95999425a0d914ea56f202bfc5f1c653",
+      "game_md5": "95999425a0d914ea56f202bfc5f1c653",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "island_damp.vmt",
+      "status": "SAME",
+      "repo_md5": "064cdc7dff6a3359ae82cbab8868d188",
+      "game_md5": "064cdc7dff6a3359ae82cbab8868d188",
+      "repo_size": 308,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "metro_tactile_yellow.vmt",
+      "status": "SAME",
+      "repo_md5": "554baed909dfc77f6de5e492d9d776f2",
+      "game_md5": "554baed909dfc77f6de5e492d9d776f2",
+      "repo_size": 211,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "metro_tactile_yellow.vtf",
+      "status": "SAME",
+      "repo_md5": "961ab73310d2ba047ea2d5fa321a1502",
+      "game_md5": "961ab73310d2ba047ea2d5fa321a1502",
+      "repo_size": 1398320,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_far_1.vmt",
+      "status": "SAME",
+      "repo_md5": "b4f029e2aa49bbd390d903213f6bc490",
+      "game_md5": "b4f029e2aa49bbd390d903213f6bc490",
+      "repo_size": 104,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_far_1.vtf",
+      "status": "SAME",
+      "repo_md5": "8723cfc85bda9a71e097bf621ef571a0",
+      "game_md5": "8723cfc85bda9a71e097bf621ef571a0",
+      "repo_size": 5592624,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_far_2.vmt",
+      "status": "SAME",
+      "repo_md5": "15521ec07455517c6f39d3f33bdf660a",
+      "game_md5": "15521ec07455517c6f39d3f33bdf660a",
+      "repo_size": 104,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_far_2.vtf",
+      "status": "SAME",
+      "repo_md5": "89d3bcba5468968f80d7da9cd1da7242",
+      "game_md5": "89d3bcba5468968f80d7da9cd1da7242",
+      "repo_size": 5592624,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_near_1.vmt",
+      "status": "SAME",
+      "repo_md5": "90c0d44e1991c245eba0d2b2f6df7afa",
+      "game_md5": "90c0d44e1991c245eba0d2b2f6df7afa",
+      "repo_size": 105,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_near_1.vtf",
+      "status": "SAME",
+      "repo_md5": "4ba9a1acae3e726b2f4d256a4da13ca9",
+      "game_md5": "4ba9a1acae3e726b2f4d256a4da13ca9",
+      "repo_size": 5592624,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_near_2.vmt",
+      "status": "SAME",
+      "repo_md5": "147bdcaa3a5187e5324b8331602dfd2d",
+      "game_md5": "147bdcaa3a5187e5324b8331602dfd2d",
+      "repo_size": 105,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "rain_near_2.vtf",
+      "status": "SAME",
+      "repo_md5": "c994e4177ba014904179f7aa65ce18b5",
+      "game_md5": "c994e4177ba014904179f7aa65ce18b5",
+      "repo_size": 5592624,
+      "action": "verify",
+      "owned": false
     },
     {
       "file": "roof.vmt",
       "status": "SAME",
-      "repo_md5": "34e0de7a6f5d0ee814168984fc22a69d",
-      "game_md5": "34e0de7a6f5d0ee814168984fc22a69d",
-      "repo_size": 330,
-      "action": "copy"
+      "repo_md5": "a0aa49596d8d58c1b683797923bd0548",
+      "game_md5": "a0aa49596d8d58c1b683797923bd0548",
+      "repo_size": 314,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "roof.vtf",
       "status": "SAME",
-      "repo_md5": "c9341fe1355e74580685ffda9fb6efae",
-      "game_md5": "c9341fe1355e74580685ffda9fb6efae",
-      "repo_size": 699280,
-      "action": "copy"
+      "repo_md5": "3810668c7071daeb6a395a2566d73fb7",
+      "game_md5": "3810668c7071daeb6a395a2566d73fb7",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "roof_n.vtf",
       "status": "SAME",
-      "repo_md5": "a91376c43c66334217ed68c7809110c3",
-      "game_md5": "a91376c43c66334217ed68c7809110c3",
-      "repo_size": 1398336,
-      "action": "verify"
+      "repo_md5": "077fe316c9851ca2a5ea8a0858ae6a19",
+      "game_md5": "077fe316c9851ca2a5ea8a0858ae6a19",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "roof_shingle.vmt",
+      "status": "SAME",
+      "repo_md5": "23f322ed387315a79be96e6760ab49f6",
+      "game_md5": "23f322ed387315a79be96e6760ab49f6",
+      "repo_size": 112,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "roof_shingle.vtf",
+      "status": "SAME",
+      "repo_md5": "61f13405e6f31ef579f2ea8183d61cb7",
+      "game_md5": "61f13405e6f31ef579f2ea8183d61cb7",
+      "repo_size": 1048679,
+      "action": "verify",
+      "owned": false
     },
     {
       "file": "shopfront.vmt",
       "status": "SAME",
-      "repo_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
-      "game_md5": "bfb2cc9ef8ca166f0af5c3bc56ccf507",
-      "repo_size": 340,
-      "action": "verify"
+      "repo_md5": "d6a31dac5cc677ed989a2b8336529471",
+      "game_md5": "d6a31dac5cc677ed989a2b8336529471",
+      "repo_size": 324,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "shopfront.vtf",
       "status": "SAME",
-      "repo_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
-      "game_md5": "a7fdc8a0bb8a8d338c75e999a1b10bcc",
-      "repo_size": 699280,
-      "action": "verify"
+      "repo_md5": "98bfdf7c85d33af348b47587654b0dad",
+      "game_md5": "98bfdf7c85d33af348b47587654b0dad",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "shopfront_n.vtf",
       "status": "SAME",
-      "repo_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
-      "game_md5": "3f797e67b077f276d7ec1eeb0ad46fc7",
-      "repo_size": 1398336,
-      "action": "verify"
-    },
-    {
-      "file": "window_glass.vmt",
-      "status": "SAME",
-      "repo_md5": "fdbff12315c60daef7a4a727eccb0631",
-      "game_md5": "fdbff12315c60daef7a4a727eccb0631",
-      "repo_size": 321,
-      "action": "verify"
-    },
-    {
-      "file": "window_glass.vtf",
-      "status": "SAME",
-      "repo_md5": "692947b688444c612c226f06c25e9e2b",
-      "game_md5": "692947b688444c612c226f06c25e9e2b",
-      "repo_size": 699280,
-      "action": "verify"
-    },
-    {
-      "file": "window_glass_n.vtf",
-      "status": "SAME",
-      "repo_md5": "60591278f758e1b8f44b7a272c5cf240",
-      "game_md5": "60591278f758e1b8f44b7a272c5cf240",
-      "repo_size": 1398336,
-      "action": "verify"
-    },
-    {
-      "file": "window_lit_warm.vmt",
-      "status": "SAME",
-      "repo_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
-      "game_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
-      "repo_size": 125,
-      "action": "verify"
-    },
-    {
-      "file": "window_lit_warm.vtf",
-      "status": "SAME",
-      "repo_md5": "f2c73062732f937ab1150f060be1e7c7",
-      "game_md5": "f2c73062732f937ab1150f060be1e7c7",
-      "repo_size": 699280,
-      "action": "verify"
-    },
-    {
-      "file": "window_lit_cool.vmt",
-      "status": "SAME",
-      "repo_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
-      "game_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
-      "repo_size": 125,
-      "action": "verify"
-    },
-    {
-      "file": "window_lit_cool.vtf",
-      "status": "SAME",
-      "repo_md5": "02a96199847b9a669216d9e32ef82688",
-      "game_md5": "02a96199847b9a669216d9e32ef82688",
-      "repo_size": 699280,
-      "action": "verify"
+      "repo_md5": "87b8bafe0316d047ab1f39e83a00c808",
+      "game_md5": "87b8bafe0316d047ab1f39e83a00c808",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "window_boarded.vmt",
@@ -163,7 +452,8 @@
       "repo_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
       "game_md5": "d0d856ed6c3a39133fe385fadc5e95ec",
       "repo_size": 171,
-      "action": "verify"
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "window_boarded.vtf",
@@ -171,39 +461,98 @@
       "repo_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
       "game_md5": "7e95a9f5e5dd2cee3aafa3ddedfd4e86",
       "repo_size": 699280,
-      "action": "verify"
+      "action": "verify",
+      "owned": true
     },
     {
       "file": "window_boarded_n.vtf",
       "status": "SAME",
-      "repo_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
-      "game_md5": "55ad4b5db04f8a5a90cd12daa1ef7d81",
-      "repo_size": 1398336,
-      "action": "verify"
+      "repo_md5": "f9007b7fe5f72fdc5cb86e3ef73c00c4",
+      "game_md5": "f9007b7fe5f72fdc5cb86e3ef73c00c4",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
     },
     {
-      "file": "curtain_glass.vmt",
+      "file": "window_glass.vmt",
       "status": "SAME",
-      "repo_md5": "ec80b4cae7e418617ce6af6a7768aa03",
-      "game_md5": "ec80b4cae7e418617ce6af6a7768aa03",
-      "repo_size": 386,
-      "action": "verify"
+      "repo_md5": "bc733b09a46558fdfd87bbc7d5667e91",
+      "game_md5": "bc733b09a46558fdfd87bbc7d5667e91",
+      "repo_size": 305,
+      "action": "verify",
+      "owned": true
     },
     {
-      "file": "curtain_glass.vtf",
+      "file": "window_glass.vtf",
       "status": "SAME",
-      "repo_md5": "46dbbbaca0d343b5068327dc4b420438",
-      "game_md5": "46dbbbaca0d343b5068327dc4b420438",
+      "repo_md5": "bf29fa9f6e30b01f9b2f238634eabd2d",
+      "game_md5": "bf29fa9f6e30b01f9b2f238634eabd2d",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "window_glass_lit2.vmt",
+      "status": "SAME",
+      "repo_md5": "68bf82a817da46552ef0d76799390aa0",
+      "game_md5": "68bf82a817da46552ef0d76799390aa0",
+      "repo_size": 169,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "window_glass_lit2.vtf",
+      "status": "SAME",
+      "repo_md5": "cffed799033050579cf1fbdb11162a64",
+      "game_md5": "cffed799033050579cf1fbdb11162a64",
+      "repo_size": 1398304,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "window_glass_n.vtf",
+      "status": "SAME",
+      "repo_md5": "f054eb80dd94e0ec18c0db90d488735f",
+      "game_md5": "f054eb80dd94e0ec18c0db90d488735f",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "window_lit_cool.vmt",
+      "status": "SAME",
+      "repo_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
+      "game_md5": "b9e4e6f3bc5a97ff3dddfadb3811aacc",
+      "repo_size": 125,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "window_lit_cool.vtf",
+      "status": "SAME",
+      "repo_md5": "02a96199847b9a669216d9e32ef82688",
+      "game_md5": "02a96199847b9a669216d9e32ef82688",
       "repo_size": 699280,
-      "action": "verify"
+      "action": "verify",
+      "owned": true
     },
     {
-      "file": "curtain_glass_n.vtf",
+      "file": "window_lit_warm.vmt",
       "status": "SAME",
-      "repo_md5": "64f48565d6a2a4f7ed43c576798c1b48",
-      "game_md5": "64f48565d6a2a4f7ed43c576798c1b48",
-      "repo_size": 1398336,
-      "action": "verify"
+      "repo_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
+      "game_md5": "4e531dffaed0b0c6d245e12eed0d3d90",
+      "repo_size": 125,
+      "action": "verify",
+      "owned": true
+    },
+    {
+      "file": "window_lit_warm.vtf",
+      "status": "SAME",
+      "repo_md5": "f2c73062732f937ab1150f060be1e7c7",
+      "game_md5": "f2c73062732f937ab1150f060be1e7c7",
+      "repo_size": 699280,
+      "action": "verify",
+      "owned": true
     }
   ]
 }
