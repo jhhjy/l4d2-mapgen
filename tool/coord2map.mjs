@@ -511,6 +511,14 @@ if (opt.island && args["terrain-mode"] === undefined) opt.terrainMode = "disp";
 // 【R567】city 主题判定：四个主题开关（--island/--farm/--metro/--maze）都不开才是城市线。
 //   注意不能用 opt.cityBand>0 判断——它的默认值是 150，等于全主题为真（会把海岛/农场一起换掉）。
 const isCityTheme = !(opt.island || opt.farm || opt.metro || opt.maze);
+// 【R567】城市线工业金属件（工业立面/结构柱/钢梁/电梯轿厢/护栏/安全门/窗梃/店招底板）切自研拉丝钢板，
+//   uv 由 CITY_UV_DEFAULT 兜底 7.5；其它主题（metro/island/farm/maze）保留官方 metalwall003a，
+//   避免非城市线金属在 0.25 默认密度下被拉糊。
+const CITY_METAL = isCityTheme ? "coord2map/metal_panel" : "metal/metalwall003a";
+// 【R567 第三批】城市线铝门窗框/竖梃/横梁收口；其它主题保留官方金属料。
+const CITY_ALU = isCityTheme ? "coord2map/frame_alu" : "metal/metalwall003a";
+// 城市线入户/室内钢质防火门板；其它主题保留官方金属料。
+const CITY_DOOR_STEEL = isCityTheme ? "coord2map/door_steel" : "metal/metalwall003a";
 const GEN_MAT_DIR = join("tool", "generated", "materials", "coord2map");
 if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
   if (args["material-building"] === undefined) opt.materialBuilding = "coord2map/facade_tile";
@@ -1512,7 +1520,39 @@ if (opt.webTextures && hasWeb) {
   } catch (e) { log(`⚠ 天空盒扫描失败，回退官方：${e.message}`); _sky = "sky_l4d_c1_1_hdr"; }
   if (!/_hdr$/i.test(_sky)) _sky += "_hdr";
 
-  const doc = new VmfDoc({ skyname: _sky });
+  // 【R567 裁定·纠偏】城市线自研材质默认贴图缩放表：{ 材质名: 世界单位/纹素 }（VMF uaxis 尾值口径）。
+  //   单位语义（22:40 实拍复盘定案）：uvScale = 1 纹素占多少世界单位，整张 1024px 贴图铺 1024*uvScale 单位。
+  //     · 0.25 → 256u ≈ 6.5m（起源默认口径，512px 贴图=2.4m）
+  //     · 4.06 → 4157u ≈ 105m：把 1.6m 的预制板拉成 52m，板缝/螺栓孔/雨痕全糊成一片 —— 这正是
+  //       22:32 实拍"米灰光板+零星斑点、无网格"的真因（此前表格把方向写反，误以为越大越密）。
+  //   各材质取值按贴图内容对应的现实尺度反推（1024 见方）：
+  //     facade_concrete 0.25  → 6.5m/铺，4×4 板各 1.6m，螺栓孔 5cm、板缝 1.7cm（实拍预制板尺度）
+  //     facade_tile     0.18  → 4.7m/铺（瓷砖幕墙分格）
+  //     window_glass    0.15  → 3.9m/铺，3×2 窗格各 1.3×2.0m
+  //     shopfront       0.08  → 2.1m/铺，竖板肋条约 30cm
+  //     wall_interior   0.10  → 2.5m/铺（乳胶漆滚涂纹/细裂/刮痕）
+  //     floor_terrazzo  0.092 → 2.4m/铺，4×4 砖各 60cm（骨料 12px≈2.8cm）
+  //     ceiling_tile    0.092 → 2.4m/铺，4×4 矿棉板各 60cm（标准 600×600 吊顶）
+  //     metal_panel     0.075 → 1.95m/铺，2×2 拉丝板各 ~1m（电梯轿厢/竖梃）
+  //     roof            0.12  → 3.1m/铺，立缝间距 ≈45cm
+  //     door_steel      0.04  → 1.04m/铺（喷塑钢门扇，一扇门宽 ~0.9–1m 刚好一铺）
+  //     frame_alu       0.02  → 0.5m/铺（砂纹铝框的近景细纹）
+  //     door_wood       0.04  → 1.04m/铺（胡桃木饰面直纹）
+  const CITY_UV_DEFAULT = {
+    "coord2map/facade_concrete": 0.25,
+    "coord2map/facade_tile": 0.18,
+    "coord2map/window_glass": 0.15,
+    "coord2map/shopfront": 0.08,
+    "coord2map/wall_interior": 0.10,
+    "coord2map/floor_terrazzo": 0.092,
+    "coord2map/ceiling_tile": 0.092,
+    "coord2map/metal_panel": 0.075,
+    "coord2map/roof": 0.12,
+    "coord2map/door_steel": 0.04,
+    "coord2map/frame_alu": 0.02,
+    "coord2map/door_wood": 0.04,
+  };
+  const doc = new VmfDoc({ skyname: _sky, uvDefaultByMat: isCityTheme ? CITY_UV_DEFAULT : null });
   // 【R528 裁定7】开大面三件套（切分 2–4 块 + 12u 压边条 + 同族换材），可用 --no-split-large 关掉
   doc.splitLarge = !flag(args["no-split-large"], false);
   const obstacles = [];
@@ -1828,7 +1868,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const gh = Math.max(192, Math.min(SPEC.interiorCeiling * 1.5, totalH * 0.6));
     const roofT = Math.max(8, Math.min(u(0.6), totalH * 0.06));
     const bodyTop = z1 - roofT;
-    const facadeAlt = zone === "commercial" ? "coord2map/window_glass" : zone === "office" ? "coord2map/shopfront" : zone === "industrial" ? "metal/metalwall003a" : (Math.floor((bcx + bcy) / 500) % 2 === 0) ? opt.materialBuildingAlt : opt.materialBuilding;
+    const facadeAlt = zone === "commercial" ? "coord2map/window_glass" : zone === "office" ? "coord2map/shopfront" : zone === "industrial" ? CITY_METAL : (Math.floor((bcx + bcy) / 500) % 2 === 0) ? opt.materialBuildingAlt : opt.materialBuilding;
     // —— 巨型楼判定：OSM 常把整片街区合成一个多边形（实测 96×38 m、114×72 m）——
     // 旧逻辑判定"过大"就整栋跳过室内 → 4/5 的楼是空壳。现在改为"巨型楼内剖分"（见下）。
     const _minx = Math.min(...usePoly.map((q) => q[0])), _maxx = Math.max(...usePoly.map((q) => q[0]));
@@ -2056,7 +2096,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               // 第32批：恢复可 E 开关的 brush 门，用官方安全门金属贴图（不再用 prop 模型导致门躺地上）
               doc.prismEntity("func_door", {
   angles: `0 ${yaw.toFixed(1)} 0`, spawnflags: "1280", speed: "100", distance: String(Math.round(doorW)), wait: "3",
-}, ensureCCW([lp0, lp1, [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]]), bBase + 1, bBase + doorH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+}, ensureCCW([lp0, lp1, [lp1[0] + ix * t, lp1[1] + iy * t], [lp0[0] + ix * t, lp0[1] + iy * t]]), bBase + 1, bBase + doorH, { top: CITY_DOOR_STEEL, side: CITY_DOOR_STEEL, bottom: CITY_DOOR_STEEL });
               stats.entryDoors = (stats.entryDoors || 0) + 1;
               stats.doorRecords.push({ kind: "entry", ox: lp0[0], oy: lp0[1], width: doorW, hinge: "lp0", spawnflags: 8192,
                 // 【R562】entry 门是独立门板 prism（没在墙上挖洞），doorFaces 取它自身四角的平面包围盒
@@ -2246,7 +2286,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               for (let _cy = _y0; _cy <= _y1; _cy += 256) {
                 if (!_inPoly([_cx, _cy], inner)) continue;
                 if (_cx > holeX0 - 32 && _cx < holeX1 + 32 && _cy > holeY0 - 32 && _cy < holeY1 + 32) continue;
-                const _colMat = zone === "industrial" ? "metal/metalwall003a" : "concrete/concrete_floor_01";
+                const _colMat = zone === "industrial" ? CITY_METAL : "concrete/concrete_floor_01";
                 doc.box(_cx - 16, _cy - 16, z + 16, _cx + 16, _cy + 16, z + storyH, { top: _colMat, side: _colMat, bottom: _colMat });
                 stats.columns = (stats.columns || 0) + 1;
                 if (zone === "residential") {
@@ -2272,8 +2312,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               if (zone === "industrial") {
                 for (let _ix = _x0; _ix <= _x1; _ix += 256) {
                   for (let _iy = _y0; _iy <= _y1; _iy += 256) {
-                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, Math.min(_ix + 256, _x1), _iy + 6, z + storyH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
-                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, _ix + 6, Math.min(_iy + 256, _y1), z + storyH, { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" });
+                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, Math.min(_ix + 256, _x1), _iy + 6, z + storyH, { top: CITY_METAL, side: CITY_METAL, bottom: CITY_METAL });
+                    doc.box(_ix - 6, _iy - 6, z + storyH - 20, _ix + 6, Math.min(_iy + 256, _y1), z + storyH, { top: CITY_METAL, side: CITY_METAL, bottom: CITY_METAL });
                   }
                 }
               }
@@ -2336,7 +2376,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               }, [
                 [_ecx - 64, _ecy - 64, _ez0, _ecx + 64, _ecy + 64, _ez0 + 16],
                 [_ecx - 128, _ecy - 128, _ez0 - 3, _ecx + 128, _ecy + 128, _ez0 - 0.5],
-              ], "metal/metalwall003a");
+              ], CITY_METAL);
               // R445：删掉两个 ±16u 的 info_elevator_floor。func_elevator 自带 bottom/top
               // 两层（keyvalue），再放信息层会把楼层数翻成 4，nav_area.cpp:678 的楼层匹配
               // 必然对不上，产生成对告警。楼层直接复用内置名 bottom / top。
@@ -2346,7 +2386,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               // func_elevator 的 info_elevator_floor 自动完成，不再需要手动种子。
               // 护栏（parent 电梯）
               for (const [_rx0, _ry0, _rx1, _ry1] of [[_ecx-64,_ecy-64,_ecx-56,_ecy+64],[_ecx+56,_ecy-64,_ecx+64,_ecy+64],[_ecx-64,_ecy-64,_ecx+64,_ecy-56],[_ecx-64,_ecy+56,_ecx+64,_ecy+64]]) {
-                doc.brushEntity("func_brush", { parentname: _en }, [_rx0, _ry0, _ez0 + 16, _rx1, _ry1, _ez0 + 64], "metal/metalwall003a");
+                doc.brushEntity("func_brush", { parentname: _en }, [_rx0, _ry0, _ez0 + 16, _rx1, _ry1, _ez0 + 64], CITY_METAL);
               }
               // trigger_push 防挤压，parent 电梯
               doc.brushEntity("trigger_push", { targetname: `${_en}_push`, parentname: _en, pushdir: "0 0 1", speed: "700", spawnflags: "1" }, [_ecx - 64, _ecy - 64, _ez0 + 16, _ecx + 64, _ecy + 64, _ezTop], "TOOLS/TOOLSNODRAW");
@@ -6263,15 +6303,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           }
           return best;
         };
-        const glassMat = { top: "metal/metalwall003a", side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW" };
+        const glassMat = { top: CITY_ALU, side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW" };
         // 【修正 113】店招原来清一色 coord2map/shopfront（白底红条），一条街全一样，
         // 远看就是"每栋楼腰上缠了同一条红白带"。改成四种店招材质轮流用：
         // 红白灯箱 / 深色金属板 / 米黄瓷砖墙 / 灰泥墙，街面立刻有"一间间店"的区别。
         const signMats = [
-          { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" },
-          { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "TOOLS/TOOLSNODRAW" },
-          { top: "metal/metalwall003a", side: "tile/urban_tilewall01a", bottom: "TOOLS/TOOLSNODRAW" },
-          { top: "metal/metalwall003a", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: CITY_METAL, bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "tile/urban_tilewall01a", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" },
         ];
         // 【修正 79】楼体窗格：33 栋楼全是"砖墙 + 几条竖缝"，这是街景最空的根因。
         // 按每条已登记的立面，铺 3 层 × 每 4 m 一扇的窗（1200×100 的窗洞感），
@@ -6286,8 +6326,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         ];
         const pickWinMat = () => {
           const r = rng(); let acc = 0;
-          for (const [m, w] of winPool) { acc += w; if (r <= acc) return { top: "metal/metalwall003a", side: m, bottom: "TOOLS/TOOLSNODRAW" }; }
-          return { top: "metal/metalwall003a", side: winPool[0][0], bottom: "TOOLS/TOOLSNODRAW" };
+          for (const [m, w] of winPool) { acc += w; if (r <= acc) return { top: CITY_ALU, side: m, bottom: "TOOLS/TOOLSNODRAW" }; }
+          return { top: CITY_ALU, side: winPool[0][0], bottom: "TOOLS/TOOLSNODRAW" };
         };
         let nWin = 0;
         let nGlass = 0, nSign = 0, nShopLight = 0, nNeon = 0;
@@ -6889,7 +6929,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.brushEntity("func_door_rotating", {
                 // 第32批：不显式写 origin，让引擎按 brush 包围盒自动定 pivot（避免几何被 origin 二次偏移）
             angles: "0 0 0", spawnflags: "256", speed: "100", distance: "90", wait: "3",
-          }, [bx0, by0, z0 + 1, bx1, by1, z1 - 64], "metal/metalwall003a");
+          }, [bx0, by0, z0 + 1, bx1, by1, z1 - 64], CITY_DOOR_STEEL);
         }
         // 房间内三个重生点（玩家死亡后在这里复活）
         const offs = [[-half * 0.45, -half * 0.3], [half * 0.4, -half * 0.25], [0, half * 0.4]];
@@ -8165,7 +8205,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _pitchDeg = [48, 50, 52, 55][(_h >>> 5) & 3];
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
         const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-        const _rm2 = { top: _roofPool[(_h >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+        const _rm2 = { top: _roofPool[(_h >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
         const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);
         if (_ridgeAlongY) {
@@ -8384,7 +8424,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _ridgeAlongY = (_hHash & 1) === 1;                        // true = 屋脊沿 y（两坡朝 ±x 塌）
           const _pitchDeg = [48, 50, 52, 55][(_hHash >>> 5) & 3];
           const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-          const _rm = { top: _roofPool[(_hHash >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+          const _rm = { top: _roofPool[(_hHash >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
           const _P = (a, b, c) => ({ x: a, y: b, z: c });
           const _tan = Math.tan((_pitchDeg * Math.PI) / 180);
           const _zT = _g + _h;                                            // 檐口高度（原压顶位置）

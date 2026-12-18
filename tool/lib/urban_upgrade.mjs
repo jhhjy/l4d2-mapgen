@@ -7,7 +7,7 @@ export function addUrbanUpgrade(doc, ctx) {
 
   // 所有楼顶统一加矮金属栏杆
   {
-    const railMat = { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "coord2map/metal_panel", uv: 7.5 };
+    const railMat = { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "coord2map/metal_panel", uv: 0.075 };
     for (let _bi = 0; _bi < buildings.length; _bi++) {
       const b = buildings[_bi];
       if (!b.poly || !b.height) continue;
@@ -59,7 +59,7 @@ export function addUrbanUpgrade(doc, ctx) {
       const midZ = H((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2);
       if (z - midZ < 260) continue;
       const half = 36, th = 12;
-      const mat = { top: "coord2map/roof", side: "coord2map/metal_panel", bottom: "coord2map/metal_panel", uv: 7.5 };
+      const mat = { top: "coord2map/roof", side: "coord2map/metal_panel", bottom: "coord2map/metal_panel", uv: 0.075 };
       // 桥面
       const dx0 = Math.min(pa[0] - nx * half, pa[0] + nx * half, pb[0] - nx * half, pb[0] + nx * half);
       const dx1 = Math.max(pa[0] - nx * half, pa[0] + nx * half, pb[0] - nx * half, pb[0] + nx * half);
@@ -211,7 +211,7 @@ export function addUrbanUpgrade(doc, ctx) {
       // 桥栏
       for (const s of [-1, 1]) {
         const yy = cy + s * (riverW / 2 + 104);
-        doc.box(bx - bw, yy - 8, bz + 16, bx + bw, yy + 8, bz + 64, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 7.5 });
+        doc.box(bx - bw, yy - 8, bz + 16, bx + bw, yy + 8, bz + 64, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 });
       }
       // 桥头坡道
       // 桥头台阶：9 级升到桥面，避免整块垂直挡墙
@@ -296,7 +296,7 @@ export function addUrbanUpgrade(doc, ctx) {
       // 桥面栏杆：沿桥长两侧
       for (const s of [-1, 1]) {
         const rx = bx + s * (bw - 8);
-        doc.box(rx - 8, y0, bz + 24, rx + 8, y1, bz + 72, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 7.5 });
+        doc.box(rx - 8, y0, bz + 24, rx + 8, y1, bz + 72, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 });
       }
       // 桥头台阶：在河里侧，沿 Y 方向下到岸
       for (const s of [-1, 1]) {
@@ -323,7 +323,7 @@ export function addUrbanUpgrade(doc, ctx) {
     const top = H(x, y);
     if (top - floor > 200) {
       // 地面通风井
-      doc.box(x - 96, y - 96, top - 24, x + 96, y + 96, top + 24, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 7.5 });
+      doc.box(x - 96, y - 96, top - 24, x + 96, y + 96, top + 24, { top: "coord2map/metal_panel", side: "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 });
       doc.brushEntity("func_simpleladder", { normal: "1 0 0", team: "0" }, [x - 8, y - 64, floor, x + 8, y + 64, top], "TOOLS/TOOLSNODRAW");
       doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${r2(x)} ${r2(y)} ${r2((floor + top) / 2)}`, angles: "0 90 0", skin: "0" });
       doc.entity("info_target", { targetname: "subway_vent_1", origin: `${r2(x)} ${r2(y)} ${r2(top + 32)}` });

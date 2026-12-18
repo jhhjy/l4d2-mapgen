@@ -3773,7 +3773,7 @@
     }
   },
   "coord2map": {
-    "count": 119,
+    "count": 122,
     "names": [
       "asphalt",
       "barn_door",
@@ -3893,7 +3893,10 @@
       "wheat_soil",
       "wheat_stubble",
       "window_glass",
-      "window_lit"
+      "window_lit",
+      "door_steel",
+      "frame_alu",
+      "door_wood"
     ],
     "paths": [
       "materials/coord2map/asphalt",
@@ -4014,7 +4017,10 @@
       "materials/coord2map/wheat_soil",
       "materials/coord2map/wheat_stubble",
       "materials/coord2map/window_glass",
-      "materials/coord2map/window_lit"
+      "materials/coord2map/window_lit",
+      "materials/coord2map/door_steel",
+      "materials/coord2map/frame_alu",
+      "materials/coord2map/door_wood"
     ],
     "used_in_g_large": [
       "facade_brick_night",
@@ -4027,7 +4033,7 @@
       "window_lit"
     ],
     "used_count": 8,
-    "unused_count": 111,
+    "unused_count": 114,
     "unused_names": [
       "asphalt",
       "barn_door",
@@ -4139,7 +4145,10 @@
       "wheat_roof",
       "wheat_rut",
       "wheat_soil",
-      "wheat_stubble"
+      "wheat_stubble",
+      "door_steel",
+      "frame_alu",
+      "door_wood"
     ]
   },
   "project_owned": {

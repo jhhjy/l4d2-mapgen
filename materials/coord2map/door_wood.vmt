@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/door_wood"
+	"$bumpmap" "coord2map/door_wood_n"
+	"$surfaceprop" "wood"
+	"$phong" "1"
+	"$phongexponent" "30"
+	"$phongboost" "0.14"
+	"$phongtint" "[0.55 0.48 0.4]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"%keywords" "l4d2,city,facade"
+}

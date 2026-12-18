@@ -33,8 +33,11 @@ function axesFor(n, uvScale = 0.25, swap = false, vShift = 0) {
     u = v;
     v = [-t[0], -t[1], -t[2]];
   }
-  // 贴图缩放：0.25 = 1 texel 覆盖 4 units（256px 贴图铺 26m，墙面纹理很粗）；
-  // 【修正 108】允许每个材质单独指定 uvScale，窗带类材质调大后纹理按楼层重复，
+  // 贴图缩放（uvScale = 每个纹素覆盖的世界单位数，VMF uaxis 尾值原样直写）：
+  //   0.25 = 1 纹素 0.25u → 512px 贴图铺 128u（2.4m，起源默认口径）；
+  //   1024px 贴图铺 1024*uvScale 世界单位：0.25 → 256u(6.5m)，4.06 → 4157u(105m，整面糊成一片)。
+  //   【R567 裁定】uvScale 调大 = 贴图像素被放大（更糊、重复更少）；要更细/更密必须调小。
+  // 【修正 108】允许每个材质单独指定 uvScale，窗带类材质调小后纹理重复变密，
   // 不用加一笔几何就能从"一整块大玻璃"变成"一排窗"。
   const s = Number.isFinite(uvScale) && uvScale > 0 ? uvScale : 0.25;
   // 【R490】vShift：v 轴平移量（texel）。VMF 的 uaxis/vaxis 第 4 个数就是它，
@@ -62,6 +65,13 @@ export class VmfDoc {
     // 默认 lightmap 精度：16 是 L4D2 常规值；细节面（招牌/玻璃）可临时下调到 4，
     // 大块无关面可上调到 32/64 省 vrad 时间（凯凯V2 P1-9）。per-brush 通过 mats.lightmap 覆盖。
     this.lightmapScale = opts.lightmapScale ?? 32;   // 第24批：16→32，BSP/VPK 体积减半（目标 15~25MB）
+    // 【R567】自研材质「默认贴图缩放表」：{ "材质名": 世界单位/纹素 }（与 VMF uaxis 尾值同口径）。
+    //   背景：R567 实拍复盘发现整套城市自研材质的缩放方向写反了（误当成 texel/unit），
+    //   facade_concrete 给 4.06 → 1024 贴图铺 4157u≈105m，1.6m 的板被拉成 52m，板缝/孔列全被糊没。
+    //   正解：VMF 的 uvScale = 1 个纹素占多少世界单位（越小越细），0.25 时 1024 贴图铺 256u≈6.5m。
+    //   城市线在 coord2map.mjs 构造 VmfDoc 时传入本表，逐材质兜底；显式传 uvScale 的调用不受影响
+    //   （调用方同样必须按「世界单位/纹素」给小值）。
+    this.uvDefaultByMat = (opts.uvDefaultByMat && typeof opts.uvDefaultByMat === "object") ? opts.uvDefaultByMat : null;
   }
 
   id() { return String(this.nextId++); }
@@ -225,7 +235,13 @@ export class VmfDoc {
     // 用于纹理轴的切向基（朝向只影响贴图方向，不影响几何有效性）
     const n = cross(sub(p2, p1), sub(p3, p1));
     if (Math.hypot(n[0], n[1], n[2]) < 1e-9) return null; // 退化面，丢弃
-    const [ua, va] = axesFor(n, uvScale, uvSwap === true, uvShift || 0);
+    // 【R567】未显式给 uvScale 时，按材质名查「默认贴图密度表」兜底（查不到才落 0.25）
+    let uvEff = uvScale;
+    if (!(Number.isFinite(uvEff) && uvEff > 0) && this.uvDefaultByMat) {
+      const d = this.uvDefaultByMat[material];
+      if (Number.isFinite(d) && d > 0) uvEff = d;
+    }
+    const [ua, va] = axesFor(n, uvEff, uvSwap === true, uvShift || 0);
     const lm = lightmap ?? this.lightmapScale ?? 16;
     return [
       "\tside",

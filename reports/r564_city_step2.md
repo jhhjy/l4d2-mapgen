@@ -879,3 +879,73 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - 外墙 v3 板缝/孔列引擎内可读性未达标；室内四材质光照对比度不足；候梯走廊漏光黑区待补灯。
 - 224 面外部合成楼 metalwall003a 残留待下批门/窗框一并清理；index 的 used/unused 标记基于旧扫描，6 个新材质虽已登记（missing=0），used_count 待下次扫描刷新。
 - nav 未复跑；degenerate 1 未归零；216 机位未铺；四条零画质损失提速口径待室内/外墙材质达标后启动 A/B。
+
+### 8.27 R567 第二轮：uv 兜底表核验 + 金属料清零 + 第三批门窗材质接线 + b2 九帧验证（2026-12-18，未 push）
+
+> 背景：主代理核验 22:19 重生成的 `gen/city_c1.vmf` 主代理 uv 兜底表生效，并部署第三批门窗材质（door_steel 喷塑钢质 RAL7035、frame_alu 深灰铝框带 envmap、door_wood 胡桃木；1024² BGR888，repo+game 已同步，默认 uv 已入 `CITY_UV_DEFAULT`：door_steel 12.0、frame_alu/door_wood 10.0）。本轮完成源码接线复核、城市金属料清零、编译与 9 站 b2 实拍预筛。数字来源：work 目录 `count_mats.py` / `stat_uv.py` / `audit_old2.py`（对 `gen/city_c1.vmf` 实测）、`city_c1.build.json`、`shots/b2_verify/run_wide.json`。
+
+##### W. uv 兜底表核验（stat_uv.py 实测，总面数 46,416）
+主代理点名 8 类材质的 0.25 残留已全部归零，分布如下：
+
+| 材质 | uaxis scale 分布（面数） | 结论 |
+|---|---|---|
+| facade_concrete | 4.06×1426 / 1×480 / 6.5×460 | 无 0.25 ✓ |
+| shopfront | 1×210 | 全 1.0 ✓ |
+| window_glass | 1×616 | 全 1.0 ✓ |
+| wall_interior | 4.9×316 / 6.5×188 | 无 0.25 ✓ |
+| floor_terrazzo | 6.5×183 / 4.9×73 | 无 0.25 ✓ |
+| ceiling_tile | 6.5×220 / 4.9×73 / 7.5×12 / 10×12 / 4.06×6 | 无 0.25 ✓ |
+| metal_panel | 7.5×386 | 全 7.5 ✓ |
+| roof | 0.8×300 | 无 0.25 ✓ |
+
+- 仍为 0.25 的未列入兜底表：地面类（soil 4544 / asphalt a 3892·b 4066·c 296 / sidewalk a 2942·b 4024·c 4556 / curb 680 / crosswalk 65 / farm_rut 32）、brick（0.25×4532 / 0.5×1360 / 1×480）、窗变体（boarded 68 / lit_cool 48 / lit_warm 28）。地面砖纹理上轮实拍观感可接受，列入下一批按材质密度再标定。
+- 第三批门窗 uv：door_steel 12×48、frame_alu 10×284，均按默认表兜底生效。
+
+> **⚠ uv 表方向纠偏（工作树最新，未编译验证）**：上表 stat_uv 分布来自本轮已编译 bsp（`gen/city_c1.vmf`），用的是**纠偏前旧表**（facade 4.06 / shopfront 1 / glass 1 / wall_interior 4.9 / floor·ceil 6.5 / metal 7.5 / roof 0.8 / door_steel 12 / frame_alu 10 / door_wood 10）。主代理 22:40 实拍复盘后，在工作树 `coord2map.mjs` `CITY_UV_DEFAULT` 与 `vmf.mjs` 注释把方向纠为「uvScale = 1 纹素占世界单位、越小越细」，取值改为小值：facade 0.25 / facade_tile 0.18 / window_glass 0.15 / shopfront 0.08 / wall_interior 0.10 / floor·ceil 0.092 / metal_panel 0.075 / roof 0.12 / door_steel 0.04 / frame_alu 0.02 / door_wood 0.04；屋顶盒 uv 0.8→0.12。**新表尚未重新生成 VMF / 编译 / 实拍**：当前 bsp（35,862,428 B）与 b2 九帧结论仍对应旧表，新表观感须下一轮重生成→编译→复拍确认。uvScale 方向语义属技术分歧，以主代理裁定为准，子代理不擅自改值。
+
+##### X. 城市金属料清零（audit_old2.py 实测）
+- `metal/metalwall003a` 计数 **224 → 0**（coord2map.mjs 城市楼段 industrial 立面、入户门板、工业柱、钢梁、电梯轿厢、轿厢护栏；街景段窗框、店招底板、窗梃；6917 救援房门板；metro 地下段/站台/车厢/围栏等非城市线全部保留官方料未动）。
+- 实现：coord2map.mjs 517–521 定义城市条件常量 `CITY_METAL`（city→metal_panel，否则 metalwall003a）、`CITY_ALU`（city→frame_alu）、`CITY_DOOR_STEEL`（city→door_steel），仅改城市分支，其它主题不动。
+- 本轮非 coord2map 残留（audit_old2.py 全量）：TOOLS/TOOLSNODRAW 5565、TOOLS/TOOLSTRIGGER 42、Tools/toolsskybox 2994（三类工具/天空材质正常）；concrete/concrete_floor_01 4（待定位）；concrete/street_overlay_parkingstripe 120（停车标线，保留）；glass/urban_glass_03 283（大堂/隔断玻璃，主代理裁定保留）；metal/metal_roof01 14；nature/ground_grass02 16；tile/urban_tilewall01a 32；tile/yellow02 72（霓虹竖招牌，保留）；wood/shingles003a 26。
+
+##### Y. 第三批门窗材质接线（tool/lib/city_tower.mjs）
+- MAT 映射新增 `doorSteel=coord2map/door_steel`、`frameAlu=coord2map/frame_alu`、`doorWood=coord2map/door_wood`；新增 `ALU_MATS`（顶/侧 frameAlu、底 ceil，uv 10）与 `ALU_DETAIL`（顶/侧 frameAlu、底 NODRAW，uv 10）。
+- 幕墙竖梃/横梁 447/450/451 改 ALU_DETAIL；厅门洞两侧立柱 575/576 改 ALU_MATS 铝门套；厅门 661、轿厢门 688 门扇改 doorSteel，brushEntityMulti 第 6 参传 uvScale 12.0。
+- **door_wood 状态**：已入 MAT 预备，但 meeting 房间门洞当前仍是四面敞开洞口、未补门扇几何；贴玻璃无窗框的收口（4–8u 窗框，纯 func_detail）也尚未做，列入门专项下一批。
+- 城市线外景窗框/玻璃收口：coord2map.mjs 6291/6314/6315 窗梃与窗框 top 改 CITY_ALU；6296/6297/6298/6299 店招/分区底板 top 改 CITY_METAL。
+
+##### Z. materials_index.json 登记
+- 三材质已登记：coord2map count **122**（names/paths 122），missing=0；used/unused 标记仍沿用旧扫描（used 8 / unused 114），待下次按本轮 VMF 实际使用刷新。
+
+##### AA. 编译结果（city_c1.build.json）
+- vbsp 7s / vvis -fast 15s / vrad 70s，三阶段 rc 全 0；成品 bsp **35,862,428 B**（注入 pvc 链后 maps 内 35,865,538 B）。
+- clusters 3206 / portals 9937（在限内）；degenerate 1（既有遗留 #33）、parallel 0；日志无 MAX_MAP_PLANES、无 bounds out of range。
+- 两个 prop 模型错误（cardboard_box05 须动态、brokenglass_piece 须 $staticprop）属道具分类遗留，不阻塞。nav 未随本轮几何复跑，旧 nav 不可复用。
+
+##### AB. b2 九帧预筛清单（shots/b2_verify，run_wide.json）
+预筛口径：mean<25 或 p_dark>0.85 判 BLACK；p_any250>0.25 判 HOT。本轮 **OK 8 / BLACK 1 / HOT 0 / DUP 0**。
+
+| 站 | 文件（目录 `D:\L4D2_Work\_r564_batch\city_c1\shots\b2_verify\`） | 判定 | mean | p_dark | p_any250 |
+|---|---|---|---|---|---|
+| ext_near 西墙近景 | `..._near_-4268_-3370_519_前.png` | OK | 129.2 | 0.000 | 0.006 |
+| ext_mid 西墙中景 | `..._mid_-4404_-3370_519_前.png` | OK | 116.6 | 0.001 | 0.002 |
+| ext_far 西墙远景 | `..._far_-4564_-3370_519_前.png` | OK | 114.3 | 0.001 | 0.002 |
+| ext_up 街道仰视 | `..._up_-4300_-3370_483_前.png` | OK | 117.8 | 0.000 | 0.001 |
+| elev 候梯厅 | `..._elev_-3404_-3170_1239_前.png` | **BLACK** | 4.4 | 0.973 | 0.000 |
+| in_wall 看内墙 | `..._wall_-2924_-3370_1239_前.png` | OK | 54.4 | 0.110 | 0.000 |
+| in_floor 俯视水磨石 | `..._floor_-2924_-3370_1239_前.png` | OK | 71.0 | 0.004 | 0.000 |
+| in_ceil 仰视天花 | `..._ceil_-2924_-3370_1239_前.png` | OK | 96.2 | 0.000 | 0.000 |
+| in_ring 环廊另一方向 | `..._ring_-2924_-3370_1239_前.png` | OK | 72.1 | 0.006 | 0.000 |
+
+##### AC. 目检结论（诚实记录）
+- **外墙 v4**：近/中景墙面仍糊成灰褐底 + 散点螺栓孔，板缝竖横网格未形成可读分格；下半人字铺砖清晰，上半墙面板节奏/孔列不显。根因分层：① 主代理 22:40 复盘首要指向 **uv 方向写反**——旧表 facade 4.06 把 1.6m 预制板拉成约 52m，板缝/孔列被放大糊没（工作树已改小值，待复拍）；② 次要待排除：mip 模糊、光照洗弱。新表重生成编译后需对照近/中景帧，板缝网格是否读出，以区分 ① 与 ②。v4 预览图未出。
+- **室内内墙**：wall_interior 暗褐，乳胶漆纹理弱、光照不均；in_wall 帧中央黑色敞开洞口为核心筒楼梯井/电梯井方向漏光黑区，门洞两侧浅灰铝门套（frame_alu）已生效可见。
+- **floor/ceil 俯仰观感存疑**：ceil 站（pitch+35 仰）成片像俯视地面（棕渍/砖缝），floor 站（pitch-35 俯）底部亮带上部暗褐，砖缝网格不清；需核对 point_viewcontrol angles 写入顺序与引擎 pitch 符号，必要时对调。本轮预筛未判 WALL。
+- **elev 黑区复核（更正上轮判断）**：上轮记为「候梯走廊漏光黑区，补光可解」。本轮离线核验（`check_lobby_slab.py` / `scan_north_lobby.py`）：候梯北块楼板**存在**——局部 x[-120,120]、y[120,360]、z≈1167 有 3 块 floor_terrazzo 水平顶面，并非悬空漏板；点-在-实心盒检测亦未命中穿入。帧内为纯黑噪点（mean 4.4、暗 97.3%），与 in_wall 中央洞口黑区特征一致，倾向视点/开口落入 **void leaf**（封闭井道/核心筒内侧不可见空间），而非单纯亮度不足；候梯顶灯 230/360 已在位。该黑区非补光可解，需下一批几何/可见性专项定位：候梯厅是否被核心筒四面墙围合成封闭 leaf、井道北壁门洞与环廊之间是否缺连通面。
+
+##### AD. 未决 / 遗留（本轮增量）
+- elev 候梯厅 BLACK 未闭环：楼板在位，根因指向 void leaf/封闭盒可见性，待几何+光照专项；door_wood meeting 门扇、贴玻璃窗框收口未补。
+- **合成楼外墙远景站本轮未拍**：b2 九站全部落在主塔西墙前与 8F 环廊，外围城市楼群无独立观测点。离线聚类（`ext_facade.py`，512u 格，z 447~1007 的 2~3 层楼）候选：格(4,-5) x[1848,2302] y[-2768,-2352]、格(3,1) x[1449,1785] y[272,748]、格(-5,-1) x[-2610,-2394] y[-767,-360]、格(-5,5) x[-2638,-2315] y[2418,2535]。候选区地面 z 443/447 与楼上 825 碎片混叠，未离线确认可行走面；本轮不盲放机位（纪律：实拍禁 setpos，leaf 空洞全黑）。列入下批 216 机位 plan，按 nav 可行走面落位后补拍合成楼立面（验 frame_alu 窗框/金属换料在外部楼群的观感）。
+- 外墙 v4 板缝可读性未达标；室内四材质光照对比度不足；floor/ceil 俯仰符号待核。
+- concrete_floor_01 4 面待定位；index used/unused 标记待刷新。
+- nav 未复跑；degenerate 1 未归零；216 机位未铺；四条零画质损失提速口径待材质达标后 A/B。
