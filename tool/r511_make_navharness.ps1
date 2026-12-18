@@ -66,7 +66,9 @@ foreach ($src in $Vmf) {
     if ($text -notmatch '(?m)^cameras\r?\n\{') { throw ("{0} 里找不到 cameras 块，注入点不明" -f $name) }
     # 只替换第一处 cameras 块头，把实体插在它前面
     $patched = [regex]::Replace($text, '(?m)^cameras\r?\n\{', $inject.Replace('$', '$$'), 1)
-    Set-Content -LiteralPath $dst -Value $patched -Encoding UTF8
+    # 【R566】必须写无 BOM 的 UTF8：PS5.1 Set-Content -Encoding UTF8 会带 EF BB BF 头，
+    #   vbsp 在 Loading VMF 阶段解析 BOM 会挂起（WS 十几 MB、CPU 停滞，7s 正常出 BSP 卡住）。
+    [IO.File]::WriteAllText($dst, $patched, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host ("夹具 VMF：{0}  {1:N0} B" -f $dst, (Get-Item -LiteralPath $dst).Length)
     $made += $dst
 }

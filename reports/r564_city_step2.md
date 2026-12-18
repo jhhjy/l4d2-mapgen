@@ -752,3 +752,41 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 
 ##### E. 待决（不铺 216）
 - 外墙 UV 板尺寸 A/B 标定；西墙中景地面连续范围；facade_concrete 仓库新版部署复验；干净立面帧出来后再按四条提速口径铺 216。
+
+### 8.24 R566 续做裁定落地（材质部署 / 外墙 UV / 地面外推 / curbs-crosswalks / 验证帧）
+
+> 塔心由旧 (-3904,-3370) 移到 **(-3404,-3370)**（钳制边距 820→1320，避免塔贴 RECT 边界）；西外壳外表面 x≈-4188~-4204。本轮仅本地提交，未 push。
+
+##### F. 材质部署复核（任务 #42 完成）
+- 跑 `tool/deploy_r565_materials.py`，25 个白名单文件 repo↔游戏 `materials/coord2map` **MD5 全 SAME**；另离线核 `ground_*` 21 个文件 SAME。
+- `facade_concrete.vmt` 带 `$bumpmap facade_concrete_n` + phong；`facade_concrete.vtf` 头解析 **1024²**（4.19MB，BGR888）；`_n.vtf` SAME。旧版 256² 已被替换。
+
+##### G. 外墙 UV 标定（任务 #43 进行中，代码已落地，帧内观感待干净视点确认）
+- HQ 预览板行列实测：`previews_hq/facade_concrete.png` 1024²，竖缝 255/511/769、横缝 255/511/767，**4 列×4 行、单板 256px**。
+- 换算：axis scale 即 texel/unit（vmf.mjs line 36 注释：0.25=1 texel 覆盖 4u）。目标单板宽 63u → s=256/63≈**4.06**；VMF 单轴无法分别给 u/v，取板宽对上，板高世界≈63u（目标 47u，偏高约 16u，统一 scale 下的已知误差）。
+- 代码：`city_tower.mjs` 新增 `FACADE_UV=4.06` 与 `facadeMats`（top/side=facade、bottom=ceil、uv=4.06），四面外壳 + 南墙三段改用 facadeMats；离线扫新 VMF 主塔西外壳整墙（x=-4188，y[-4170,-2570]，z[447,2667]）实测 **u/v=4.06**，uv 已落到外壳。
+- 内墙接口预留：`MAT.wallInterior="coord2map/brick"`（无孔临时），待 R565 出 `coord2map/facade_interior` 后整体切换；本轮未把内部隔墙切到该材质。
+- 待确认：近景帧墙面偏糊、中景邻楼仍 0.25 棋盘格；西墙外 276u 有高体楼遮挡，验证视点需避开邻楼，干净立面帧待上帝视角重新选开阔机位后 A/B 复核板节奏。
+
+##### H. 主塔周边地面外推（任务 #44 完成）
+- 根因：地形只铺路线走廊 REGION 掩码，主塔被钳到 RECT 边缘，西墙外仅探出 61u 即到地图边界。
+- 改动：① 钳制边距 `_margin` 820→**1320**（塔半宽 800 + 墙外 520），塔心内移到 -3404；② `city_tower.mjs` 基座外加一圈 **OUT_E=520u** 人行道薄盒（顶 sidewalk_a，侧/底 NODRAW）。
+- 离线复核：新 VMF 西墙外地面顶面最小 x=-4765，距西墙 **≥561u**，6~8m 视点脚下连续。
+
+##### I. curbs / crosswalks 开启（任务 #45 完成 vbsp 与完整编译）
+- `batch15.ps1` city 主题生成命令追加 `--curbs --crosswalks`；`coord2map.mjs` `materialCurb` 默认 `coord2map/curb`（不存在）修为 **`coord2map/ground_curb`**。
+- **vbsp 单步验证 rc=0 / 7s**：planes 16108/65536（24.6%），无 MAX_MAP_PLANES、无 bounds out of range；degenerate 1（既有遗留 #33）、parallel 0。
+- 完整链：vvis -fast rc=0/15s，vrad -both rc=0/71s；bsp 27,325,896 B。
+- nav：夹具实体（point_servercommand）链重新生成，`main_share=0.9867`（7581 区/46 分量，旧 0.9873 持平不倒退）；nav 头 bsp_size 已 patch 对齐正式 bsp。
+- 备注：`roadcrosswalk_overlay` 5 面（斑马线 info_overlay）已生成；`ground_curb` 几何计数 0——城市道路 wedge 为 0，curb 沿道路两侧生成未触发，留待后续街道三件套核查。
+- 夹具脚本 BOM 修复：`r511_make_navharness.ps1` 原 `Set-Content -Encoding UTF8`（PS5.1 带 EF BB BF 头）导致 vbsp 在 Loading 阶段挂起（WS 十几 MB、CPU 停滞）；已改为 `[IO.File]::WriteAllText` 无 BOM UTF8，并在脚本内留注释。
+
+##### J. 验证帧预筛（任务 #46 进行中）
+- 新 plan：西墙 near 距墙 64u（origin -4268,-3370,519，pitch 36.9）、mid 距墙 300u（origin -4504,-3370,519，pitch 16.4），FOV 95。
+- 实拍预筛 **2/2 ok**：near mean 120.8 / 暗 0% / 过曝 0%；mid mean 110.9 / 暗 0% / 过曝 0%。目检地面铺路砖连续；墙面板节奏/立体感未达预期，待 G 项干净视点复核后再铺 216。
+
+##### K. 未决 / 遗留
+- 外墙干净立面视点（避开 276u 邻楼）；板节奏目检收敛；内墙简化材质待 R565。
+- nav 主块 z_max=647，高层（>647）未进主连通（既有电梯 nav 遗留，电梯层无匹配 nav area）。
+- degenerate 面 1 未归零；rank8 游离 nav、轿厢南壁穿模、悬空道具逐件核对仍在清单。
+- 216 未铺；StepSec 10 逐像素 A/B、host_timescale 验证、并行只并 vbsp+vvis 待验证帧通过后启动。

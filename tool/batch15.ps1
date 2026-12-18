@@ -91,6 +91,8 @@ foreach ($s in $specs) {
     # 城市/地铁/迷宫用平地：地形格子会把街区切成一级级台地，nav 会碎成几百个分量（R563 实测）
     # （metro 走 --no-terrain，flat-ground 在 1242 行只对 heights 生效，传了也是空操作，这里直接不传）
     if ($s.theme -in @('city','maze','farm')) { $gargs += '--flat-ground' }
+    # 【R566】city 主题开启路缘石 + 人行横道（质量优先）；vbsp 阶段先验证不崩、不爆 planes。
+    if ($s.theme -eq 'city') { $gargs += '--curbs','--crosswalks' }
     # 【R563 十八次】农场也走平地：wheat_c1/c2 实测 nav 只有 0.738/0.744，
     #   最大孤立块在 z 351..1000 的台地上（地形格把农田切成一级级台地，18u step 跨不过去）。
     #   现实中农场本来就是平地，改平地既符合现实也直接修 nav。

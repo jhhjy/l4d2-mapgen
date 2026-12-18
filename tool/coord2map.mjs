@@ -372,7 +372,7 @@ const opt = {
   materialBuildingAlt: str(args["material-building-alt"], "coord2map/facade_concrete"),
   materialRoof: str(args["material-roof"], "coord2map/roof"),
   materialWindow: str(args["material-window"], "coord2map/window_glass"),
-  materialCurb: str(args["material-curb"], "coord2map/curb"),
+  materialCurb: str(args["material-curb"], "coord2map/ground_curb"),
   materialLane: str(args["material-lane"], "coord2map/lane_mark"),
   materialAwning: str(args["material-awning"], "coord2map/shopfront"),
   // 光照/雾预设：day（白天）/ dusk（黄昏）/ overcast（阴天）/ predawn（清晨）
@@ -8389,8 +8389,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _tdl = Math.hypot(_tdx, _tdy) || 1;
       const _tux = _tdx / _tdl, _tuy = _tdy / _tdl;
       // 沿路线前方 400u、右侧垂直偏移 900u，塔心避开安全屋与主街；
-      // 再钳制到 RECT 内留 820u 边距（塔楼 1600 见方，避免半楼出界被裁剪）。
-      const _margin = 820;
+      // 再钳制到 RECT 内留 1320u 边距（塔楼半宽 800 + 墙外 520u 临街地面，
+      //   避免塔贴地图边界：墙外只剩 20~60u 地形，6~8m 实拍视点脚下悬空）。
+      const _margin = 1320;
       let _tx = Math.round(_t0[0] + _tux * 400 - _tuy * 900);
       let _ty = Math.round(_t0[1] + _tuy * 400 + _tux * 900);
       _tx = Math.max(RECT[0] + _margin, Math.min(RECT[2] - _margin, _tx));
@@ -10580,20 +10581,25 @@ function removeHallStrayWalls(text, boxes) {
     try {
       mkdirSync(matsDst, { recursive: true });
       let copied = 0;
-      const srcDirs = [[genMatsSrc, join(gameDir, "materials", "coord2map")], [webMatsSrc, join(gameDir, "materials", "web")]];
-      for (const [sd, dd] of srcDirs) {
-        if (!existsSync(sd)) continue;
-        mkdirSync(dd, { recursive: true });
+      // 【R566 修复·主代理】仓库 materials/coord2map 才是唯一真源：同名文件一律以 repo 版为准。
+      //   起因：tool/generated 里残留的旧版 facade_concrete / roof（256² 旧图）会因"大小不同"
+      //   被这段同步反盖回游戏目录，把 R565 已部署的 HQ 版（1024² BGR888）打回旧版
+      //   —— 实拍里"圆点 + 横向拉手"的糊墙就是被这样盖回去的旧贴图。
+      const repoMatsSrc = resolve("materials", "coord2map");
+      const repoMats = existsSync(repoMatsSrc) ? new Set(readdirSync(repoMatsSrc)) : new Set();
+      const syncOne = (sd, dd, skip) => {
         for (const f of readdirSync(sd)) {
+          if (skip.has(f)) continue;
           const s = join(sd, f), d2 = join(dd, f);
-          if (!existsSync(d2) || statSync(d2).size !== statSync(s).size) cpSync(s, d2);
+          if (!existsSync(d2) || statSync(d2).size !== statSync(s).size) { cpSync(s, d2); copied++; }
         }
+      };
+      if (existsSync(webMatsSrc)) {
+        mkdirSync(join(gameDir, "materials", "web"), { recursive: true });
+        syncOne(webMatsSrc, join(gameDir, "materials", "web"), new Set());
       }
-      for (const f of readdirSync(genMatsSrc)) {
-        const s = join(genMatsSrc, f);
-        const d = join(matsDst, f);
-        if (!existsSync(d) || statSync(d).size !== statSync(s).size) { cpSync(s, d); copied++; }
-      }
+      syncOne(genMatsSrc, matsDst, repoMats);        // 生成材质：repo 里已有同名的跳过（真源优先）
+      if (repoMats.size) syncOne(repoMatsSrc, matsDst, new Set());  // repo 材质：按真源同步进游戏目录
       if (copied) log(`已同步 ${copied} 个材质到游戏 materials 目录`);
     } catch (e) { log(`⚠ 材质同步失败：${e.message}`); }
   }
@@ -10852,6 +10858,19 @@ function removeHallStrayWalls(text, boxes) {
       log("打包：已加入 missions/<name>.txt（附加战役列表可识别）");      if (existsSync(genMatsSrc)) {
         mkdirSync(join(stage, "materials"), { recursive: true });
         cpSync(genMatsSrc, join(stage, "materials", "coord2map"), { recursive: true, filter: (src) => { const n = String(src).toLowerCase(); if (n.includes("rain_overlay") && !/rain|storm/.test(String(opt.weather || ""))) return false; if (n.includes("snow") && String(opt.weather || "") !== "snow") return false; return true; } });
+        // 【R566 修复·主代理】同名材质以 repo/materials/coord2map 为真源覆盖进 VPK，
+        // 否则会把 generated 里残留的旧版 facade_concrete / roof 打进包里。
+        {
+          const repoMatsSrc = resolve("materials", "coord2map");
+          const stageMatDir = join(stage, "materials", "coord2map");
+          if (existsSync(repoMatsSrc) && existsSync(stageMatDir)) {
+            let over = 0;
+            for (const f of readdirSync(repoMatsSrc)) {
+              if (existsSync(join(stageMatDir, f))) { cpSync(join(repoMatsSrc, f), join(stageMatDir, f)); over++; }
+            }
+            if (over) log(`打包：已用 repo 新版覆盖 ${over} 个同名材质`);
+          }
+        }
       }
       // [SKY_PACK] 把选中的天空盒 6 面材质一起打进 VPK
       try {

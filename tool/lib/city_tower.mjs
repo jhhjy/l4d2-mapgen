@@ -68,12 +68,21 @@ const MODELS = {
 // 复用基线编译已通过的材质
 const MAT = {
   floor: "concrete/concrete_floor_01",
-  wall: "coord2map/facade_concrete",
+  wall: "coord2map/facade_concrete",   // 外墙立面（带对拉螺栓孔 + 板缝）
   wallAlt: "metal/metalwall003a",
   ceil: "concrete/blend_concrete_01",
   glass: "glass/urban_glass_03",
   trim: "coord2map/shopfront",
+  // 【R566 内墙接口】内部隔墙/电梯井/核心筒用无孔无板缝的内墙材质；
+  //   临时复用 brick（红砖，无螺栓孔），待 R565 出 coord2map/facade_interior 后整体切换。
+  wallInterior: "coord2map/brick",
 };
+
+// 外墙立面贴图缩放（uv = texel/unit，整张 1024 铺 1024/uv 世界长度）。
+// 贴图 4 列×4 行板、单板 256px；目标单板宽 63u（≈1.2m）、高 47u（≈0.9m）。
+// VMF 单把刷子 u/v 共用一个 scale，取板宽对上：uv = 256/63 ≈ 4.06；
+//   此时板高世界 ≈ 63u（≈1.2m），比目标 47u 偏高约 16u（统一 scale 下的已知误差）。
+const FACADE_UV = 4.06;
 
 // 只能以 prop_physics 出现的模型：写成 prop_static 会被 vbsp 静默删除（日志原文
 // "must be used on a dynamic entity (i.e. prop_physics). Deleted."）。名单来自本轮
@@ -127,10 +136,13 @@ export function buildCityTower(doc, ctx) {
   const wy = (y) => r(cy + y);
   const wz = (z) => r(gz + z);
 
-  // 材质盒
-  const boxMats = { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" };
-  const wallMats = { top: MAT.wall, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" };
-  const ceilMats = { top: MAT.ceil, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" };
+  // 材质盒：底面（板底/墙底）一律可见天花材质，避免抬头被 NODRAW 剔除透视到上层/天空；
+  // 埋地板在调用处单独传 bottom=NODRAW 覆盖。
+  const boxMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil };
+  const wallMats = { top: MAT.wall, side: MAT.wall, bottom: MAT.ceil };
+  // 外墙专用盒：立面用 facade 贴图并按 FACADE_UV 缩放板节奏；内部隔墙仍走 wallMats。
+  const facadeMats = { top: MAT.wall, side: MAT.wall, bottom: MAT.ceil, uv: FACADE_UV };
+  const ceilMats = { top: MAT.ceil, side: MAT.wallAlt, bottom: MAT.ceil };
   // 楼板盒：顶面地板、侧面墙、底面（=下一层天花）用可见天花材质，避免抬头被 NODRAW 剔除透视到上层/天空
   const slabMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil };
 
@@ -183,16 +195,22 @@ export function buildCityTower(doc, ctx) {
   // ────────────────────────────────────────────────────────────────────
   const shellTop = TOWER.roofZ;
   // 外墙四面（世界层实心，封死塔身不开放段）
-  addBox(-H, -H, 0, -H + W, H, shellTop, wallMats);   // 西
-  addBox(H - W, -H, 0, H, H, shellTop, wallMats);    // 东
-  addBox(-H, H - W, 0, H, H, shellTop, wallMats);    // 北
+  addBox(-H, -H, 0, -H + W, H, shellTop, facadeMats);   // 西
+  addBox(H - W, -H, 0, H, H, shellTop, facadeMats);    // 东
+  addBox(-H, H - W, 0, H, H, shellTop, facadeMats);    // 北
   // 南墙：1F 主入口门洞（56u 净宽 × 72u 净高），连通街面与大堂；门洞两侧上墙 + 过梁
   const doorGap = DW / 2, doorH = 72;
-  addBox(-H, -H, 0, -doorGap, -H + W, shellTop, wallMats);   // 南墙左段
-  addBox(doorGap, -H, 0, H, -H + W, shellTop, wallMats);      // 南墙右段
-  addBox(-doorGap, -H, doorH, doorGap, -H + W, shellTop, wallMats); // 门洞过梁
+  addBox(-H, -H, 0, -doorGap, -H + W, shellTop, facadeMats);   // 南墙左段
+  addBox(doorGap, -H, 0, H, -H + W, shellTop, facadeMats);      // 南墙右段
+  addBox(-doorGap, -H, doorH, doorGap, -H + W, shellTop, facadeMats); // 门洞过梁
   // 基座厚板（埋入地形，避免悬空）
   addBox(-H, -H, -24, H, H, 0, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
+  // 【R566】墙外临街地面外扩：地形只铺路线走廊 REGION，主塔墙外易落掩码外导致脚下悬空；
+  //   基座外补一圈 OUT_E=520u 的人行道薄盒，保证 6~8m 外墙实拍视点脚下连续。
+  //   塔内部分被基座/楼板盖住不可见；外露边侧/底走 NODRAW，避免立一圈 24u 墙裙。
+  const OUT_E = 520;
+  addBox(-H - OUT_E, -H - OUT_E, -24, H + OUT_E, H + OUT_E, 0,
+    { top: "coord2map/ground_sidewalk_a", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
 
   // 不开放塔身（1296–2220）：核心筒四周填实，中央 ±120 电梯井留空贯通到天台。
   // 四块拼：左右两条 + 上下两条，把电梯井道从填实里剔除，轿厢可上到 2220。
@@ -398,7 +416,7 @@ function layoutForFloor(doc, ctx) {
     const units = [ [-660,-520], [-660,-120], [-660,320], [660,-520], [660,120], [660,320] ];
     units.forEach(([x, y], i) => { addDetail(x - 80, y - 80, z0, x + 80, y + 80, z0 + 140, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot(x, y, i); addProp(models[(i + 2) % models.length], x, y + 90, z0, r(rng() * 360)); });
     // 管廊夹层（可行走，标高 72）——西侧环带
-    addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+    addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.ceil });
   } else if (theme === "atlobby") {
     // 空中大堂：开敞大厅，候梯厅开敞 + 西翼玻璃幕墙；候梯座椅分列西/东/北环带
     sig.push("open:large-hall+open-elevator-lobby+curtain-wall");
@@ -461,7 +479,7 @@ function buildStairs(doc, ctx) {
       const zLo = floorZ(fLo), zHi = floorZ(fHi);
       if (isBreak) {
         // 断点：实体杂物/起火封堵，井道填满到上层（不放通）
-        addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+        addBox(x0, y0, zLo, x1, y1, zHi, { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil });
         continue;
       }
       // 第 k 层方向交替：偶数层南→北（用西半幅），奇数层北→南（用东半幅）
