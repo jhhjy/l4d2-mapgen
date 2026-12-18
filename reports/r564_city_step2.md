@@ -1088,3 +1088,32 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 2. synth_far 合成楼橱窗偏亮（未改），可调橱窗材质发光亮度或换窗贴图。
 3. 地面材质：用户要求「所有材质含地面材质都要优化升级扩展」——下一步排 b10：审计当前地面材质（`ground_sidewalk_a/b/c`、`ground_asphalt*`、`ground_soil`、`floor_terrazzo`、`ground_pavers*` 等）使用面积与观感，先学/参考真实街景铺装与 L4D2 官方地面贴图，再做升级版（板缝、骨料、污渍、井盖/排水篦细节）。
 4. 幕墙 VTF 不入库（.gitignore），克隆后需 `python tool\make_r567_towerfacade.py` 重烘；破窗 4 层一循环；degenerateFaces 1 存量；216 机位 plan 按塔心 (-3404,-3370,483) 重算；c2/c3、metro 类未开始；组织者 idle 未回复。
+
+---
+
+## 8.31 R567 第十轮 b10：临街橱窗玻璃专用材质 shop_glass（治 synth_far 过曝烧白，同时不落黑洞）（2026-12-19 04:00 – 04:25）
+
+### AU. 问题与两次实拍对比
+| 版本 | 橱窗材质 | synth_far mean / dark% / over% | 目检 |
+| --- | --- | --- | --- |
+| b9 | 官方 `glass/urban_glass_03` | 66.2 / 13.4% / 1.0% | 164u 高通长橱窗在太阳直射 + envmap 反射下整片烧白，像发光白板（b8 遗留问题） |
+| b10-v1（弃） | `coord2map/window_glass` | 57.4 / 30.0% / 1.1% | 过曝没了，但 albedo 过暗且无自发光，阴影里成整块死黑洞（预览目检淘汰） |
+| b10-v2（本版） | 新建 `coord2map/shop_glass` | **62.0 / 15.2% / 1.2%** | 深灰蓝玻璃：斜向天光反射带 + 细窗棂 + 底部暖光橱内货架剪影（低强度 `$selfillum` 托底），左楼大橱窗可读出窗棂与货架，中楼小窗透暖光；不烧白也不是黑洞 |
+
+### AV. 材质与代码改动
+- 新增 `tool/make_r567_shopglass.py`：程序化绘制 1024² albedo（竖向蓝天→深灰渐变 + 三条斜向柔光带 + 两开间货架/瓶罐剪影 + 竖横窗棂 + 轻噪点），srctools 落盘 VTF 7.4 DXT1（699,280B，均值 70.83 / P05 35 / P50 71 / P95 101）；VMT：LightmappedGeneric + `$bumpmap coord2map/window_glass_n` + `$phong` 96/0.55/[0.55 0.62 0.72] + `$selfillum 1` / `$selfillumtint [0.42 0.45 0.50]`；同时镜像到游戏 materials 目录。
+- `tool/coord2map.mjs` 行 6308 附近 `glassMat.side`：`glass/urban_glass_03` → `coord2map/shop_glass`（注释记录两版原因）；VMF 中 `coord2map/shop_glass` 面引用 288 次。官方 `urban_glass_03` 仍用于其它 6 处（含玻璃家族变体），family 不破：b10 `mat.distinct` 37→38。
+- 注意：换不透明玻璃后 bsp 由 36,955,540 变 37,015,176（+59,636B），vbsp clusters 3354→3244、portals 10575→9995（玻璃不再透明，leaf 切分变化）；vrad 仍 parallelLines=0、degenerateFaces=1（存量）。
+
+### AW. b10 生成 / 编译 / NAV / 门禁
+- gen（同 b9 命令，out=`_r567_b10\gen`）exit 0；VMF 14,046,544B；T1 观景塔 gz=483。
+- 编译 exit 0：vbsp 7s（clusters 3244 / portals 9995 / bsp 6,448,920）；vvis fast 17s（avgVisible 1933 / totalVisible 6,270,864 / visDataBytes 2,302,295）；vrad 70s；brushes 8021/8192（97.9%）同 b9；**bsp 37,015,176B**。
+- NAV：harness bsp 37,014,972B（vbsp 7.2s / vvis 17.1s / vrad 111.4s；vrad -both 回退）→ 引擎 `NAV_READY 72.4s`、NAV_BYTES 13,798,987、dict_in_bsp=True → r512 patch old 37,014,972→new 37,015,176 → r494：**areas 8123 / comps 50 / main 98.49% / outside 123**（与 b9 完全一致）。
+- 部署：游戏 maps `sgmb_city_c1.bsp`=b10 干净 bsp 37,015,176、`sgmb_city_c1.nav`=b10 gen nav 13,798,987（verify bsp+sched 已移入 `_r567_b10\old_game_files\`）。
+- 实拍 b10_verify 9/9 ok（`D:\L4D2_Work\_r564_batch\city_c1\shots\b10_verify`）：除 synth_far 外 8 站与 b9 同档（mean 77.7–114.5、over≤0.2%）；synth_far mean 62.0、dark 15.2%、over 1.2%。
+- gate（`_r567_b10\gate_full.json`）：**QUALITY_SCORE 85/100；19 PASS / 0 NOT_MET / 2 UNKNOWN / 1 INFO**。新数值：mat.distinct **38**；light.brush_luma 零 27.3% / 面均亮 114.0 / 12,976 面（b9 为 25.8% / 116.3 / 13,044，因玻璃不再透光略降）；shot.overexposed worst **0.72%**（synth_far，b9 门禁同指标 0.65%？b9 为 0.65% 全组，b10 为 0.72% 仍远≤25%）；shot.too_dark 最暗 mean=60.62（阈值 40，PASS）。
+
+### AX. b10 遗留与下一步
+1. 屋顶平证 / 视觉家族探针仍缺（2 UNKNOWN 延续）。
+2. synth_far 的阳光角度本身偏低（整幅偏昏），属城市光照档位设计，不在本轮改。
+3. 下一步候选（b11）：① 在仓库内补最小屋顶/视觉探针，收掉 2 条 UNKNOWN；② 216 机位 plan 按新塔心 (-3404,-3370,483) 重算排期；③ 破窗贴图 4 层一循环与 degenerateFaces 存量；④ city_c2 / c3 复用本轮材质与塔楼改造并实拍。

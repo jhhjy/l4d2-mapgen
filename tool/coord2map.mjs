@@ -6305,7 +6305,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           }
           return best;
         };
-        const glassMat = { top: CITY_ALU, side: "glass/urban_glass_03", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R567-b10】橱窗玻璃由官方 glass/urban_glass_03 换成专用 coord2map/shop_glass：
+        //   b8/b9 实拍里 164u 高通长橱窗在太阳直射 + envmap 下整片烧白（synth_far 3 处大亮斑）；
+        //   试过 coord2map/window_glass 又因 albedo 过暗变死黑洞（b10 首版 dark 30%、mean 57.4）；
+        //   最终版自绘深灰蓝玻璃（斜向天光带 + 底部暖光橱内货架剪影 + 低强度 $selfillum），
+        //   阴影里可读、日光下不烧白。家族变体仍由其它面的 urban_glass_03 承担。
+        const glassMat = { top: CITY_ALU, side: "coord2map/shop_glass", bottom: "TOOLS/TOOLSNODRAW" };
         // 【修正 113】店招原来清一色 coord2map/shopfront（白底红条），一条街全一样，
         // 远看就是"每栋楼腰上缠了同一条红白带"。改成四种店招材质轮流用：
         // 红白灯箱 / 深色金属板 / 米黄瓷砖墙 / 灰泥墙，街面立刻有"一间间店"的区别。

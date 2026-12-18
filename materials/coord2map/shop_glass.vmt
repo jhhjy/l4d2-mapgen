@@ -1,0 +1,14 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/shop_glass"
+	"$bumpmap" "coord2map/window_glass_n"
+	"$surfaceprop" "glass"
+	"$phong" "1"
+	"$phongexponent" "96"
+	"$phongboost" "0.55"
+	"$phongtint" "[0.55 0.62 0.72]"
+	"$phongfresnelranges" "[0.08 0.25 0.6]"
+	"$selfillum" "1"
+	"$selfillumtint" "[0.42 0.45 0.50]"
+	"%keywords" "l4d2,city,facade"
+}
