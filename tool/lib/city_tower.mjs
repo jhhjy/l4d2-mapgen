@@ -504,10 +504,32 @@ function buildElevator(doc, ctx) {
     [ecx - cabHalf, ecy - cabHalf, z0, ecx - cabHalf + 16, ecy + cabHalf, z0 + cabH],     // 西壁
     [ecx + cabHalf - 16, ecy - cabHalf, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],      // 东壁
     [ecx - cabHalf, ecy - cabHalf, z0, ecx + cabHalf, ecy - cabHalf + 16, z0 + cabH],     // 南壁
-    [ecx - cabHalf, ecy + cabHalf - 16, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],      // 北壁
+    // 北壁分段留门洞（x∈[-28,28]、z∈[z0,z0+72] 敞开，由轿厢门 func_door 覆盖）；
+    // 只砌门洞两侧立柱 + 门洞以上横段，避免整面实心墙封死、开门后人穿不出轿厢。
+    [ecx - cabHalf, ecy + cabHalf - 16, z0, ecx - doorW / 2, ecy + cabHalf, z0 + cabH],   // 北壁·门洞西侧立柱
+    [ecx + doorW / 2, ecy + cabHalf - 16, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],  // 北壁·门洞东侧立柱
+    [ecx - cabHalf, ecy + cabHalf - 16, z0 + doorH, ecx + cabHalf, ecy + cabHalf, z0 + cabH], // 北壁·门洞以上横段
     [ecx - cabHalf, ecy - cabHalf, z0 + cabH, ecx + cabHalf, ecy + cabHalf, z0 + cabH + 16], // 顶板
     [ecx - cabHalf, ecy - cabHalf, z0 - 3, ecx + cabHalf, ecy + cabHalf, z0 - 0.5],       // 碰撞垫 1
     [ecx - cabHalf - 32, ecy - cabHalf - 32, z0 - 3, ecx + cabHalf + 32, ecy + cabHalf + 32, z0 - 0.5], // 碰撞垫 2
+    // 【R564-B1】轿厢内可辨识构件：随 func_elevator 实体一同升降，避免停在井道留下悬空件。
+    // 西/东壁扶手横杆（4u 截面，位于厢内可行走高度 z0+42~46，不占门洞 x∈[-28,28]）
+    [ecx - 92, ecy - 70, z0 + 42, ecx - 88, ecy + 70, z0 + 46],
+    [ecx + 88, ecy - 70, z0 + 42, ecx + 92, ecy + 70, z0 + 46],
+    // 厢内按钮面板（贴南壁内侧，承接厢内 func_button；面板不穿北壁门洞）
+    [ecx - 32, ecy - 84, z0 + 34, ecx - 12, ecy - 80, z0 + 62],
+    // 楼层显示条（北壁门洞上方窄面板，门洞顶 z0+72 以上，与厢门不冲突）
+    [ecx - 22, ecy + 80, z0 + 74, ecx + 22, ecy + 84, z0 + 82],
+  ];
+  // 电梯本体输出：顶层 roof 与底层 f1 与电梯 top/bottom 位置重合，引擎只发 OnReachedTop/OnReachedBottom
+  // （实测：该位置 info_elevator_floor.OnReachedFloor 不触发）；中间层走 info_floor 的 OnReachedFloor。
+  const elevOut = [
+    ["OnReachedTop", `${en}_halldoor_roof`, "Open", "", "0", "-1"],
+    ["OnReachedTop", `${en}_cabdoor`, "Open", "", "0", "-1"],
+    ["OnReachedTop", `${en}_bell`, "PlaySound", "", "0", "-1"],
+    ["OnReachedBottom", `${en}_halldoor_f1`, "Open", "", "0", "-1"],
+    ["OnReachedBottom", `${en}_cabdoor`, "Open", "", "0", "-1"],
+    ["OnReachedBottom", `${en}_bell`, "PlaySound", "", "0", "-1"],
   ];
   doc.brushEntityMulti("func_elevator", {
     targetname: en,
@@ -516,15 +538,21 @@ function buildElevator(doc, ctx) {
     bottom: `${wx(ecx)} ${wy(ecy)} ${wz(z0)}`,
     speed: "33", acceleration: "33",
     spawnflags: "0",
-  }, cabBoxes, "metal/metalwall003a");
+  }, cabBoxes, "metal/metalwall003a", elevOut);
 
-  // 6 个停靠层 info_elevator_floor：楼层标识 = 实体 targetname（MoveToFloor 参数按名匹配），
-  // origin 落在站台面上方 16u。注意：不能把六个楼层都挂到电梯 targetname 上，否则判 bad floor。
+  // 6 个停靠层 info_elevator_floor：楼层标识 = 实体 targetname（MoveToFloor 参数按名匹配）。
+  // 中间层到达时由本实体 OnReachedFloor 开该层厅门 + 轿厢门并响铃；roof/f1 见电梯本体输出。
   stops.forEach((s) => {
+    const isEnd = s.floorName === "roof" || s.floorName === "f1";
+    const floorOut = isEnd ? [] : [
+      ["OnReachedFloor", `${en}_halldoor_${s.floorName}`, "Open", "", "0", "-1"],
+      ["OnReachedFloor", `${en}_cabdoor`, "Open", "", "0", "-1"],
+      ["OnReachedFloor", `${en}_bell`, "PlaySound", "", "0", "-1"],
+    ];
     addEntity("info_elevator_floor", {
       targetname: s.floorName,
       origin: `${wx(ecx)} ${wy(ecy)} ${wz(s.z + 16)}`,
-    });
+    }, floorOut);
   });
 
   // 厅外按钮（北面候梯厅 y∈[120,360]，贴门侧）+ 带 brush 的厅门 func_door
@@ -537,11 +565,10 @@ function buildElevator(doc, ctx) {
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
       StartDisabled: i === 0 ? "1" : "0", // 1F 呼梯按钮先禁用，闸1 合闸后 Enable
     }, [
+      // 呼梯/选层；到层开门与响铃由 info_floor.OnReachedFloor / 电梯 OnReachedTop·Bottom 触发
       ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
-      // 铃：func_elevator 只发 OnReachedTop/OnReachedBottom，无 OnReachedFloor；按按钮呼梯即响
-      ["OnPressed", `${en}_bell`, "PlaySound", "", "0", "-1"],
     ]);
-    // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞
+    // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞；到层由到达输出 Open，wait 后自动关
     const doorPanel = [
       [ecx - doorW / 2, ny0 + 2, s.z, ecx + doorW / 2, ny1 - 2, s.z + doorH],
     ];
@@ -550,8 +577,7 @@ function buildElevator(doc, ctx) {
       origin: `${wx(ecx)} ${wy((ny0 + ny1) / 2)} ${wz(s.z + doorH / 2)}`,
       spawnflags: "0", speed: "8", wait: "2", lip: "8",
       distance: String(doorW),
-    }, doorPanel, "metal/metalwall003a",
-      [["OnOpen", en, "MoveToFloor", s.floorName, "0", "-1"]]);
+    }, doorPanel, "metal/metalwall003a");
   });
 
   // 厢内按钮（parentname=电梯），选层直达，origin 落在厢内可行走面上方
@@ -563,7 +589,6 @@ function buildElevator(doc, ctx) {
       wait: "1", speed: "5", lip: "0", spawnflags: "1024",
     }, [
       ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
-      ["OnPressed", `${en}_bell`, "PlaySound", "", "0", "-1"],
     ]);
   });
 
@@ -576,7 +601,7 @@ function buildElevator(doc, ctx) {
   }, [[ecx - doorW / 2, cabHalf - 14, z0, ecx + doorW / 2, cabHalf - 2, z0 + doorH]],
     "metal/metalwall003a");
 
-  // 到层提示音（plats/elevbell1.wav），origin 在厢内；由按钮 OnPressed 触发（见上）
+  // 到层提示音（plats/elevbell1.wav），origin 在厢内；由到达输出（info_floor.OnReachedFloor / 电梯 OnReachedTop·Bottom）触发
   addEntity("ambient_generic", {
     targetname: `${en}_bell`,
     origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0 + 64)}`,
