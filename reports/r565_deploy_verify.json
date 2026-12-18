@@ -1,7 +1,7 @@
 {
   "repo_mat": "D:\\L4D2_Work\\repo\\materials\\coord2map",
   "game_mat": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\materials\\coord2map",
-  "total": 61,
+  "total": 79,
   "diff_count": 0,
   "diffs": [],
   "rows": [
@@ -31,6 +31,33 @@
       "repo_size": 4194524,
       "action": "verify",
       "owned": true
+    },
+    {
+      "file": "ceiling_tile.vmt",
+      "status": "SAME",
+      "repo_md5": "f69b9117993eec9208e5a7da0550e3a3",
+      "game_md5": "f69b9117993eec9208e5a7da0550e3a3",
+      "repo_size": 306,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ceiling_tile.vtf",
+      "status": "SAME",
+      "repo_md5": "ab040bbfebec246e1febc67a48297736",
+      "game_md5": "ab040bbfebec246e1febc67a48297736",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ceiling_tile_n.vtf",
+      "status": "SAME",
+      "repo_md5": "7793278f0b4a247cc0401c6a8717ac0b",
+      "game_md5": "7793278f0b4a247cc0401c6a8717ac0b",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
     },
     {
       "file": "curtain_glass.vmt",
@@ -71,8 +98,8 @@
     {
       "file": "facade_concrete.vtf",
       "status": "SAME",
-      "repo_md5": "988c5f4728e0446071daa3c1926c0bb9",
-      "game_md5": "988c5f4728e0446071daa3c1926c0bb9",
+      "repo_md5": "68be0ab7a60f4243e9817a2baff6b9cc",
+      "game_md5": "68be0ab7a60f4243e9817a2baff6b9cc",
       "repo_size": 4194524,
       "action": "verify",
       "owned": true
@@ -80,11 +107,38 @@
     {
       "file": "facade_concrete_n.vtf",
       "status": "SAME",
-      "repo_md5": "86bda34f7cd4d8d989d7ba5d1730a12e",
-      "game_md5": "86bda34f7cd4d8d989d7ba5d1730a12e",
+      "repo_md5": "f8537f9009017fdc888f4e9c91f6875f",
+      "game_md5": "f8537f9009017fdc888f4e9c91f6875f",
       "repo_size": 4194524,
       "action": "verify",
       "owned": true
+    },
+    {
+      "file": "floor_terrazzo.vmt",
+      "status": "SAME",
+      "repo_md5": "9593b6ba4e148f44f96fef3f526e836e",
+      "game_md5": "9593b6ba4e148f44f96fef3f526e836e",
+      "repo_size": 305,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "floor_terrazzo.vtf",
+      "status": "SAME",
+      "repo_md5": "eaaa49c72bccf415233a5e5497a3a325",
+      "game_md5": "eaaa49c72bccf415233a5e5497a3a325",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "floor_terrazzo_n.vtf",
+      "status": "SAME",
+      "repo_md5": "c215c1740e740d507ab7d4333167dddb",
+      "game_md5": "c215c1740e740d507ab7d4333167dddb",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
     },
     {
       "file": "ground_asphalt_a.vmt",
@@ -136,6 +190,33 @@
       "status": "SAME",
       "repo_md5": "314f2414c78010ca93d67d8ceaf313e4",
       "game_md5": "314f2414c78010ca93d67d8ceaf313e4",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_c.vmt",
+      "status": "SAME",
+      "repo_md5": "077559dfd0cd8b72a6440c2e9d274e2a",
+      "game_md5": "077559dfd0cd8b72a6440c2e9d274e2a",
+      "repo_size": 313,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_c.vtf",
+      "status": "SAME",
+      "repo_md5": "693b8641f4cd799267d7b572e4d41e7c",
+      "game_md5": "693b8641f4cd799267d7b572e4d41e7c",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_asphalt_c_n.vtf",
+      "status": "SAME",
+      "repo_md5": "d156a486d62bd0a52a19709bd215c318",
+      "game_md5": "d156a486d62bd0a52a19709bd215c318",
       "repo_size": 4194524,
       "action": "verify",
       "owned": false
@@ -249,6 +330,33 @@
       "owned": false
     },
     {
+      "file": "ground_sidewalk_c.vmt",
+      "status": "SAME",
+      "repo_md5": "780984c8e4b14050bea5a4256827ffe5",
+      "game_md5": "780984c8e4b14050bea5a4256827ffe5",
+      "repo_size": 181,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_c.vtf",
+      "status": "SAME",
+      "repo_md5": "c5b2788063185f527b600874415b04d9",
+      "game_md5": "c5b2788063185f527b600874415b04d9",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "ground_sidewalk_c_n.vtf",
+      "status": "SAME",
+      "repo_md5": "e317375aa542236d5d23029e2f3d42af",
+      "game_md5": "e317375aa542236d5d23029e2f3d42af",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
       "file": "ground_soil.vmt",
       "status": "SAME",
       "repo_md5": "ea289ed9dbfe5d07b32ce47c3a42d368",
@@ -281,6 +389,33 @@
       "repo_md5": "064cdc7dff6a3359ae82cbab8868d188",
       "game_md5": "064cdc7dff6a3359ae82cbab8868d188",
       "repo_size": 308,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "metal_panel.vmt",
+      "status": "SAME",
+      "repo_md5": "0cb11895787c08964576328f411dc9b3",
+      "game_md5": "0cb11895787c08964576328f411dc9b3",
+      "repo_size": 328,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "metal_panel.vtf",
+      "status": "SAME",
+      "repo_md5": "b52351f1a8925d79ec6bbb744286413c",
+      "game_md5": "b52351f1a8925d79ec6bbb744286413c",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "metal_panel_n.vtf",
+      "status": "SAME",
+      "repo_md5": "1226038708643ad65966d714a6842a9d",
+      "game_md5": "1226038708643ad65966d714a6842a9d",
+      "repo_size": 4194524,
       "action": "verify",
       "owned": false
     },
@@ -445,6 +580,33 @@
       "repo_size": 4194524,
       "action": "verify",
       "owned": true
+    },
+    {
+      "file": "wall_interior.vmt",
+      "status": "SAME",
+      "repo_md5": "96d63cf158836488665636afa8bbf55f",
+      "game_md5": "96d63cf158836488665636afa8bbf55f",
+      "repo_size": 308,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "wall_interior.vtf",
+      "status": "SAME",
+      "repo_md5": "d244300335c9b3047344fcc081754eaf",
+      "game_md5": "d244300335c9b3047344fcc081754eaf",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
+    },
+    {
+      "file": "wall_interior_n.vtf",
+      "status": "SAME",
+      "repo_md5": "044290a9b5ee75634eb6721ee94b5aad",
+      "game_md5": "044290a9b5ee75634eb6721ee94b5aad",
+      "repo_size": 4194524,
+      "action": "verify",
+      "owned": false
     },
     {
       "file": "window_boarded.vmt",

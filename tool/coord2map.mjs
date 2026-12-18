@@ -508,13 +508,31 @@ function makeStreams(rootSeed) {
 // 【2026-11-24】海岛默认走位移面：楔形体在 4~8m 网格上会留下梯田侧壁，
 // 位移面能把山脊、冲沟、海岬坡脚做成连续曲面；其他图仍默认楔形体。
 if (opt.island && args["terrain-mode"] === undefined) opt.terrainMode = "disp";
+// 【R567】city 主题判定：四个主题开关（--island/--farm/--metro/--maze）都不开才是城市线。
+//   注意不能用 opt.cityBand>0 判断——它的默认值是 150，等于全主题为真（会把海岛/农场一起换掉）。
+const isCityTheme = !(opt.island || opt.farm || opt.metro || opt.maze);
 const GEN_MAT_DIR = join("tool", "generated", "materials", "coord2map");
 if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
   if (args["material-building"] === undefined) opt.materialBuilding = "coord2map/facade_tile";
   if (args["material-ground"] === undefined) opt.materialGround = "concrete/blacktop_ext_01";
   // 【R566】城市车行道换成自研沥青（灌缝带 + 真实裂缝），其他类型保持原口径
-  if (args["material-road"] === undefined) opt.materialRoad = (opt.cityFull || opt.cityBand > 0) ? "coord2map/ground_asphalt_a" : "coord2map/asphalt";
+  if (args["material-road"] === undefined) opt.materialRoad = isCityTheme ? "coord2map/ground_asphalt_a" : "coord2map/asphalt";
   if (args["material-grass"] === undefined) opt.materialGrass = "coord2map/grass";
+}
+
+// 【R567】城市主题未显式传材质时，默认地面/院子/道路切自研写实材质（其它主题保持官方默认）。
+//   放在 genMaterials 覆盖块之后，避免被 517 行的旧默认再盖回；显式 --material-* 参数优先不动。
+if (isCityTheme) {
+  if (args["material-ground"] === undefined) opt.materialGround = "coord2map/ground_sidewalk_a";
+  if (args["material-road"] === undefined) opt.materialRoad = "coord2map/ground_asphalt_a";
+  if (args["material-yard"] === undefined) opt.materialYard = "coord2map/ground_soil";
+  // 【R567】路网（emitSegment / 切角路口）按类别取的路面材质一并切自研写实地面；
+  //   rut（车辙）与 grass（中缝草）保留既有官方/农场材质。
+  ROUTE_MATS.asphalt = "coord2map/ground_asphalt_a";
+  ROUTE_MATS.concrete = "coord2map/ground_sidewalk_a";
+  ROUTE_MATS.dirt = "coord2map/ground_soil";
+  ROUTE_MATS.boardwalk = "coord2map/ground_sidewalk_b";
+  ROUTE_MATS.shoulder = "coord2map/ground_soil";
 }
 
 // —— 随机生图（--random）：随机挑一个有地形起伏的地点，配合随机参数直接出图 ——
@@ -1530,7 +1548,16 @@ if (opt.webTextures && hasWeb) {
 // 【R526 M 线】同类内 3–4 变体 + 明确 maxShare：种类够但分区烂的根因是"单一材质吃满面积"，
 // 变体数从 2 扩到 4，并把计数上限压到 0.28（比 0.30 更紧，只许收紧不许放宽）。
 const GROUND_MAXSHARE = 0.28;
-const GROUND_POOLS = {
+// 【R567】city 主题的地面池全部切到自研 1024² 写实地面（repo materials/coord2map），
+//   每类 3 变体：road = 沥青 a/b/c，sidewalk / plaza = 人行道 a/b/c。
+//   其它主题（island / farm / maze / metro）保持原来的官方材质池不动。
+const GROUND_POOLS = isCityTheme ? {
+  road: ["coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_asphalt_c"],
+  sidewalk: ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_sidewalk_c"],
+  grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
+  plaza: ["coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b"],
+  detail: ["models/props_urban/curb_drain001_32.mdl", "models/props_street/manhole_cover_surround.mdl"],
+} : {
   road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
   sidewalk: ["concrete/blend_sidewalk_01", "concrete/blend_concrete_01", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
   grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
@@ -3554,7 +3581,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       : (opt.farm ? opt.materialGrass
       // 自制 sidewalk_tile 是红白格子砖（实拍 sky20_a 整条街变成棋盘格），
       // 城市地面改用游戏自带的灰色人行道 blend 材质，和沥青带对比才对。
-      : ((opt.metro || opt.maze) ? opt.materialGrass : "concrete/blend_sidewalk_01")));
+      : ((opt.metro || opt.maze) ? opt.materialGrass
+        // 【R567】城市地形基底顶面切自研人行道 a；其它主题保留官方 blend_sidewalk_01
+        : isCityTheme ? "coord2map/ground_sidewalk_a"
+        : "concrete/blend_sidewalk_01")));
     // 【2026-11-24】位移面不能挂在 func_detail 上（vbsp 直接报错），只有楔形体走 detail。
     // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射，detail 段也不开。
     if (!useDisp && !reliefCtx) doc.beginDetail();
@@ -3586,10 +3616,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 【R528 裁定10-B④】位移地形也要走同一套 256u 分区池，否则整片地形回到单一材质
             // （实测 disp 单材质时 top1=75.39%，把材质多样性一次打回原形）。
             if (Number.isFinite(x) && Number.isFinite(y)) {
-              const pool = (opt.cityFull || opt.cityBand > 0
+              const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "concrete/blend_sidewalk_01"]
+              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
@@ -3618,10 +3648,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 所以问题在"地形池里放了两个 dirt 变体"(占 1/3 配额) + 取模偏置，
           // 不在院子。这里：池里只留 1 个自然变体，索引改成乘除取整消除 % 偏置。
           topFor: (xa, ya) => {
-            const pool = (opt.cityFull || opt.cityBand > 0
+            const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "concrete/blend_sidewalk_01"]
+              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
@@ -5953,7 +5983,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       try {
         const RW = u(10), CURB_W = u(0.8), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
         const PAVE_W = 256;   // 【R530 裁定19·3b】人行道铺装带宽度 = 256u（6.5 m），分区折幅也按 256u
-        const roadMat = { top: "concrete/blacktop_ext_02", side: "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R567】城市车道薄板用自研沥青 a；其它主题保留官方 blacktop_ext_02
+        const roadMat = { top: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", side: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
         const curbMat = { top: pickGround("sidewalk"), side: pickGround("sidewalk"), bottom: "TOOLS/TOOLSNODRAW" };   // 【裁定11】路缘改池选
         const lineMat = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
         const crossMat = { top: "concrete/roadcrosswalk_overlay", side: "concrete/roadcrosswalk_overlay", bottom: "TOOLS/TOOLSNODRAW" };
@@ -6092,7 +6123,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 人行道/路肩行顶面标高：路缘顶与铺装带同高（裁定19 剖面），路肩缓坡也以它为起点
             const _paveZ1 = zRoadTop + CURB_H;
             if (nPave < 420) {
-              const _paveMats = ["concrete/blend_concrete_01", "concrete/blacktop_ext_04"];
+              // 【R567】城市分区带交替自研人行道 a / 沥青 b；其它主题保留官方混合水泥/黑top
+              const _paveMats = isCityTheme
+                ? ["coord2map/ground_sidewalk_a", "coord2map/ground_asphalt_b"]
+                : ["concrete/blend_concrete_01", "concrete/blacktop_ext_04"];
               for (const s of [1, -1]) {
                 const o0 = s * (RW / 2 + CURB_W), o1 = s * (RW / 2 + CURB_W + PAVE_W);
                 // 【R530 裁定19 补】退化面守门：急转角处两侧偏移量（685u）会让四边形的内外边翻转/自交，
@@ -6147,7 +6181,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const _areaV = _a2v / 2;
               if (Math.abs(_areaV) < 1000 || (s > 0 ? _areaV < 0 : _areaV > 0)) continue;
               // 上沿 = 人行道顶、外沿 = 地形 +2，底面踩到 zBot：楔形永远踩实，不产生悬空平台
-              const _vergeMats = { top: "nature/dirt_ext_01", side: "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
+              // 【R567】城市路肩缓坡用自研 ground_soil；其它主题保留官方 dirt_ext_01
+              const _vergeMats = { top: isCityTheme ? "coord2map/ground_soil" : "nature/dirt_ext_01", side: isCityTheme ? "coord2map/ground_soil" : "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
               _stWedge([
                 { x: _vq[0][0], y: _vq[0][1], z: _paveZ1 },
                 { x: _vq[1][0], y: _vq[1][1], z: _paveZ1 },
@@ -7558,7 +7593,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // —— 路线路面 + 导向箭头：先让"路"看得见，再谈好玩 ——
   if (routePts && routePts.length >= 2) {
     // 路面宽度随区段收窄：巷子 6m，其余 9m
-    const roadM = "concrete/blacktop_ext_02";   // 第23批：每段下面再按池挑
+    // 【R567】城市主路面用自研沥青 a；其它主题保留官方 blacktop_ext_02
+    const roadM = isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02";   // 第23批：每段下面再按池挑
     // 2026-11-20：原来 stepLen=384，一段路面跨 1.5 个地形格，而地形是每 8 m 一个
     // **平顶盒子**（顶面取四角平均）。斜地上路面这平面会整段沉到草皮底下，
     // 实拍 skyc3m_a_street 整个街区看不到一条沥青，就是这个原因。
@@ -9098,7 +9134,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const px2 = cx2 + (-uy) * off, py2 = cy2 + ux * off;
         if (!inRegion([px2, py2])) continue;
         const w2 = SPEC.corridor.coverW + Math.round(rng() * 3) * 64, h2 = SPEC.corridor.coverH;
-        doc.box(px2 - w2 / 2, py2 - 32, 0, px2 + w2 / 2, py2 + 32, h2, { top: "concrete/blacktop_ext_02", side: "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" });
+        // 【R567】城市掩体矮墙用自研砖面；其它主题保留官方 blacktop_ext_02
+        doc.box(px2 - w2 / 2, py2 - 32, 0, px2 + w2 / 2, py2 + 32, h2, { top: isCityTheme ? "coord2map/brick" : "concrete/blacktop_ext_02", side: isCityTheme ? "coord2map/brick" : "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" });
         stats.cover = (stats.cover || 0) + 1;
       }
     }
@@ -11001,6 +11038,7 @@ main().catch((e) => {
   if (opt.verbose) console.error(e.stack);
   process.exit(1);
 });
+
 
 
 

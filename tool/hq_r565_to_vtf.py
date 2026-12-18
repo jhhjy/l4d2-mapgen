@@ -57,6 +57,25 @@ SPEC = {
         "surfaceprop": "glass", "kind": "curtain",
         "phong": (120, 0.25, (0.42, 0.50, 0.58)),
     },
+    # 【R567 第二批·室内】主代理 12-18 夜生成（make_r567_interior.py，--src D:\L4D2_Work\_r567_interior）
+    # wall_interior：乳胶漆墙面（哑光弱高光）；floor_terrazzo：磨光水磨石（较紧的高光）；
+    # ceiling_tile：矿棉吸音板吊顶（几乎全哑）；metal_panel：竖向拉丝钢（带 envmap）。
+    "wall_interior": {
+        "surfaceprop": "plaster", "kind": "matte",
+        "phong": (6, 0.04, (0.62, 0.62, 0.62)),
+    },
+    "floor_terrazzo": {
+        "surfaceprop": "tile", "kind": "matte",
+        "phong": (42, 0.24, (0.70, 0.70, 0.70)),
+    },
+    "ceiling_tile": {
+        "surfaceprop": "plaster", "kind": "matte",
+        "phong": (5, 0.03, (0.66, 0.66, 0.66)),
+    },
+    "metal_panel": {
+        "surfaceprop": "metal", "kind": "metal",
+        "phong": (24, 0.18, (0.55, 0.57, 0.60)),
+    },
 }
 
 
@@ -120,6 +139,7 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="只转某个材质名，如 facade_concrete")
+    ap.add_argument("--src", default="", help="改读指定 PNG 源目录（默认 previews_hq，如 R567 的 _r567_facade）")
     ap.add_argument("--out", default="", help="改写到指定目录（不碰仓库/游戏目录）")
     ap.add_argument("--no-deploy", action="store_true", help="只写仓库，不镜像到游戏目录")
     args = ap.parse_args()
@@ -130,10 +150,14 @@ def main() -> None:
     if not args.out:
         GAME_MAT.mkdir(parents=True, exist_ok=True)
     report = {}
+    if args.only and (REPORTS / "r565_hq_appearance.json").exists():
+        # 单材质重转时不清掉其它材质的外观分位记录（合并而不是覆盖）
+        report = json.loads((REPORTS / "r565_hq_appearance.json").read_text(encoding="utf-8"))
+    src_dir = Path(args.src) if args.src else HQ
     for name in names:
         spec = SPEC[name]
-        alb_png = HQ / f"{name}.png"
-        nrm_png = HQ / f"{name}_n.png"
+        alb_png = src_dir / f"{name}.png"
+        nrm_png = src_dir / f"{name}_n.png"
         alb = Image.open(alb_png).convert("RGB")
         nrm = Image.open(nrm_png).convert("RGB")
         write_vtf(out_dir / f"{name}.vtf", alb, normal=False)

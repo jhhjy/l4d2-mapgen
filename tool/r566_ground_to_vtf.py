@@ -24,11 +24,15 @@ SPEC = {
     "ground_crosswalk": ("concrete", (7, 0.04, (0.55, 0.55, 0.55))),
     "ground_curb": ("concrete", (8, 0.06, (0.52, 0.52, 0.52))),
     "ground_soil": ("dirt", None),
+    # 【R567】地面池扩到每类 3 变体
+    "ground_asphalt_c": ("asphalt", (9, 0.05, (0.5, 0.5, 0.52))),
+    "ground_sidewalk_c": ("concrete", None),
 }
 # 源文件名 -> 目标材质名（soil 复用 ground_dirt 的图）
 SRC_NAME = {"ground_asphalt_a": "asphalt_a", "ground_asphalt_b": "asphalt_b",
             "ground_sidewalk_a": "sidewalk_a", "ground_sidewalk_b": "sidewalk_b",
-            "ground_crosswalk": "crosswalk", "ground_curb": "curb", "ground_soil": "ground_dirt"}
+            "ground_crosswalk": "crosswalk", "ground_curb": "curb", "ground_soil": "ground_dirt",
+            "ground_asphalt_c": "asphalt_c", "ground_sidewalk_c": "sidewalk_c"}
 
 
 def write_vtf(path: Path, img: Image.Image, normal: bool) -> None:

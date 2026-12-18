@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/wall_interior"
+	"$bumpmap" "coord2map/wall_interior_n"
+	"$surfaceprop" "plaster"
+	"$phong" "1"
+	"$phongexponent" "6"
+	"$phongboost" "0.04"
+	"$phongtint" "[0.62 0.62 0.62]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"%keywords" "l4d2,city,facade"
+}

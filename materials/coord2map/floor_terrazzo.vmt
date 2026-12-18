@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/floor_terrazzo"
+	"$bumpmap" "coord2map/floor_terrazzo_n"
+	"$surfaceprop" "tile"
+	"$phong" "1"
+	"$phongexponent" "42"
+	"$phongboost" "0.24"
+	"$phongtint" "[0.7 0.7 0.7]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"%keywords" "l4d2,city,facade"
+}
