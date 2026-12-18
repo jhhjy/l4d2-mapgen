@@ -59,7 +59,7 @@ export const AUTO_ADDITIONS = {
   "models/props_equipment/sleeping_bag2.mdl"
  ],
  "debris": [
-  "models/brokenglass_piece.mdl",
+  // 剔除 brokenglass_piece：模型未编译 $staticprop，建 prop_static 报 "must be compiled with $staticprop" 并被删（b3 日志 Error!）。
   "models/props_c17/handrail04_brokencorner.mdl",
   "models/props_c17/handrail04_brokenlong.mdl"
  ],

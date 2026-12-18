@@ -1,0 +1,11 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/tower_facade_e"
+	"$surfaceprop" "concrete"
+	"$phong" "1"
+	"$phongexponent" "14"
+	"$phongboost" "0.06"
+	"$phongtint" "[0.72 0.72 0.70]"
+	"$phongfresnelranges" "[0.12 0.4 0.9]"
+	"%keywords" "l4d2,city,facade,tower"
+}

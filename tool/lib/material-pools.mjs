@@ -127,7 +127,7 @@ export const MATERIAL_POOLS = {
   // 8) 杂物
   junk: [
     "models/props_junk/cardboard_box04.mdl",
-    "models/props_junk/cardboard_box05.mdl",
+    // 剔除 cardboard_box05：prop_physics 专用，建 prop_static 被 vbsp 删除报错（b3 日志 Error!）。
     "models/props_junk/cinderblock01a.mdl",
     // 【裁定14】props_junk/furnituremattress001a.mdl 挂载内容中不存在，
     // vbsp 报 Error loading studio model；按令剔除（R339 同款卫生）。

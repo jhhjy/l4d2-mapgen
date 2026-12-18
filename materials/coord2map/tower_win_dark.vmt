@@ -1,0 +1,11 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/tower_win_dark"
+	"$surfaceprop" "glass"
+	"$phong" "1"
+	"$phongexponent" "150"
+	"$phongboost" "0.34"
+	"$phongtint" "[0.52 0.64 0.78]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"%keywords" "l4d2,city,window"
+}

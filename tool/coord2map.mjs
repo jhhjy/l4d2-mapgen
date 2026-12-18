@@ -9224,7 +9224,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const JUNK_ISLAND = [
       "models/props_junk/wood_crate002a.mdl",
       "models/props_junk/cardboard_box04.mdl",
-      "models/props_junk/cardboard_box05.mdl",
+      // 剔除 cardboard_box05：prop_physics 专用模型，建 prop_static 被 vbsp 删除并报错（b3 日志 Error!）。
       "models/props_junk/plasticcrate01a.mdl",
       "models/props_urban/oil_drum001.mdl",
       "models/props_urban/tire001.mdl",

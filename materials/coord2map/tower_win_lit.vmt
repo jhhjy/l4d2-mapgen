@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/tower_win_lit"
+	"$surfaceprop" "glass"
+	"%keywords" "l4d2,city,window"
+}

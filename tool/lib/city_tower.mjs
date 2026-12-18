@@ -85,10 +85,12 @@ const MAT = {
 // 【R567】金属拉丝钢板盒（模块级，供 buildCityTower / layoutForFloor / buildStairs 跨函数共用）：
 //   METAL_MATS 实心盒（塔身外壳、楼梯井断点封堵）；METAL_DETAIL 薄板（隔板/机柜/竖梃/横梁，底面 NODRAW）。
 //   uv 0.075（世界单位/纹素）→ 1024 贴图铺 76.8u≈1.95m，2×2 拉丝板各 ~0.98m。
-const METAL_MATS = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: MAT.ceil, uv: 0.075 };
+// 盒底统一 NODRAW：实心盒底面（压在楼板/墙内不可见）若贴天花/金属/铝，会被按 0.092/0.075/0.02
+// 铺成 19cm/5cm 迷你格（ceiling_tile 0.075×12、0.02×12 残留来源）；不可见面直接 NODRAW，不混用不同尺度 uv。
+const METAL_MATS = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
 const METAL_DETAIL = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
 // 【R567 第三批】铝框收口条（幕墙竖梃/横梁、门套）：frame_alu，uv 0.02 → 1024 贴图铺 20.5u≈0.52m（砂纹铝近景）。
-const ALU_MATS = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: MAT.ceil, uv: 0.02 };
+const ALU_MATS = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW", uv: 0.02 };
 const ALU_DETAIL = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW", uv: 0.02 };
 
 // 外墙立面贴图缩放（uv = 世界单位/纹素；整张 1024 贴图铺 1024*uv 世界单位）。
@@ -155,15 +157,17 @@ export function buildCityTower(doc, ctx) {
   //   boxMats/slabMats 顶面水磨石/天花：uv 0.092（1024 铺 94u≈2.4m，4×4 砖各 60cm，与吊顶 600×600 对齐）；
   //   intWallMats 内墙乳胶漆：uv 0.10（1024 铺 102u≈2.6m，一层墙高内滚涂纹/细裂清晰）；
   //   METAL 拉丝钢板 0.075（1.95m 一铺，2×2 板各 ~1m）；FACADE_UV=0.25（6.5m 一铺，板 1.6m）。
-  const boxMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil, uv: 0.092 };
+  // 地面/楼板混合盒：顶面水磨石、底面天花；侧墙用内墙乳胶漆，不再挂外墙 facade（外墙立面只走 facadeMats 0.25），
+  // 避免 facade 被 0.092 口径铺成 2.4m 大板（此前 facade 0.092×460 残留来源）。
+  const boxMats = { top: MAT.floor, side: MAT.wallInterior, bottom: MAT.ceil, uv: 0.092 };
   const wallMats = { top: MAT.wall, side: MAT.wall, bottom: MAT.ceil };
   // 外墙专用盒：立面用 facade 贴图并按 FACADE_UV 缩放板节奏；内部隔墙仍走 intWallMats。
   const facadeMats = { top: MAT.wall, side: MAT.wall, bottom: MAT.ceil, uv: FACADE_UV };
   // 内墙专用盒：顶面地板、侧墙乳胶漆、底面天花（核心筒/电梯井/楼梯侧墙）
   const intWallMats = { top: MAT.floor, side: MAT.wallInterior, bottom: MAT.ceil, uv: 0.10 };
   const ceilMats = { top: MAT.ceil, side: MAT.wallAlt, bottom: MAT.ceil };
-  // 楼板盒：顶面地板、侧面墙、底面（=下一层天花）用可见天花材质，避免抬头被 NODRAW 剔除透视到上层/天空
-  const slabMats = { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil, uv: 0.092 };
+  // 楼板盒：顶面地板、侧面内墙、底面（=下一层天花）用可见天花材质，避免抬头被 NODRAW 剔除透视到上层/天空
+  const slabMats = { top: MAT.floor, side: MAT.wallInterior, bottom: MAT.ceil, uv: 0.092 };
 
   const solids = { shells: 0, details: 0, props: 0, entities: 0 };
 
@@ -231,6 +235,11 @@ export function buildCityTower(doc, ctx) {
   addBox(-H - OUT_E, -H - OUT_E, -24, H + OUT_E, H + OUT_E, 0,
     { top: "coord2map/ground_sidewalk_a", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
 
+  // 【R567 第四批】外立面密窗格（设计 H3.2/H5.3）：四面外墙外表面贴 func_detail 窗单元浮雕。
+  //   放在墙体/基座之后、塔身填实之前执行；不改墙面密封、不改室内几何。
+  const winStats = buildFacadeWindows(doc, { cx, cy, gz, H, W, rng, stats });
+  solids.details += winStats.brushes;
+
   // 不开放塔身（1296–2220）：核心筒四周填实，中央 ±120 电梯井留空贯通到天台。
   // 四块拼：左右两条 + 上下两条，把电梯井道从填实里剔除，轿厢可上到 2220。
   addBox(-C, -C, TOWER.sealedZ, -120, C, shellTop, METAL_MATS);
@@ -278,12 +287,23 @@ export function buildCityTower(doc, ctx) {
     } else {
       emitSlab(z0, DROP_HOLES[fl.id] || null, slabMats);
     }
-    // 核心筒墙（四面，各留一处门洞通环廊）
-    const coreDoorGap = 0;
-    wallXWithDoor(-C, -C, C, coreDoorGap, z0, z1, intWallMats);
-    wallXWithDoor(C, -C, C, coreDoorGap, z0, z1, intWallMats);
-    wallYWithDoor(-C, -C, C, coreDoorGap, z0, z1, intWallMats);
-    wallYWithDoor(C, -C, C, coreDoorGap, z0, z1, intWallMats);
+    // 核心筒墙：仅电梯停靠层（1F/3F/4F/6F/8F，候梯厅在位）四面各留一处 56 门洞通环廊；
+    // 非停靠层（2F/5F/7F）没有候梯厅、不可达，门洞背后是 8u 外实心金属块且无灯，
+    // 环廊帧门洞会透出纯黑噪点（b5 in_wall 中央黑洞口）。整墙封死，不再开口。
+    const CORE_DOOR_FLOORS = new Set(["F1", "F3", "F4", "F6", "F8"]);
+    if (CORE_DOOR_FLOORS.has(fl.id)) {
+      const coreDoorGap = 0;
+      wallXWithDoor(-C, -C, C, coreDoorGap, z0, z1, intWallMats);
+      wallXWithDoor(C, -C, C, coreDoorGap, z0, z1, intWallMats);
+      wallYWithDoor(-C, -C, C, coreDoorGap, z0, z1, intWallMats);
+      wallYWithDoor(C, -C, C, coreDoorGap, z0, z1, intWallMats);
+    } else {
+      // 非停靠层封墙：西/东/南/北四面 16 厚实心墙，墙厚与门洞墙对齐（±W/2）
+      addBox(-C - W / 2, -C, z0, -C + W / 2, C, z1, intWallMats); // 西
+      addBox(C - W / 2, -C, z0, C + W / 2, C, z1, intWallMats);    // 东
+      addBox(-C, -C - W / 2, z0, C, -C + W / 2, z1, intWallMats); // 南
+      addBox(-C, C - W / 2, z0, C, C + W / 2, z1, intWallMats);    // 北
+    }
 
     // —— 各层平面布局（主题互异，禁止同一套平面只换标签）——
     const layout = layoutForFloor(doc, {
@@ -357,6 +377,7 @@ export function buildCityTower(doc, ctx) {
     drops: [ { id: "D1", from: "F4", to: "F3", hole: 96 }, { id: "D2", from: "F2", to: "F1", hole: 96 } ],
     breaks: [ { stair: "A", between: ["F3", "F4"], reason: "实体杂物堵死" }, { stair: "B", between: ["F5", "F6"], reason: "起火实体+烟雾不放通" } ],
     gates: [ { id: "闸1", from: "6F 配电室", to: "1F 呼梯按钮通电" }, { id: "闸2", from: "4F 监控室", to: "6F→7F 防火门解锁" } ],
+    facadeWindows: winStats,
     solids,
   };
   logTower(stats);
@@ -366,6 +387,8 @@ export function buildCityTower(doc, ctx) {
 function layoutForFloor(doc, ctx) {
   const { fl, addBox, addDetail, addProp, addEntity, wallXWithDoor, wallYWithDoor, wx, wy, wz, H, C, W, DW, r, rng, MAT } = ctx;
   const theme = fl.theme, z0 = fl.z0, z1 = fl.z1;
+  // 【R567 b8】内隔墙材质在本函数内自建（与 buildCityTower 的 intWallMats 同参：内墙漆 + uv0.10）
+  const intWallMats = { top: MAT.floor, side: MAT.wallInterior, bottom: MAT.ceil, uv: 0.10 };
   const sig = [];
   const models = MODELS[theme] || MODELS.lobby;
 
@@ -400,10 +423,13 @@ function layoutForFloor(doc, ctx) {
       [-H, -H, -M, -M],  // 西南  x[-800,-368], y[-800,-368]
     ];
     rooms.forEach(([x0, y0, x1, y1], i) => {
-      wallXWithDoor(y0, x0, x1, (x0 + x1) / 2, z0, z1);
-      wallXWithDoor(y1, x0, x1, (x0 + x1) / 2, z0, z1);
-      wallYWithDoor(x0, y0, y1, (y0 + y1) / 2, z0, z1);
-      wallYWithDoor(x1, y0, y1, (y0 + y1) / 2, z0, z1);
+      // 【R567 b8】原实现在四条边都调 wallX/YWithDoor 且漏传内墙材质 → 用默认外墙 facade 贴图，
+      // 外侧两面墙（±H）还凸出塔壳 8u、在幕墙外露出一排“旧装饰块”遮挡新窗格。
+      // 现在：贴塔壳的外缘两面不再建（壳体本就是墙），只建朝核心/环廊的两面内隔墙，并用内墙乳胶漆材质。
+      if (Math.abs(y0) < H - 1) wallXWithDoor(y0, x0, x1, (x0 + x1) / 2, z0, z1, intWallMats);
+      if (Math.abs(y1) < H - 1) wallXWithDoor(y1, x0, x1, (x0 + x1) / 2, z0, z1, intWallMats);
+      if (Math.abs(x0) < H - 1) wallYWithDoor(x0, y0, y1, (y0 + y1) / 2, z0, z1, intWallMats);
+      if (Math.abs(x1) < H - 1) wallYWithDoor(x1, y0, y1, (y0 + y1) / 2, z0, z1, intWallMats);
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       propSpot(cx, cy, i);
       addProp(models[1], cx - 44, cy, z0, 90);
@@ -659,10 +685,12 @@ function buildElevator(doc, ctx) {
       spawnflags: "0", speed: "8", wait: "2", lip: "8",
       distance: String(doorW),
     }, doorPanel, MAT.doorSteel, null, 0.04);
-    // 候梯厅顶灯（厅门北侧 y≈170，各层一盏；补楼层四象限灯照不到的电梯厅幽暗区）
+    // 候梯厅顶灯（厅中心 y≈240、天花下 z+130，各层一盏；补楼层四象限灯照不到的电梯厅幽暗区）。
+    // 原贴门灯 y=170、z+72 被门立柱/北墙包在井道侧，8F 厅内实测全黑（mean4.4 暗97%）；
+    // 本轮移到厅中心天花下（天花 1296，灯 z+130=1282，下 14u）并提亮度 230→280、距离 360→440。
     addEntity("light", {
-      origin: `${wx(ecx)} ${wy(shaft + 50)} ${wz(s.z + 72)}`,
-      _light: "255 240 214 230", _distance: "360", _lightHDR: "-1 -1 -1 1",
+      origin: `${wx(ecx)} ${wy(shaft + 120)} ${wz(s.z + 130)}`,
+      _light: "255 240 214 280", _distance: "440", _lightHDR: "-1 -1 -1 1",
     });
   });
 
@@ -821,6 +849,177 @@ function buildRooftop(doc, ctx) {
   addEntity("light", { origin: `${wx(0)} ${wy(0)} ${wz(zR + 120)}`, _light: "220 235 255 260", _distance: "1100", _lightHDR: "-1 -1 -1 1" });
 }
 
+// ────────────────────────────────────────────────────────────────────
+// 【R567 第四批·v2】塔楼外立面「整幅幕墙贴图 + 几何亮窗」两级方案（设计文档 H3.2 / H5.3）
+//
+//   背景：v1 曾用 958 把独立窗盒 func_detail 刷逐窗拼立面，gen 能出但 vbsp 编译报
+//         "Brush ...: nummapbrushes == MAX_MAP_BRUSHES"（L4D2 上限 8192，b6 已 7769 把，
+//          只剩 423 把余量）。改两级：
+//   ① 幕墙贴图（远景+中景）：4 面外墙外各贴 3u 厚大盒（共 6 把刷：西/东/北各 1 把，
+//      南墙因主入口门洞拆 3 段），贴 tool/make_r567_towerfacade.py 烘的 2048² 整幅贴图
+//      （周期 576u = 6 开间 × 4 层 = 24 扇窗；含预制板/板缝/螺栓孔/流挂/窗框玻璃/百叶/
+//       破窗/窗洞内阴影/窗台高光）：
+//         coord2map/tower_facade_e     南（u=+x）与东（u=+y）立面
+//         coord2map/tower_facade_south 南立面（首层主入口两侧 2 格为盲板，避开门洞）
+//         coord2map/tower_facade_w     北（u=-x）与西（u=-y）立面（e 的水平镜像）
+//      uv = 576/2048 = 0.28125 世界单位/纹素；竖面 v=+z 从 0 起 → vshift 0 即对齐
+//      （贴图 Z 坐标 = 世界 z 局部相位 gz mod 144 = 15，baked 时已按此相位烘好）。
+//   ② 几何亮窗（近景+夜景窗灯）：在幕墙外表面叠 48×96×3u 小盒（凸出幕墙 2u、嵌入 1u），
+//      UnlitGeneric 自发光 coord2map/tower_win_lit（暖）/ tower_win_lit_cool（冷），
+//      每格按 rng() < LIT_PROB 抽样（约 14% ≈ 134 把，远小于 423 余量）；
+//      亮窗盒网格必须与 baked 贴图窗格逐格对齐 → 相位断言（cMod=24 / fz=15），
+//      若换 seed 导致相位不同，须以新 cx/cy/gz 重烘 tower_facade（生成器接受三参数）。
+//   相位公式（与 make_r567_towerfacade.py 同一套）：
+//     bay0=-720；deltaX=mod(24-cx-bay0,48)=20；deltaY=34→-14；cMod=mod(cx+bay0+deltaX,96)=24；
+//     亮窗盒 vshift 对齐 tower_win_* 贴图（512×1024，uv=0.09375，窗顶 = 第 0 行）。
+// ────────────────────────────────────────────────────────────────────
+const WIN = {
+  w: 48, h: 96, bay: 96, bays: 16,
+  uv: 48 / 512,        // 0.09375 世界单位/纹素：512×1024 窗贴图正好铺 48u×96u
+  out: 2, in: 1,       // 亮窗盒凸出幕墙外表面 2u、嵌入 1u
+};
+const WIN_PERIOD_U = 48;         // 亮窗贴图 u 周期（世界单位）
+const WIN_PERIOD_V = 1024;       // 亮窗贴图 v 周期（纹素）
+const LIT_PROB = 0.14;           // 亮窗抽样概率（≈134 把/958 格，设计 H5.3 要求 ≥10%）
+const LIT_MATS = [
+  { mat: "coord2map/tower_win_lit", w: 0.60 },        // 暖光窗 60%
+  { mat: "coord2map/tower_win_lit_cool", w: 0.40 },   // 冷光窗 40%
+];
+const FACADE_CLAD = {
+  periodU: 576, texPx: 2048,
+  uv: 576 / 2048,      // 0.28125 世界单位/纹素
+  out: 2, in: 1,       // 幕墙大盒凸出原墙面 2u、嵌入 1u（顶/底 NODRAW）
+  bakeCMod: 24,        // tower_facade 贴图烘死时的开间相位（+u 立面窗心局部 U mod 96）
+  bakeFz: 15,          // tower_facade 贴图烘死时的楼层相位（世界 z mod 144）
+  matE: "coord2map/tower_facade_e",
+  matS: "coord2map/tower_facade_south",
+  matW: "coord2map/tower_facade_w",
+};
+
+function buildFacadeWindows(doc, ctx) {
+  const { cx, cy, gz, H, rng, stats } = ctx;
+  const r = (v) => Math.round(v);
+  const mod = (a, n) => ((a % n) + n) % n;
+  const NODRAW = "TOOLS/TOOLSNODRAW";
+
+  // —— 行表：窗底/窗顶局部 z（相对塔基 gz），15 行 = F1 两行 + F2–F8 + 不开放塔身 6 行 ——
+  const rows = [];
+  rows.push({ zb: 24, zt: 120, tag: "F1-a" });
+  rows.push({ zb: 144, zt: 240, tag: "F1-b" });
+  for (let fi = 1; fi < FLOORS.length; fi++) {
+    const z0 = FLOORS[fi].z0;
+    rows.push({ zb: z0 + 24, zt: z0 + 120, tag: FLOORS[fi].id });
+  }
+  for (let k = 0; k < 6; k++) {
+    const z0 = TOWER.sealedZ + 144 * k;   // 1296 + k*144：最后一行窗顶 2136，留 84u 冠带
+    rows.push({ zb: z0 + 24, zt: z0 + 120, tag: "T" + (k + 1) });
+  }
+
+  // —— 立面相位（与贴图烘焙同一套公式）——
+  const bay0 = -(WIN.bays * WIN.bay) / 2 + WIN.bay / 2;    // -720：最左开间中心
+  const deltaX = mod(24 - cx - bay0, WIN_PERIOD_U);        // 南/北面（u 沿 ±x）
+  let deltaY = mod(24 - cy - bay0, WIN_PERIOD_U);          // 东/西面（u 沿 ±y）
+  if (deltaY > 24) deltaY -= 48;                           // 取 -24..24 使两端角垛均衡
+  const cMod = mod(cx + bay0 + deltaX, 96);
+  const fz = mod(gz, 144);
+  const phasesOk = (cMod === FACADE_CLAD.bakeCMod && fz === FACADE_CLAD.bakeFz);
+  if (!phasesOk && stats) {
+    (stats.warnings || (stats.warnings = [])).push(
+      `facade phases mismatch: cMod=${cMod} fz=${fz} (baked ${FACADE_CLAD.bakeCMod}/${FACADE_CLAD.bakeFz}) → 需按新相位重烘 tower_facade`);
+  }
+  // 亮窗盒逐行 vshift：把窗顶世界 z 的 texel v 对齐到 1024 整数倍（窗贴图第 0 行 = 窗顶）
+  const vshiftOf = (zt) => mod(-Math.round((gz + zt) / WIN.uv), WIN_PERIOD_V);
+
+  // ── ① 幕墙大盒（6 把刷，func_detail）：世界坐标 x/y/z ──
+  const cladMat = (mat) => ({ top: NODRAW, side: mat, bottom: NODRAW, uv: FACADE_CLAD.uv });
+  const zA = gz;                    // 基座顶 = 塔基 0
+  const zB = gz + TOWER.roofZ;      // 2220：贴到塔冠底
+  const O = FACADE_CLAD.out, I = FACADE_CLAD.in;
+  let cladCount = 0;
+  doc.beginDetail();
+  // 西（x∈[-H-2,-H+1]；u=-y → 镜像版）
+  doc.box(r(cx - H - O), r(cy - H), r(zA), r(cx - H + I), r(cy + H), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
+  // 东（x∈[H-1,H+2]；u=+y → e 版）
+  doc.box(r(cx + H - I), r(cy - H), r(zA), r(cx + H + O), r(cy + H), r(zB), cladMat(FACADE_CLAD.matE)); cladCount++;
+  // 北（y∈[H-1,H+2]；u=-x → 镜像版）
+  doc.box(r(cx - H), r(cy + H - I), r(zA), r(cx + H), r(cy + H + O), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
+  // 南（y∈[-H-2,-H+1]；u=+x → south 版；主入口门洞 x∈[-28,28] z∈[0,72] → 拆左段/右段/门楣上段）
+  const dzTop = gz + 72;            // 门楣底世界 z
+  doc.box(r(cx - H), r(cy - H - O), r(zA), r(cx - 29), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx + 29), r(cy - H - O), r(zA), r(cx + H), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx - 29), r(cy - H - O), r(dzTop), r(cx + 29), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
+
+  // ── ② 几何亮窗（UnlitGeneric 自发光小盒，func_detail 同组）──
+  const pickLit = () => {
+    const v = rng();
+    let acc = 0;
+    for (const m of LIT_MATS) { acc += m.w; if (v < acc) return m.mat; }
+    return LIT_MATS[LIT_MATS.length - 1].mat;
+  };
+  const walls = [
+    { name: "S", axis: "x", delta: deltaX, face: -H, dir: -1 },
+    { name: "N", axis: "x", delta: deltaX, face: H, dir: 1 },
+    { name: "W", axis: "y", delta: deltaY, face: -H, dir: -1 },
+    { name: "E", axis: "y", delta: deltaY, face: H, dir: 1 },
+  ];
+  // 南立面盲板开间（与 make_r567_towerfacade.py 同步）：baked south 贴图把「与主入口门洞
+  //   世界 x∈[cx-29,cx+29] 有交叠」的南墙 F1-a 开间置为空白混凝土；贴图沿整面墙每 576u 重复，
+  //   所以整面南墙首层共有 3 格盲板（每周期 1 格），这些格同样不能叠亮窗盒。
+  const blankBays = [];
+  for (let j = 0; j < 6; j++) {
+    const uc = FACADE_CLAD.bakeCMod + 96 * j;
+    for (let k = -8; k <= 8; k++) {
+      if ((uc - 24 + 576 * k) < cx + 29 && (uc + 24 + 576 * k) > cx - 29) { blankBays.push(j); break; }
+    }
+  }
+  const litByMat = {};
+  let cells = 0, skippedDoor = 0, litTotal = 0;
+  for (const wl of walls) {
+    for (const row of rows) {
+      const vshift = vshiftOf(row.zt);
+      for (let b = 0; b < WIN.bays; b++) {
+        const c = bay0 + wl.delta + WIN.bay * b;       // 窗中心（局部，沿轴）
+        // 南墙 F1 首行：baked 贴图里是盲板的格（与门洞交叠）不叠亮窗盒
+        if (wl.name === "S" && row.tag === "F1-a") {
+          const j = mod(Math.round((cx + c - FACADE_CLAD.bakeCMod) / 96), 6);
+          if (blankBays.includes(j)) { skippedDoor++; continue; }
+        }
+        cells++;
+        if (rng() >= LIT_PROB) continue;                // 未抽中：保留 baked 贴图窗型（暗/百叶/破窗）
+        const mat = pickLit();
+        const lo = c - WIN.w / 2, hi = c + WIN.w / 2;
+        // 幕墙外表面在局部 face∓O 处；亮窗盒自此外表面再凸出 WIN.out、并向内嵌入幕墙 WIN.in
+        let x0, y0, x1, y1;
+        if (wl.axis === "x") {
+          const yA = wl.dir < 0 ? wl.face - O - WIN.out : wl.face + O - WIN.in;
+          const yB = wl.dir < 0 ? wl.face - O + WIN.in : wl.face + O + WIN.out;
+          x0 = cx + lo; x1 = cx + hi; y0 = cy + yA; y1 = cy + yB;
+        } else {
+          const xA = wl.dir < 0 ? wl.face - O - WIN.out : wl.face + O - WIN.in;
+          const xB = wl.dir < 0 ? wl.face - O + WIN.in : wl.face + O + WIN.out;
+          y0 = cy + lo; y1 = cy + hi; x0 = cx + xA; x1 = cx + xB;
+        }
+        // 注：prism 顶/底不可见 → NODRAW；四周侧面用窗贴图；vshift 对齐窗顶
+        doc.box(r(x0), r(y0), r(gz + row.zb), r(x1), r(y1), r(gz + row.zt),
+          { top: NODRAW, side: mat, bottom: NODRAW, uv: WIN.uv, lightmap: 16, vshift });
+        litByMat[mat] = (litByMat[mat] || 0) + 1;
+        litTotal++;
+      }
+    }
+  }
+  doc.endDetail();
+
+  const warm = litByMat["coord2map/tower_win_lit"] || 0;
+  const cool = litByMat["coord2map/tower_win_lit_cool"] || 0;
+  return {
+    method: "cladding+baked-tex+lit-brushes",
+    brushes: cladCount + litTotal,
+    cladding: { pieces: cladCount, matE: FACADE_CLAD.matE, matS: FACADE_CLAD.matS, matW: FACADE_CLAD.matW, uv: FACADE_CLAD.uv, periodU: FACADE_CLAD.periodU },
+    lit: { total: litTotal, warm, cool, ratio: +(litTotal / Math.max(1, cells)).toFixed(4), prob: LIT_PROB, byMat: litByMat },
+    cells, skippedDoor, bays: WIN.bays, rows: rows.length,
+    grid: { bay0, deltaX, deltaY, cMod, fz, phasesOk, bakeCMod: FACADE_CLAD.bakeCMod, bakeFz: FACADE_CLAD.bakeFz, uvWin: WIN.uv, blankBays },
+  };
+}
 // 日志回写
 function logTower(stats) {
   const ct = stats.cityTower;

@@ -20,8 +20,10 @@ param(
     [double]$FirstSec = 60,
     [double]$StepSec = 12,
     [double]$OffsetSec = 3,
-    [int]$Width = 1280,
-    [int]$Height = 720,
+    # 成片尺寸：0 = 跟随主屏物理分辨率（推荐，2560x1440 屏就是 2560x1440，不再降采样）
+    # 之前写死 1280x720 会把 2K 屏细节砍掉两次（先按 150% 缩放抓 1707x960，再缩到 720p）
+    [int]$Width = 0,
+    [int]$Height = 0,
     # 图名前缀：默认按「地图名_批次」生成，避免再从 r517 old 前缀追溯（用户 2026-12-15 要求）
     [string]$NamePrefix = '',
     # 按地图 echo 的 MARK 打点取帧（游戏时间同步），默认关，老链路仍走墙钟
@@ -53,8 +55,17 @@ public class W36 {
     [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr h, bool alt);
     // 按一下 Alt 可以解锁"前台窗口只能由前台进程切换"的系统限制
     [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    // 声明 DPI 感知：不声明的话 PowerShell 拿到的 Screen.Bounds 是 150% 缩放后的逻辑像素（1707x960），
+    // 截屏会被系统先缩一次，2K 屏等于白瞎
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
 '@
+
+# 先声明 DPI 感知，再读屏幕尺寸（顺序不能反，否则读到的是缩放后的逻辑分辨率）
+[W36]::SetProcessDPIAware() | Out-Null
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+if ($Width -le 0)  { $Width  = $screen.Width }
+if ($Height -le 0) { $Height = $screen.Height }
 
 # ---------------------------------------------------------------------------
 # 抢前台：先整体最小化其它窗口，再 SwitchToThisWindow + Alt 解锁，最后校验句柄
@@ -89,6 +100,12 @@ function Save-ScreenShot([string]$path) {
     $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+    if ($Width -eq $b.Width -and $Height -eq $b.Height) {
+        # 源尺寸就是目标尺寸：直接落盘，不做二次缩放（保细节）
+        $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+        $g.Dispose(); $bmp.Dispose()
+        return
+    }
     $sc = New-Object System.Drawing.Bitmap $Width, $Height
     $g2 = [System.Drawing.Graphics]::FromImage($sc)
     $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
