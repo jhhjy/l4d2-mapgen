@@ -1117,3 +1117,27 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 1. 屋顶平证 / 视觉家族探针仍缺（2 UNKNOWN 延续）。
 2. synth_far 的阳光角度本身偏低（整幅偏昏），属城市光照档位设计，不在本轮改。
 3. 下一步候选（b11）：① 在仓库内补最小屋顶/视觉探针，收掉 2 条 UNKNOWN；② 216 机位 plan 按新塔心 (-3404,-3370,483) 重算排期；③ 破窗贴图 4 层一循环与 degenerateFaces 存量；④ city_c2 / c3 复用本轮材质与塔楼改造并实拍。
+
+---
+
+## 8.32 R567 第十一轮 b11：塔楼幕墙相位对齐重烘（修 b9 抬基引入的 36u 错位）+ 破窗贴图重绘（2026-12-19 04:25 – 04:50）
+
+### AY. 本轮发现的两个真实缺陷（均由 b9 抬塔基 + 实拍放大追出）
+1. **幕墙烘焙相位错位 36u（b9 引入，b10 继承）**：b8 时塔基 gz=447，`447 mod 144 = 15`，`tool/make_r567_towerfacade.py` 以 fz=15 烘死三面 `tower_facade_{e,south,w}`，`city_tower.mjs` 里 `FACADE_CLAD.bakeFz=15`。b9 把 gz 抬到 483 后 `483 mod 144 = 51`，运行时 `phasesOk=false`（会写 stats.warnings），但 b9/b10 没把告警显示出来也未重烘 → 烘焙窗格比真实窗行低 36u：① 亮窗盒（tower_win_lit/lit_cool 540 面）与烘焙暗窗不在同一格；② 底行 F1-a 窗被地面切掉下半（b10 裁切 `crop_b10_door.png` 里底排窗无窗台）；③ 顶行窗被幕墙顶截半。
+2. **破窗贴图卡通化**：`tower_win_broken.png`（512×1024，烘进 tower_facade）旧版主窗 80% 纯黑洞口 + 左上/右下大白残片 + 底边白牙 + 2px 纯白断口线，实拍放大 `crop_b10_door.png` 中像撕纸黑块。
+
+### AZ. 本轮改动
+- `tool/make_r567_towerwin.py` `make_broken()` 重绘：① 洞内由纯黑改为深蓝灰渐变 (32,36,44)→(19,22,28)→(10,12,16)，加暗后墙横带/竖柱剪影/地面微反光；② 残片缩小并贴边角（左上 150×170、右下 122×210、底边矮齿 10–40px，另加左下小楔/顶右小片），配色压到灰蓝 (72,86,102)→(26,34,44)；③ 断口亮线 2px×0.95 → 1px×0.55；④ 加残片掩膜 `shard_m`，裂纹只许画在残片/上亮子玻璃内，禁止悬在黑洞里；⑤ 轻微浮尘噪点。重生成并部署：`tower_win_broken.vtf` md5 `4ABA5E3EA29449077384C914D780A331`（repo=game），统计 mean 46.3 / p5 15 / p50 25 / p95 96 / span 81（旧版 mean 更低且 max 213 刺白）。
+- `tool/make_r567_towerfacade.py`：按实际 `cx=-3404.4094440067556, cy=-3370, gz=483` 重烘三面幕墙（日志 `phases: deltaX=20.409 deltaY=-14.0 c_mod=24 fz=51`、`south blanks: row r=3 bays [0]`；`tower_facade_e md5 138115DCD85AAF86DBBDED229DBBF7EF`、`south B5F2B986D210B1688186F18F1AC94882`、`w 0xADB2BDFCD06FA1F8AD101154C71D213A`）；默认参数从过时的 (-3404,-3370,447) 改为当前实际值并加注释说明错位事故，克隆后直接跑脚本即对齐。
+- `tool/lib/city_tower.mjs` `FACADE_CLAD.bakeFz` 15 → **51**（注释记录 b9/b11 原因）。b11 gen 输出 `phasesOk: true`、`bakeFz: 51`、无 warnings（b10 为 false）。
+
+### BA. 校验与复拍
+- b11 gen（同命令，out=`_r567_b11\gen`）：VMF md5 `C1D090FD647FBF3F4B6E1B057807646C` 与 b10 **逐字节相同**（本轮只改材质与相位常量，不动几何）→ 直接复用 b10 的 bsp（37,015,176B，md5 `50DF632FE8F2CCE0511BC198E8F1FFC0`）、nav（13,798,987B）与 verify bsp；未重跑编译/NAV（几何哈希一致，无浪费）。
+- 重拍 b11_verify 9/9 ok（`shots\b11_verify`；b11a_verify 为改烘前旧拍已归档）：mean 61.9–115.6、over worst 1.2%（synth_far，组内 0.72% 门禁面口径）；broken window 变暗使整组 mean 由 94.97→95.21。
+- 目检（`_r567_prev11\b11_south_door_w.jpg`、`crop_b11_door.png`、`crop_b11_brokenwin.png`）：**底排窗露出完整窗台并与地面留出墙裙**；亮窗盒与烘焙暗窗同格同列不再错位；破窗变为暗室 + 边角残片灰蓝反光，不再有刺白锯齿；塔楼正立面网格整齐，南门洞完整。
+- gate（`_r567_b11\gate_full.json`）：**QUALITY_SCORE 85/100；19 PASS / 0 NOT_MET / 2 UNKNOWN / 1 INFO**（与 b10 同）；mat.distinct 38、brush_luma 零 27.3%/均亮 114.0、shot.too_dark 最暗 mean 60.61、det 3/3 均 PASS。
+
+### BB. 遗留与下一步
+1. 屋顶平证 / 视觉家族探针仍缺（2 UNKNOWN）。
+2. 216 机位 plan 需按新塔心/新立面重算排期；city_c2、city_c3 可复用本套材质与塔楼（gz 各自取 +40 与 bakeFz 对应重烘）。
+3. 组织者 o_000By7iDhYo 仍 idle 未回复；仅本地提交不 push。

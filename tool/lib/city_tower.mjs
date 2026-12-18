@@ -909,7 +909,8 @@ const FACADE_CLAD = {
   uv: 576 / 2048,      // 0.28125 世界单位/纹素
   out: 2, in: 1,       // 幕墙大盒凸出原墙面 2u、嵌入 1u（顶/底 NODRAW）
   bakeCMod: 24,        // tower_facade 贴图烘死时的开间相位（+u 立面窗心局部 U mod 96）
-  bakeFz: 15,          // tower_facade 贴图烘死时的楼层相位（世界 z mod 144）
+  bakeFz: 51,          // 【R567-b11】楼层相位（世界 z mod 144）：b9 塔基抬到 gz=483 后 483 mod 144 = 51；
+                       // 旧值 15 是 b8 gz=447 时烘的，导致亮窗盒与烘焙窗格错位 36u；已按 gz=483 重烘 tower_facade 三面
   matE: "coord2map/tower_facade_e",
   matS: "coord2map/tower_facade_south",
   matW: "coord2map/tower_facade_w",

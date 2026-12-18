@@ -369,87 +369,107 @@ def make_lit_cool(rng):
 
 
 def make_broken(rng):
-    """破窗：室内全黑 + 四角/底边残留玻璃碎片（带白亮断口）+ 放射裂纹"""
+    """破窗（R567-b11 重绘）：室内暗部有层次 + 残片收敛到边角 + 断口不再刺白。
+
+    旧版问题（b8/b9/b10 放大实拍）：主窗 80% 是纯黑洞口，左上/右下两块大残片 + 底边一排
+    白牙，断口线 2px 纯白 → 远看像卡通撕纸黑块，是全塔最扎眼的一类窗。
+    新版：① 洞内不再纯黑——顶部深蓝灰 (30,34,42) 渐到 (10,12,16)，加极暗后墙横带/竖柱剪影
+    与地面微反光；② 残片缩小并贴边角（左上 150×170、右下 120×200、底边矮齿 10–40px），
+    颜色压到灰蓝 (70,84,100)→(26,34,44)；③ 断口亮线改 1px、亮度 0.55 且带透明度，
+    裂纹亮度同样减半；④ 加少量浮尘噪点。结构/尺寸/窗框绘制与原版完全一致。
+    """
     yy, xx = yy_xx()
     arr = np.zeros((H, W, 3), np.float32)
-    g = vgrad(0, H, [(0.0, (15, 17, 20)), (0.45, (8, 9, 11)), (1.0, (2, 2, 3))])
+    # ① 室内暗部：上亮下暗的深蓝灰渐变（不再纯黑）
+    g = vgrad(0, H, [(0.0, (32, 36, 44)), (0.45, (19, 22, 28)), (1.0, (10, 12, 16))])
     arr[:] = g[:, None, :]
-    # 洞内深处隐约的楼层结构（极暗横带）
-    for (yb, a) in ((420, 0.35), (700, 0.28)):
-        band = np.exp(-((yy - yb) / 26.0) ** 2) * a
-        arr += band[..., None] * col(28, 30, 34)
+    # 洞内深处隐约的室内结构：后墙横带 + 一根竖柱剪影 + 地面微反光（全部低对比）
+    for (yb, amp, sg) in ((470, 1.0, 22.0), (760, 0.55, 30.0)):
+        band = np.exp(-((yy - yb) / sg) ** 2)
+        arr += band[..., None] * np.array([13, 15, 19], np.float32) * amp
+    colm = np.exp(-((xx - 150) / 14.0) ** 2) * np.clip((yy - 330) / 40.0, 0, 1) * np.clip((900 - yy) / 60.0, 0, 1)
+    arr -= colm[..., None] * np.array([9, 10, 12], np.float32)
+    floor = np.clip((yy - 830) / 170.0, 0, 1) * 0.5
+    arr += floor[..., None] * np.array([16, 18, 22], np.float32)
 
-    def shard(poly_pts, sky=(92, 110, 128), dark=(34, 44, 54)):
-        """多边形玻璃残片：填充反射渐变 + 白亮断口线"""
+    shard_m = np.zeros((H, W), np.float32)   # 【b11】残片掩膜：裂纹只允许画在残片/亮子玻璃内，禁止悬在黑洞里
+
+    def shard(poly_pts, sky=(72, 86, 102), dark=(26, 34, 44)):
+        """多边形玻璃残片：填充灰蓝反射渐变 + 斜向柔光 + 1px 低亮断口线"""
+        nonlocal shard_m
         im = Image.new("L", (W, H), 0)
         ImageDraw.Draw(im).polygon(poly_pts, fill=255)
         m = np.asarray(im, np.float32) / 255.0
-        gy = np.clip((yy - yy.min()) / max(1.0, (yy.max() - yy.min())), 0, 1)
+        shard_m = np.maximum(shard_m, m)
         ys = [p[1] for p in poly_pts]
         y0, y1 = min(ys), max(ys)
         t = np.clip((yy - y0) / max(1.0, (y1 - y0)), 0, 1)
         c = col(*sky)[None, None, :] * (1 - t[..., None]) + col(*dark)[None, None, :] * t[..., None]
-        # 残片内部斜向反光
-        band = np.exp(-(((xx * 0.6 + yy * 0.8) - 560) / 60.0) ** 2) * 0.5
-        c = c + band[..., None] * col(80, 96, 112)
+        band = np.exp(-(((xx * 0.6 + yy * 0.8) - 560) / 70.0) ** 2) * 0.35
+        c = c + band[..., None] * col(44, 54, 66)
         arr[:] = arr * (1 - m[..., None]) + c * m[..., None]
-        # 断口亮线
+        # 断口亮线：1px、亮度 0.55（旧版 2px×0.95 纯白刺眼）
         im2 = Image.new("L", (W, H), 0)
-        ImageDraw.Draw(im2).line(poly_pts + [poly_pts[0]], fill=255, width=2)
+        ImageDraw.Draw(im2).line(poly_pts + [poly_pts[0]], fill=255, width=1)
         e = np.asarray(im2, np.float32) / 255.0
-        arr[:] = np.clip(arr + e[..., None] * col(172, 190, 204) * 0.95, 0, 250)
+        arr[:] = np.clip(arr + e[..., None] * col(150, 168, 184) * 0.55, 0, 250)
 
-    def crack(x0, y0, ang, steps, dark=False):
+    def crack(x0, y0, ang, steps, gain=0.5):
         x, y, a = float(x0), float(y0), float(ang)
         for _ in range(steps):
             a += (rng.random() - 0.5) * 0.55
             x += np.cos(a) * 1.3
             y += np.sin(a) * 1.3
             xi, yi = int(x), int(y)
-            if 0 <= xi < W and 0 <= yi < H:
-                arr[yi, xi] = np.clip(arr[yi, xi] * 0.4 + col(150, 168, 182) * 0.75, 0, 250)
-                if rng.random() < 0.18 and 0 <= xi + 1 < W:
-                    arr[yi, xi + 1] = np.clip(arr[yi, xi + 1] * 0.5 + col(126, 142, 156) * 0.6, 0, 250)
+            in_top = (PANE_TOP[1] <= yi < PANE_TOP[3] and PANE_TOP[0] <= xi < PANE_TOP[2])
+            if 0 <= xi < W and 0 <= yi < H and (shard_m[yi, xi] > 0.5 or in_top):
+                arr[yi, xi] = np.clip(arr[yi, xi] * 0.55 + col(128, 146, 162) * gain, 0, 220)
+                if rng.random() < 0.15 and 0 <= xi + 1 < W and (shard_m[yi, xi + 1] > 0.5 or in_top):
+                    arr[yi, xi + 1] = np.clip(arr[yi, xi + 1] * 0.6 + col(108, 124, 138) * gain * 0.8, 0, 220)
 
     x0, y0, x1, y1 = PANE_MAIN
-    # 左上角大残片（锯齿边从左边 520 到上边 300 附近）
-    pts_tl = [(x0, y0), (x0 + 250, y0)]
-    px, py = x0 + 250, y0
-    for k in range(1, 9):
-        px -= int(rng.integers(18, 44)); py += int(rng.integers(10, 40))
-        pts_tl.append((max(x0 + 40, px), min(y0 + 300, py)))
-    pts_tl += [(x0 + 150, y0 + 250), (x0 + 96, y0 + 268), (x0, y0 + 280)]
-    shard(pts_tl)
-    # 右下角残片
-    pts_br = [(x1, y1), (x1 - 190, y1)]
-    px, py = x1 - 190, y1
+    # 左上角残片：收敛为 150 宽 × 170 高内的小锯齿（旧版 250×300 太大）
+    pts_tl = [(x0, y0), (x0 + 150, y0)]
+    px, py = x0 + 150, y0
     for k in range(1, 7):
-        px += int(rng.integers(16, 40)); py -= int(rng.integers(18, 46))
-        pts_br.append((min(x1 - 30, px), max(y1 - 340, py)))
-    pts_br += [(x1 - 110, y1 - 300), (x1, y1 - 320)]
+        px -= int(rng.integers(14, 32)); py += int(rng.integers(12, 30))
+        pts_tl.append((max(x0 + 22, px), min(y0 + 170, py)))
+    pts_tl += [(x0 + 58, y0 + 150), (x0 + 30, y0 + 162), (x0, y0 + 166)]
+    shard(pts_tl)
+    # 右下角残片：约 120 宽 × 210 高（旧版 190×340）
+    pts_br = [(x1, y1), (x1 - 122, y1)]
+    px, py = x1 - 122, y1
+    for k in range(1, 6):
+        px += int(rng.integers(12, 28)); py -= int(rng.integers(18, 40))
+        pts_br.append((min(x1 - 22, px), max(y1 - 210, py)))
+    pts_br += [(x1 - 58, y1 - 188), (x1 - 24, y1 - 170), (x1, y1 - 196)]
     shard(pts_br)
-    # 底边一排小锯齿残片
+    # 底边矮齿：高度 10–40px、颜色更沉（旧版 26–88px 一排亮白牙）
     base_pts = [(x0, y1)]
     xs = x0
-    while xs < x1 - 60:
-        xs += int(rng.integers(38, 78))
-        hgt = int(rng.integers(26, 88))
+    while xs < x1 - 46:
+        xs += int(rng.integers(30, 62))
+        hgt = int(rng.integers(10, 40))
         base_pts.append((min(xs, x1), y1 - hgt))
-        base_pts.append((min(xs + 18, x1), y1))
+        base_pts.append((min(xs + 14, x1), y1))
     base_pts.append((x1, y1))
-    shard(base_pts, sky=(70, 84, 98), dark=(22, 28, 34))
+    shard(base_pts, sky=(46, 58, 72), dark=(18, 24, 32))
+    # 左下角小楔形残片 + 顶边右端小残片（补一点不对称残存感）
+    shard([(x0, y1), (x0, y1 - 78), (x0 + 40, y1 - 36), (x0 + 74, y1)])
+    shard([(x1, y0), (x1 - 56, y0), (x1 - 20, y0 + 34), (x1, y0 + 52)], sky=(66, 80, 96), dark=(24, 30, 40))
     # 裂纹：只画在尚存的玻璃残片内部（不悬空在黑色洞口里）
-    for (sx, sy, ang, st) in ((x0 + 150, y0 + 230, -2.3, 95), (x0 + 176, y0 + 176, -1.1, 70),
-                              (x1 - 120, y1 - 260, 0.9, 90), (x1 - 150, y1 - 220, 2.4, 60),
-                              (x0 + 90, y0 + 250, 2.9, 60)):
-        crack(sx, sy, ang, st)
-    # 上亮子：尚存玻璃，但一道贯穿斜裂纹
+    for (sx, sy, ang, st, g_) in ((x0 + 92, y0 + 120, -2.3, 62, 0.46), (x0 + 104, y0 + 96, -1.1, 46, 0.42),
+                                  (x1 - 74, y1 - 150, 0.9, 58, 0.46), (x1 - 92, y1 - 122, 2.4, 40, 0.42),
+                                  (x0 + 52, y0 + 152, 2.9, 36, 0.40)):
+        crack(sx, sy, ang, st, g_)
+    # 上亮子：尚存玻璃，但一道贯穿斜裂纹（裂纹亮度减半）
     ut = (PANE_TOP[0], PANE_TOP[1], PANE_TOP[2], PANE_TOP[3])
     sky = vgrad(0, H, [(0.0, (92, 108, 122)), (0.30, (60, 72, 84))])[ut[1]:ut[3]]
     arr[ut[1]:ut[3], ut[0]:ut[2]] = sky[:, None, :]
-    crack(ut[0] + 40, ut[1] + 120, -0.35, 190)
-    crack(ut[0] + 40, ut[1] + 120, 0.42, 110)
-    arr += rng.normal(0, 1.2, (H, W, 3)).astype(np.float32)
+    crack(ut[0] + 40, ut[1] + 120, -0.35, 190, 0.48)
+    crack(ut[0] + 40, ut[1] + 120, 0.42, 110, 0.44)
+    # 浮尘噪点（洞内也保留轻微空气感）
+    arr += rng.normal(0, 1.6, (H, W, 3)).astype(np.float32)
     arr = paint_frame(arr, rng, base=(84, 86, 90), hi=(30, 30, 32))
     return np.clip(arr, 0, 255)
 

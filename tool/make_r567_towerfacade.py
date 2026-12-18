@@ -314,9 +314,11 @@ def primary(alb):
 def main():
     os.makedirs(OUT, exist_ok=True)
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cx = float(pos[0]) if len(pos) > 0 else -3404.0
+    # 【R567-b11】默认值对齐当前 city_c1 实际塔心/塔基（b9 塔基抬到 gz=483 后必须按 483 重烘，
+    # 否则 fz=15 vs 实际 51 会让烘焙窗格与亮窗盒错位 36u；b11 已按 gz=483 重烘并更新 bakeFz=51）
+    cx = float(pos[0]) if len(pos) > 0 else -3404.4094440067556
     cy = float(pos[1]) if len(pos) > 1 else -3370.0
-    gz = float(pos[2]) if len(pos) > 2 else 447.0
+    gz = float(pos[2]) if len(pos) > 2 else 483.0
     deploy = "--no-deploy" not in sys.argv
     dx, dy, c_mod, fz = phases(cx, cy, gz)
     print(f"phases: deltaX={dx} deltaY={dy} c_mod={c_mod} fz={fz}")
