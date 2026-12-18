@@ -1,7 +1,16 @@
 # -*- coding: utf-8 -*-
 # R565-HQ 材质 PNG → VTF/VMT 转换器
 # 主代理已在 make_r565_materials_hq.py 生成并目检 6 组 HQ albedo + 法线（previews_hq/）；
-# 本工具只做入库：PNG → VTF（DXT1 albedo / DXT5 法线，mip 链、sRGB），并按 R565 口径写 VMT。
+# 本工具只做入库：PNG → VTF（未压缩 BGR888，mip 链），并按 R565 口径写 VMT。
+#
+# 【2026-12-18 主代理裁定·法线编码纠错】
+# 旧版把法线按 DXT5 存，但内容是「普通切线空间法线放在 RGB、alpha 恒 255」。
+# 起源引擎对带 HINT_DXT5 的 $bumpmap 一律按 DXT5nm 解释（X 读 alpha、Y 读 green），
+# 于是法线 X 被当成常数 1.0 —— 实测证据：vtf_normal_probe.py 对 facade_concrete_n.vtf
+# 报 A: mean=255 std=0.0、R: std=9.0、B: mean=254.2，即 X 在 R 而不在 alpha。
+# 后果是墙面/玻璃的高光方向整体错位，看起来「平、塑料」。
+# 现在改为未压缩 BGR888：引擎直接按 RGB 读法线，且没有 DXT 的 4×4 块痕（大平面最显脏）。
+# 同时 VMT 去掉 "$ssbump 1"：SSBump 是 Valve 预计算辐照格式，与普通法线不兼容，混用会进一步失真。
 # 产物同时镜像到游戏目录 left4dead2/materials/coord2map/。
 from __future__ import annotations
 
@@ -52,28 +61,30 @@ SPEC = {
 
 
 def write_vtf(path: Path, img: Image.Image, normal: bool) -> None:
-    """srctools 落 VTF 7.4；法线 DXT5+NORMAL，albedo DXT1；compute_mipmaps 生成 mip 链。"""
+    """srctools 落 VTF 7.4；albedo 与法线都用未压缩 BGR888 + 完整 mip 链。
+
+    法线用未压缩的原因见文件头：DXT5 会被引擎按 DXT5nm 解释，且 4×4 块痕在大平面上很明显。
+    """
     w, h = img.size
-    if normal:
-        vtf = VTF(w, h, version=(7, 4), flags=VTFFlags.NORMAL | VTFFlags.HINT_DXT5,
-                  fmt=ImageFormats.DXT5, bump_scale=1.0)
-    else:
-        vtf = VTF(w, h, version=(7, 4), fmt=ImageFormats.DXT1)
+    flags = VTFFlags.NORMAL if normal else VTFFlags(0)
+    vtf = VTF(w, h, version=(7, 4), flags=flags, fmt=ImageFormats.BGR888, bump_scale=1.0)
     frame = vtf.get()
-    frame.copy_from(img.convert("RGBA").tobytes(), ImageFormats.RGBA8888)
+    # BGR888 在文件里是「蓝、绿、红」三字节序，所以把 PIL 的 RGB 反一下再写，
+    # 否则引擎读到的蓝色通道会是法线的 X/Z，光照方向整体错位（2026-12-18 实测验证过）。
+    bgr = np.asarray(img.convert("RGB"), np.uint8)[:, :, ::-1].copy()
+    frame.copy_from(bgr.tobytes(), ImageFormats.BGR888)
     vtf.compute_mipmaps()
     with path.open("wb") as f:
         vtf.save(f)
 
 
 def build_vmt(name: str, spec: dict) -> str:
-    """按 R565 口径生成 VMT；法线切线空间 DirectX 风格，$ssbump 1。"""
+    """按 R565 口径生成 VMT；法线为普通切线空间（DirectX G 向下），不写 $ssbump。"""
     exp, boost, tint = spec["phong"]
     lines = [f'"LightmappedGeneric"', "{",
              f'\t"$basetexture" "coord2map/{name}"',
              f'\t"$bumpmap" "coord2map/{name}_n"',
-             f'\t"$surfaceprop" "{spec["surfaceprop"]}"',
-             '\t"$ssbump" "1"']
+             f'\t"$surfaceprop" "{spec["surfaceprop"]}"']
     if spec["kind"] in ("matte", "metal", "glass", "curtain"):
         lines += [
             '\t"$phong" "1"',
@@ -105,23 +116,39 @@ def appearance(img: Image.Image) -> dict:
 
 
 def main() -> None:
-    REPO_MAT.mkdir(parents=True, exist_ok=True)
-    GAME_MAT.mkdir(parents=True, exist_ok=True)
+    """默认全量入库并镜像到游戏目录；--only/--out/--no-deploy 供单材质试转用。"""
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="", help="只转某个材质名，如 facade_concrete")
+    ap.add_argument("--out", default="", help="改写到指定目录（不碰仓库/游戏目录）")
+    ap.add_argument("--no-deploy", action="store_true", help="只写仓库，不镜像到游戏目录")
+    args = ap.parse_args()
+
+    names = [args.only] if args.only else list(SPEC)
+    out_dir = Path(args.out) if args.out else REPO_MAT
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if not args.out:
+        GAME_MAT.mkdir(parents=True, exist_ok=True)
     report = {}
-    for name, spec in SPEC.items():
+    for name in names:
+        spec = SPEC[name]
         alb_png = HQ / f"{name}.png"
         nrm_png = HQ / f"{name}_n.png"
         alb = Image.open(alb_png).convert("RGB")
         nrm = Image.open(nrm_png).convert("RGB")
-        write_vtf(REPO_MAT / f"{name}.vtf", alb, normal=False)
-        write_vtf(REPO_MAT / f"{name}_n.vtf", nrm, normal=True)
-        (REPO_MAT / f"{name}.vmt").write_text(build_vmt(name, spec), encoding="ascii")
-        # 镜像到游戏目录
-        for ext in ("vtf", "vmt"):
-            shutil.copy2(REPO_MAT / f"{name}.{ext}", GAME_MAT / f"{name}.{ext}")
-        shutil.copy2(REPO_MAT / f"{name}_n.vtf", GAME_MAT / f"{name}_n.vtf")
+        write_vtf(out_dir / f"{name}.vtf", alb, normal=False)
+        write_vtf(out_dir / f"{name}_n.vtf", nrm, normal=True)
+        (out_dir / f"{name}.vmt").write_text(build_vmt(name, spec), encoding="ascii")
+        # 镜像到游戏目录（--out 或 --no-deploy 时跳过，避免试转污染线上材质）
+        if not args.out and not args.no_deploy:
+            for ext in ("vtf", "vmt"):
+                shutil.copy2(out_dir / f"{name}.{ext}", GAME_MAT / f"{name}.{ext}")
+            shutil.copy2(out_dir / f"{name}_n.vtf", GAME_MAT / f"{name}_n.vtf")
         report[name] = appearance(alb)
         print(f"{name:20s} ok  {report[name]}", flush=True)
+    if args.out:
+        print("试转输出 ->", out_dir, flush=True)
+        return
     REPORTS.mkdir(parents=True, exist_ok=True)
     (REPORTS / "r565_hq_appearance.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

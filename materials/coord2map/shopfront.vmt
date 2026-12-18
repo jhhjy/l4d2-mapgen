@@ -3,7 +3,6 @@
 	"$basetexture" "coord2map/shopfront"
 	"$bumpmap" "coord2map/shopfront_n"
 	"$surfaceprop" "metal"
-	"$ssbump" "1"
 	"$phong" "1"
 	"$phongexponent" "18"
 	"$phongboost" "0.15"

@@ -3,7 +3,6 @@
 	"$basetexture" "coord2map/facade_concrete"
 	"$bumpmap" "coord2map/facade_concrete_n"
 	"$surfaceprop" "concrete"
-	"$ssbump" "1"
 	"$phong" "1"
 	"$phongexponent" "10"
 	"$phongboost" "0.08"

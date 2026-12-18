@@ -3,7 +3,6 @@
 	"$basetexture" "coord2map/curtain_glass"
 	"$bumpmap" "coord2map/curtain_glass_n"
 	"$surfaceprop" "glass"
-	"$ssbump" "1"
 	"$phong" "1"
 	"$phongexponent" "120"
 	"$phongboost" "0.25"
