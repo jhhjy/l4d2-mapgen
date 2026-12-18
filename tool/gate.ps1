@@ -86,7 +86,14 @@ function Get-Sha256Hex([string]$path) {
   return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
-# ---------- 1) 材质五数字（qprobe 是唯一口径） ----------
+# ---------- 1) 材质 / 屋顶 / 门净宽 ----------
+# 【R567-b9 修复】原实现把材质三项、重复块、屋顶平证、门净宽全部塞在 if (qprobe 存在) 里，
+#   而 qprobe.py 原在 D:\L4D2_Work\_r526\qprobe\（工作盘临时目录，已不存在），导致整段判据退化成
+#   一行 "mat.*/roof/door UNKNOWN 缺 qprobe.py"，连仓库内 mat.mjs 都不跑——门禁形同虚设。
+#   现改为：材质/重复块由仓库内 tool\cli\mat.mjs 权威计算（qprobe 仅作交叉校验，缺了也能判）；
+#   门净宽以 .gen.stats.json 的 doorClearWidth 为权威（qprobe 有结果才做交叉校验）；
+#   屋顶平证只有 qprobe 能给，缺失时如实判 UNKNOWN（绝不拿默认值冒充 PASS）。
+$q = $null
 if (Test-Path -LiteralPath $qprobe) {
   $qj = Join-Path $env:TEMP ("qprobe_" + [guid]::NewGuid().ToString("N") + ".json")
   # 调外部 python 时临时放开 Stop：python 的进度条走 stderr，5.1 会把它当 NativeCommandError
@@ -98,16 +105,14 @@ if (Test-Path -LiteralPath $qprobe) {
   # 【裁定 2 附带】qprobe 崩在畸形 VMF 上（实测 _r534_nodisp 手工剪裁版：side 里取不到 z，
   # 报 ValueError: min() iterable argument is empty）时，不许把整个门禁跑死：
   # 拿不到 qprobe 结果就把交叉校验判 UNKNOWN，其余判据照跑。
-  if (-not (Test-Path -LiteralPath $qj)) {
-    Add-Result "mat.crosscheck<=3pp" "UNKNOWN" "-" "qprobe 未产出结果（畸形 VMF 或 python 异常），本轮跳过交叉校验"
-    $q = $null
-  } else {
+  if (Test-Path -LiteralPath $qj) {
     $q = Get-Content -LiteralPath $qj -Raw | ConvertFrom-Json
     Remove-Item -LiteralPath $qj -Force
   }
-  $v = if ($q) { $q.materials.visible } else { $null }
-  $qdom = if ($v) { [double]$v.top10[0].area_share_pct } else { 0.0 }
-  $qtop3 = 0.0; if ($v) { for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $qtop3 += [double]$v.top10[$i].area_share_pct } }
+}
+$v = if ($q) { $q.materials.visible } else { $null }
+$qdom = if ($v) { [double]$v.top10[0].area_share_pct } else { 0.0 }
+$qtop3 = 0.0; if ($v) { for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) { $qtop3 += [double]$v.top10[$i].area_share_pct } }
   # 【裁定11】材质口径统一：mat.mjs 为权威（仓库内代码、可单测），qprobe 降级为交叉校验
   $mj = Join-Path $env:TEMP ("mat_" + [guid]::NewGuid().ToString("N") + ".json")
   $ErrorActionPreference = "Continue"
@@ -139,34 +144,35 @@ if (Test-Path -LiteralPath $qprobe) {
   }
   Add-Result "corridor.repeat_adjacent<=$($THRESH.repeat_share*100)%" $(if($adj -lt 0){"UNKNOWN"}elseif($adj/100 -le $THRESH.repeat_share){"PASS"}else{"NOT_MET"}) ("{0:N2}% / {1} 组" -f $adj,$adjGroups)
   Add-Result "corridor.repeat_max_group<=$($THRESH.repeat_max_group*100)%" $(if($adjMax -lt 0){"UNKNOWN"}elseif($adjMax/100 -le $THRESH.repeat_max_group){"PASS"}else{"NOT_MET"}) ("{0:N2}%" -f $adjMax)
-  # 屋顶近可走面（键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
-  # 【裁定 2 附带】qprobe 无结果（$q 为 null）时这几个键不存在，统一走 UNKNOWN，不许崩也不许假 PASS
-  $rwProp = if ($q) { $q.roof.PSObject.Properties['near_walkable_faces_nz_gt_0.7'] } else { $null }
-  $rw = if ($rwProp) { [int]$rwProp.Value } else { -1 }
+  # 屋顶平证（只有 qprobe 能给；键名带小数点，必须走 PSObject 属性访问，否则 null 会被当成 0 造成假 PASS）
+  # 【裁定 2 附带】qprobe 无结果（$q 为 null）时判 UNKNOWN，不许崩也不许假 PASS
   # 【R528 裁定10-B④】屋面判据改"建筑口径"：只看屋顶族材质的面，不把地形/外圈算成屋顶
   # （旧键 near_walkable_faces_nz_gt_0.7 在起伏地形上恒定 101 面，已证失真）
   $flatProp = if ($q) { $q.roof.PSObject.Properties['roof_flat_ratio'] } else { $null }
   $flat = if ($flatProp) { [double]$flatProp.Value } else { -1.0 }
-  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) $(if($q){"{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2}else{"qprobe 无结果"})
-  # 门净宽：以生成器 .gen.stats.json 的 doorClearWidth 为权威；qprobe 只做交叉校验
+  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) $(if($flatProp -ne $null){"{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2}else{"qprobe 未安装/未产出（原在 D:\L4D2_Work\_r526\qprobe，工作盘临时目录已不在）：屋顶平证本轮不自称达标"})
+  # 门净宽：以生成器 .gen.stats.json 的 doorClearWidth 为权威；qprobe 有结果才做交叉校验
   $sidecar = $Vmf -replace '\.vmf$', '.gen.stats.json'
-  $auth = $null
+  $auth = $null; $scDoorN = "?"
   if (Test-Path -LiteralPath $sidecar) {
     $sc = Get-Content -LiteralPath $sidecar -Raw | ConvertFrom-Json
     if ($sc.PSObject.Properties['doorClearWidth']) { $auth = [double]$sc.doorClearWidth }
+    if ($sc.PSObject.Properties['doorCount']) { $scDoorN = [int]$sc.doorCount }
   }
   $doors = if ($q) { @($q.doors) } else { @() }
-  if ($auth -ne $null) {
-    $minGap = if ($doors.Count -gt 0) { ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum } else { $auth }
+  if ($auth -ne $null -and $doors.Count -gt 0) {
+    $minGap = ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum
     $diff = [Math]::Abs($minGap - $auth)
-    $verdict = if ($diff -le 2.0) { "PASS" } elseif ($diff -le 2.0) { "PASS" } else { "MISMATCH" }
+    $verdict = if ($diff -le 2.0) { "PASS" } else { "MISMATCH" }
     Add-Result "geometry.door_clear>=56±0.5u" $(if($auth -lt 55.5 -or $auth -gt 56.5){"NOT_MET"}else{$verdict}) ("authority={0:N1}u / qprobe={1:N1}u / Δ={2:N1}u / {3} 门" -f $auth,$minGap,$diff,$doors.Count)
+  } elseif ($auth -ne $null) {
+    # 无 qprobe：只用生成器权威值判定（值域 55.5–56.5 不变）
+    Add-Result "geometry.door_clear>=56±0.5u" $(if($auth -lt 55.5 -or $auth -gt 56.5){"NOT_MET"}else{"PASS"}) ("authority={0:N1}u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ {1} 门" -f $auth,$scDoorN)
   } elseif ($doors.Count -gt 0) {
     $minGap = ($doors | ForEach-Object { [double]$_.clear_gap_u } | Measure-Object -Minimum).Minimum
     $ok = ($minGap -ge ($THRESH.door_clear_u - $THRESH.door_clear_tol))
     Add-Result "geometry.door_clear>=56±0.5u" $(if($ok){"PASS"}else{"NOT_MET"}) ("min={0:N1}u / {1} 门" -f $minGap,$doors.Count)
   } else { Add-Result "geometry.door_clear>=56±0.5u" "UNKNOWN" "-" "无 .gen.stats.json 且 VMF 内无 prop_door_rotating" }
-} else { Add-Result "mat.*/roof/door" "UNKNOWN" "-" "缺 qprobe.py" }
 
 # ---------- 1a2) 【R530 裁定15】雾参数自洽闸门 ----------
 # 背景：旧 weather.mjs 把雾终硬顶在 150m，240m 图幅的雾在 31% 直径处就收满，纵深全废。
@@ -236,13 +242,32 @@ if (Test-Path -LiteralPath $sidecarT) {
   } else { Add-Result "visual.facade_coverage>=60%（INFO）" "INFO" "-" "无 faceTags（informational）" }
 } else { Add-Result "visual.facade_coverage>=60%（INFO）" "INFO" "-" "无 .gen.stats.json（informational）" }
 
-# ---------- 2) nav 四数字（复用 navtool.py，不重写解析） ----------
+# ---------- 2) nav 四数字 ----------
+# 【R567-b9 修复】navtool.py 原在 D:\L4D2_Work\_r526\navtool\（已不存在），nav 判据长期 UNKNOWN。
+#   复用仓库内 r494_nav_gate.py（其底层 r494_nav_conn_audit.py 是同一套 .nav 解析）：
+#   - 本闸门只判 nav.main_ratio>=0.95（$THRESH.nav_main_ratio，未改阈值）；
+#   - r494 自带更严的"连通块<=8"另见其 reason 字段，不混入本行（如实写进说明）。
+$navgate = Join-Path $PSScriptRoot "r494_nav_gate.py"
 if ($Nav -and (Test-Path -LiteralPath $Nav) -and (Test-Path -LiteralPath $navtool)) {
   $ErrorActionPreference = "Continue"
   $navJson = & python $navtool $Nav 2>$null | Out-String
   $ErrorActionPreference = "Stop"
   $n = $navJson | ConvertFrom-Json
   Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" $(if([double]$n.main_ratio/100 -ge $THRESH.nav_main_ratio -or [double]$n.main_ratio -ge $THRESH.nav_main_ratio){"PASS"}else{"NOT_MET"}) ("areas={0} edges={1} comps={2} main={3}" -f $n.areas,$n.edges,$n.components,$n.main_ratio)
+} elseif ($Nav -and (Test-Path -LiteralPath $Nav) -and (Test-Path -LiteralPath $navgate)) {
+  $nj = Join-Path $env:TEMP ("navg_" + [guid]::NewGuid().ToString("N") + ".json")
+  $ErrorActionPreference = "Continue"
+  # r494 不合格时退出码为 1，但 JSON 已落盘；这里只取数据，不以退出码中断门禁
+  & python $navgate $Nav --json $nj 2>$null | Out-Null
+  $ErrorActionPreference = "Stop"
+  $na = if (Test-Path -LiteralPath $nj) { @(Get-Content -LiteralPath $nj -Raw | ConvertFrom-Json)[0] } else { $null }
+  if (Test-Path -LiteralPath $nj) { Remove-Item -LiteralPath $nj -Force }
+  if ($na -and $na.PSObject.Properties['main_share']) {
+    $ms = [double]$na.main_share
+    Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" $(if($ms -ge $THRESH.nav_main_ratio){"PASS"}else{"NOT_MET"}) ("areas={0} comps={1} main={2:P2} outside={3} · r494 严口径 pass={4}（{5}）" -f [int]$na.areas,[int]$na.components,$ms,[int]$na.outside_main,$na.pass,$na.reason)
+  } else {
+    Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" "UNKNOWN" "-" "r494_nav_gate.py 未产出 JSON（.nav 解析失败）"
+  }
 } else { Add-Result "nav.main_ratio>=$($THRESH.nav_main_ratio)" "UNKNOWN" "-" "未提供 .nav（需引擎侧生成）" }
 
 # ---------- 3) 光照与编译日志 ----------
@@ -401,18 +426,22 @@ if (Test-Path -LiteralPath $goldenDir) {
 
 # ---------- 质量分（六维加权，满分 100） ----------
 function Pct([double]$v) { [Math]::Min(1.0, [Math]::Max(0.0, $v)) }
-$navR = 0.0; $matD = 1.0; $rep = 1.0; $door = 0.0; $vrad = 0.0; $roof = 1.0
+# 【R567-b9 修复】六个维度一律从 0 起算、只有判据行明确 PASS/NOT_MET 才给分：
+#   旧版 $matD/$rep/$roof 初值=1.0 且屋顶开关还挂在已废弃键名 near_walkable_faces 上，
+#   一旦判据行缺失（如 qprobe 丢失）就会白拿满分——UNKNOWN 不许折算成任何分数（见文件头纪律 3）。
+$navR = 0.0; $matD = 0.0; $rep = 0.0; $door = 0.0; $vrad = 0.0; $roof = 0.0
 foreach ($r in $results) {
   switch -Regex ($r.判据) {
     "^nav.main_ratio"                { $navR = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
-    "^mat.dominant"                  { $matD = if ($r.状态 -eq "PASS") { 1.0 } else { 0.5 } }
-    "^corridor.repeat_adjacent"      { $rep  = if ($r.状态 -eq "PASS") { 1.0 } else { 0.4 } }
-    "^corridor.repeat_max_group"     { if ($r.状态 -ne "PASS") { $rep = [Math]::Min($rep, 0.4) } }
+    "^mat.dominant"                  { $matD = if ($r.状态 -eq "PASS") { 1.0 } elseif ($r.状态 -eq "NOT_MET") { 0.5 } else { 0.0 } }
+    "^corridor.repeat_adjacent"      { $rep  = if ($r.状态 -eq "PASS") { 1.0 } elseif ($r.状态 -eq "NOT_MET") { 0.4 } else { 0.0 } }
+    "^corridor.repeat_max_group"     { if ($r.状态 -eq "NOT_MET") { $rep = [Math]::Min($rep, 0.4) } elseif ($r.状态 -eq "UNKNOWN") { $rep = 0.0 } }
     "^geometry.door_clear"           { $door = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
-    "^light.vrad_parallel_warns"     { $vrad = if ($r.状态 -eq "PASS") { 1.0 } else { 0.3 } }
+    "^light.vrad_parallel_warns"     { $vrad = if ($r.状态 -eq "PASS") { 1.0 } elseif ($r.状态 -eq "NOT_MET") { 0.3 } else { 0.0 } }
     # 【裁定 2】brush 光图亮度并入"光照"维（只做收紧：不达标就把该维压到 0.3，不改权重）
-    "^light.brush_luma"              { if ($r.状态 -ne "PASS") { $vrad = [Math]::Min($vrad, 0.3) } }
-    "^roof.near_walkable_faces"      { $roof = if ($r.状态 -eq "PASS") { 1.0 } else { 0.2 } }
+    "^light.brush_luma"              { if ($r.状态 -eq "NOT_MET") { $vrad = [Math]::Min($vrad, 0.3) } elseif ($r.状态 -eq "UNKNOWN") { $vrad = 0.0 } }
+    # 【R567-b9】键名改为现行的 roof.flat_ratio（旧键 near_walkable_faces 已废弃，永远匹配不到）
+    "^roof.flat_ratio"               { $roof = if ($r.状态 -eq "PASS") { 1.0 } else { 0.0 } }
   }
 }
 # 权重：nav 25 / 材质多样 20 / 曝光 15 / 几何净空 15 / 光照 10 / 屋顶语法 15

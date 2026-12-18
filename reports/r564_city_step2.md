@@ -1047,3 +1047,44 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - 3 个 UNKNOWN 均为**探针脚本路径失效**（非图的问题）：`mat.*/roof/door` 缺 `D:\L4D2_Work\_r526\qprobe\qprobe.py`、`nav.main_ratio` 缺 `D:\L4D2_Work\_r526\navtool\navtool.py`（_r526 目录已不存在）、`visual.family/roof` 视觉探针未产出；nav 主连通已另行用 r494_nav_gate.py 实测 0.9867（见 AM）。
 - 遗留（承接 §8.28 AI 并更新）：① 南入口前地面土丘压住门洞下半（地形 H 在入口轴线未压平）；② synth 棚布怪 prop 与橱窗过亮；③ 幕墙暖米色偏黄（主代理裁定：保留，与冷灰邻楼成主次对比）；④ 破窗 4 层一循环的轻微重复；⑤ 幕墙 VTF 不入库（.gitignore），克隆后需 `python tool\make_r567_towerfacade.py` 重新烘焙部署；⑥ qprobe/navtool 缺位待补或改 gate.ps1 路径；⑦ 216 机位 plan 按塔心 -3404 重算；c2/c3、metro 未开始；四条提速未跑。
 - 本地提交：`73791ff R567: 塔楼外立面改幕墙贴图+亮窗盒方案…`（16 files，未 push）；随后提交本报告与 r511 脚本修复。
+---
+
+## 8.30 R567 第九轮 b9：南入口土丘根治（塔基对齐街面 + 基座坡裙）、城市段禁沼泽岩、门禁去除失效探针依赖（2026-12-19 03:00 – 04:10）
+
+### AP. 轮次总览（b9 解决 b8 两条实拍观感遗留）
+| 编号 | 图内/工具改动 | 依据与根因 | 结果 |
+| --- | --- | --- | --- |
+| ① 南入口遮挡根治 | `tool\coord2map.mjs` 塔基标高 `_tgz = H+4 → H+40`（世界 447→483，与人行道顶 481 差 +2 防共面）；`tool\lib\city_tower.mjs` 基座外扩盒之后新增外圈缓坡裙 4 块 `doc.wedge`（SW=160、外沿 z=0→-38，世界 483→445 与地形 443 接平，坡度 13.4° 可走；顶面 `ground_sidewalk_a`、侧面 `ground_soil`；`solids.shells += 4`） | b8 实拍 south_door：门洞（b8 局部 z 0..72 → 世界 447..519）下半被门前土丘埋住。查 `coord2map.mjs` 街道三件套：人行道顶 `_paveZ1`=H+38=481（路缘 14、路顶 467、车道 451），路肩土坡 481→443；而塔基 `_tgz` 只比 H 高 4 → 比门前人行道低 34u。裁定：抬塔基对齐街面，不改街道 | b9 实拍 south_door：南立面正对，门洞 483..555 完整露出（底落在广场铺装上），门前连续人行道/沥青/斑马线斑块，无土丘高台；b9 gen 日志“T1 观景塔：中心 (-3404.409,-3370)，地面 483” |
+| ② 城市段禁沼泽岩 | `tool\coord2map.mjs` 行~513 新增 `isCityTheme`；行~9809 专用岩石段 `if (!opt.noRocks && !opt.farm)` → `&& !isCityTheme`；`pickFrom()` 只保留 `kiddyland_riderocket` 过滤 | b8 synth_far 中央漂浮粉白“布罩/面团”团块裁切追查＝`swamp_rock01`（4 种 × 16 处、带 uniformscale）；第一版仅在 pickFrom 过滤，gen 后 VMF 仍有 64 个 swamp_rock（来源是独立岩石段 `rockModels` 的 swamp_rock01/02/05/06 4 个） | b9 VMF `swamp_rock` 实体 **0**；小巷 props 11 个（剩 fern/bush/tree/cluster/cinderblock/awning/air_conditioner，其中 awning/空调 z=-256 埋地属 b3 存量另列）；实拍巷内团块消失 |
+| ③ 门禁稳定性修复（不改判据阈值） | `tool\gate.ps1`：qprobe.py/navtool.py 原在已消失的 `D:\L4D2_Work\_r526\`，旧逻辑把材质三项/重复块/屋顶/门净宽整段塞进 `if (qprobe 存在)`，探针缺失时整段退化成一行 UNKNOWN；改为 ① 材质三数字+重复块由仓库内 `tool\cli\mat.mjs` 权威计算（qprobe 仅交叉校验）；② 门净宽由 `.gen.stats.json` 的 `doorClearWidth` 权威判定；③ 屋顶平证仅 qprobe 能给，缺失如实 UNKNOWN；④ 六维打分全部从 0 起算、UNKNOWN 不给分，屋顶开关键名由废弃 `roof.near_walkable_faces` 改为现行 `roof.flat_ratio` | b8 gate 出现 3 UNKNOWN（mat/roof/door 一行、visual.*、nav.main_ratio），且分数 60 里 mat=20/roof=15 是初值默认满分（不诚实）。本次只做「让仓库内已有权威口径真正被调用」与「UNKNOWN 不得分」的收紧，未动任何阈值 | b9 gate：**19 PASS / 0 NOT_MET / 2 UNKNOWN / 1 INFO，QUALITY_SCORE 85/100**（nav 25 + mat 20 + expo 15 + door 15 + vrad 10 + roof 0）；余 2 项 UNKNOWN 是 qprobe（屋顶平证）与 `_visual_probe.py` 均不在本机、纯缺工具 |
+
+### AQ. b9 生成 / 编译 / NAV
+- gen（`node tool\coord2map.mjs --center 22.817,108.3665 --radius 120 --seed 2001 --name city_c1 --no-osm --out D:\L4D2_Work\_r567_b9\gen --no-compile --terrain proc --flat-ground --curbs --crosswalks`，exit 0，8s）：VMF 14,045,968B；world brushes 2198（b8 2194，+4 坡裙）；gen.stats `cityTowerPlaced {x:-3404.409, y:-3370, gz:483}`；`swamp_rock` 0。
+- 编译 `tool\build.ps1 -Vmf … -OutDir …\gen -Name city_c1`：vbsp 7s（clusters 3354 / portals 10575 / bsp 6,455,372）、vvis fast 18s（avgVisible 2030 / totalVisible 6,809,269 / visDataBytes 2,468,437）、vrad 72s；**parallelLines 0**、degenerateFaces 1（存量）；brushes 8021/8192（97.9%）、brushsides 52704/65536（80.4%）；bsp 36,955,540B。
+- NAV：`tool\r511_make_navharness.ps1`（夹具 bsp 36,957,520B，vbsp 前 3 次 0xC0000005 重试后成功；vrad HDR 回退 -both 112.8s）→ `tool\r511_navharness_run.ps1 -Map sgmb_city_c1 -HarnessBsp … -KeepLoose` exit 0（NAV_READY 72.4s、NAV_BYTES 13,825,152、dict_in_bsp=True）→ `tool\r512_nav_patch_bspsize.mjs` old 36,957,520→new 36,955,540（NAV_PATCH_OK）→ `tool\r494_nav_gate.py`：**areas 8123 / components 50 / main_share 0.9849（98.49%） / outside_main 123**（b8：7686/47/0.9867/102）。连通块 50>8 仍是 r494 更严旧口径（gate 的 nav.main_ratio 只取 ≥0.95，已 PASS 并在说明列如实标注 r494 pass=False）。
+- 部署：游戏 `left4dead2\maps\sgmb_city_c1.bsp` = b9 干净 bsp（36,955,540B）、`sgmb_city_c1.nav` = b9 gen nav（13,825,152B）；实拍用 verify bsp（36,958,119B）与 sched.json 拍完已移入 `_r567_b9\old_game_files\`。
+
+### AR. b9 九站实拍与逐帧判读（plan_b9.json：塔心 [-3404,-3370,483]，除 synth_far 外 8 站 origin/look 各 +36；shots\b9_verify，9/9 ok，判废 0）
+| 站 | mean | dark% | over% | 目检判读 |
+| --- | --- | --- | --- | --- |
+| south_door（南立面正对） | 98.1 | 1.1 | 0.2 | **门洞完整露出**，底落在新铺装广场上；门前人行道/沥青/斑马线连续，无土丘高台；消防栓/报箱/护柱/汽车近景自然；底部一排窗与 b8 同（F1-a 行局部 z 24..120 在地面上方） |
+| sw_corner（西南角仰视） | 104.1 | 0.9 | 0.1 | 塔基坐落在整片铺装广场上，无黑缝/悬空；双立面转角与窗阵连续 |
+| ext_far（西墙近中景） | 115.0 | 1.0 | 0.0 | 墙脚与铺装衔接平顺，b8 右侧路肩土坡已并入广场铺装；板缝/对拉孔/流挂/亮窗/破窗/百叶清晰，与 b8 同机位同构图 |
+| west_lookup（街面仰 ~40°） | 102.8 | 2.0 | 0.0 | 整塔窗阵、亮窗随机、邻楼关系正常 |
+| west_up（陡仰 ~70°） | 103.1 | 0.7 | 0.0 | 窗列排列到塔冠，无穿帮 |
+| synth_far（临街合成楼小巷） | 66.2 | 13.4 | 1.0 | **粉白“布罩怪”团块消失**，巷内只剩树/蕨/矮丛与楼体；mean 61.5→66.2、dark 15.9%→13.4%；右侧橱窗偏亮仍在（未改） |
+| meet_in（F3 会议室） | 101.8 | 0.4 | 0.0 | z+36 后机位居中，微水泥隔墙/水磨石/矿棉天花/门洞尽端正常 |
+| elev（8F 候梯厅） | 109.4 | 0.0 | 0.0 | 微水泥墙 + 拉丝金属门套 + 井道内可见，无黑帧 |
+| in_ring（5F 环廊朝北） | 77.7 | 0.1 | 0.0 | 左微水泥墙 / 右 facade 内露墙面/水磨石/天花与吸顶灯具正常 |
+
+### AS. b9 门禁结果（`_r567_b9\gate_full.json`，工具修复后实跑）
+- QUALITY_SCORE **85 / 100**（nav=25 mat=20 expo=15 door=15 vrad=10 roof=0）；**PASS 19 / NOT_MET 0 / UNKNOWN 2 / INFO 1 / MISMATCH 0**。
+- 关键数值：mat.dominant 16.41%（ground_sidewalk_c）≤45% ✓；top3 46.51% ≤75% ✓；distinct 37 ≥18 ✓；repeat_adjacent 20.79% / 978 组 ≤30% ✓；repeat_max_group 0.21% ≤10% ✓；door_clear authority 56.0u（3 门）✓；nav main 98.49% ✓；vrad parallel 0 ✓；brush_luma 零 25.8% / 面均亮 116.3 / 13,044 面 ✓；portal 10,575 ✓；vbsp dup/bounds/notloaded 0 ✓；shot over worst 0.65% ✓、dark 0/9（最暗 mean 64.49）✓；determinism 3/3 ✓。
+- 2 个 UNKNOWN（均非图的问题、也不再假得分）：① `roof.flat_ratio<=5%` 缺 qprobe.py（原 `_r526\qprobe` 目录已不存在，仓库内无替代探针）；② `visual.family/roof` 视觉探针 `_r526\pending\_visual_probe.py` 缺失。
+- 公开仓库可交付性收益：gate.ps1 对工作盘 `_r526` 的可用依赖从「材质/重复块/门/NAV 全失效」收敛到只剩 2 条可选探针（屋顶平证 + 视觉家族），其余判据全部走仓库内代码。
+
+### AT. b9 遗留与下一步（承接 b8）
+1. 屋顶平证 / 视觉家族探针：在仓库内补一个纯 Python 的最小屋顶/家族探针（替代丢失的 qprobe 片段），把最后 2 条 UNKNOWN 收敛为可判。
+2. synth_far 合成楼橱窗偏亮（未改），可调橱窗材质发光亮度或换窗贴图。
+3. 地面材质：用户要求「所有材质含地面材质都要优化升级扩展」——下一步排 b10：审计当前地面材质（`ground_sidewalk_a/b/c`、`ground_asphalt*`、`ground_soil`、`floor_terrazzo`、`ground_pavers*` 等）使用面积与观感，先学/参考真实街景铺装与 L4D2 官方地面贴图，再做升级版（板缝、骨料、污渍、井盖/排水篦细节）。
+4. 幕墙 VTF 不入库（.gitignore），克隆后需 `python tool\make_r567_towerfacade.py` 重烘；破窗 4 层一循环；degenerateFaces 1 存量；216 机位 plan 按塔心 (-3404,-3370,483) 重算；c2/c3、metro 类未开始；组织者 idle 未回复。

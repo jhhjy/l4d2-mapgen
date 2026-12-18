@@ -234,6 +234,25 @@ export function buildCityTower(doc, ctx) {
   const OUT_E = 520;
   addBox(-H - OUT_E, -H - OUT_E, -24, H + OUT_E, H + OUT_E, 0,
     { top: "coord2map/ground_sidewalk_a", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+  // 【R567-b9】塔基外圈坡裙：塔基标高对齐街面平台后（coord2map: gz = H+40，人行道顶 H+38 +2），
+  //   基座外沿比周边地形（H）高约 40u，不接坡就是一圈 40u 直崖（nav step 上限 18u 跨不过去）。
+  //   做法：基座外沿再外扩 SW=160u 铺一圈缓坡（落差 38u → 坡度 13.4°，≤25° 可走），
+  //   顶面沿用基座铺装、侧面用路肩土，外沿落到地形上方 2u（世界 H+2）。
+  //   四块梯形坡面：南/北通长（含四角），东/西夹在 y∈[-O,O]，彼此不重叠。
+  const SW = 160;
+  const O = H + OUT_E;                          // 基座外沿半宽（相对塔心）
+  const _skMats = { top: "coord2map/ground_sidewalk_a", side: "coord2map/ground_soil", bottom: "TOOLS/TOOLSNODRAW" };
+  const _skBot = wz(-96);                       // 坡体底面压进地形/基座以下，避免悬空
+  const _P4 = (x, y, z) => ({ x: wx(x), y: wy(y), z: wz(z) });
+  // 南坡（内沿 y=-O z=0 → 外沿 y=-O-SW z=-38）
+  doc.wedge([_P4(-O - SW, -O, 0), _P4(O + SW, -O, 0), _P4(O + SW, -O - SW, -38), _P4(-O - SW, -O - SW, -38)], _skBot, _skMats);
+  // 北坡
+  doc.wedge([_P4(-O - SW, O, 0), _P4(O + SW, O, 0), _P4(O + SW, O + SW, -38), _P4(-O - SW, O + SW, -38)], _skBot, _skMats);
+  // 西坡
+  doc.wedge([_P4(-O, -O, 0), _P4(-O, O, 0), _P4(-O - SW, O, -38), _P4(-O - SW, -O, -38)], _skBot, _skMats);
+  // 东坡
+  doc.wedge([_P4(O, -O, 0), _P4(O + SW, -O, -38), _P4(O + SW, O, -38), _P4(O, O, 0)], _skBot, _skMats);
+  solids.shells += 4;
 
   // 【R567 第四批】外立面密窗格（设计 H3.2/H5.3）：四面外墙外表面贴 func_detail 窗单元浮雕。
   //   放在墙体/基座之后、塔身填实之前执行；不改墙面密封、不改室内几何。

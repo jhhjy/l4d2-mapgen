@@ -703,8 +703,10 @@ try {
 } catch { ASSET = null; }
 const pickFrom = (cat, fallback = []) => {
   const raw = (ASSET && ASSET.index && ASSET.index[cat]) ? ASSET.index[cat] : fallback;
-  // 过滤只能用于 prop_physics 的碎片模型（*_chunk*），否则 vbsp 会删实体并刷错误
-  const arr = raw.filter((m) => !/_chunk/i.test(m));
+  // 过滤只能用于 prop_physics 的碎片模型（*_chunk*），否则 vbsp 会删实体并刷错误；
+  // 【R567-b9】顺手剔除游乐场火箭骑乘件 kiddyland_riderocket——它不是岩石，混在 asset-index 的 rock 类里
+  // 会被绿地散布的 pickFrom("rock") 抽中，摆到街区里像玩具。（城市沼泽岩已改由下方岩石段整段跳过）
+  const arr = raw.filter((m) => !/_chunk/i.test(m) && !/kiddyland_riderocket/i.test(m));
   return arr.length ? arr[Math.floor(rngFor("asset.pickFrom")() * arr.length) % arr.length] : null; // [R517 已替换]
 };
 // 多样化抽模型：同一模型占比 ≤ maxShare（默认 30%），按计数动态限制
@@ -8489,7 +8491,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       let _ty = Math.round(_t0[1] + _tuy * 400 + _tux * 900);
       _tx = Math.max(RECT[0] + _margin, Math.min(RECT[2] - _margin, _tx));
       _ty = Math.max(RECT[1] + _margin, Math.min(RECT[3] - _margin, _ty));
-      const _tgz = Math.round(H(_tx, _ty)) + 4;
+      // 【R567-b9】塔基标高对齐街面平台：街道三件套人行道/路缘顶面 = H+38（zt+16+CURB_H），
+      //   旧值 H+4 比门前人行道低 34u → 72u 门洞下半被抬高的人行道带/路肩土坡挡住（b8 south_door 实拍）。
+      //   改取 H+40 = 铺装顶 +2（避免与人行道面共面 z-fighting）；基座外圈由 city_tower 补 160u 缓坡裙边落到地形。
+      const _tgz = Math.round(H(_tx, _ty)) + 40;
       buildCityTower(doc, { cx: _tx, cy: _ty, gz: _tgz, rng, stats });
       obstacles.push([_tx - 800, _ty - 800, _tx + 800, _ty + 800]);
       stats.cityTowerPlaced = { x: _tx, y: _ty, gz: _tgz };
@@ -9794,8 +9799,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
   // —— 岩石：散布在绿地/空地，避开路面、建筑、安全屋、水面 ——
   // 【2026-11-24 农场禁石】swamp_rock 系列在麦田里是深灰近黑的大块，近景像黑礁石，
-  // 与金色麦海冲突；农场图不再散岩石，岩石只保留给海岛/城市。
-  if (!opt.noRocks && !opt.farm) {
+  // 与金色麦海冲突；农场图不再散岩石，岩石只保留给海岛。
+  // 【R567-b9】城市也禁石：b8 synth_far 实拍巷内出现漂浮的粉白“面团”团块，源模型正是
+  //   swamp_rock01/01_grass（城市里没有配套湿地苔藓贴图/底座，远看就是塑料布团），
+  //   城市街景应靠灌木/盆栽/杂物，不需要这种自然岩；因此城市主题（isCityTheme）整段跳过。
+  if (!opt.noRocks && !opt.farm && !isCityTheme) {
     // 岩石池（第40轮）：只保留真正的石头，去掉 swamp_rockcypress01/02（柏树根/残根）。
     // 那两种模型远看就是一排枯树桩，在城市/地铁里尤其像烂木头。
     const rockModels = [
