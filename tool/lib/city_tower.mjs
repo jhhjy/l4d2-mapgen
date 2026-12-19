@@ -504,8 +504,54 @@ function layoutForFloor(doc, ctx) {
   // 所有主题道具/隔断一律布置到外围环带（|x|>368 或 |y|>368），不得压进电梯井/坡道井 A(x[-360,-130])/B(x[130,360])。
   if (theme === "lobby") {
     // 大堂：开敞，不做隔墙；接待台 + 长椅 + 绿植（全部置于南/北外围环带）
-    sig.push("open:reception+bench+plant");
-    addDetail(-160, -700, z0, 160, -640, z0 + 72, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 接待台（南环带）
+    // 【R571i】1F 大堂精装：橱窗后原本是裸露核心筒灰墙 + 空荡地面，从广场看像未完工。
+    //   只加 func_detail 与 prop（不改 world 墙/门洞/楼板，NAV 骨架不变）：核心筒四面深灰铝板+木格栅包板、
+    //   南门厅接待背景墙（胡桃木+拉丝钢标识板）、暖光洗墙灯与更多绿植/候客座椅，提升城市中心首层质感。
+    sig.push("open:reception+bench+plant+lobby-fitout");
+    const cladM = { top: MAT.wallAlt, side: MAT.towerClad, bottom: "TOOLS/TOOLSNODRAW", uv: 0.05 };
+    const woodM = { top: MAT.wallAlt, side: MAT.doorWood, bottom: "TOOLS/TOOLSNODRAW", uv: 0.05 };
+    const steelM = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
+    const coreFace = C + W / 2;            // 368：核心筒外皮
+    const dz = z0;                          // 相对塔基 z=0
+    // ① 核心筒四面（避开 56u 门洞 x/y=0±28）：两侧包深灰铝板 z 0–264，铝条收边
+    for (const [x0, x1] of [[-348, -44], [44, 348]]) {
+      addDetail(x0, -coreFace - 8, dz, x1, -coreFace, dz + 264, cladM);     // 南面（迎主入口）
+      addDetail(x0, coreFace, dz, x1, coreFace + 8, dz + 264, cladM);
+      addDetail(-coreFace - 8, x0, dz, -coreFace, x1, dz + 264, cladM);     // 西面/东面
+      addDetail(coreFace, x0, dz, coreFace + 8, x1, dz + 264, cladM);
+    }
+    // ② 核心筒南面门洞两侧木格栅（竖向胡桃木条，宽 10u 间距 28u，留门洞 ±44）
+    for (const [a, b] of [[-300, -80], [80, 300]]) {
+      for (let x = a; x <= b; x += 28) addDetail(x - 5, -coreFace - 9, dz + 8, x + 5, -coreFace - 8, dz + 240, woodM);
+    }
+    // ③ 门洞上方深灰门楣（z 248–288 跨门洞，不挡通行）：钢梁 + 中间拉丝钢标识板
+    addDetail(-72, -coreFace - 12, dz + 248, 72, -coreFace, dz + 288, cladM);
+    addDetail(-52, -coreFace - 14, dz + 256, 52, -coreFace - 12, dz + 282, steelM);
+    // ④ 南门厅接待背景墙（位于接待台与南橱窗之间，x −220..220、z 0–136）：胡桃木主体 + 中央拉丝钢 logo 板 + 两侧竖向铝条
+    addDetail(-220, -752, dz, 220, -740, dz + 136, woodM);
+    addDetail(-70, -754, dz + 22, 70, -752, dz + 114, steelM);
+    for (const x of [-216, -120, 120, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
+    // ⑤ 接待台升级：原台腿/台面保留，正面加铝框饰条 + 侧翼木饰面（保持原碰撞/通行）
+    addDetail(-164, -704, dz, -160, -640, dz + 76, steelM);
+    addDetail(160, -704, dz, 164, -640, dz + 76, steelM);
+    addDetail(-164, -704, dz + 72, 164, -640, dz + 76, { top: MAT.trim, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
+    // ⑥ 大堂候客区与绿化：南/东/西玻璃内侧 8 盆大绿植 + 西侧候客沙发/长椅 + 东侧长椅 + 北侧两座接待台
+    for (const [x, y] of [[-700, -700], [700, -700], [-700, -360], [700, -360], [-700, 360], [700, 360], [-700, 700], [700, 700]]) {
+      addProp(MODELS.lobby[3], x, y, z0, (x + y) % 360);
+    }
+    addProp(MODELS.lobby[2], -560, -520, z0, 90);
+    addProp(MODELS.lobby[2], -560, 520, z0, 270);
+    addProp(MODELS.lobby[1], 560, -520, z0, 90);
+    addProp(MODELS.lobby[1], 560, 520, z0, 270);
+    addProp(MODELS.lobby[1], -180, 720, z0, 180);
+    addProp(MODELS.lobby[1], 180, 720, z0, 180);
+    // ⑦ 暖光洗墙灯：接待背景墙 3 盏 + 四角 4 盏（z 约 236，暖白 3000K，照亮大堂但不改曝光基调）
+    for (const [lx, ly] of [[-140, -720], [0, -720], [140, -720], [-600, -600], [600, -600], [-600, 600], [600, 600]]) {
+      addEntity("light", {
+        origin: `${wx(lx)} ${wy(ly)} ${wz(z0 + 232)}`,
+        _light: "255 224 178 190", _distance: "460", _lightHDR: "-1 -1 -1 1",
+      });
+    }
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
     addProp(models[3], -300, 420, z0, 0); addProp(models[3], 300, 420, z0, 0);
   } else if (theme === "cubicle") {
