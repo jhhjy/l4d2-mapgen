@@ -88,9 +88,11 @@ try {
     # 把帧率压到约 20 fps，实测 20 分钟只烧 78 s CPU、NAV 仍未成型。
     # 单机窗口在无桌面会话里拿不到焦点，且 `+engine_no_focus_sleep 0` 会让引擎直接弹
     # Engine Error（R512 两次实测），所以这里给出专用服务器分支：无窗口、满帧 tick。
+    # 【R570 修正】专用服务器分支也必须带 -novid：原先漏掉该参数，虽然加 -dedicated 仍可能弹开场动画，
+    #   被用户看到“又看开局动画”。补上后无论哪种分支都不播开场影片。
     if ($Dedicated) {
         $proc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList @(
-            '-game', 'left4dead2', '-dedicated', '-console', '-norestart', '-insecure', '-condebug',
+            '-game', 'left4dead2', '-dedicated', '-console', '-norestart', '-insecure', '-condebug', '-novid',
             '+sv_lan', '1', '+map', $Map
         ) -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -RedirectStandardOutput ($OutLog + '.stdout') -PassThru
     } else {

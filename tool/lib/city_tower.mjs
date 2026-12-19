@@ -98,6 +98,9 @@ const MAT = {
   wallAlt: "coord2map/metal_panel",
   ceil: "coord2map/ceiling_tile",
   glass: "glass/urban_glass_03",
+  // 【R570】可看内外的半透明幕墙玻璃（R565 已部署，1024² DXT5 / $translucent / $nocull）：
+  //   落地玻璃带、玻璃廊桥的玻璃面统一用它，uv=0.5625 时 1024 贴图铺 576u、4×4 窗格各 144u≈3.65m（与层高一致）。
+  curtain: "coord2map/curtain_glass",
   trim: "coord2map/shopfront",
   // 内部隔墙/核心筒/电梯井/楼梯侧墙：无孔无板缝内墙乳胶漆
   wallInterior: "coord2map/wall_interior",
@@ -117,6 +120,32 @@ const METAL_DETAIL = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLS
 // 【R567 第三批】铝框收口条（幕墙竖梃/横梁、门套）：frame_alu，uv 0.02 → 1024 贴图铺 20.5u≈0.52m（砂纹铝近景）。
 const ALU_MATS = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW", uv: 0.02 };
 const ALU_DETAIL = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW", uv: 0.02 };
+
+// 【R570 玻璃专项】落地玻璃与玻璃廊桥的共享几何常量（局部坐标：相对塔心/塔基，单位 u）：
+//   ① F8 观景前厅四面落地玻璃带 z[1152,1296]：原 16u 世界外壳墙带取消，改半透明玻璃 detail + 铝竖梃/上下横梁；
+//   ② F7 西翼（空中大堂）落地玻璃带 z[1008,1144]：与 F8 西侧 1152 起连续成两层通高玻璃幕墙（1144–1152 为楼板边）；
+//   ③ F3 西北会议室北侧（北墙）开 112×128u 门洞，接一座横跨塔楼与北侧合成楼（bldg0，南缘局部 y=980）
+//      的玻璃廊桥：外宽 128（内净 112）、长 184（y=800→984）、净高 128（z=432→560），三面玻璃 + 玻璃顶 + 铝框。
+const GLASS_UP = {
+  uv: 0.5625,                   // 1024 贴图铺 576u，4×4 格 = 每格 144u（与层高同尺度）
+  f7Z0: 1008, f7Z1: 1144,       // 【R571】F7 空中大堂四面整层落地玻璃（由 R570 西翼扩为四面）
+  f7WestZ0: 1008, f7WestZ1: 1144, // 兼容 R570 旧函数字段（R571 新立面不再单独用西翼）
+  f8Z0: 1152, f8Z1: 1296,       // F8 四面落地玻璃带（与层高 144u 完全对齐）
+  // 【R571】每面 4 根竖向巨型铝肋（间距 336u≈8.5m），贯通 F2–塔身；北面 x=-504 让开 F3 廊桥门洞（-640..-528）
+  finPositions: [-504, -168, 168, 504],
+  finW: 24, finOut: 36,
+  crownTop: 3300,               // 塔冠尖顶总高（局部 z；对齐 R564 设计 3300u≈83.8m）
+  mullionY: [-672, -448, -224, 0, 224, 448, 672], // R570 旧竖梃字段（旧函数不再调用，保留避免引用报错）
+  bridge: {
+    x0: -648, ix0: -640, ix1: -528, x1: -520, // 外宽 128、两侧玻璃各 8、内净 112（门洞同宽）
+    y0: 800, y1: 984,             // 塔楼北外墙外表面 → 合成楼南墙内 4u（咬合封缝）
+    yGlass0: 976,                 // 端头玻璃前表面（y 976–984，厚 8，贴住合成楼墙面）
+    z0: 432, z1: 560,             // 桥面完成面（=F3 楼面）→ 玻璃顶底面，净高 128
+    zSlab0: 416, zRoof1: 568,     // 桥面板底 / 玻璃顶顶面（板厚 16、顶玻璃厚 8）
+    postYs: [804, 892, 976],      // 沿桥长 3 道铝门式刚架中心（两端 + 中段）
+    buildFaceY: 980,              // 北侧合成楼南墙面局部 y（世界 cy+980=-2390），仅用于统计/报告
+  },
+};
 
 // 外墙立面贴图缩放（uv = 世界单位/纹素；整张 1024 贴图铺 1024*uv 世界单位）。
 // 贴图 4 列×4 行板、单板 256px；目标单板宽 ≈63u（1.6m）→ 1024 铺 252u → FACADE_UV = 252/1024 ≈ 0.246，取 0.25
@@ -244,18 +273,13 @@ export function buildCityTower(doc, ctx) {
   }
 
   // ────────────────────────────────────────────────────────────────────
-  // 1. 外部壳体：四面外墙从地面封到 2220（9F–15F 为不开放实心塔身）
+  // 1. 外部壳体（R571 真立面）：不再建满高实心外墙 + 烘焙窗格贴图。
+  //    真实楼层窗带（F1 大堂橱窗、F2–F6 标准层窗带、F7/F8 四面落地玻璃、9F–塔冠玻璃幕墙）、
+  //    巨型竖肋、竹节腰线、转角巨柱、塔冠、入口雨棚统一由 buildRealFacade 生成；
+  //    玻璃/竖肋/腰线/塔冠均为 func_detail（不增世界 leaf/portal），F3 廊桥门洞仍按旧几何留洞。
   // ────────────────────────────────────────────────────────────────────
   const shellTop = TOWER.roofZ;
-  // 外墙四面（世界层实心，封死塔身不开放段）
-  addBox(-H, -H, 0, -H + W, H, shellTop, facadeMats);   // 西
-  addBox(H - W, -H, 0, H, H, shellTop, facadeMats);    // 东
-  addBox(-H, H - W, 0, H, H, shellTop, facadeMats);    // 北
-  // 南墙：1F 主入口门洞（56u 净宽 × 72u 净高），连通街面与大堂；门洞两侧上墙 + 过梁
-  const doorGap = DW / 2, doorH = 72;
-  addBox(-H, -H, 0, -doorGap, -H + W, shellTop, facadeMats);   // 南墙左段
-  addBox(doorGap, -H, 0, H, -H + W, shellTop, facadeMats);      // 南墙右段
-  addBox(-doorGap, -H, doorH, doorGap, -H + W, shellTop, facadeMats); // 门洞过梁
+  const GU = GLASS_UP, SB = GU.bridge;
   // 基座厚板（埋入地形，避免悬空）
   addBox(-H, -H, -24, H, H, 0, { top: MAT.floor, side: MAT.wall, bottom: "TOOLS/TOOLSNODRAW" });
   // 【R566】墙外临街地面外扩：地形只铺路线走廊 REGION，主塔墙外易落掩码外导致脚下悬空；
@@ -284,10 +308,14 @@ export function buildCityTower(doc, ctx) {
   doc.wedge([_P4(O, -O, 0), _P4(O + SW, -O, -38), _P4(O + SW, O, -38), _P4(O, O, 0)], _skBot, _skMats);
   solids.shells += 4;
 
-  // 【R567 第四批】外立面密窗格（设计 H3.2/H5.3）：四面外墙外表面贴 func_detail 窗单元浮雕。
-  //   放在墙体/基座之后、塔身填实之前执行；不改墙面密封、不改室内几何。
-  const winStats = buildFacadeWindows(doc, { cx, cy, gz, H, W, rng, stats });
-  solids.details += winStats.brushes;
+  // 【R571】真立面整套：真实窗带/四面落地玻璃/玻璃幕墙/竖肋腰线/转角巨柱/塔冠/入口雨棚/玻璃廊桥。
+  //   注：addDetail/addBox 闭包已逐刷累计 solids.details / solids.shells，此处不再重复累加。
+  const facadeStats = buildRealFacade(doc, {
+    cx, cy, gz, H, W, doorGap: DW / 2, doorH: 72, r, rng,
+    addBox, addDetail, addEntity, MAT, facadeMats, slabMats, FLOORS,
+  });
+  const glassStats = facadeStats.glassStats;
+  const winStats = facadeStats.winStats;
 
   // 不开放塔身（1296–2220）：核心筒四周填实，中央 ±120 电梯井留空贯通到天台。
   // 四块拼：左右两条 + 上下两条，把电梯井道从填实里剔除，轿厢可上到 2220。
@@ -452,6 +480,8 @@ export function buildCityTower(doc, ctx) {
       { floor: "F7", stair: "B", side: "S", gapX: 302, width: 56 },
     ],
     facadeWindows: winStats,
+    // 【R570】玻璃专项元数据：落地玻璃带 + 玻璃廊桥（供门禁/报告/探针读取）
+    glassUpgrades: glassStats,
     solids,
   };
   logTower(stats);
@@ -670,18 +700,11 @@ function layoutForFloor(doc, ctx) {
     // 管廊夹层（可行走，标高 72）——西侧环带
     addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.ceil });
   } else if (theme === "atlobby") {
-    // 空中大堂：开敞大厅，候梯厅开敞 + 西翼玻璃幕墙；候梯座椅分列西/东/北环带
+    // 空中大堂：开敞大厅，候梯厅开敞 + 西翼落地玻璃幕墙；候梯座椅分列西/东/北环带
     sig.push("open:large-hall+open-elevator-lobby+curtain-wall");
-    // 西翼玻璃幕墙：半透明玻璃面 + 金属竖梃/上下横梁（几何分格，不只是实心贴图板）。
-    // 玻璃盒西侧面缩进外墙 8u，避免与西外墙共面贴死被 vbsp 合并出退化面；竖梃截面 ≥16u 防薄条退化。
-    addDetail(-H + W + 8, -H + W, z0, -H + 120, H - W, z1, { top: MAT.glass, side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" });
-    // 竖梃：沿西墙等距 120u 一根（截面 16u，铝框收口），从楼面到层顶
-    for (let py = -H + 96; py <= H - 96; py += 120) {
-      addDetail(-H + 104, py - 8, z0, -H + 120, py + 8, z1, ALU_DETAIL);
-    }
-    // 上/下横梁：压住玻璃面顶边与底边
-    addDetail(-H + 104, -H + W, z0, -H + 120, H - W, z0 + 16, ALU_DETAIL);
-    addDetail(-H + 104, -H + W, z1 - 16, -H + 120, H - W, z1, ALU_DETAIL);
+    // 【R570】原西翼“室内玻璃盒 + 竖梃”已由 buildGlassUpgrades 的真实西墙半透明落地玻璃带
+    //   （x[-800,-784], y[-784,784], z1008–1144）+ 内外铝竖梃/横梁取代；旧玻璃盒在玻璃带后
+    //   会形成第二层透明片并挡景，已整体移除（竖向分格由新幕墙竖梃承担）。
     propSpot(-600, 0, 0); propSpot(600, 0, 1); propSpot(0, 500, 2);
     addProp(models[2], -520, 0, z0, 0); addProp(models[2], 520, 0, z0, 0); addProp(models[2], 100, 500, z0, 0);
   } else if (theme === "observation") {
@@ -1057,7 +1080,248 @@ function buildRooftop(doc, ctx) {
 }
 
 // ────────────────────────────────────────────────────────────────────
-// 【R567 第四批·v2】塔楼外立面「整幅幕墙贴图 + 几何亮窗」两级方案（设计文档 H3.2 / H5.3）
+// 【R571】真立面生成器：真实窗带 + 四面落地玻璃 + 上部玻璃幕墙 + 巨型竖肋/竹节腰线/
+//   转角巨柱/塔冠/入口雨棚 + 玻璃廊桥。设计依据见 reports/r571_city_center_design.md。
+//   全部为 func_detail（不增世界 leaf/portal）；窗洞处外墙不再保留实心墙，室内房间直接对街道可见。
+// ────────────────────────────────────────────────────────────────────
+function buildRealFacade(doc, ctx) {
+  const { cx, cy, gz, H, W, doorGap, doorH, r, rng, addBox, addDetail, addEntity,
+    MAT, facadeMats, slabMats, FLOORS } = ctx;
+  // 【R571 RNG 保序】旧 buildFacadeWindows 逐格抽样亮窗时消耗了固定数量 rng()，
+  //   新立面不再烘亮窗，但必须原样消耗同一串随机数，保证后续 layout/合成楼/周边生成完全不变。
+  //   规则复刻自旧函数 L1441–1481：4 面 × 15 行 × 16 开间；南 F1-a 与门洞交叠盲板格不耗随机数；
+  //   其余格先 rng() 一次，抽中亮窗（<LIT_PROB=0.14）再 rng() 一次选暖/冷。
+  {
+    const bay0 = -(16 * 96) / 2 + 96 / 2;          // -720
+    const modp = (a, n) => ((a % n) + n) % n;
+    const deltaX = modp(24 - cx - bay0, 48);       // 与旧公式一致（48u 周期差）
+    const blank = [];
+    for (let j = 0; j < 6; j++) {
+      const uc = 24 + 96 * j;                       // bakeCMod=24
+      for (let k = -8; k <= 8; k++) {
+        if ((uc - 24 + 576 * k) < cx + 29 && (uc + 24 + 576 * k) > cx - 29) { blank.push(j); break; }
+      }
+    }
+    for (const isSouth of [true, false, false, false]) {   // S,N,W,E（W/E 的 delta 不影响耗数）
+      for (let row = 0; row < 15; row++) {
+        for (let b = 0; b < 16; b++) {
+          const c = bay0 + deltaX + 96 * b;
+          if (isSouth && row === 0) {
+            const j = modp(Math.round((cx + c - 24) / 96), 6);
+            if (blank.includes(j)) continue;
+          }
+          const roll = rng();
+          if (roll < 0.14) rng();                   // pickLit 再消耗 1 次
+        }
+      }
+    }
+  }
+  const NODRAW = "TOOLS/TOOLSNODRAW";
+  const GU = GLASS_UP, B = GU.bridge;
+  const wxo = (x) => r(cx + x), wyo = (y) => r(cy + y), wzo = (z) => r(gz + z);
+
+  // 材质盒：玻璃统一 coord2map/curtain_glass（RGBA8888 真透明，uv=0.5625 → 576u 一铺）
+  const gMats = { top: MAT.curtain, side: MAT.curtain, bottom: MAT.curtain, uv: GU.uv };
+  const gMatsHi = { top: MAT.curtain, side: MAT.curtain, bottom: MAT.curtain, uv: GU.uv, lightmap: 16 };
+  const bridgeGlassMats = { top: MAT.curtain, side: MAT.curtain, bottom: MAT.curtain, uv: GU.uv, lightmap: 16 };
+  // 竖肋/腰线/塔冠/雨棚：深灰砂纹铝 frame_alu，uv 0.05 → 1024 贴图铺 51u≈1.3m，近景拉丝可辨
+  const aluMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: NODRAW, uv: 0.05 };
+  const aluTopMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: MAT.frameAlu, uv: 0.05 };
+  // 塔身上部内衬墙：同款深灰铝，uv 0.04，退玻璃 56u 形成真实窗进深
+  const linerMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: MAT.frameAlu, uv: 0.04 };
+
+  let detailBrushes = 0, glassPanels = 0, frameBrushes = 0;
+  const gD = (x0, y0, z0, x1, y1, z1, mats = gMats) => {
+    addDetail(x0, y0, z0, x1, y1, z1, mats); detailBrushes++; glassPanels++;
+  };
+  const aD = (x0, y0, z0, x1, y1, z1, mats = aluMats) => {
+    addDetail(x0, y0, z0, x1, y1, z1, mats); detailBrushes++;
+    if (mats === aluMats || mats === aluTopMats) frameBrushes++;
+  };
+  // 世界层外墙段（密封房间/承重实墙）：只用 facadeMats（素混凝土板，无烘焙窗格）
+  const wS = (x0, x1, z0, z1) => addBox(x0, -H, z0, x1, -H + W, z1, facadeMats);
+  const wN = (x0, x1, z0, z1) => addBox(x0, H - W, z0, x1, H, z1, facadeMats);
+  const wW = (y0, y1, z0, z1) => addBox(-H, y0, z0, -H + W, y1, z1, facadeMats);
+  const wE = (y0, y1, z0, z1) => addBox(H - W, y0, z0, H, y1, z1, facadeMats);
+  // 玻璃墙段（detail；S/N 通长含角、W/E 夹在角之间，避免透明面重叠）
+  const glS = (x0, x1, z0, z1, m = gMats) => gD(x0, -H, z0, x1, -H + W, z1, m);
+  const glN = (x0, x1, z0, z1, m = gMats) => gD(x0, H - W, z0, x1, H, z1, m);
+  const glW = (y0, y1, z0, z1, m = gMats) => gD(-H, y0, z0, -H + W, y1, z1, m);
+  const glE = (y0, y1, z0, z1, m = gMats) => gD(H - W, y0, z0, H, y1, z1, m);
+
+  // ── ① F1 大堂通高橱窗（0–288）：0–24 勒脚 / 24–240 透明玻璃 / 240–288 过梁 ──
+  wN(-H, H, 0, 24); glN(-H, H, 24, 240); wN(-H, H, 240, 288);
+  wW(-H + W, H - W, 0, 24); glW(-H + W, H - W, 24, 240); wW(-H + W, H - W, 240, 288);
+  wE(-H + W, H - W, 0, 24); glE(-H + W, H - W, 24, 240); wE(-H + W, H - W, 240, 288);
+  // 南立面绕开主入口门洞 x∈[-28,28] z∈[0,72]；门顶 72–240 为玻璃亮窗
+  wS(-H, -doorGap, 0, 24); wS(doorGap, H, 0, 24);
+  glS(-H, -doorGap, 24, 240); glS(doorGap, H, 24, 240);
+  glS(-doorGap, doorGap, doorH, 240);
+  wS(-H, H, 240, 288);
+
+  // ── ② F2–F6 标准层真实全高窗带（整层高玻璃，楼层水平线由楼板边+竹节腰线给出，节省笔刷）
+  //    F3 北墙保留玻璃廊桥门洞（x[ix0,ix1] z[z0,z1]=432–560），北侧整层实墙带洞、不做窗带。
+  for (const fl of FLOORS) {
+    if (!["F2", "F3", "F4", "F5", "F6"].includes(fl.id)) continue;
+    const { z0, z1 } = fl;
+    if (fl.id === "F3") {
+      wN(-H, B.ix0, z0, z1);
+      wN(B.ix1, H, z0, z1);
+      wN(B.ix0, B.ix1, B.z1, z1);
+    } else {
+      glN(-H, H, z0, z1);
+    }
+    glS(-H, H, z0, z1);
+    glW(-H + W, H - W, z0, z1);
+    glE(-H + W, H - W, z0, z1);
+  }
+
+  // ── ③ F7 空中大堂四面落地玻璃（1008–1144）+ F8 观景前厅四面落地玻璃（1152–1296）──
+  glS(-H, H, GU.f7Z0, GU.f7Z1); glN(-H, H, GU.f7Z0, GU.f7Z1);
+  glW(-H + W, H - W, GU.f7Z0, GU.f7Z1); glE(-H + W, H - W, GU.f7Z0, GU.f7Z1);
+  glS(-H, H, GU.f8Z0, GU.f8Z1); glN(-H, H, GU.f8Z0, GU.f8Z1);
+  glW(-H + W, H - W, GU.f8Z0, GU.f8Z1); glE(-H + W, H - W, GU.f8Z0, GU.f8Z1);
+
+  // ── ④ 9F–塔冠底（1296–2220）真玻璃幕墙：外皮整片透明玻璃 + 7 道内部楼板 + 内退 56u 深灰内衬 ──
+  const UZ0 = TOWER.sealedZ, UZ1 = TOWER.roofZ;
+  glS(-H, H, UZ0, UZ1, gMatsHi); glN(-H, H, UZ0, UZ1, gMatsHi);
+  glW(-H + W, H - W, UZ0, UZ1, gMatsHi); glE(-H + W, H - W, UZ0, UZ1, gMatsHi);
+  const upperLevels = [1296, 1584, 1872, 2160];   // 4 道楼板（每 2 层 1 道，节省笔刷，仍形成真实进深）
+  for (const lv of upperLevels) {
+    aD(-H + W, -H + W, lv - 10, H - W, H - W, lv, slabMats);         // 楼板（顶水磨石/底天花/侧内墙）
+  }
+  const L = H - W - 56;   // 728：内衬外皮；玻璃内表面 784 → 56u 窗进深
+  sLiner(-L, -L, UZ0, L, -L + 16, UZ1);
+  sLiner(-L, L - 16, UZ0, L, L, UZ1);
+  sLiner(-L, -L + 16, UZ0, -L + 16, L - 16, UZ1);
+  sLiner(L - 16, -L + 16, UZ0, L, L - 16, UZ1);
+  function sLiner(x0, y0, z0, x1, y1, z1) { aD(x0, y0, z0, x1, y1, z1, linerMats); }
+  // 上部室内暖灯（玻璃与内衬之间 56u 腔体内，透过玻璃看到楼层进深与暖光）
+  const upLights = [
+    [-760, 320, 1368], [760, -320, 1512], [320, 760, 1656], [-320, -760, 1800], [760, 340, 1944], [-760, -340, 2088],
+  ];
+  for (const [lx, ly, lz] of upLights) {
+    addEntity("light", {
+      origin: `${wxo(lx)} ${wyo(ly)} ${wzo(lz)}`,
+      _light: "255 218 170 150", _distance: "460", _lightHDR: "-1 -1 -1 1",
+    });
+  }
+
+  // ── ⑤ 每面 5 根竖向巨型铝肋（z 288–2220，宽 24u、凸出 36u）：竖向节奏 + F7/F8 落地玻璃结构竖梃 ──
+  for (const p of GU.finPositions) {
+    const fw = GU.finW / 2, fo = GU.finOut;
+    aD(p - fw, -H - fo, 288, p + fw, -H + 8, UZ1, aluMats);     // 南
+    aD(p - fw, H - 8, 288, p + fw, H + fo, UZ1, aluMats);       // 北
+    aD(-H - fo, p - fw, 288, -H + 8, p + fw, UZ1, aluMats);     // 西
+    aD(H - 8, p - fw, 288, H + fo, p + fw, UZ1, aluMats);       // 东
+  }
+
+  // ── ⑥ 竹节腰线 4 道（288/1008/1296/2016，高 20u、凸出 24u）：三段式水平阴影 ──
+  for (const z of [288, 1008, 1296, 2016]) {
+    aD(-H - 16, -H - 24, z - 10, H + 16, -H + 4, z + 10, aluMats);   // 南
+    aD(-H - 16, H - 4, z - 10, H + 16, H + 24, z + 10, aluMats);     // 北
+    aD(-H - 24, -H + 4, z - 10, -H + 4, H - 4, z + 10, aluMats);     // 西
+    aD(H - 4, -H + 4, z - 10, H + 24, H - 4, z + 10, aluMats);       // 东
+  }
+
+  // ── ⑦ 转角巨柱（4 根 112×112，0–2220，外凸 52u）+ 三段退台塔冠 + 中心收分尖塔至 3300u ──
+  const CC = H - 4, CP = 112, hp = CP / 2;   // 中心 ±796，柱身 740–852
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const x0 = sx * CC - hp, x1 = sx * CC + hp, y0 = sy * CC - hp, y1 = sy * CC + hp;
+      aD(x0, y0, 0, x1, y1, 2640, facadeMats);          // 转角巨柱直通塔冠第 1 段（112²，0–2640）
+      aD(sx * CC - 36, sy * CC - 36, 2640, sx * CC + 36, sy * CC + 36, 2920, aluMats);   // 第 2 段 72²
+      aD(sx * CC - 18, sy * CC - 18, 2920, sx * CC + 18, sy * CC + 18, 3140, aluMats);   // 第 3 段 36²
+    }
+  }
+  // 一道主连接环梁（2460）
+  for (const z of [2460]) {
+    aD(-748, -736, z - 14, 748, -712, z + 14, aluMats);
+    aD(-748, 712, z - 14, 748, 736, z + 14, aluMats);
+    aD(-736, -712, z - 14, -712, 712, z + 14, aluMats);
+    aD(712, -712, z - 14, 736, 712, z + 14, aluMats);
+  }
+  // 顶部十字承托梁（z 2460）+ 中央收分尖塔（2460 → 3300，分 4 段收分）
+  aD(-740, -16, 2446, 740, 16, 2474, aluMats);
+  aD(-16, -740, 2446, 16, 740, 2474, aluMats);
+  aD(-36, -36, 2460, 36, 36, 2700, aluMats);
+  aD(-24, -24, 2700, 24, 24, 2920, aluMats);
+  aD(-14, -14, 2920, 14, 14, 3100, aluMats);
+  aD(-7, -7, 3100, 7, 7, GU.crownTop, aluTopMats);
+  // 塔冠洗墙灯 2 盏（冷白，照亮角塔与尖顶轮廓）
+  for (const [lx, ly] of [[-620, -620], [620, 620]]) {
+    addEntity("light", {
+      origin: `${wxo(lx)} ${wyo(ly)} ${wzo(2330)}`,
+      _light: "206 228 255 220", _distance: "900", _lightHDR: "-1 -1 -1 1",
+    });
+  }
+
+  // ── ⑧ 南入口雨棚（x±260，y -H-280..-H，z 100–114）+ 玻璃顶 + 2 根钢柱 + 2 盏暖筒灯 ──
+  const CY0 = -H - 280, CY1 = -H;
+  aD(-260, CY0, 100, 260, CY1, 114, aluMats);
+  aD(-260, CY0 - 8, 96, 260, CY0 + 4, 122, aluMats);            // 外沿封边梁
+  gD(-240, CY0 + 12, 114, 240, CY1 - 8, 120, gMats);           // 玻璃雨棚顶
+  for (const xc of [-220, 220]) {
+    aD(xc - 12, CY0 + 18, 0, xc + 12, CY0 + 42, 100, aluMats); // 2 根钢柱（24×24）
+    addEntity("light", {
+      origin: `${wxo(xc * 0.5)} ${wyo(CY0 + 120)} ${wzo(92)}`,
+      _light: "255 216 164 170", _distance: "250", _lightHDR: "-1 -1 -1 1",
+    });
+  }
+
+  // ── ⑨ F3 玻璃廊桥（沿用 R570 几何，玻璃改为 RGBA8888 真透明）：北墙门洞铝压顶 + 桥面板 + 三面/顶玻璃 + 门式刚架 + 桥灯 ──
+  aD(B.ix0 - 12, H, B.z1, B.ix1 + 12, H + 12, B.z1 + 16, aluMats);
+  addBox(B.x0, B.y0, B.zSlab0, B.x1, B.y1, B.z0,
+    { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.wallAlt, uv: 0.092 });
+  gD(B.x0, B.y0, B.z0, B.ix0, B.y1, B.z1, bridgeGlassMats);
+  gD(B.ix1, B.y0, B.z0, B.x1, B.y1, B.z1, bridgeGlassMats);
+  gD(B.x0, B.y0, B.z1, B.x1, B.y1, B.zRoof1, bridgeGlassMats);
+  gD(B.ix0, B.yGlass0, B.z0, B.ix1, B.y1, B.z1, bridgeGlassMats);
+  for (const py of B.postYs) {
+    aD(B.x0 - 4, py - 8, B.z0, B.ix0, py + 8, B.z1, aluMats);
+    aD(B.ix1, py - 8, B.z0, B.x1 + 4, py + 8, B.z1, aluMats);
+    aD(B.x0 - 4, py - 8, B.z1 - 4, B.x1 + 4, py + 8, B.zRoof1 + 4, aluMats);
+  }
+  aD(B.x0 - 2, B.y0, B.z0, B.ix0, B.y1, B.z0 + 16, aluMats);
+  aD(B.ix1, B.y0, B.z0, B.x1 + 2, B.y1, B.z0 + 16, aluMats);
+  aD(B.x0 - 4, B.y0, B.z1 - 8, B.ix0, B.y1, B.zRoof1 + 4, aluMats);
+  aD(B.ix1, B.y0, B.z1 - 8, B.x1 + 4, B.y1, B.zRoof1 + 4, aluMats);
+  aD(B.x0, B.yGlass0, B.z1 - 12, B.x1, B.y1, B.z1, aluMats);
+  aD(B.ix0, B.yGlass0, B.z0, B.ix1, B.y1, B.z0 + 10, aluMats);
+  addEntity("light", {
+    origin: `${r(cx + (B.ix0 + B.ix1) / 2)} ${r(cy + 892)} ${r(gz + 504)}`,
+    _light: "232 244 255 190", _distance: "280", _lightHDR: "-1 -1 -1 1",
+  });
+
+  const glassStats = {
+    method: "R571-real-fenestration+translucent-glass+skybridge",
+    material: MAT.curtain, uv: GU.uv,
+    detailBrushes, frameBrushes, glassPanels,
+    fins: GU.finPositions.slice(), finCount: GU.finPositions.length * 4,
+    floorToCeiling: {
+      f7: { sides: ["S", "N", "W", "E"], z: [GU.f7Z0, GU.f7Z1], height: GU.f7Z1 - GU.f7Z0 },
+      f8: { sides: ["S", "N", "W", "E"], z: [GU.f8Z0, GU.f8Z1], height: GU.f8Z1 - GU.f8Z0 },
+      upperCurtain: { z: [UZ0, UZ1], levels: upperLevels.slice() },
+    },
+    crown: { top: GU.crownTop, cornerPylons: 4, ringBeams: 2, spire: true },
+    skybridge: {
+      from: "F3-NW-meeting-room", to: "north-synth-building(bldg0)",
+      portal: { x: [B.ix0, B.ix1], z: [B.z0, B.z1], width: B.ix1 - B.ix0, height: B.z1 - B.z0 },
+      outer: { x: [B.x0, B.x1], y: [B.y0, B.y1], z: [B.z0, B.z1] },
+      length: B.y1 - B.y0, innerWidth: B.ix1 - B.ix0, innerHeight: B.z1 - B.z0,
+      buildFaceY: B.buildFaceY, postYs: B.postYs.slice(),
+    },
+  };
+  const winStats = {
+    method: "R571-real-window-bands(no-bake-facade-texture)",
+    brushes: detailBrushes,
+    bands: { f1Storefront: 1, f2f6: 5, f7FloorToCeiling: 1, f8FloorToCeiling: 1, upperCurtainWall: 1 },
+  };
+  return { glassStats, winStats };
+}
+
+// ────────────────────────────────────────────────────────────────────
+// 【R567 第四批·v2】塔楼外立面「整幅幕墙贴图 + 几何亮窗」两级方案（R571 起已停用，仅保留代码备查）
 //
 //   背景：v1 曾用 958 把独立窗盒 func_detail 刷逐窗拼立面，gen 能出但 vbsp 编译报
 //         "Brush ...: nummapbrushes == MAX_MAP_BRUSHES"（L4D2 上限 8192，b6 已 7769 把，
@@ -1138,24 +1402,36 @@ function buildFacadeWindows(doc, ctx) {
   // 亮窗盒逐行 vshift：把窗顶世界 z 的 texel v 对齐到 1024 整数倍（窗贴图第 0 行 = 窗顶）
   const vshiftOf = (zt) => mod(-Math.round((gz + zt) / WIN.uv), WIN_PERIOD_V);
 
-  // ── ① 幕墙大盒（6 把刷，func_detail）：世界坐标 x/y/z ──
+  // ── ① 幕墙大盒（func_detail）：世界坐标 x/y/z ──
+  // 【R570】落地玻璃带（F8 四面 1152–1296、F7 西翼 1008–1144）与 F3 北墙廊桥门洞处不再铺烘焙幕墙贴图，
+  //   按 z 带拆段绕开；各段仍用世界坐标 uv，纹理相位与整幅一致（不重烘 tower_facade）。
+  const GU = GLASS_UP, SB = GU.bridge;
   const cladMat = (mat) => ({ top: NODRAW, side: mat, bottom: NODRAW, uv: FACADE_CLAD.uv });
   const zA = gz;                    // 基座顶 = 塔基 0
   const zB = gz + TOWER.roofZ;      // 2220：贴到塔冠底
   const O = FACADE_CLAD.out, I = FACADE_CLAD.in;
+  const ZF7a = gz + GU.f7WestZ0, ZF7b = gz + GU.f7WestZ1, ZF8a = gz + GU.f8Z0, ZF8b = gz + GU.f8Z1;
+  const ZB0 = gz + SB.z0, ZB1 = gz + SB.z1, BX0 = cx + SB.ix0, BX1 = cx + SB.ix1;
   let cladCount = 0;
   doc.beginDetail();
-  // 西（x∈[-H-2,-H+1]；u=-y → 镜像版）
-  doc.box(r(cx - H - O), r(cy - H), r(zA), r(cx - H + I), r(cy + H), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
-  // 东（x∈[H-1,H+2]；u=+y → e 版）
-  doc.box(r(cx + H - I), r(cy - H), r(zA), r(cx + H + O), r(cy + H), r(zB), cladMat(FACADE_CLAD.matE)); cladCount++;
-  // 北（y∈[H-1,H+2]；u=-x → 镜像版）
-  doc.box(r(cx - H), r(cy + H - I), r(zA), r(cx + H), r(cy + H + O), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
-  // 南（y∈[-H-2,-H+1]；u=+x → south 版；主入口门洞 x∈[-28,28] z∈[0,72] → 拆左段/右段/门楣上段）
+  // 西（x∈[-H-2,-H+1]；u=-y → 镜像版）：让开 F7 西翼 + F8 西侧连续玻璃带（1008–1296）
+  doc.box(r(cx - H - O), r(cy - H), r(zA), r(cx - H + I), r(cy + H), r(ZF7a), cladMat(FACADE_CLAD.matW)); cladCount++;
+  doc.box(r(cx - H - O), r(cy - H), r(ZF8b), r(cx - H + I), r(cy + H), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
+  // 东（x∈[H-1,H+2]；u=+y → e 版）：让开 F8 东侧玻璃带（1152–1296）
+  doc.box(r(cx + H - I), r(cy - H), r(zA), r(cx + H + O), r(cy + H), r(ZF8a), cladMat(FACADE_CLAD.matE)); cladCount++;
+  doc.box(r(cx + H - I), r(cy - H), r(ZF8b), r(cx + H + O), r(cy + H), r(zB), cladMat(FACADE_CLAD.matE)); cladCount++;
+  // 北（y∈[H-1,H+2]；u=-x → 镜像版）：让开 F3 廊桥门洞（ix0–ix1 × z0–z1）与 F8 北侧玻璃带
+  doc.box(r(cx - H), r(cy + H - I), r(zA), r(cx + H), r(cy + H + O), r(ZB0), cladMat(FACADE_CLAD.matW)); cladCount++;
+  doc.box(r(cx - H), r(cy + H - I), r(ZB0), r(BX0), r(cy + H + O), r(ZB1), cladMat(FACADE_CLAD.matW)); cladCount++;
+  doc.box(r(BX1), r(cy + H - I), r(ZB0), r(cx + H), r(cy + H + O), r(ZB1), cladMat(FACADE_CLAD.matW)); cladCount++;
+  doc.box(r(cx - H), r(cy + H - I), r(ZB1), r(cx + H), r(cy + H + O), r(ZF8a), cladMat(FACADE_CLAD.matW)); cladCount++;
+  doc.box(r(cx - H), r(cy + H - I), r(ZF8b), r(cx + H), r(cy + H + O), r(zB), cladMat(FACADE_CLAD.matW)); cladCount++;
+  // 南（y∈[-H-2,-H+1]；u=+x → south 版；主入口门洞 x∈[-28,28] z∈[0,72]；F8 玻璃带 1152–1296 上方整跨一条）
   const dzTop = gz + 72;            // 门楣底世界 z
-  doc.box(r(cx - H), r(cy - H - O), r(zA), r(cx - 29), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
-  doc.box(r(cx + 29), r(cy - H - O), r(zA), r(cx + H), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
-  doc.box(r(cx - 29), r(cy - H - O), r(dzTop), r(cx + 29), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx - H), r(cy - H - O), r(zA), r(cx - 29), r(cy - H + I), r(ZF8a), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx + 29), r(cy - H - O), r(zA), r(cx + H), r(cy - H + I), r(ZF8a), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx - 29), r(cy - H - O), r(dzTop), r(cx + 29), r(cy - H + I), r(ZF8a), cladMat(FACADE_CLAD.matS)); cladCount++;
+  doc.box(r(cx - H), r(cy - H - O), r(ZF8b), r(cx + H), r(cy - H + I), r(zB), cladMat(FACADE_CLAD.matS)); cladCount++;
 
   // ── ② 几何亮窗（UnlitGeneric 自发光小盒，func_detail 同组）──
   const pickLit = () => {
@@ -1181,7 +1457,7 @@ function buildFacadeWindows(doc, ctx) {
     }
   }
   const litByMat = {};
-  let cells = 0, skippedDoor = 0, litTotal = 0;
+  let cells = 0, skippedDoor = 0, skippedGlass = 0, skippedBridge = 0, litTotal = 0;
   for (const wl of walls) {
     for (const row of rows) {
       const vshift = vshiftOf(row.zt);
@@ -1192,9 +1468,17 @@ function buildFacadeWindows(doc, ctx) {
           const j = mod(Math.round((cx + c - FACADE_CLAD.bakeCMod) / 96), 6);
           if (blankBays.includes(j)) { skippedDoor++; continue; }
         }
+        // 【R570 RNG 保序】先按原顺序消耗随机数（抽样 + 命中后的 pickLit），再决定是否跳过；
+        //   否则跳过 F8/F7-W 行会减少 rng() 次数，令后续 layout 道具朝向与 synth 合成楼位置漂移。
+        const roll = rng();
+        const chosen = roll < LIT_PROB ? pickLit() : null;
+        // 跳过已改真实半透明落地玻璃的整行：F8 四面、F7 西侧
+        if (row.tag === "F8" || (wl.name === "W" && row.tag === "F7")) { skippedGlass++; continue; }
+        // 跳过 F3 北墙与廊桥门洞相交的亮窗盒（门洞 x∈[ix0,ix1]）
+        if (wl.name === "N" && row.tag === "F3" && (c + WIN.w / 2) > SB.ix0 && (c - WIN.w / 2) < SB.ix1) { skippedBridge++; continue; }
         cells++;
-        if (rng() >= LIT_PROB) continue;                // 未抽中：保留 baked 贴图窗型（暗/百叶/破窗）
-        const mat = pickLit();
+        if (!chosen) continue;                          // 未抽中：保留 baked 贴图窗型（暗/百叶/破窗）
+        const mat = chosen;
         const lo = c - WIN.w / 2, hi = c + WIN.w / 2;
         // 幕墙外表面在局部 face∓O 处；亮窗盒自此外表面再凸出 WIN.out、并向内嵌入幕墙 WIN.in
         let x0, y0, x1, y1;
@@ -1224,10 +1508,146 @@ function buildFacadeWindows(doc, ctx) {
     brushes: cladCount + litTotal,
     cladding: { pieces: cladCount, matE: FACADE_CLAD.matE, matS: FACADE_CLAD.matS, matW: FACADE_CLAD.matW, uv: FACADE_CLAD.uv, periodU: FACADE_CLAD.periodU },
     lit: { total: litTotal, warm, cool, ratio: +(litTotal / Math.max(1, cells)).toFixed(4), prob: LIT_PROB, byMat: litByMat },
-    cells, skippedDoor, bays: WIN.bays, rows: rows.length,
+    cells, skippedDoor, skippedGlass, skippedBridge, bays: WIN.bays, rows: rows.length,
     grid: { bay0, deltaX, deltaY, cMod, fz, phasesOk, bakeCMod: FACADE_CLAD.bakeCMod, bakeFz: FACADE_CLAD.bakeFz, uvWin: WIN.uv, blankBays },
   };
 }
+// ────────────────────────────────────────────────────────────────────
+// 【R570 玻璃专项】把“画在墙上的窗”升级为真实可看内外的落地玻璃与可进入的玻璃廊桥。
+//   设计依据（用户要求 2026-12-19）：“更多的使用玻璃材质，比如玻璃廊桥之类的，落地玻璃窗”。
+//   ① F8 观景前厅四面落地玻璃：z 1152–1296 整层高，四面墙体带改为 coord2map/curtain_glass
+//      半透明玻璃 detail（1024² DXT5，$translucent/$nocull），内外两侧各 7 根深灰铝竖梃 + 上下横梁；
+//      玻璃前不再有世界外墙遮挡，8F 可真正对外看城市；幕墙亮窗盒与烘焙贴图在该带已让开。
+//   ② F7 西翼落地玻璃：z 1008–1144（西墙 y∈[-784,784]），与 F8 西侧 1152–1296 连续两层通高；
+//      旧“室内玻璃盒”已删除，避免双层透明片叠加重影。
+//   ③ F3 西北会议室 → 北侧合成楼 bldg0 的玻璃廊桥：北墙开 112×128 门洞（x[-640,-528], z[432,560]），
+//      桥面 x[-648,-520]、y[800,984]、z[432,560]，两侧/顶/端头均为半透明玻璃 + 深灰铝门式刚架；
+//      桥面世界实心（顶水磨石、侧底拉丝钢板），与 F3 楼面齐平零台阶；桥内 1 盏冷白灯。
+//   预算：世界壳拆段 +6 刷、幕墙盒 +7 刷、玻璃 6 刷、铝框约 90 刷、廊桥约 19 刷；删除旧 F7 玻璃盒 15 刷、
+//      减少亮窗约 10 刷，净增约 +103 刷（7978 → 约 8080，仍低于 MAX_MAP_BRUSHES 8192）。
+// ────────────────────────────────────────────────────────────────────
+function buildGlassUpgrades(doc, ctx) {
+  const { cx, cy, gz, H, W, r, addBox, addDetail, addEntity, MAT } = ctx;
+  const GU = GLASS_UP, B = GU.bridge;
+  const glassMats = { top: MAT.curtain, side: MAT.curtain, bottom: MAT.curtain, uv: GU.uv };
+  // 廊桥玻璃：lightmap 16 保近景明暗层次（与亮窗盒同口径），并保留 uv 分格
+  const bridgeGlassMats = { top: MAT.curtain, side: MAT.curtain, bottom: MAT.curtain, uv: GU.uv, lightmap: 16 };
+  let detailBrushes = 0, glassPanels = 0, frameBrushes = 0;
+  const gDetail = (x0, y0, z0, x1, y1, z1, mats = glassMats) => {
+    addDetail(x0, y0, z0, x1, y1, z1, mats); detailBrushes++; glassPanels++;
+  };
+  const aDetail = (x0, y0, z0, x1, y1, z1) => {
+    addDetail(x0, y0, z0, x1, y1, z1, ALU_DETAIL); detailBrushes++; frameBrushes++;
+  };
+
+  // ── ① F8 观景前厅四面落地玻璃（整层高 144u；南/北通长含角，东/西夹在角之间避免透明面重叠）──
+  gDetail(-H, -H, GU.f8Z0, H, -H + W, GU.f8Z1);            // 南
+  gDetail(-H, H - W, GU.f8Z0, H, H, GU.f8Z1);              // 北
+  gDetail(-H, -H + W, GU.f8Z0, -H + W, H - W, GU.f8Z1);    // 西（上段 F8）
+  gDetail(H - W, -H + W, GU.f8Z0, H, H - W, GU.f8Z1);      // 东
+  // ── ② F7 西翼落地玻璃（1008–1144，顶到 F8 楼板底；y 夹在南北实墙角之间）──
+  gDetail(-H, -H + W, GU.f7WestZ0, -H + W, H - W, GU.f7WestZ1);
+
+  // ── ③ 玻璃幕墙铝框：每面 7 根竖梃（内外双侧，截面 16×16u，贴玻璃内外表面不穿玻璃）──
+  //   西面：内 x[-784,-768]、外 x[-810,-800]；东/北/南同理。西面竖梃贯通 F7+F8 两段，其它三面仅 F8。
+  for (const py of GU.mullionY) {
+    // 西（F7 下段 1008–1144）
+    aDetail(-H + W, py - 8, GU.f7WestZ0, -H + W + 16, py + 8, GU.f7WestZ1);
+    aDetail(-H - 10, py - 8, GU.f7WestZ0, -H, py + 8, GU.f7WestZ1);
+    // 西（F8 上段 1152–1296）
+    aDetail(-H + W, py - 8, GU.f8Z0, -H + W + 16, py + 8, GU.f8Z1);
+    aDetail(-H - 10, py - 8, GU.f8Z0, -H, py + 8, GU.f8Z1);
+    // 东（F8）
+    aDetail(H - W - 16, py - 8, GU.f8Z0, H - W, py + 8, GU.f8Z1);
+    aDetail(H, py - 8, GU.f8Z0, H + 10, py + 8, GU.f8Z1);
+    // 北（F8，沿 x 排布）
+    aDetail(py - 8, H - W - 16, GU.f8Z0, py + 8, H - W, GU.f8Z1);
+    aDetail(py - 8, H, GU.f8Z0, py + 8, H + 10, GU.f8Z1);
+    // 南（F8，沿 x 排布）
+    aDetail(py - 8, -H + W, GU.f8Z0, py + 8, -H + W + 16, GU.f8Z1);
+    aDetail(py - 8, -H - 10, GU.f8Z0, py + 8, -H, GU.f8Z1);
+  }
+
+  // ── ④ 上下横梁/窗台（内侧 16u 高铝梁 + 外侧 10u 高压顶/滴水）：压住玻璃上下边并收口 ──
+  // 西 F7 下段
+  aDetail(-H + W, -H + W, GU.f7WestZ0, -H + W + 16, H - W, GU.f7WestZ0 + 16);
+  aDetail(-H + W, -H + W, GU.f7WestZ1 - 16, -H + W + 16, H - W, GU.f7WestZ1);
+  aDetail(-H - 10, -H + W, GU.f7WestZ0, -H, H - W, GU.f7WestZ0 + 14);
+  aDetail(-H - 10, -H + W, GU.f7WestZ1 - 14, -H, H - W, GU.f7WestZ1);
+  // F8 四面内侧上下横梁
+  aDetail(-H + W, -H + W, GU.f8Z0, -H + W + 16, H - W, GU.f8Z0 + 16);
+  aDetail(-H + W, -H + W, GU.f8Z1 - 16, -H + W + 16, H - W, GU.f8Z1);
+  aDetail(H - W - 16, -H + W, GU.f8Z0, H - W, H - W, GU.f8Z0 + 16);
+  aDetail(H - W - 16, -H + W, GU.f8Z1 - 16, H - W, H - W, GU.f8Z1);
+  aDetail(-H + W, H - W - 16, GU.f8Z0, H - W, H - W, GU.f8Z0 + 16);
+  aDetail(-H + W, H - W - 16, GU.f8Z1 - 16, H - W, H - W, GU.f8Z1);
+  aDetail(-H + W, -H + W, GU.f8Z0, H - W, -H + W + 16, GU.f8Z0 + 16);
+  aDetail(-H + W, -H + W, GU.f8Z1 - 16, H - W, -H + W + 16, GU.f8Z1);
+  // F8 四面外侧压顶/窗台（10u 厚，沿整边，形成清晰的玻璃带上下边框）
+  aDetail(-H - 10, -H + W, GU.f8Z0, -H, H - W, GU.f8Z0 + 14);
+  aDetail(-H - 10, -H + W, GU.f8Z1 - 14, -H, H - W, GU.f8Z1);
+  aDetail(H, -H + W, GU.f8Z0, H + 10, H - W, GU.f8Z0 + 14);
+  aDetail(H, -H + W, GU.f8Z1 - 14, H + 10, H - W, GU.f8Z1);
+  aDetail(-H, H, GU.f8Z0, H, H + 10, GU.f8Z0 + 14);
+  aDetail(-H, H, GU.f8Z1 - 14, H, H + 10, GU.f8Z1);
+  aDetail(-H, -H - 10, GU.f8Z0, H, -H, GU.f8Z0 + 14);
+  aDetail(-H, -H - 10, GU.f8Z1 - 14, H, -H, GU.f8Z1);
+
+  // ── ⑤ F3 西北会议室北侧门洞铝框（北墙外表面 y[H,H+12] 的过梁压顶）──
+  aDetail(B.ix0 - 12, H, B.z1, B.ix1 + 12, H + 12, B.z1 + 16);
+
+  // ── ⑥ 玻璃廊桥（F3 NW 会议室外 → 北侧合成楼）──
+  //   桥面板：世界实心，顶面水磨石（与 F3 楼面同材质同标高 432）、侧/底拉丝钢板；厚 16u（416–432）。
+  addBox(B.x0, B.y0, B.zSlab0, B.x1, B.y1, B.z0,
+    { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.wallAlt, uv: 0.092 });
+  //   两侧玻璃（8u 厚，内净 x[-640,-528] = 112u）
+  gDetail(B.x0, B.y0, B.z0, B.ix0, B.y1, B.z1, bridgeGlassMats);
+  gDetail(B.ix1, B.y0, B.z0, B.x1, B.y1, B.z1, bridgeGlassMats);
+  //   玻璃顶（z 560–568，覆盖全宽全长）
+  gDetail(B.x0, B.y0, B.z1, B.x1, B.y1, B.zRoof1, bridgeGlassMats);
+  //   端头玻璃封口（y 976–984，贴合成楼南墙；上半段高出屋顶线 36u，靠它封住桥端）
+  gDetail(B.ix0, B.yGlass0, B.z0, B.ix1, B.y1, B.z1, bridgeGlassMats);
+  //   沿桥长 3 道门式刚架：两侧立柱（包住玻璃厚，外扩 4u；柱宽 16u）
+  for (const py of B.postYs) {
+    aDetail(B.x0 - 4, py - 8, B.z0, B.ix0, py + 8, B.z1);
+    aDetail(B.ix1, py - 8, B.z0, B.x1 + 4, py + 8, B.z1);
+    // 顶横梁（压在玻璃顶上方，z 556–572，包住顶玻璃 560–568）
+    aDetail(B.x0 - 4, py - 8, B.z1 - 4, B.x1 + 4, py + 8, B.zRoof1 + 4);
+  }
+  //   两侧踢脚/顶边梁（通长）
+  aDetail(B.x0 - 2, B.y0, B.z0, B.ix0, B.y1, B.z0 + 16);
+  aDetail(B.ix1, B.y0, B.z0, B.x1 + 2, B.y1, B.z0 + 16);
+  aDetail(B.x0 - 4, B.y0, B.z1 - 8, B.ix0, B.y1, B.zRoof1 + 4);
+  aDetail(B.ix1, B.y0, B.z1 - 8, B.x1 + 4, B.y1, B.zRoof1 + 4);
+  //   端头门楣 + 底槛（压住端头玻璃上下边）
+  aDetail(B.x0, B.yGlass0, B.z1 - 12, B.x1, B.y1, B.z1);
+  aDetail(B.ix0, B.yGlass0, B.z0, B.ix1, B.y1, B.z0 + 10);
+
+  // ── ⑦ 桥内照明：1 盏冷白灯（局部 x=-584, y=892, z=504），保证玻璃反射/桥面可见 ──
+  addEntity("light", {
+    origin: `${r(cx + (B.ix0 + B.ix1) / 2)} ${r(cy + 892)} ${r(gz + 504)}`,
+    _light: "232 244 255 190", _distance: "280", _lightHDR: "-1 -1 -1 1",
+  });
+
+  return {
+    method: "curtain-glass+aluminum-mullions+glass-skybridge",
+    material: MAT.curtain, uv: GU.uv,
+    detailBrushes, frameBrushes, glassPanels,
+    floorToCeiling: {
+      f8: { sides: ["S", "N", "W", "E"], z: [GU.f8Z0, GU.f8Z1], height: GU.f8Z1 - GU.f8Z0 },
+      f7West: { side: "W", z: [GU.f7WestZ0, GU.f7WestZ1], height: GU.f7WestZ1 - GU.f7WestZ0, connectsF8: true },
+    },
+    skybridge: {
+      from: "F3-NW-meeting-room", to: "north-synth-building(bldg0)",
+      portal: { x: [B.ix0, B.ix1], z: [B.z0, B.z1], width: B.ix1 - B.ix0, height: B.z1 - B.z0 },
+      outer: { x: [B.x0, B.x1], y: [B.y0, B.y1], z: [B.z0, B.z1] },
+      length: B.y1 - B.y0, innerWidth: B.ix1 - B.ix0, innerHeight: B.z1 - B.z0,
+      buildFaceY: B.buildFaceY, postYs: B.postYs.slice(),
+    },
+    mullionsPerSide: GU.mullionY.length,
+  };
+}
+
 // 日志回写
 function logTower(stats) {
   const ct = stats.cityTower;

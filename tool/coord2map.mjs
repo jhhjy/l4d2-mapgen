@@ -62,6 +62,8 @@ import { addStreetGreenery } from "./lib/street_greenery.mjs";
 import { addMaze } from "./lib/maze.mjs";
 // 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
 import { buildCityTower } from "./lib/city_tower.mjs";
+// 【R571】city 城市中心区配景高层 + 塔基广场家具（不消耗 rng，只服务中心区天际线与街景）
+import { buildCityCenterCluster } from "./lib/city_center.mjs";
 // 【R-P2b 编辑点 1/3】地形层唯一实现（台地高度场 + 坡度带）；主流程只调用，不内联逻辑
 import { reliefField, addRelief, RELIEF_TYPES, U_PER_M as RELIEF_U_PER_M } from "./lib/relief.mjs";
 // 【R-P3 裁定13】路网与路面口径：合成路网几何/双辙/中缝草/切角/过渡带（relief off 分支）
@@ -6863,14 +6865,25 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 官方参照：c1m1_hotel checkpoint_entrance origin 1832 4618 1236.37、
         // axis 同值、angles 0 180 0、spawnflags 8192、distance 90、hardware 1、speed 200。
         let _hx, _hy, _doorYaw;
+        // 【R572 安全门落地修复】模型 checkpoint_door_-02.mdl 的 origin 在**门板竖向中心**：
+        //   hull_min.z=-52.666 / hull_max.z=+53.166（r523_legB_door.md 实测），门板高 105.832u。
+        //   旧代码把 origin.z 写成 z0（地板盒底面），门板下沿被埋到 z0-52.7、上沿只到 z0+53.2，
+        //   而室内行走面是地板顶面 z0+24 → 只有 29u 露在地面以上，全图安全门都像“沉在地里”。
+        //   正确落位：origin.z = 地板顶面 z0+24 + 52.666 = z0+76.666，门板下沿正好落在地板顶面，
+        //   上沿 z0+129.8 与门楣底 z0+128 仅重叠 1.8u（藏在过梁刷内，外观齐平）。
+        const _doorZ = z0 + 24 + 52.666;
+        // 【R572 朝向修复】模型门叶沿局部 +Y 展开（hull y=-2.6..55.7），yaw 旋转规则：
+        //   yaw 0→+Y, 90→-X, 180→-Y, 270→+X。旧代码四个方向全部偏 90°（门板垂直于墙、探出门框）。
+        //   按洞口边铰链位置重排：y-（西铰链）需朝 +X→270；y+（东铰链）朝 -X→90；
+        //   x-（南铰链）朝 +Y→0；x+（北铰链）朝 -Y→180。
         if (best.k === "y-") {          // 南墙洞口：铰链在西垛，门板朝 +X 扫
-          _hx = sx - doorW / 2; _hy = sy - half + th / 2; _doorYaw = 0;
+          _hx = sx - doorW / 2; _hy = sy - half + th / 2; _doorYaw = 270;
         } else if (best.k === "y+") {   // 北墙洞口：铰链在东垛，门板朝 -X 扫
-          _hx = sx + doorW / 2; _hy = sy + half - th + th / 2; _doorYaw = 180;
+          _hx = sx + doorW / 2; _hy = sy + half - th + th / 2; _doorYaw = 90;
         } else if (best.k === "x-") {  // 西墙洞口：铰链在南垛，门板朝 +Y 扫
-          _hx = sx - half + th / 2; _hy = sy - doorW / 2; _doorYaw = 90;
+          _hx = sx - half + th / 2; _hy = sy - doorW / 2; _doorYaw = 0;
         } else {                        // x+ 东墙洞口：铰链在北垛，门板朝 -Y 扫
-          _hx = sx + half - th + th / 2; _hy = sy + doorW / 2; _doorYaw = 270;
+          _hx = sx + half - th + th / 2; _hy = sy + doorW / 2; _doorYaw = 180;
         }
         // 门套刷（func_detail）：两垛 reveals + 门楣 trim，按洞口净尺寸贴墙，不留缝
         doc.beginDetail();
@@ -6888,7 +6901,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         doc.endDetail();
         doc.entity("prop_door_rotating_checkpoint", {
           model: "models/props_doors/checkpoint_door_-02.mdl",
-          origin: `${r2(_hx)} ${r2(_hy)} ${r2(z0)}`,
+          origin: `${r2(_hx)} ${r2(_hy)} ${r2(_doorZ)}`,
           angles: `0 ${_doorYaw} 0`,
           targetname: "checkpoint_entrance",
           spawnflags: "8192",
@@ -6898,10 +6911,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           speed: "200",
           disableshadows: "1",
           rendercolor: "255 255 255",
-          axis: `${r2(_hx)} ${r2(_hy)} ${r2(z0)},${r2(_hx)} ${r2(_hy)} ${r2(z0)}`,
+          // 铰链轴：过 origin 的竖直轴线（取整扇门板高度，避免两同值点退化）
+          axis: `${r2(_hx)} ${r2(_hy)} ${r2(_doorZ - 52.666)},${r2(_hx)} ${r2(_hy)} ${r2(_doorZ + 53.166)}`,
         });
         stats.checkpointDoors = (stats.checkpointDoors || 0) + 1;
         stats.doorRecords.push({ kind: "checkpoint", ox: _hx, oy: _hy, width: doorW, hinge: "edge", spawnflags: 8192,
+          doorZ: _doorZ, floorTopZ: z0 + 24, doorYaw: _doorYaw,
           // 【R562】四垛面坐标（取门套 reveal 刷的实际落位：洞口自铰链垛面起算 doorW）
           doorFaces: doorHoleFaces(best.k, _hx, _hy, th, doorW) });
       }
@@ -8356,6 +8371,26 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       obstacles.push([x0, y0, x1, y1]);
       stats.synthBuildings = (stats.synthBuildings || 0) + 1;
     };
+
+    // 【R571】城市中心区配景高层（必须在 infill/massing/synthHouse 之前落位并登记 obstacles，
+    //   否则 53 栋低层填充楼会占满塔周空地；不消耗 rng，infill 逐格 rng 消耗顺序与 R570 保持一致）。
+    //   塔心公式与下方 T1 观景塔完全一致；农场/metro/海岛/迷宫不生成。
+    if (!opt.farm && !opt.metro && !opt.island && !opt.maze && routePts && routePts.length >= 2) {
+      const _c0 = routePts[0], _c1 = routePts[1];
+      const _cdx = _c1[0] - _c0[0], _cdy = _c1[1] - _c0[1];
+      const _cdl = Math.hypot(_cdx, _cdy) || 1;
+      const _cux = _cdx / _cdl, _cuy = _cdy / _cdl;
+      let _ctx = Math.round(_c0[0] + _cux * 400 - _cuy * 900);
+      let _cty = Math.round(_c0[1] + _cuy * 400 + _cux * 900);
+      _ctx = Math.max(RECT[0] + 1320, Math.min(RECT[2] - 1320, _ctx));
+      _cty = Math.max(RECT[1] + 1320, Math.min(RECT[3] - 1320, _cty));
+      const _ctgz = Math.round(H(_ctx, _cty)) + 40;
+      stats.cityCenterCluster = buildCityCenterCluster(doc, {
+        tx: _ctx, ty: _cty, gz: _ctgz, RECT, obstacles, H, inRegion, occAt2,
+        routeDist: typeof stats.distToRoute === "function" ? stats.distToRoute : null,
+        log,
+      });
+    }
 
     // 城市加密填充：在空地按街区网格补住宅/商铺，提高密度
     // 【修正 114】农场图跳过：麦田要的是大片开阔地，54 栋密集住宅会把田全占掉。
@@ -10444,6 +10479,7 @@ function removeHallStrayWalls(text, boxes) {
         solidsTotal: stats.brushAudit ? stats.brushAudit.solids : null,
         cityTower: stats.cityTower || null,           // 【R564 第2步】T1 塔楼元数据（楼层/停靠/断点/落差/闸门）
         cityTowerPlaced: stats.cityTowerPlaced || null,
+        cityCenterCluster: stats.cityCenterCluster || null, // 【R571】中心区配楼与广场家具落点/跳过明细
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
