@@ -185,16 +185,47 @@ def bfs_shortest(nav_file, navtool_dir, tower):
     """
     if not nav_file or not os.path.exists(nav_file):
         return None
+    use_navtool = False
     try:
         if navtool_dir:
             sys.path.insert(0, navtool_dir)
         import navtool
+        use_navtool = True
     except Exception:
-        return None
-    _header, areas, _n = navtool.parse_nav(nav_file)
-    comps, _edges, _dang = navtool.components_of(areas)
-    main_root = max(comps, key=lambda k: len(comps[k]))
-    main_idx = set(comps[main_root])
+        # 【R571g】原 _r526/navtool 已丢失：回退到仓库内 nav_parser + r494 邻接表，
+        # 口径一致（四方向 + 梯子无向图，主分量 = 最大连通块），不再因缺外部工具放弃 P8 实算。
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import nav_parser
+        from r494_nav_conn_audit import build_adjacency
+        areas = nav_parser.parse_nav(nav_file)["areas"]
+        adj = build_adjacency(areas)
+        seen = [False] * len(areas)
+        best_members = []
+        for start in range(len(areas)):
+            if seen[start]:
+                continue
+            stack = [start]
+            seen[start] = True
+            members = []
+            while stack:
+                cur = stack.pop()
+                members.append(cur)
+                for nxt in adj[cur]:
+                    if not seen[nxt]:
+                        seen[nxt] = True
+                        stack.append(nxt)
+            if len(members) > len(best_members):
+                best_members = members
+        main_idx = set(best_members)
+        dirs = ["north", "east", "south", "west"]
+    if use_navtool:
+        _header, areas, _n = navtool.parse_nav(nav_file)
+        comps, _edges, _dang = navtool.components_of(areas)
+        main_root = max(comps, key=lambda k: len(comps[k]))
+        main_idx = set(comps[main_root])
+        dirs = navtool.DIRS
     center = tower.get("center", [0, 0])
     cx, cy = center[0], center[1]
     gz = tower.get("groundZ", 0)
@@ -216,7 +247,7 @@ def bfs_shortest(nav_file, navtool_dir, tower):
     byid = {a["id"]: i for i, a in enumerate(areas)}
 
     def neigh(i):
-        for d in navtool.DIRS:
+        for d in dirs:
             for t in areas[i]["connect"][d]:
                 j = byid.get(t)
                 if j in main_idx:

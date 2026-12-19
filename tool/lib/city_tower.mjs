@@ -1195,14 +1195,27 @@ function buildRealFacade(doc, ctx) {
   glS(-H, H, UZ0, UZ1, gMatsHi); glN(-H, H, UZ0, UZ1, gMatsHi);
   glW(-H + W, H - W, UZ0, UZ1, gMatsHi); glE(-H + W, H - W, UZ0, UZ1, gMatsHi);
   const upperLevels = [1296, 1584, 1872, 2160];   // 4 道楼板（每 2 层 1 道，节省笔刷，仍形成真实进深）
+  // 【R571h】维保楼梯净空修复：原 4 道装饰楼板整片满铺 + 北/东内衬整面，会横切 R1/R2/R3 坡道与 P1/P2 平台，
+  //   导致 F8→天台维保楼梯在几何上被堵死、引擎 NAV 最高只到 F8（天台零 area，X3 FAIL）。
+  //   现按各层坡道/平台实际穿越区在楼板切洞（留 10–20u 安全边），并去掉与楼梯冲突的北/东内衬，保留南/西内衬。
+  const slabVoids = {
+    1296: [[-260, 496, 400, 648]],                                  // R1 穿过 1296 板（x≈386 以东净空不足 72u）
+    1584: [[-790, 496, -240, 790], [-240, 640, -70, 790]],          // P1 平台 + R2 起步穿 1584 板
+    1872: [[350, 640, 514, 790], [514, 500, 790, 790], [630, -280, 790, 500]], // R2 顶段 + P2 平台 + R3 全段
+    2160: [[630, -280, 790, 45]],                                   // R3 穿过 2160 板（y≈-140..45 净空不足）
+  };
   for (const lv of upperLevels) {
-    aD(-H + W, -H + W, lv - 10, H - W, H - W, lv, cladMats);         // 【R571g】9F+ 装饰区楼板改深灰包板，避免仰视透玻璃看到亮色天花像未完工骨架
+    let rects = [[-H + W, -H + W, H - W, H - W]];
+    for (const v of (slabVoids[lv] || [])) rects = cutRects(rects, v);
+    for (const [x0, y0, x1, y1] of rects) {
+      if (x1 - x0 > 4 && y1 - y0 > 4) aD(x0, y0, lv - 10, x1, y1, lv, cladMats); // 深灰钢板楼板，避免亮色天花像未完工骨架
+    }
   }
   const L = H - W - 56;   // 728：内衬外皮；玻璃内表面 784 → 56u 窗进深
-  sLiner(-L, -L, UZ0, L, -L + 16, UZ1);
-  sLiner(-L, L - 16, UZ0, L, L, UZ1);
-  sLiner(-L, -L + 16, UZ0, -L + 16, L - 16, UZ1);
-  sLiner(L - 16, -L + 16, UZ0, L, L - 16, UZ1);
+  sLiner(-L, -L, UZ0, L, -L + 16, UZ1);           // 南内衬（保留）
+  sLiner(-L, -L + 16, UZ0, -L + 16, L - 16, UZ1); // 西内衬（保留）
+  // 北/东内衬取消：R1/R2/P1/P0/P2 占北环带 y500–784，R3/P0/P2/P3 占东环带 x640–784，
+  //   原北/东内衬会纵向切断维保楼梯；去掉后从北/东玻璃可直视楼梯与钢构，且由 guardGlass 世界刷密封。
   function sLiner(x0, y0, z0, x1, y1, z1) { aD(x0, y0, z0, x1, y1, z1, linerMats); }
   // 上部室内暖灯（玻璃与内衬之间 56u 腔体内，透过玻璃看到楼层进深与暖光）
   const upLights = [
@@ -1681,6 +1694,7 @@ function logTower(stats) {
     shells: ct.solids.shells,
   };
 }
+
 
 
 
