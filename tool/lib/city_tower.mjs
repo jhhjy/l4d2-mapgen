@@ -1057,8 +1057,12 @@ function buildRooftop(doc, ctx) {
   rampY(640, 784, 500, Z2, -270, Z3, Z2 - 8);  // R3 北低→南高，东外环带（x640..784）
 
   // 围护薄墙：仅贴塔体外缘与西端；朝 F8 环廊的内角落起跑口敞开（≥56 宽通道）
-  addBox(-784, 776, Z0, 784, 784, Z3, wallMats);  // 北外缘
-  addBox(776, -784, Z0, 784, 784, Z3, wallMats);  // 东外缘
+  // 【R571f】北/东外缘原为整面实心外墙（z 1152–2220），从东侧远景看会把 R571 上部玻璃幕墙
+  //   完全遮成一块米灰“广告牌”。改成与幕墙同材质的透明玻璃围护（世界刷保留密封/防坠），
+  //   让维保楼梯透过玻璃可见，四面立面统一为玻璃幕墙。P1 西端仍保留实墙。
+  const guardGlassMats = { top: "TOOLS/TOOLSNODRAW", side: MAT.curtain, bottom: "TOOLS/TOOLSNODRAW", uv: GLASS_UP.uv };
+  addBox(-784, 776, Z0, 784, 784, Z3, guardGlassMats);  // 北外缘（玻璃围护）
+  addBox(776, -784, Z0, 784, 784, Z3, guardGlassMats);  // 东外缘（玻璃围护）
   addBox(-784, 500, Z0, -768, 784, Z1, wallMats); // P1 西端
 
   // 五处分区：楼梯顶间落在顶平台正上方；电梯机房避开井道 ±120 开口
@@ -1660,3 +1664,5 @@ function logTower(stats) {
     shells: ct.solids.shells,
   };
 }
+
+

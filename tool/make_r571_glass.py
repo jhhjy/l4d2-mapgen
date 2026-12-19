@@ -108,8 +108,9 @@ def main():
 	"$phongtint" "[0.62 0.72 0.82]"
 	"$phongfresnelranges" "[0.08 0.28 0.75]"
 	"$envmap" "env_cubemap"
-	"$envmaptint" "[0.55 0.65 0.78]"
-	"$envmapcontrast" "0.55"
+	"$envmapsaturation" "0.65"
+	"$envmaptint" "[0.34 0.43 0.55]"
+	"$envmapcontrast" "0.75"
 	"%keywords" "l4d2,city,glass"
 }
 '''
@@ -123,4 +124,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
