@@ -1184,3 +1184,38 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - 已同步 `_r564_batch\city_c2\`：新 VMF/BSP/PRT/build/gen.stats/日志/NAV/gate/nav_stats/plan_c2/9 张预览；旧 b2 文件整体归档 `_prev_b2_20261218\`。
 - 代码提交：`tool/lib/material-pools.mjs`（unique 池移出 coffeepot01，全中文注释）+ 本节报告；仅本地提交不 push。
 - 遗留：city_c3 尚未同步；`roof.flat_ratio` 仍缺 qprobe；degenerateFaces 1 存量；216 机位 plan 未按新塔心重算；游戏 maps 里 `sgmb_city_c2_b1.*` 旧档待清理；本次 two-shot 字幕叠字不影响门禁。
+
+## 8.35 R569-c3：第四轮深度学习（study4）→ F2 开放办公套件落地 + 非停靠层楼梯出口可达性修复与全链验收（2026-12-19 16:00 – 18:00）
+
+### BJ. 学习基线与设计输入
+- 新增 `tool/r569_city_study4.py` → `reports/r569_study4_props.json`：从 VPK 读 24 个候选办公模型（desk_metal/desk_01/chair_office/chair_office2/computer_monitor_01/file_cabinet_03/file_cabinet1_group/shelves_metal/printer/paper_tray/phone/water_cooler/coffee_maker/microwave/fridge_mini/vending_machine01/sofa01/mall_big_plant01/trash_can/light_inset 等）的 studiohdr.flags、hull 尺寸（u/m）与静态可用性；统计官方 4 张室内图（c11m2_offices 1745 entities/1018 static props/193 unique models/18 light/73 light_spot；c8m4_interior 1864/1012/133/28/61；c11m4_terminal 1463/888/147/6/50；c8m1_apartment 1317/692/184/17/45）与 c11m2_offices 静态道具 Top15（shelves_metal 31、desk_metal 27、file_cabinet1_group 22、paper_tray 15、desk_executive 10 等）。
+- 图纸 `reports/figures/fig13_f2_office_plan.png`（`tool/r569_city_study4_figures.py`，2376×2376）：F2 塔心相对坐标平面蓝图，含 32 工位/3 玻璃会议室/2 主管室/北服务带/南茶水区/28 筒灯+6 局部灯/楼梯 B 北出口。
+- 学习结论（主代理裁定）：官方办公室是“少量实体灯 + 大量静态细节道具”的构成，F2 采用冷白办公主光 + 主管室/会议室/茶水区局部暖/中性光混合档位，不靠堆点光源提亮。
+
+### BK. F2 开放办公套件落地（`tool/lib/city_tower.mjs`）
+- F2 theme 仍 `cubicle`、rooms 8，label 改“2F 开放办公（32 工位 + 3 会议室）”，signature `office-kit:32-desk+3-glass-meeting+2-exec+pantry+112u-ceiling`。
+- 内容：112u 矿棉板吊顶 4 块 func_detail（底 MAT.ceil、顶/侧 NODRAW）；12u 玻璃隔断高 112u、56u 门洞+16u 铝门框柱；8 岛×4=32 工位（北 5 岛 y590 x=-600..600，南 3 岛 y-590 x=-380,-140,100；desk_metal+chair_office+monitor）；北服务带三联档案柜/双货架/打印台（打印机/电话/纸盘）/垃圾桶/饮水机/绿植；西侧 2 间主管室（desk_01+椅+file_cabinet_03+绿植+灯）；东侧 8 人+6 人会议室、东南 6 人会议室（func_detail 木面桌+铝腿+20 椅+绿植+桶+灯）；南侧茶水区（台+coffee_maker/microwave/fridge_mini/water_cooler/sofa01/木茶几/绿植/灯）；28 个 light_inset + 6 盏局部 light；F2 主灯特判 z0+100、`240 245 255 270`、dist 860。
+- 落地时 vbsp 报 `phone/trash_can/coffee_maker/microwave` 4 模型 `must be used on a dynamic entity` → 加入 `PHYSICS_ONLY_MODELS`，之后编译日志 0 Error/Warning；`computer_monitor_01` 自动转 prop_physics。
+- seed 扫描（笔刷上限 8192）：3001=8056、3002=8218、3003=8154、3004=7975、3005=8001 → 裁定 seed 3004（旧 3002 归档 `gen_fail_seed3002_brushes\`）。
+
+### BL. 重大发现与修复：F2/F5/F7 外环物理不可达 / NAV 外环零面积
+- F2 套件首版 NAV 8311 areas/51 comps/main 98.71%，但按塔内精确楼层 audit 发现 **F2/F5/F7 外环 0 area**：`CORE_DOOR_FLOORS=Set(["F1","F3","F4","F6","F8"])`，非停靠层核心筒四面封死，楼梯到达平台被锁在核心筒内，外环不可达；旧探针 P10b 只统计塔心 ±380u 核心区样本（F2=20）而漏判。
+- 排除实验（`_r569_c3\exp\`）：F2 吊顶抬 124u 无效；F2 完全去吊顶仅 BSP -73KB、NAV 仍 8311；F2 整段置空仍 8311、外环 0 → 证实是核心筒封墙/可达性问题，不是吊顶/道具/玻璃阻挡。首版 F5 改走 B 梯（gapX=+302，`gen_fix`）仍 0 ring（`breakB=F5→F6` 把 B 井 z720..864 填实、平台不可站立）。
+- 修复：新增 `STAIR_EXIT_FLOORS = { F2:{side:"N",gapX:302}, F5:{side:"S",gapX:-302}, F7:{side:"S",gapX:302} }`，在各层核心墙开 56×144u 门洞（其余三面仍封），`stats.cityTower.stairExits` 记录 F2/B/N/302、F5/A/S/-302、F7/B/S/302 width56。
+- 修前后精确分层 NAV 审计（`nav_floor_audit_pre_stairfix.json` / `nav_floor_audit.json`，规则：中心 xy 在塔内 ±784u、rel-z 在 [z0,z0+24)、ring=核心 ±368u 之外、main=最大连通块）：F2 13/13/ring 0/0 → **244/244/ring 231/231**；F5 5/5/ring 0/0 → **67/67/ring 61/61**；F7 9/9/ring 0/0 → **86/86/ring 76/76**；其余楼层未变（F1 107/106/72/71、F3 66/66/52/52、F4 91/91/62/62、F6 112/112/83/83、F8 103/103/83/83）。
+- 全域 NAV：areas 8311→**8706**，主连通 8204（98.71%）→8572（**98.46%**），comps 51→64，outside 107→134；主比略降因新增外环同时暴露更多边缘碎块，仍 ≥95%，塔内 8 层外环全部在主分量。P10b/X3 探针代码与阈值本轮未改，报告注明其只看核心区样本的口径限制。
+
+### BM. 最终 city_c3 全链验收（`D:\L4D2_Work\_r569_c3\gen\`）
+- gen（seed 3004，同 c2 命令）：VMF 13,993,968B；brushAudit solids 7978 / faces 47596 / dupPlanes 0 / boundsOut 0 / maxCoord 5332.41；塔心 (-3404.409,-3370) gz=483；stairExits 3 处。
+- 编译（`city_c3.build.json` 原路径 gen_fix2，最终 gen 由 gen_fix2 提升）：vbsp 7s clusters 3213 / portals 10016 / bsp 6,425,700；vvis fast 15s avgVisible 1967 / totalVisible 6,321,120 / visData 2,284,802B；vrad 75s degenerateFaces 1（存量）/ parallelLines 0；三阶段日志 Error/Warning 0；**BSP 37,480,832B**。
+- NAV：harness BSP 37,481,692B → raw NAV 14,669,310B → r512 patch old 37,481,692→new 37,480,832 → `navgen\city_c3.gen.nav` 14,669,310B；r494：areas 8706 / comps 64 / main 98.46% / outside 134（严口径 comps 64>8 仍 FAIL，gate 只认 main_share）。
+- 15 站实拍（`_r564_batch\city_c3\shots\c3_verify_fix`，15/15 ok、判废 0）：mk_chain36 注入 15 pvc+WARM+logic_auto 得 verify BSP 37,484,941B 并 patch NAV，临时装进游戏 maps 拍完已恢复干净最终 BSP+NAV；`FirstSec=72 StepSec=12 OffsetSec=3 ExpectShots=15`；run_wide mean 77.7–120.2、整组 mean 98.33、over worst 5.30%（open）、暗片 0/15、最暗 ring 75.35。新增 3 站：stair_f2 (-3102,-2910,835) mean87.2/dark8.7%、stair_f5 (-3706,-3830,1267) mean90.8/dark11.5%、stair_f7 (-3102,-3830,1555) mean92.8/dark6.8%，目检（`_r569_c3\preview3`）均见门洞内真实楼梯井/平台而非虚空；F2 office_open 78.1/over5.7%、office_meet 83.2/0%、office_pantry 105.2/0.9% 目检见 32 工位阵列/吊顶格栅+嵌灯/会议室木桌椅/茶水台冰箱饮水机蓝沙发。
+- 实拍事故留档：首次用干净 BSP 直拍（未注入 pvc）15 张全是地面画面，已移入 `bad_capture_fix\` 不作成果；修复前旧 12 站成片在 `c3_verify\`，仅作旧报告引用。
+- gate（`gate_full.json`）：**QUALITY_SCORE 85/100（nav25 mat20 expo15 door15 vrad10 roof0），PASS 21 / NOT_MET 0 / UNKNOWN 1 / INFO 1**；mat dominant 15.19%/top3 44.97%/distinct39/repeat20.57%/998组/max group0.21%；门56u×3；fog0.948/0.575/0.85；visual family6/ridge2 slope2 mat3/facade97%(34/35)；nav98.46%(8706/64/134)；vrad parallel0；brush_luma 零27.1%/均亮114.4/12928面；gen dup0 solids7978；portals10016；shot worst5.30%/15张/整组mean98.33/暗片0/15/最暗75.35；determinism3/3。
+- 探针（`probe.json`/`probe.md`）：PASS 14/16、FAIL2（P10 nav=0.9846 gate85 设计阈值100 的既有口径差；P11 电梯实拍仅1张<6）、UNKNOWN0；P1-P9/P10b/P12/X1/X2/X3 PASS。
+
+### BN. 遗留与下一步
+1. 已同步 `_r564_batch\city_c3\` 根目录最终 VMF/BSP/NAV/gate/nav_stats/plan_c3/15 预览/蓝图，旧 12-18 根文件归档 `_prev_20261218\`；`bad_capture_fix\` 已按回收站规则清理；`exp/gen_fix/gen_fix2/gen_pre_stairfix/navharness*` 作为排除实验证据保留，后续可按回收站规则清理。
+2. F2 视觉优化（非阻塞）：office_open 偏灰暗(mean78.1)/桌面偏亮(over5.7%)、stair_f5 略暗(dark11.5%)，后续微调主灯/局部灯，不牺牲门禁。
+3. `roof.flat_ratio` 仍 UNKNOWN（缺 qprobe）；P10 的 gate=100 设计阈值差异留后续裁定；216 机位 plan 按塔心 (-3404.409,-3370,483) 与新增楼梯出口/办公机位重算，补 P11 电梯实拍。
+4. 既有现象（非本轮引入）：closed caption 红字、B20 悬空白片、degenerateFaces 1 存量；本地 commit 不 push，提交前隐私扫描。详细学习数据/表 1-4 见 `reports/r569_city_study4.md`。

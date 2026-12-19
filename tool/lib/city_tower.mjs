@@ -27,7 +27,7 @@ export const TOWER = {
 // 楼层表：z0/z1 为相对地面标高；theme 供探针 P12 判定主题互异；rooms 为房间/空间计数
 const FLOORS = [
   { id: "F1", z0: 0,    z1: 288, theme: "lobby",      rooms: 3,  label: "1F 大堂（挑高）" },
-  { id: "F2", z0: 288,  z1: 432, theme: "cubicle",    rooms: 8,  label: "2F 开敞格子间" },
+  { id: "F2", z0: 288,  z1: 432, theme: "cubicle",    rooms: 8,  label: "2F 开放办公（32 工位 + 3 会议室）" },
   { id: "F3", z0: 432,  z1: 576, theme: "meeting",    rooms: 4,  label: "3F 会议/老板" },
   { id: "F4", z0: 576,  z1: 720, theme: "server",     rooms: 4,  label: "4F 服务器/档案" },
   { id: "F5", z0: 720,  z1: 864, theme: "restaurant", rooms: 3,  label: "5F 茶水/餐厅" },
@@ -63,6 +63,31 @@ const MODELS = {
   atlobby: ["models/props_mall/mall_bench.mdl", "models/props_interiors/sofa_chair01.mdl", "models/props_foliage/mall_big_plant01.mdl", "models/props_mall/information_desk.mdl"],
   observation: ["models/props_mall/mall_display_06.mdl", "models/props_mall/mall_display_07.mdl", "models/props_mall/mall_bench.mdl", "models/props_c17/furnituretable001a.mdl"],
   roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl"],
+};
+
+// 【R569 切片 A】F2 开放办公套件模型表（全部经 tool/r569_city_study4.py 核对 VPK 存在 + flags）：
+//   优先选「不在 PHYSICS_ONLY 名单且 studiohdr.flags 带 STATIC_PROP」的模型走 prop_static，省 edict；
+//   computer_monitor_01 是历史上被 vbsp 判为只能用 prop_physics 的模型，由 addProp 自动改判，
+//   且只摆在桌面（不参与 NAV）。尺寸口径（u / 米）见 reports/r569_city_study4.md 表 2。
+const OFFICE_KIT_MODELS = {
+  desk: "models/props_interiors/desk_metal.mdl",            // 单人工位桌 34.0×79.2×33.3u（0.86×2.01×0.85m）
+  execDesk: "models/props_office/desk_01.mdl",              // 主管大班台 44.7×108.1×36.8u（1.14×2.75×0.93m）
+  chair: "models/props/cs_office/chair_office.mdl",         // 办公椅 30.7×28.7×50.7u（静态可用，非 chair_office2）
+  monitor: "models/props_office/computer_monitor_01.mdl",   // 显示器 13.6×28.2×27.5u（prop_physics）
+  cabinet: "models/props_office/file_cabinet_03.mdl",       // 桌下文件柜 25.7×38.7×57.0u
+  groupCabinet: "models/props_interiors/file_cabinet1_group.mdl", // 三联档案柜 28.5×65.9×65.0u
+  shelves: "models/props/cs_office/shelves_metal.mdl",      // 金属货架 32.2×68.0×83.3u
+  printer: "models/props_interiors/printer.mdl",            // 打印机 34.8×33.2×22.2u
+  paperTray: "models/props_interiors/paper_tray.mdl",       // 纸盘 22.0×16.6×9.2u
+  phone: "models/props_interiors/phone.mdl",                // 座机 19.1×15.0×11.8u
+  water: "models/props_interiors/water_cooler.mdl",         // 饮水机 20.0×16.8×68.2u
+  coffee: "models/props_interiors/coffee_maker.mdl",        // 咖啡机 17.9×13.6×21.3u
+  microwave: "models/props/cs_office/microwave.mdl",        // 微波炉 35.1×26.2×20.5u
+  fridge: "models/props_interiors/fridge_mini.mdl",         // 小冰箱 22.9×26.1×34.8u
+  sofa: "models/props_interiors/sofa01.mdl",                // 沙发 43.9×110.1×40.2u
+  plant: "models/props_foliage/mall_big_plant01.mdl",       // 大绿植 72.6×93.3×95.1u（吊顶 112u 下可放）
+  trash: "models/props/cs_office/trash_can.mdl",            // 矮垃圾桶 23.9×17.2×24.3u
+  recessed: "models/props/cs_office/light_inset.mdl",       // 嵌入筒灯 15.0×15.0×5.2u
 };
 
 // 复用基线编译已通过的材质
@@ -112,6 +137,11 @@ const PHYSICS_ONLY_MODELS = [
   "props_interiors/chair_cafeteria.mdl",
   "props_de_train/lockers001a.mdl",
   "props_unique/generator_switch_01.mdl",
+  // 【R569 实测】素材 flags 带 STATIC_PROP，但 vbsp 仍报 must be used on a dynamic entity 并删静态实例：
+  "props_interiors/phone.mdl",
+  "props/cs_office/trash_can.mdl",
+  "props_interiors/coffee_maker.mdl",
+  "props/cs_office/microwave.mdl",
 ];
 const isPhysicsOnly = (mdl) => typeof mdl === "string" && PHYSICS_ONLY_MODELS.some((k) => mdl.includes(k));
 
@@ -306,10 +336,18 @@ export function buildCityTower(doc, ctx) {
     } else {
       emitSlab(z0, DROP_HOLES[fl.id] || null, slabMats);
     }
-    // 核心筒墙：仅电梯停靠层（1F/3F/4F/6F/8F，候梯厅在位）四面各留一处 56 门洞通环廊；
-    // 非停靠层（2F/5F/7F）没有候梯厅、不可达，门洞背后是 8u 外实心金属块且无灯，
-    // 环廊帧门洞会透出纯黑噪点（b5 in_wall 中央黑洞口）。整墙封死，不再开口。
+    // 核心筒墙：
+    //   · 电梯停靠层（1F/3F/4F/6F/8F，候梯厅在位）四面各留一处 56 门洞通环廊；
+    //   · 非停靠层（2F/5F/7F）没有候梯厅，其余三面封死防透出无灯井道；
+    //   · 但 R569 实测发现这三层若四面全封，剪刀楼梯的到达平台被关在核心筒里，
+    //     外环（2F 开放办公 / 5F 餐厅 / 7F 空中大堂）物理不可达，nav 洪水不会采样外环
+    //     （NAV 里 F2/F5/F7 外环 area 全为 0）。因此在到达侧开一处 56×144 楼梯门洞：
+    //     F2（A/B 两梯 F1→F2 均通）到达北平台 → 北墙 x=302（B 井）开门；
+    //     F5 只能走 A 梯（B 梯 F5→F6 断点把 B 井填实，B 井 F5 平台不可站立）→ 南墙 x=-302（A 井）开门；
+    //     F7 走 B 梯（F6 经电梯到达后上 B 梯）→ 南墙 x=302（B 井）开门；
+    //     门洞净宽 56u，中心均落在对应井 x[130,360] 或 x[-360,-130] 到达平台内，出门即接外环走道。
     const CORE_DOOR_FLOORS = new Set(["F1", "F3", "F4", "F6", "F8"]);
+    const STAIR_EXIT_FLOORS = { F2: { side: "N", gapX: 302 }, F5: { side: "S", gapX: -302 }, F7: { side: "S", gapX: 302 } };
     if (CORE_DOOR_FLOORS.has(fl.id)) {
       const coreDoorGap = 0;
       wallXWithDoor(-C, -C, C, coreDoorGap, z0, z1, intWallMats);
@@ -320,8 +358,17 @@ export function buildCityTower(doc, ctx) {
       // 非停靠层封墙：西/东/南/北四面 16 厚实心墙，墙厚与门洞墙对齐（±W/2）
       addBox(-C - W / 2, -C, z0, -C + W / 2, C, z1, intWallMats); // 西
       addBox(C - W / 2, -C, z0, C + W / 2, C, z1, intWallMats);    // 东
-      addBox(-C, -C - W / 2, z0, C, -C + W / 2, z1, intWallMats); // 南
-      addBox(-C, C - W / 2, z0, C, C + W / 2, z1, intWallMats);    // 北
+      const exit = STAIR_EXIT_FLOORS[fl.id];
+      if (exit && exit.side === "N") {
+        addBox(-C, -C - W / 2, z0, C, -C + W / 2, z1, intWallMats); // 南墙封死
+        wallXWithDoor(C, -C, C, exit.gapX, z0, z1, intWallMats);   // 北墙留 56u 楼梯出口
+      } else if (exit && exit.side === "S") {
+        addBox(-C, C - W / 2, z0, C, C + W / 2, z1, intWallMats);  // 北墙封死
+        wallXWithDoor(-C, -C, C, exit.gapX, z0, z1, intWallMats);  // 南墙留 56u 楼梯出口
+      } else {
+        addBox(-C, -C - W / 2, z0, C, -C + W / 2, z1, intWallMats); // 南
+        addBox(-C, C - W / 2, z0, C, C + W / 2, z1, intWallMats);    // 北
+      }
     }
 
     // —— 各层平面布局（主题互异，禁止同一套平面只换标签）——
@@ -333,10 +380,12 @@ export function buildCityTower(doc, ctx) {
     // 层顶灯光：每层 4 盏顶灯（四象限 ±400,±400），覆盖外围房间与环廊；
     // 原 2 盏落在核心筒附近，外围 312u 房间被隔墙挡光偏暗，本轮加密提亮度。
     const floorLights = [[-400, -400], [400, -400], [-400, 400], [400, 400]];
+    const officeKit = fl.id === "F2";   // 【R569】F2 吊顶降到 112u，主灯随之下移并改 4000K 中性白光
     floorLights.forEach(([lx, ly]) => {
       addEntity("light", {
-        origin: `${wx(lx)} ${wy(ly)} ${wz(z1 - 24)}`,
-        _light: "255 240 214 280", _distance: "880", _lightHDR: "-1 -1 -1 1",
+        origin: `${wx(lx)} ${wy(ly)} ${wz(officeKit ? z0 + 100 : z1 - 24)}`,
+        _light: officeKit ? "240 245 255 270" : "255 240 214 280",
+        _distance: officeKit ? "860" : "880", _lightHDR: "-1 -1 -1 1",
       });
     });
 
@@ -396,6 +445,12 @@ export function buildCityTower(doc, ctx) {
     drops: [ { id: "D1", from: "F4", to: "F3", hole: 96 }, { id: "D2", from: "F2", to: "F1", hole: 96 } ],
     breaks: [ { stair: "A", between: ["F3", "F4"], reason: "实体杂物堵死" }, { stair: "B", between: ["F5", "F6"], reason: "起火实体+烟雾不放通" } ],
     gates: [ { id: "闸1", from: "6F 配电室", to: "1F 呼梯按钮通电" }, { id: "闸2", from: "4F 监控室", to: "6F→7F 防火门解锁" } ],
+    // 【R569】非电梯停靠层的楼梯 B 出口：外环可达性与 NAV 采样的必要门洞（见楼层循环内注释）
+    stairExits: [
+      { floor: "F2", stair: "B", side: "N", gapX: 302, width: 56 },
+      { floor: "F5", stair: "A", side: "S", gapX: -302, width: 56 },
+      { floor: "F7", stair: "B", side: "S", gapX: 302, width: 56 },
+    ],
     facadeWindows: winStats,
     solids,
   };
@@ -422,15 +477,148 @@ function layoutForFloor(doc, ctx) {
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
     addProp(models[3], -300, 420, z0, 0); addProp(models[3], 300, 420, z0, 0);
   } else if (theme === "cubicle") {
-    // 格子间：8 个开敞工位区，矮隔断 53u（1.35m）；工位全部落在南/北环带（|y|=560>368）
-    sig.push("maze:8xlow-partition-53u-desk-maze");
-    const cells = [ [-560,-560], [-180,-560], [180,-560], [560,-560], [-560,560], [-180,560], [180,560], [560,560] ];
-    cells.forEach(([x, y], i) => {
-      addDetail(x - 120, y - 60, z0, x + 120, y - 48, z0 + 53, METAL_DETAIL);
-      // 每工位配套：办公桌 + 办公椅（沿 y 错开，不压隔板）
-      propSpot(x, y, i);
-      addProp(models[(i + 1) % models.length], x, y + 30, z0, r(rng() * 360));
+    // 【R569 切片 A】F2 开放办公套件落地（替换旧 8 格矮隔断）：
+    //   32 个开放工位（8 组 4 人岛：北 5 组 20 位 + 南 3 组 12 位）+ 2 间主管室（西侧）
+    //   + 3 间玻璃会议室（东侧 8 人/6 人 + 东南角 6 人）+ 北侧核心墙打印/档案带
+    //   + 南侧茶水/协作区 + 112u 矿棉板吊顶 + 28 个嵌入筒灯 + 6 盏房间局部灯。
+    //   设计输入/尺寸依据见 reports/r569_city_study4.md 与 fig13；本分支只加 func_detail 与 prop，
+    //   不新开 world 墙体/门洞，核心筒与 NAV 主骨架保持原样。
+    sig.push("office-kit:32-desk+3-glass-meeting+2-exec+pantry+112u-ceiling");
+    const M = OFFICE_KIT_MODELS;
+    const zc = z0 + 112;                  // 吊顶完成面（112u=2.84m），上留 16u 管线夹层到 424 楼板底
+    const glassMats = { top: "TOOLS/TOOLSNODRAW", side: MAT.glass, bottom: "TOOLS/TOOLSNODRAW" };
+    const ceilKitMats = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: MAT.ceil, uv: 0.092 };
+    const woodMats = { top: MAT.doorWood, side: MAT.doorWood, bottom: "TOOLS/TOOLSNODRAW", uv: 0.05 };
+    const counterMats = { top: MAT.doorWood, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
+    const floorZ = -3;                    // addProp 会再 +4u → 原点 z0+1，绝大多数模型底 −1~−2u 落在地面不悬空
+
+    // —— 地面/桌面/吊顶道具落位辅助（沿用 addProp 的实体/统计口径，只统一落位高度）——
+    const pFloor = (model, x, y, yaw = 0, solid = 6) => addProp(model, x, y, z0 + floorZ, yaw, solid);
+    const pTop = (model, x, y, topZ, yaw = 0, dz = 0) => addProp(model, x, y, topZ + dz - 4, yaw, 6);
+
+    // —— 112u 矿棉板吊顶：四块环带 func_detail，距外墙/核心墙各留 2~4u 阴影缝，顶/侧面 NODRAW ——
+    addDetail(-780, 370, zc, 780, 780, zc + 8, ceilKitMats);      // 北环带
+    addDetail(-780, -780, zc, 780, -370, zc + 8, ceilKitMats);    // 南环带
+    addDetail(370, -370, zc, 780, 370, zc + 8, ceilKitMats);      // 东环带
+    addDetail(-780, -370, zc, -370, 370, zc + 8, ceilKitMats);    // 西环带
+
+    // —— 玻璃隔断：厚 12u、高 112u（到吊顶底），门洞净宽 56u、净高 112u；铝门框柱 16×16u 在门洞两侧外侧 ——
+    const gX = (xc, y0, y1) => addDetail(xc - 6, y0, z0, xc + 6, y1, zc, glassMats);   // 沿 Y 的玻璃墙
+    const gY = (yc, x0, x1) => addDetail(x0, yc - 6, z0, x1, yc + 6, zc, glassMats);   // 沿 X 的玻璃墙
+    const jX = (xc, y0, y1) => addDetail(xc - 8, y0, z0, xc + 8, y1, zc, ALU_DETAIL); // 沿 Y 墙的门框柱
+    const roomLight = (x, y, light, dist) => addEntity("light", {
+      origin: `${wx(x)} ${wy(y)} ${wz(z0 + 100)}`, _light: light, _distance: String(dist), _lightHDR: "-1 -1 -1 1",
     });
+
+    // 东侧会议室组（x 506–784）：北 8 人（y 6–362）、南 6 人（y −362–−6）；门洞均开在西侧 x=500 隔墙
+    gY(368, 494, 783); gY(-368, 494, 783);                  // 房间组北/南边界玻璃
+    gX(500, -362, -224); gX(500, -152, 152); gX(500, 224, 362); // 西隔墙三段（留 ±[160,216] 两个 56u 门洞）
+    jX(500, -224, -216); jX(500, -160, -152); jX(500, 152, 160); jX(500, 216, 224);
+    gY(0, 506, 783);                                        // 两室中间分隔
+    // 西侧主管室组（x −784–−506）：北/南各 1 间；门洞同样开在 x=−500 隔墙
+    gY(368, -783, -494); gY(-368, -783, -494);
+    gX(-500, -362, -224); gX(-500, -152, 152); gX(-500, 224, 362);
+    jX(-500, -224, -216); jX(-500, -160, -152); jX(-500, 152, 160); jX(-500, 216, 224);
+    gY(0, -783, -506);
+    // 东南角 6 人会议室（x 526–784, y −784–−402）：西墙 x=520 开门 y[−618,−562]，北墙 y=−396
+    gX(520, -783, -626); gX(520, -554, -402);
+    jX(520, -626, -618); jX(520, -562, -554);
+    gY(-396, 514, 783);
+
+    // —— 开放工位岛：每组 4 人。桌朝向 90°（长边沿 X），两排背靠背；椅在南北外侧、面朝桌 ——
+    //   岛尺寸：桌体 158.4×68u（4.02×1.73m），带椅 ~158.4×128u；工位编号仅注释用。
+    const addIsland = (cx, cy) => {
+      for (const sy of [-1, 1]) {                 // sy=-1 南排、+1 北排
+        const dy = sy * 17;                       // 单桌深 34u，两排背靠背贴齐 cy
+        for (const dx of [-39.6, 39.6]) {         // 每排 2 张 79.2u 桌，端到端贴齐
+          const x = cx + dx, y = cy + dy;
+          pFloor(M.desk, x, y, 90, 6);
+          // 桌面显示器：靠桌面外缘（远离坐人侧），屏幕朝椅；monitor 为 prop_physics，不参与 NAV
+          const my = y + sy * 5;                  // 南排桌靠北缘放显示器，北排靠南缘
+          pTop(M.monitor, x, my, z0 + 33.3, sy < 0 ? 270 : 90, 1.9);
+          // 椅子：椅子中心距桌外缘 17u（约 2u 间隙），南排人朝北（yaw 90）、北排人朝南（yaw 270）
+          pFloor(M.chair, x, cy + sy * 51, sy < 0 ? 90 : 270, 6);
+        }
+      }
+    };
+    for (const cx of [-600, -300, 0, 300, 600]) addIsland(cx, 590);   // 北环带 5 岛 = 20 工位
+    for (const cx of [-380, -140, 100]) addIsland(cx, -590);          // 南环带 3 岛 = 12 工位（西南让开 D2 落差洞）
+
+    // —— 北侧核心墙服务带（y 370–404，贴核心北墙）：档案柜 + 双货架 + 打印台 + 饮水机 + 绿植 ——
+    pFloor(M.groupCabinet, -332, 386, 90);      // 三联档案柜（长边沿 X，背贴核心墙）
+    pFloor(M.shelves, -250, 386, 90);
+    pFloor(M.shelves, -170, 386, 90);
+    addDetail(-125, 370, z0, -5, 404, z0 + 36, counterMats);          // 打印台 120×34×36u
+    pTop(M.printer, -100, 386, z0 + 36, 270, 2.8);                    // 打印机：前脸朝南
+    pTop(M.phone, -64, 386, z0 + 36, 270, 3.4);                      // 座机（电话点，替代 56u 封闭电话间避免 NAV 死角）
+    pTop(M.paperTray, -36, 386, z0 + 36, 0, 0.8);
+    pFloor(M.trash, -150, 392, 20);
+    pFloor(M.water, 40, 388, 270);
+    pFloor(M.plant, 128, 408, 90);              // 大绿植高 95.1u，吊顶 112u 下净空 17u
+
+    // —— 2 间主管室（西侧）：大班台 + 主管椅 + 访客椅 + 文件柜 + 绿植 ——
+    for (const sy of [1, -1]) {
+      const cy = sy * 184;
+      pFloor(M.execDesk, -650, cy, 0);          // 2.75m 长班台沿 Y，背靠西外墙
+      pFloor(M.chair, -702, cy, 0);             // 主管椅在桌西侧，面向东（门）
+      pFloor(M.chair, -592, cy, 180);           // 访客椅在桌前
+      pFloor(M.cabinet, -768, sy * 300, 270);   // 文件柜贴西墙
+      pFloor(M.plant, -738, sy * 58, 0);
+      roomLight(-645, cy, "255 240 214 150", 300); // 主管室暖光（2700–3000K 口径）
+    }
+
+    // —— 3 间玻璃会议室：3 张木面会议桌（func_detail 台面+桌腿）+ 8/6/6 把办公椅 ——
+    const meetingTable = (cx, cy, len, wid, seats) => {
+      const x0 = cx - wid / 2, x1 = cx + wid / 2, y0 = cy - len / 2, y1 = cy + len / 2;
+      addDetail(x0, y0, z0 + 24, x1, y1, z0 + 30, woodMats);          // 台面 6u 厚（0.15m），面高 30u（0.76m）
+      for (const ly of [y0 + 14, y1 - 14]) {                          // 两条 8u 厚金属桌腿
+        addDetail(cx - wid / 2 + 10, ly - 4, z0, cx + wid / 2 - 10, ly + 4, z0 + 24, ALU_DETAIL);
+      }
+      // 长边两侧各 len>150 ? 3 : 2 把，两端各 1 把；chair_office 面向桌内
+      const side = seats >= 8 ? 3 : 2;
+      const ys = side === 3 ? [cy - 58, cy, cy + 58] : [cy - 40, cy + 40];
+      for (const chy of ys) {
+        pFloor(M.chair, x0 - 18, chy, 0);          // 西侧椅面向东
+        pFloor(M.chair, x1 + 18, chy, 180);        // 东侧椅面向西
+      }
+      pFloor(M.chair, cx, y0 - 20, 90);            // 南端椅面向北
+      pFloor(M.chair, cx, y1 + 20, 270);           // 北端椅面向南
+    };
+    // 东侧北 8 人室（内空 x506–784, y6–362）
+    meetingTable(645, 184, 172, 60, 8);
+    pFloor(M.plant, 742, 312, 0); pFloor(M.trash, 530, 335, 0);
+    roomLight(645, 184, "240 245 250 170", 340);
+    // 东侧南 6 人室（内空 x506–784, y−362–−6）
+    meetingTable(645, -184, 146, 58, 6);
+    pFloor(M.plant, 742, -312, 0); pFloor(M.trash, 530, -335, 0);
+    roomLight(645, -184, "240 245 250 170", 340);
+    // 东南角 6 人室（内空 x526–784, y−784–−402）
+    meetingTable(654, -590, 150, 58, 6);
+    pFloor(M.plant, 745, -730, 0); pFloor(M.trash, 545, -735, 0);
+    roomLight(654, -590, "240 245 250 170", 340);
+
+    // —— 南侧茶水/协作区（x 210–500, y −784–−368）：茶水台 + 咖啡机/微波炉/小冰箱/饮水机 + 沙发 + 茶几 + 绿植 ——
+    addDetail(210, -402, z0, 350, -370, z0 + 36, counterMats);        // 茶水台 140×32×36u，背贴核心南墙
+    pTop(M.coffee, 232, -386, z0 + 36, 270, 1.3);
+    pTop(M.microwave, 282, -387, z0 + 36, 270, 1.8);
+    pFloor(M.fridge, 372, -392, 270);                                 // 0.88m 小冰箱落在台边
+    pFloor(M.trash, 218, -420, 0);
+    pFloor(M.water, 465, -420, 270);
+    pFloor(M.sofa, 478, -570, 180);                                   // 沙发背靠东南会议室玻璃墙，面向西
+    addDetail(390, -592, z0, 446, -548, z0 + 16, woodMats);           // 茶几 56×44×16u
+    pFloor(M.plant, 380, -720, 0);
+    roomLight(405, -600, "255 236 208 130", 280);
+
+    // —— 吊顶嵌入筒灯 28 个（静态、无碰撞；分布：北环带 8 / 南+茶水 9 / 东侧 6 / 西侧 5）——
+    const recessedAt = [
+      [-600, 590], [-300, 590], [0, 590], [300, 590], [600, 590], [-400, 410], [0, 410], [400, 410],
+      [-380, -590], [-140, -590], [100, -590], [-380, -430], [-140, -430], [100, -430], [280, -470], [430, -570], [430, -710],
+      [440, 0], [440, 300], [440, -300], [645, 184], [645, -184], [654, -590],
+      [-440, 0], [-440, 300], [-440, -300], [-645, 184], [-645, -184],
+    ];
+    for (const [lx, ly] of recessedAt) {
+      addProp(M.recessed, lx, ly, z0 + 108, 0, 0);  // addProp 再 +4 → 原点在吊顶底 400u，灯体下凸 3.4u
+    }
   } else if (theme === "meeting") {
     // 会议/老板：4 间到顶隔墙房间，只占外围四角（每间 432×432），墙不进核心筒、不横穿坡道井
     sig.push("4x-full-partition:2-meeting+2-boss");
