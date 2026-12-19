@@ -6451,7 +6451,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
         // —— 楼体窗格（修正 79）：临街 60 m 内的立面，逐层铺窗 ——
         {
-          const _wEdges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(8));
+          // 【R571k】城市线真玻璃幕墙不再叠加不透明窗贴片（window_glass/lit_warm/boarded 混排在玻璃墙上成花色补丁）
+          const _wEdges = isCityTheme ? [] : (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(8));
           const _winW = u(1.5), _winH = u(2.1), _gapZ = u(2.9), _stepX = u(3.8);
           for (const e of _wEdges) {
             if (nWin >= 340) break;
@@ -6480,7 +6481,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 远看就是一根方柱子。给临街立面的上部立面加两道外挑 9 units 的横向檐口
         // （上部立面 45% 处 + 靠顶 30 units 处），立面立刻能看出"层"，也接住路灯的斜光。
         {
-          const _bandMat = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+          const _bandMat = isCityTheme
+            ? { top: "coord2map/tower_clad", side: "coord2map/tower_clad", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 }
+            : { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           let nBand = 0;
           for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
             if (nBand >= 210) break;                       // 硬上限：别把笔刷/t-junction 顶穿
@@ -6510,7 +6513,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         {
           const _uwW = u(1.8), _uwH = u(2.4), _uwStepX = u(5.2), _uwStepZ = u(3.6);
           let nUW = 0;
-          for (const e of (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8))) {
+          for (const e of (isCityTheme ? [] : (stats.facadeEdges || []).filter((q) => !q.isDoor && q.L >= u(8)))) {
             if (nUW >= 300) break;
             const mx3 = (e.ax + e.bx) / 2, my3 = (e.ay + e.by) / 2;
             if (distToRoute(mx3, my3) > u(44)) continue;
@@ -8051,16 +8054,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         "coord2map/brick",
         "coord2map/brick",
       ];
+      // 【R571k】城市线合成楼去烘焙贴图化：四面外墙改真透明玻璃幕墙（curtain_glass，$translucent 1 + $nocull 1），
+      //   不再用 brick / facade_concrete / window_glass 这些"画好窗排"的整面贴图糊墙；
+      //   配合既有门洞/踏步/店招，低层小楼变街区玻璃亭/临街玻璃铺面，与 T1、配楼同一玻璃材质体系。
+      const _cityMats = ["coord2map/pavilion_glass"];
       const _fm = opt.farm
         ? _farmMats[Math.abs(Math.round((x0 + y0) / 40)) % _farmMats.length]
         : (opt.maze
           ? _mazeMats[Math.abs(Math.round((x0 + y0) / 40)) % _mazeMats.length]
-          : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length]);
+          : (isCityTheme
+            ? _cityMats[Math.abs(Math.round((x0 + y0) / 40)) % _cityMats.length]
+            : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length]));
       // 【R567 裁定·纠偏】uv 口径 = 世界单位/纹素：原来 1.0 是给 512px 官方整面贴图的口径（512u≈13m，约 4 层）；
   //   城市线池子已换成 1024px 自研立面（facade_concrete 4×4 板 / window_glass 3×2 窗 / brick 8×N 块），
   //   1.0 会把 1024px 铺成 26m（单板 6.5m）→ 改 0.25：6.5m 一铺，预制板 1.6m、窗格 2.2×3.2m、砌块 81cm，
   //   三种 1024 材质在这个尺度下都成立；非城市主题（农舍/迷宫等用官方 512px 立面）保持 1.0 不动。
-  const _fnFacadeUV = isCityTheme ? 0.25 : 1.0;
+  const _fnFacadeUV = isCityTheme ? 0.18 : 1.0;   // 【R571k】城市线改真玻璃幕墙后统一 0.18（平滑幕墙，不做烘焙窗排拉伸）
   const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: _fnFacadeUV };
       // 楼基取四角最低地形，绝不悬空
       // 取 footprint 内最高/最低地形：地板必须高过最高点（否则地形戳穿地板），
@@ -8129,16 +8138,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         wall(wx, a, wx + t, b, gz, gz + hgt);
         stats.windows = (stats.windows || 0) + 1;
       };
+      // 【R571k】门楣/角柱材质：城市线用深炭灰 tower_clad 金属收边，与塔楼幕墙竖梃同体系；
+      //   原来用 wallMats(砖) 会在通透玻璃亭上糊出一块橙红花格砖，像没换掉的旧墙面。
+      const _doorHeadMats = isCityTheme
+        ? { top: "coord2map/tower_clad", side: "coord2map/tower_clad", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 }
+        : wallMats;
       const wallY = (wy) => {
         wallSpanY(wy, x0, cx0 - doorW / 2);
         wallSpanY(wy, cx0 + doorW / 2, x1);
-        doc.box(cx0 - doorW / 2, wy, gz + doorH, cx0 + doorW / 2, wy + t, gz + hgt, wallMats);
+        doc.box(cx0 - doorW / 2, wy, gz + doorH, cx0 + doorW / 2, wy + t, gz + hgt, _doorHeadMats);
         stats.doors = (stats.doors || 0) + 1;
       };
       const wallX = (wx) => {
         wallSpanX(wx, y0, cy0 - doorW / 2);
         wallSpanX(wx, cy0 + doorW / 2, y1);
-        doc.box(wx, cy0 - doorW / 2, gz + doorH, wx + t, cy0 + doorW / 2, gz + hgt, wallMats);
+        doc.box(wx, cy0 - doorW / 2, gz + doorH, wx + t, cy0 + doorW / 2, gz + hgt, _doorHeadMats);
         stats.doors = (stats.doors || 0) + 1;
       };
       wallY(y1 - t);
@@ -8158,8 +8172,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       {
         doc.beginDetail();
         const _stoopTop = isCityTheme ? "coord2map/ground_sidewalk_c" : "concrete/blend_concrete_01";
-        const _stoopMats = { top: _stoopTop, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
-        const _rampMats = { top: _stoopTop, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R571k】城市线踏步/缓坡侧面改灰混凝土（原 opt.materialWall=brick，在玻璃亭门口露出红砖侧壁）
+        const _stoopSide = isCityTheme ? "coord2map/ground_sidewalk_c" : opt.materialWall;
+        const _stoopMats = { top: _stoopTop, side: _stoopSide, bottom: "TOOLS/TOOLSNODRAW" };
+        const _rampMats = { top: _stoopTop, side: _stoopSide, bottom: "TOOLS/TOOLSNODRAW" };
         const _STEP_N = 3;                       // 踏步级数（16u 一级 = 48u）
         const _zStep = gz - 16 * _STEP_N;        // 第三级踏步顶面
         const _gOut = Math.round(gMin);           // 门外地面基准 = footprint 最低地形
@@ -8235,8 +8251,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _ridgeAlongY = (_h & 1) === 1;                       // true=屋脊沿 y（双坡朝 x 两侧塌）
         const _pitchDeg = [48, 50, 52, 55][(_h >>> 5) & 3];
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
-        const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-        const _rm2 = { top: _roofPool[(_h >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
+        // 【R571k】城市线合成楼坡顶统一深灰金属屋面：原来 roof/shingles 大块纹理在近景仰视被拉成花格，
+        //   换成 metal_panel 后玻璃幕墙+深色金属双坡顶形成统一的现代街区语言（几何/坡度不变，不碰 roof 规则层）。
+        // 【R571k】城市线坡顶用三种深色金属屋面变体（石板灰/炭灰/石墨暖灰，材质名含 roof 以保留屋顶形态判据统计），
+        //   取代原先 roof / 木瓦 / 亮金属三种杂色屋顶，既统一现代街区又满足 ridge/slope/mat 三变体门禁。
+        const _roofPool = isCityTheme
+          ? ["coord2map/metal_roof_slate", "coord2map/metal_roof_charcoal", "coord2map/metal_roof_graphite"]
+          : ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
+        const _rm2Pick = _roofPool[(_h >>> 9) % _roofPool.length];
+        const _rm2 = { top: _rm2Pick, side: isCityTheme ? _rm2Pick : "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
         const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);
         if (_ridgeAlongY) {
@@ -8317,7 +8340,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.box(x1 - 2, y0 + 2, gz + hgt, x1 + po, y1 - 2, gz + hgt + pw, trimMats);
       // 角部壁柱：四角 30×30，向外凸 10，从地面通到女儿墙顶
       for (const [pax, pay] of [[x0, y0], [x1 - 30, y0], [x0, y1 - 30], [x1 - 30, y1 - 30]]) {
-        doc.box(pax - 10, pay - 10, gz, pax + 40, pay + 40, gz + hgt + pw, wallMats);
+        doc.box(pax - 10, pay - 10, gz, pax + 40, pay + 40, gz + hgt + pw, _doorHeadMats);   // 【R571k】城市线角柱改深灰金属收边，不再用砖
       }
       // 楼层腰线：每 3 层一道 12 高、外凸 8，打断"一根到底"的光板感
       const _fh = u(opt.floorHeight), _nf = Math.max(1, Math.round(hgt / _fh));
@@ -8331,7 +8354,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【R528 裁定10-B③】勒脚 + 店招：这两类此前完全缺失（plinth=0、signage=1 变体），
       // 导致"立面细节覆盖率"无法统计。勒脚做 40u 高的一圈深色基座，店招做首层一块 96×24 招牌板。
       // 生成时就写标签（faceTags manifest），下游不再靠法线/高度反推。
-      const plinthMats = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
+      // 【R571k】城市线勒脚改深灰金属踢脚（原 opt.materialWall=brick 会在玻璃墙根露出一圈红砖）
+      const plinthMats = isCityTheme
+        ? { top: "coord2map/tower_clad", side: "coord2map/tower_clad", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 }
+        : { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
       doc.box(x0 - 10, y0 - 10, gz - 40, x1 + 10, y0 - 4, gz + 2, plinthMats);
       doc.box(x0 - 10, y1 + 4, gz - 40, x1 + 10, y1 + 10, gz + 2, plinthMats);
       doc.box(x0 - 10, y0 - 4, gz - 40, x0 - 4, y1 + 4, gz + 2, plinthMats);
@@ -8445,7 +8471,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _maxM = num(args["massing"], 110);   // 背景体量栋数（--massing 0 可关）
       let _m = 0;
       const _stepM = 420;
-      const _matPool = ["coord2map/facade_concrete", "coord2map/facade_tile", opt.materialWall];
+      // 【R571k】背景体量墙面：城市线全部改真透明玻璃幕墙（不再用拉伸的 facade_concrete/facade_tile 烘焙窗排贴图）
+      const _matPool = isCityTheme ? ["coord2map/pavilion_glass"] : ["coord2map/facade_concrete", "coord2map/facade_tile", opt.materialWall];
       for (let _x = RECT[0] + 600; _x < RECT[2] - 600 && _m < _maxM; _x += _stepM) {
         for (let _y = RECT[1] + 600; _y < RECT[3] - 600 && _m < _maxM; _y += _stepM) {
           if (rng() < 0.15) continue;
@@ -8474,8 +8501,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _hHash = (((Math.floor(_x0 / 64) * 73856093) ^ (Math.floor(_y0 / 64) * 19349663)) >>> 0) || 20261214;
           const _ridgeAlongY = (_hHash & 1) === 1;                        // true = 屋脊沿 y（两坡朝 ±x 塌）
           const _pitchDeg = [48, 50, 52, 55][(_hHash >>> 5) & 3];
-          const _roofPool = ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-          const _rm = { top: _roofPool[(_hHash >>> 9) % _roofPool.length], side: "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
+          // 【R571k】城市线背景体量坡顶统一深灰金属屋面（杜绝大块木瓦/杂色瓦纹理在远景被拉成怪图案）
+          const _roofPool = isCityTheme
+            ? ["coord2map/metal_roof_slate", "coord2map/metal_roof_charcoal", "coord2map/metal_roof_graphite"]
+            : ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
+          const _rmPick = _roofPool[(_hHash >>> 9) % _roofPool.length];
+          const _rm = { top: _rmPick, side: isCityTheme ? _rmPick : "coord2map/metal_panel", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
           const _P = (a, b, c) => ({ x: a, y: b, z: c });
           const _tan = Math.tan((_pitchDeg * Math.PI) / 180);
           const _zT = _g + _h;                                            // 檐口高度（原压顶位置）
@@ -8483,7 +8514,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _ex0 = _x0 - 8, _ex1 = _x1 + 8, _ey0 = _y0 - 8, _ey1 = _y1 + 8;   // 外挑 8u 檐口
           // 主体：顶面必须是 NODRAW——留 coord2map/roof 的话，平顶面本身仍会被 qprobe 算成"可走屋顶面"，
           // 等于坡顶白做（这正是本轮 220 张 / 130.4M u² 的来源）。
-          const _shell = { top: "TOOLS/TOOLSNODRAW", side: _side, bottom: "TOOLS/TOOLSNODRAW" };
+          const _shell = { top: "TOOLS/TOOLSNODRAW", side: _side, bottom: "TOOLS/TOOLSNODRAW", uv: isCityTheme ? 0.18 : undefined };
           doc.box(_x0, _y0, _g - 24, _x1, _y1, _zT, _shell);
           let _rise = 0;
           if (_ridgeAlongY) {

@@ -1,0 +1,14 @@
+"LightmappedGeneric"
+{
+	// 【R571k】城市线坡屋顶三变体之二：深炭灰金属网格板（复用 tower_clad 深色板材/法线，冷调高光）
+	"$basetexture" "coord2map/tower_clad"
+	"$bumpmap" "coord2map/tower_clad_n"
+	"$surfaceprop" "metal"
+	"$phong" "1"
+	"$phongexponent" "26"
+	"$phongboost" "0.2"
+	"$phongtint" "[0.42 0.47 0.55]"
+	"$phongfresnelranges" "[0.05 0.2 0.5]"
+	"$envmap" "env_cubemap"
+	"%keywords" "l4d2,city,roof"
+}

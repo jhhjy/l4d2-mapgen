@@ -1,0 +1,17 @@
+"LightmappedGeneric"
+{
+	// 【R571k】街区玻璃亭/低层铺面专用玻璃：复用 curtain_glass 的蓝灰渐变贴图与 46% 透明度，
+	//   但去掉 $envmap env_cubemap —— 低层小楼四面都是通透玻璃，带天空盒反射会在室内多层玻璃
+	//   叠加后把夕阳橙/白云反成"花格砖墙"；这里只保留 phong 高光，呈干净的深蓝灰玻璃，
+	//   透过玻璃直接看到室内楼板/陈设。塔楼幕墙仍用带环境反射的 curtain_glass。
+	"$basetexture" "coord2map/curtain_glass"
+	"$surfaceprop" "glass"
+	"$translucent" "1"
+	"$nocull" "1"
+	"$phong" "1"
+	"$phongexponent" "80"
+	"$phongboost" "0.5"
+	"$phongtint" "[0.62 0.72 0.82]"
+	"$phongfresnelranges" "[0.08 0.28 0.75]"
+	"%keywords" "l4d2,city,glass"
+}
