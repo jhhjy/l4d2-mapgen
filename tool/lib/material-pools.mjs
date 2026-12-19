@@ -215,8 +215,9 @@ export const MATERIAL_POOLS = {
     "models/props_unique/atm01.mdl",
     "models/props_unique/firepit_campground.mdl",
     "models/props_unique/bus_canopy_frame.mdl",
-    // 【R339 M1-05f】同上：generator_switch_01.mdl 是动态专用，静态使用会被 vbsp 删除，故移出池。
-    "models/props_unique/coffeepot01.mdl",
+    // 【R339 M1-05f】generator_switch_01.mdl 是动态专用，静态使用会被 vbsp 删除，已移出池。
+    // 【R567-c2】coffeepot01.mdl 同样是 prop_physics 专用（vbsp: "must be used on a dynamic entity. Deleted."），
+    //   city_c2 生成时唯一件抽中它导致 vbsp 报错并丢 prop，移出静态池；需要咖啡壶时单独用 prop_physics 放。
   ],
   // 18) 门件
   doors: [

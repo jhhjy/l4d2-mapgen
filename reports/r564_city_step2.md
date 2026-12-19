@@ -1149,3 +1149,38 @@ avgen\city_cN.gen.nav、shots\b1\（36 机位）；c1 电梯实拍 shots\elev\�
 - b11 实测（`_r567_b11\visual_probe.json`）：**family 6 类**（glass 6 变体 / metal 6 / ground 10 / facade 8 / interior 6 / structure 6）；**屋顶 ridge=2 slope=2 mat=3**（轴 x/y；坡度箱 35°/40°；材质 coord2map/roof、metal/metal_roof01、wood/shingles003a；斜坡面 72 面）→ 两项 **PASS**。
 - `tool/gate.ps1` 视觉段改优先调用 `r567_visual_probe.py`，旧 `_r526` 路径仅兜底。
 - b11 gate 复跑（`_r567_b11\gate_full.json`）：**PASS 21 / NOT_MET 0 / UNKNOWN 1 / INFO 1（共 23 项）；QUALITY_SCORE 85/100**。唯一 UNKNOWN 为 `roof.flat_ratio<=5%`（缺 qprobe，屋顶平证不自称达标）；`visual.family_ok>=5 PASS 6 类`、`visual.roof_form PASS ridge=2 slope=2 mat=3`、`visual.facade_coverage INFO 100%（36/36 栋）`。
+
+## 8.34 R567-c2：city_c2 同步 b11 全链路改造并验收（2026-12-19 13:30 – 14:15）
+### BD. 本轮目标与关键发现
+- 背景：city_c2（seed 2002）停在 12-18 的旧版（塔基 447、无 b8~b11 材质/塔楼整改），与 c1 差距大；本轮用当前编码器重新生成并走完 生成→编译→NAV→9 站实拍→全量门禁。
+- 首次生成+编译暴露真实缺陷：`city_c2.vbsp.log` 报 `Error! prop_static using model "models/props_unique/coffeepot01.mdl", which must be used on a dynamic entity. Deleted.` — `tool/lib/material-pools.mjs` 的 `unique` 静态池里仍留着这个 prop_physics 专用模型（与 R339 移出的 `generator_switch_01.mdl` 同类问题，`material-blocklist.json` 里已有记录但生成器未读）。c1 只是 RNG 没抽中，c2 抽中即丢 prop 且编译日志带 Error。
+- 修复：`tool/lib/material-pools.mjs` 将 `models/props_unique/coffeepot01.mdl` 移出 `unique` 静态池（全中文注释记录原因；需要咖啡壶时用 prop_physics 单独放）。修复后重生成、重编译，vbsp 日志 **Error/Warning 0 条**。
+
+### BE. city_c2 生成与编译（`D:\L4D2_Work\_r567_c2\gen\`）
+- gen：`node tool\coord2map.mjs --center 22.817,108.3665 --radius 120 --seed 2002 --name city_c2 --no-osm --out … --no-compile --terrain proc --flat-ground --curbs --crosswalks`，exit 0，10.3s；VMF 14,217,617B；BRUSH-AUDIT solids=8120 faces=48448 dupPlanes=0 boundsOut=0 maxCoord=5332。
+- 塔楼：`T1 观景塔：中心 (-3404.409,-3370)，地面 483`（与 c1 同塔心/同 gz，因路线起点相位一致）；`facadeWindows.grid = {bay0:-720, deltaX:20.409, deltaY:-14, cMod:24, fz:51, phasesOk:true, bakeCMod:24, bakeFz:51, blankBays:[0]}` → **复用 b11 已烘的三张 tower_facade，无需重烘**；亮窗盒 133 个（暖 87 / 冷 46），cells 957，skippedDoor 3。
+- 材质：`swamp_rock` 0 引用；`coord2map/shop_glass` 288 面；`coord2map/tower_facade_*` 24 引用；`coord2map/tower_win_lit*` 532 引用。
+- build（`tool\build.ps1`，100.7s，rc=0）：vbsp 7s → clusters 3435 / portals 10698；vvis -fast 17s → avgVisible 2128 / totalVisible 7,311,834 / visData 2,610,673B；vrad -both 77s → degenerateFaces 1（存量）/ parallelLines 0。BSP **39,006,472B**，md5 `0CDABF8EBCA27BD2627EBA1C85CDC105`。
+- 编译日志：`city_c2.vbsp.log` Error/Warning 0；vrad 仅 1 degenerate（与 c1 同存量，未扩大）。
+
+### BF. NAV 重生成（`navharness` → `navgen\city_c2.gen.nav`）
+- `tool\r511_make_navharness.ps1`（163.8s，rc=0；vbsp 前两次 0xC0000005 自动重试，第 3 次成功；vrad -both 122.6s）→ harness BSP 39,005,764B。
+- `tool\r511_navharness_run.ps1 -Map sgmb_city_c2`（74.4s，rc=0，NAVHARNESS_OK）：NAV_READY 74.4s，raw NAV 14,479,712B，magic 0xFEEDFACE；宽限 12s 后 `POST_BSP_BYTES=40,499,676 dict_in_bsp=True`，`POST_NAV_BSP_SIZE=39,005,764`。
+- `tool\r512_nav_patch_bspsize.mjs`：`old=39005764 new=39006472 bytes=14479712` → `navgen\city_c2.gen.nav`。
+- `r494_nav_gate.py`（严口径）：areas **8239** / comps **55** / **main_share 98.68%**（≥95% ✓）/ outside 109；严口径因 55>8 报 FAIL（与 c1 同口径，gate 只认 main_share）。
+- 同步后将 game maps 的 `sgmb_city_c2.bsp/.nav` 对回**干净 BSP（39,006,472B）+ gen.nav（14,479,712B）**，`sgmb_city_c2.bsp.sched.json` 已移出；旧 `sgmb_city_c2_b1.*` 为前批遗留未动（另行列清理）。
+
+### BG. 9 站实拍与判读（plan_c2.json → `_r564_batch\city_c2\shots\c2_verify`，9/9 ok）
+- 塔心与 c1 相同，8 个塔楼/室内机位沿用 plan_b9 坐标（pvc 改 `pvc_c2_*`、dim `R567c2`）；**synth_far 换位**：c1 机位 (1617,100,515) 在 c2 正落在 B23 楼前雨棚柱/树后（首拍整屏被柱挡），按 c2 建筑统计 `faceTags` 找到临街合成楼 B23（x[878,2073] y[244,1187]），改到街对面 **(1050,-220,540) look (1050,244,680)**，能完整看到 B23 立面/店招/`shop_glass` 橱窗与邻楼。
+- 拍摄时序教训（实测证据）：`r526_shoot36.ps1` 不读 `.sched.json`，用 `FirstSec + i*StepSec + OffsetSec` 墙钟；游戏内时钟比墙钟慢约 12s，**FirstSec 必须给 72（不是 60）**。FirstSec=60 的整轮 9 拍每张都落后一站（door 文件拍到 sw_corner、ring 文件拍到 elev），已归档为 `c2_verify_attempt3_badtiming`；`FirstSec=72 -StepSec=12 -OffsetSec=3` 重拍后 9 张与机位一一对应。另外 mk_chain36 的 WARM 相机就放在第一站坐标，单站/双站测试用 FirstSec=60 会拍到 WARM（与第一站同画面）造成“没动位”的假象。
+- 出图（2560×1440，判废 0；shot 级统计用 PIL 复算）：sw_corner mean 112.4 / over 0.3%；south_door 102.2 / 0.3%；elev 109.2 / 0.0%；extfar 112.9 / 0.0%；synth_far 107.5 / dark 5.2% / over 4.6%；meet_in 101.5 / 0.0%；in_ring 77.8 / 0.0%；west_up 114.7 / 0.0%；west_lookup 110.9 / 0.0%。
+- 目检：塔楼南门洞完整露出、底排窗露出窗台；西南角两立面窗阵连续、亮窗盒与烘焙窗对齐；室内会议室/环廊新内墙漆+水磨石地面正常；合成楼 B23 立面（金属板/砖/大窗/`shop_glass` 底商）与邻楼街景完整。south_door 与 meet_in 两图左侧有游戏自带击杀字幕条（SPITTER/CHARGER 制服…）叠字，属关闭 HUD 后的 closed caption 事件，非地图/材质缺陷（未改地图）。
+
+### BH. 全量门禁（`_r567_c2\gate_full.json`，`tool\gate.ps1` 实跑 5.2s）
+- **QUALITY_SCORE 85/100**；**PASS 21 / NOT_MET 0 / UNKNOWN 1 / INFO 1（23 项）**；唯一 UNKNOWN 仍为 `roof.flat_ratio<=5%`（缺 qprobe）。
+- 关键值：mat.dominant 16.07%（ground_sidewalk_b，≤45%）、top3 46.08%、distinct 38、repeat_adjacent 20.48%/984 组、repeat_max_group 0.31%；门净宽 56.0u×3；fog 0.948/0.575/0.85；visual family 6 类、roof ridge=2/slope=2/mat=3、facade_coverage 100%（38/38 栋）；NAV main 98.68%（8239/55/outside 109）；vrad parallel 0；brush_luma 零 26.5%/均亮 115.1/13,631 面；gen dupPlanes 0；vbsp dup/bounds/notloaded 0；portals 10698（余量 22070）；shot over worst 2.68%、暗片 0/9、最暗 mean 75.41；determinism 3/3。
+
+### BI. 收口与遗留
+- 已同步 `_r564_batch\city_c2\`：新 VMF/BSP/PRT/build/gen.stats/日志/NAV/gate/nav_stats/plan_c2/9 张预览；旧 b2 文件整体归档 `_prev_b2_20261218\`。
+- 代码提交：`tool/lib/material-pools.mjs`（unique 池移出 coffeepot01，全中文注释）+ 本节报告；仅本地提交不 push。
+- 遗留：city_c3 尚未同步；`roof.flat_ratio` 仍缺 qprobe；degenerateFaces 1 存量；216 机位 plan 未按新塔心重算；游戏 maps 里 `sgmb_city_c2_b1.*` 旧档待清理；本次 two-shot 字幕叠字不影响门禁。
