@@ -20,6 +20,10 @@ const MAT_ALU = "coord2map/frame_alu";
 const MAT_ROOF = "coord2map/metal_panel";
 const MAT_PODIUM = "coord2map/shopfront";
 const MAT_LIT = "coord2map/tower_win_lit_cool";
+const MAT_WIN = "coord2map/window_glass";        // 【R571j】真玻璃幕墙（带切线法线+phong），替代配楼烘焙窗格贴图
+const MAT_WINLIT = "coord2map/window_glass_lit2"; // 部分楼层亮窗变体（自发光），夜景天际线有呼吸
+const MAT_CLAD = "coord2map/tower_clad";          // 深炭灰石墨铝板（层间带/竖肋，与 T1 同一材质体系）
+const MAT_GLASS_T = "coord2map/curtain_glass";    // 【R571j-v2】真透明玻璃幕墙（$translucent 1 + $nocull 1，与 T1 同款）
 const NODRAW = "TOOLS/TOOLSNODRAW";
 
 // 候选配景高层：dx/dy 相对塔心；w/d 主塔平面；h 主塔高（world units，约 33–67m）；
@@ -107,7 +111,10 @@ export function buildCityCenterCluster(doc, ctx) {
     const H1 = Math.round(c.h * 0.66);              // 主塔下段（退台前）
     const H2 = c.h;                                  // 主塔上段顶
     const ph = c.ph;                                 // 裙房高
-    const sideMats = { top: MAT_ROOF, side: c.mat, bottom: NODRAW, uv: c.uv };
+    // 【R571j】配楼立面去贴图化：主塔四壁统一改 coord2map 真玻璃幕墙（uv 0.05 → 5×8 窗格/1280u，层高≈160u），
+    //   并以 tower_clad 层间带 + frame_alu 竖肋做真实三维分段；不再用 build 官方烘焙窗格贴图当整面墙。
+    const sideMats = { top: MAT_ROOF, side: MAT_GLASS_T, bottom: NODRAW, uv: 0.18 };
+    const bandMats = { top: MAT_ALU, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
     const aluMats = { top: MAT_ALU, side: MAT_ALU, bottom: NODRAW, uv: 0.05 };
     const podMats = { top: MAT_ROOF, side: MAT_PODIUM, bottom: NODRAW, uv: 0.25 };
 
@@ -137,6 +144,39 @@ export function buildCityCenterCluster(doc, ctx) {
     // ⑦ 冠顶发光条（UnlitGeneric，夜里天际线识别点）
     doc.box(r(x - w4 / 2 - 8), r(y - d4 / 2 - 8), r(gTop + ph + H2 + 330), r(x + w4 / 2 + 8), r(y + d4 / 2 + 8), r(gTop + ph + H2 + 352),
       { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
+    // ⑧ 【R571j】真实层间带（每 288u=6.86m 一道深灰铝板，外凸 7u，1 笔刷/道）：
+    //   下段（退台前）与上段（0.78 倍平面）分别绕各自平面，形成真实楼板阴影线，配玻璃幕墙不再平面化。
+    const zP0 = gTop + ph, zT1 = zP0 + H1, zT2 = zP0 + H2;
+    for (let zb = zP0 + 288; zb < zT1 - 80; zb += 288) {
+      doc.box(r(x - c.w / 2 - 7), r(y - c.d / 2 - 7), r(zb - 10), r(x + c.w / 2 + 7), r(y + c.d / 2 + 7), r(zb + 10), bandMats);
+    }
+    doc.box(r(x - c.w / 2 - 9), r(y - c.d / 2 - 9), r(zT1 - 14), r(x + c.w / 2 + 9), r(y + c.d / 2 + 9), r(zT1 + 14), bandMats); // 退台腰线
+    for (let zb = zT1 + 288; zb < zT2 - 60; zb += 288) {
+      doc.box(r(x - w2 / 2 - 7), r(y - d2 / 2 - 7), r(zb - 10), r(x + w2 / 2 + 7), r(y + d2 / 2 + 7), r(zb + 10), bandMats);
+    }
+    // ⑧b 【R571j-v2】玻璃后的深色内芯 + 室内发光楼板线：
+    //   真透明 curtain_glass 需要背后有可读的进深，否则会看穿到天空/虚空。内芯按上段平面内缩 44u
+    //   （下段因此有约 119u 的幕墙进深腔），每层板位藏一圈 UnlitGeneric 冷白灯带，夜里透出楼层光。
+    const coreW = w2 - 88, coreD = d2 - 88;
+    const coreMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
+    doc.box(r(x - coreW / 2), r(y - coreD / 2), r(zP0 + 2), r(x + coreW / 2), r(y + coreD / 2), r(zT2 - 6), coreMats);
+    for (let zg = zP0 + 288; zg < zT2 - 80; zg += 288) {
+      doc.box(r(x - coreW / 2 - 4), r(y - coreD / 2 - 4), r(zg - 14), r(x + coreW / 2 + 4), r(y + coreD / 2 + 4), r(zg - 8),
+        { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
+    }
+    // ⑨ 上段四角铝肋 + 下段侧面中竖肋（每面 2 根，外凸 5u，打断整面玻璃的单调感）
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const cx0 = x + sx * (w2 / 2), cy0 = y + sy * (d2 / 2);
+      doc.box(r(cx0 - 11), r(cy0 - 11), r(zT1), r(cx0 + 11), r(cy0 + 11), r(zT2), aluMats);
+    }
+    for (const f of [-1, 1]) {
+      const mx = x + f * (c.w * 0.28), my = y + f * (c.d * 0.28);
+      // 南北面（y=±c.d/2）与东西面（x=±c.w/2）各 2 根中竖肋（只做下段，避免与上段错位）
+      doc.box(r(mx - 9), r(y - c.d / 2 - 6), r(zP0), r(mx + 9), r(y - c.d / 2 + 4), r(zT1), aluMats); // 南面
+      doc.box(r(mx - 9), r(y + c.d / 2 - 4), r(zP0), r(mx + 9), r(y + c.d / 2 + 6), r(zT1), aluMats); // 北面
+      doc.box(r(x - c.w / 2 - 6), r(my - 9), r(zP0), r(x - c.w / 2 + 4), r(my + 9), r(zT1), aluMats); // 西面
+      doc.box(r(x + c.w / 2 - 4), r(my - 9), r(zP0), r(x + c.w / 2 + 6), r(my + 9), r(zT1), aluMats); // 东面
+    }
     doc.endDetail();
 
     obstacles.push([r(x - podHalf), r(y - podHalf), r(x + podHalf), r(y + podHalf)]);
@@ -177,12 +217,12 @@ export function buildCityCenterCluster(doc, ctx) {
   }
 
   const result = {
-    method: "R571-city-center-cluster(5-box-tall + 4-fins + beacon) + plaza-furniture",
+    method: "R571j-city-center-cluster(glass curtain + band/fins + beacon) + plaza-furniture",
     towers: placed,
     attempted: CANDIDATES.length,
     skipped,
     furniture: { trees: TREES.length, lamps: LAMPS.length, benches: BENCHES.length, planters: PLANTERS.length, props: propCount, lights: LAMPS.length },
-    brushEstimate: placed.length * 10,
+    brushEstimate: placed.length * 36,
   };
   if (typeof log === "function") {
     log(`城市中心配景：高层 ${placed.length} 栋（最高 ${Math.max(0, ...placed.map((p) => p.h))}u），广场家具 ${propCount} 件`);
