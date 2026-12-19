@@ -107,6 +107,8 @@ const MAT = {
   // 【R567 第三批】门窗自研材质：喷塑钢质防火门板 / 深灰铝门窗框 / 胡桃木饰面门板
   doorSteel: "coord2map/door_steel",
   frameAlu: "coord2map/frame_alu",
+  // 【R571g】深炭灰石墨铝板：幕墙层间窗槛墙 + 转角巨柱包板
+  towerClad: "coord2map/tower_clad",
   doorWood: "coord2map/door_wood",
 };
 
@@ -1133,6 +1135,8 @@ function buildRealFacade(doc, ctx) {
   const aluTopMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: MAT.frameAlu, uv: 0.05 };
   // 塔身上部内衬墙：同款深灰铝，uv 0.04，退玻璃 56u 形成真实窗进深
   const linerMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: MAT.frameAlu, uv: 0.04 };
+  // 【R571g】幕墙层间深灰钢板窗槛墙 + 转角巨柱金属包板：消除混凝土骨架感，形成现代玻璃塔楼横向分格
+  const cladMats = { top: MAT.towerClad, side: MAT.towerClad, bottom: NODRAW, uv: 0.075 };
 
   let detailBrushes = 0, glassPanels = 0, frameBrushes = 0;
   const gD = (x0, y0, z0, x1, y1, z1, mats = gMats) => {
@@ -1192,7 +1196,7 @@ function buildRealFacade(doc, ctx) {
   glW(-H + W, H - W, UZ0, UZ1, gMatsHi); glE(-H + W, H - W, UZ0, UZ1, gMatsHi);
   const upperLevels = [1296, 1584, 1872, 2160];   // 4 道楼板（每 2 层 1 道，节省笔刷，仍形成真实进深）
   for (const lv of upperLevels) {
-    aD(-H + W, -H + W, lv - 10, H - W, H - W, lv, slabMats);         // 楼板（顶水磨石/底天花/侧内墙）
+    aD(-H + W, -H + W, lv - 10, H - W, H - W, lv, cladMats);         // 【R571g】9F+ 装饰区楼板改深灰包板，避免仰视透玻璃看到亮色天花像未完工骨架
   }
   const L = H - W - 56;   // 728：内衬外皮；玻璃内表面 784 → 56u 窗进深
   sLiner(-L, -L, UZ0, L, -L + 16, UZ1);
@@ -1211,21 +1215,34 @@ function buildRealFacade(doc, ctx) {
     });
   }
 
-  // ── ⑤ 每面 5 根竖向巨型铝肋（z 288–2220，宽 24u、凸出 36u）：竖向节奏 + F7/F8 落地玻璃结构竖梃 ──
+  // ── ④b【R571g】幕墙层间钢板窗槛墙（z 对齐楼板线，高 18u、外凸 6u）──
+  //   覆盖 F2–F8 层线 432/576/720/864/1152 与上部 1584/1872/2160；北面 432 处避开 F3 廊桥门洞。
+  for (const z of [432, 576, 720, 864, 1152, 1584, 1872, 2160]) {
+    if (z === 432) {
+      aD(-H - 6, H - 4, z - 9, B.ix0 - 16, H + 6, z + 9, cladMats);
+      aD(B.ix1 + 16, H - 4, z - 9, H + 6, H + 6, z + 9, cladMats);
+    } else {
+      aD(-H - 6, H - 4, z - 9, H + 6, H + 6, z + 9, cladMats);   // 北
+    }
+    aD(-H - 6, -H - 6, z - 9, H + 6, -H + 4, z + 9, cladMats);   // 南
+    aD(-H - 6, -H + 4, z - 9, -H + 4, H - 4, z + 9, cladMats);   // 西
+    aD(H - 4, -H + 4, z - 9, H + 6, H - 4, z + 9, cladMats);     // 东
+  }
+  // ── ⑤ 每面 4 根竖向巨型铝肋（【R571g】改深石墨包板，与层间带统一深色金属网格）──
   for (const p of GU.finPositions) {
     const fw = GU.finW / 2, fo = GU.finOut;
-    aD(p - fw, -H - fo, 288, p + fw, -H + 8, UZ1, aluMats);     // 南
-    aD(p - fw, H - 8, 288, p + fw, H + fo, UZ1, aluMats);       // 北
-    aD(-H - fo, p - fw, 288, -H + 8, p + fw, UZ1, aluMats);     // 西
-    aD(H - 8, p - fw, 288, H + fo, p + fw, UZ1, aluMats);       // 东
+    aD(p - fw, -H - fo, 288, p + fw, -H + 8, UZ1, cladMats);     // 南
+    aD(p - fw, H - 8, 288, p + fw, H + fo, UZ1, cladMats);       // 北
+    aD(-H - fo, p - fw, 288, -H + 8, p + fw, UZ1, cladMats);     // 西
+    aD(H - 8, p - fw, 288, H + fo, p + fw, UZ1, cladMats);       // 东
   }
 
-  // ── ⑥ 竹节腰线 4 道（288/1008/1296/2016，高 20u、凸出 24u）：三段式水平阴影 ──
+  // ── ⑥ 腰线 4 道（【R571g】同改深石墨包板；288/1008/1296/2016，高 20u、凸出 24u）──
   for (const z of [288, 1008, 1296, 2016]) {
-    aD(-H - 16, -H - 24, z - 10, H + 16, -H + 4, z + 10, aluMats);   // 南
-    aD(-H - 16, H - 4, z - 10, H + 16, H + 24, z + 10, aluMats);     // 北
-    aD(-H - 24, -H + 4, z - 10, -H + 4, H - 4, z + 10, aluMats);     // 西
-    aD(H - 4, -H + 4, z - 10, H + 24, H - 4, z + 10, aluMats);       // 东
+    aD(-H - 16, -H - 24, z - 10, H + 16, -H + 4, z + 10, cladMats);   // 南
+    aD(-H - 16, H - 4, z - 10, H + 16, H + 24, z + 10, cladMats);     // 北
+    aD(-H - 24, -H + 4, z - 10, -H + 4, H - 4, z + 10, cladMats);     // 西
+    aD(H - 4, -H + 4, z - 10, H + 24, H - 4, z + 10, cladMats);       // 东
   }
 
   // ── ⑦ 转角巨柱（4 根 112×112，0–2220，外凸 52u）+ 三段退台塔冠 + 中心收分尖塔至 3300u ──
@@ -1233,7 +1250,7 @@ function buildRealFacade(doc, ctx) {
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
       const x0 = sx * CC - hp, x1 = sx * CC + hp, y0 = sy * CC - hp, y1 = sy * CC + hp;
-      aD(x0, y0, 0, x1, y1, 2640, facadeMats);          // 转角巨柱直通塔冠第 1 段（112²，0–2640）
+      aD(x0, y0, 0, x1, y1, 2640, cladMats);          // 转角巨柱直通塔冠第 1 段（112²，0–2640）
       aD(sx * CC - 36, sy * CC - 36, 2640, sx * CC + 36, sy * CC + 36, 2920, aluMats);   // 第 2 段 72²
       aD(sx * CC - 18, sy * CC - 18, 2920, sx * CC + 18, sy * CC + 18, 3140, aluMats);   // 第 3 段 36²
     }
@@ -1664,5 +1681,9 @@ function logTower(stats) {
     shells: ct.solids.shells,
   };
 }
+
+
+
+
 
 

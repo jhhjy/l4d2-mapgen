@@ -57,11 +57,11 @@ def make_glass():
     noise = fbm(rng, 8, 4)
     # 【R571b】gltest 目检发现 0.26 alpha + 浅色底导致画面乳白偏雾：整体压暗底色并降低不透明度，
     #   保持淡蓝灰玻璃色相与很轻的天空渐变/反光，让室内外景物清晰透出。
-    r = np.clip(0.10 * grad + 0.08 * band1 + 0.04 * band2 + (noise - 0.5) * 0.025, 0, 1)
-    g = np.clip(0.16 * grad + 0.10 * band1 + 0.05 * band2 + (noise - 0.5) * 0.025, 0, 1)
-    b = np.clip(0.23 * grad + 0.13 * band1 + 0.06 * band2 + (noise - 0.5) * 0.025, 0, 1)
+    r = np.clip(0.13 * grad + 0.10 * band1 + 0.05 * band2 + (noise - 0.5) * 0.025, 0, 1)
+    g = np.clip(0.20 * grad + 0.12 * band1 + 0.06 * band2 + (noise - 0.5) * 0.025, 0, 1)
+    b = np.clip(0.29 * grad + 0.16 * band1 + 0.08 * band2 + (noise - 0.5) * 0.025, 0, 1)
     # alpha：玻璃区约 0.16（≈41/255，16% 不透明），反光带略高一点；绝对不画 255 的框
-    a = np.clip(0.30 + 0.13 * band1 + 0.07 * band2 + (noise - 0.5) * 0.04, 0.22, 0.48)
+    a = np.clip(0.42 + 0.13 * band1 + 0.07 * band2 + (noise - 0.5) * 0.04, 0.34, 0.60)
     rgba = np.stack([r, g, b, a], axis=-1)
     rgba8 = (rgba * 255.0 + 0.5).astype(np.uint8)
     return Image.fromarray(rgba8, "RGBA")
@@ -124,5 +124,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
