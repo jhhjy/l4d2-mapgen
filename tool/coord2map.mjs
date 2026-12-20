@@ -8097,9 +8097,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 在 z1 那条 OSM 路径上用，合成楼（skyscraper 全是合成楼）压根没读过它们。
       // 现在按 default-levels × floor-height 算，并允许 ±1 层错落；上限受 max-height 约束。
       // city / 地铁这类 default-levels=1 的图仍落到 2 层（和旧值等量级），不会误伤。
-      // 【R572】城市线合成楼从 2~3 层抬到 4~8 层：层数由楼坐标哈希决定（不消费 rng，后续随机流与 R571k 完全一致），
+      // 【R572】城市线合成楼从 2~3 层抬到 4~8 层；【R573】再抬到 7~12 层（22~38m），压低坡顶在街景中的占比、补足 CBD 中高层体量：层数由楼坐标哈希决定（不消费 rng，后续随机流与 R571k 完全一致），
       //   外壳仍为真透明玻璃幕墙 + 深灰金属坡顶，街区从"玻璃小屋"变中高层玻璃楼，补足城市中心体量。
-      const _lvCity = 4 + (Math.abs((Math.floor(x0 / 64) * 2654435761) ^ (Math.floor(y0 / 64) * 40503)) % 5);
+      const _lvCity = 7 + (Math.abs((Math.floor(x0 / 64) * 2654435761) ^ (Math.floor(y0 / 64) * 40503)) % 6);
       const _lv = isCityTheme
         ? _lvCity
         : Math.max(2, opt.defaultLevels + ((rng() < 0.34) ? 1 : 0) - ((rng() < 0.18) ? 1 : 0));
@@ -8353,7 +8353,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 楼层腰线：每 3 层一道 12 高、外凸 8，打断"一根到底"的光板感
       const _fh = u(opt.floorHeight), _nf = Math.max(1, Math.round(hgt / _fh));
       // 【R572】4~8 层玻璃楼加腰线会顶爆 vbsp MAX_MAP_BRUSHES（实测 Brush 57749 报错），城市线暂沿用 8 层一道腰线（4~8 层不触发腰线）。
-      for (let f = 8; f < _nf; f += 8) {   // 【修正 106】4→8 层：顶点预算顶死，先减腰线腾空间
+      // 【R573】城市线 7~12 层会令 ≥9 层楼触发 f=8 的腰线（每栋 +4 盒），c1 实测 Brush 58134 顶爆 MAX_MAP_BRUSHES；
+      //   城市线改为不铺腰线（靠 tower_clad 竖向分格带 + 玻璃楼层线表达层高），非城市主题保持每 8 层一道。
+      for (let f = isCityTheme ? 999 : 8; f < _nf; f += 8) {   // 【修正 106】4→8 层：顶点预算顶死，先减腰线腾空间
         const bz = gz + f * _fh;
         doc.box(x0 - 8, y0 - 8, bz, x1 + 8, y0 + 2, bz + 12, trimMats);
         doc.box(x0 - 8, y1 - 2, bz, x1 + 8, y1 + 8, bz + 12, trimMats);
@@ -8510,7 +8512,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _y0 = Math.round(_y - _d / 2), _y1 = Math.round(_y + _d / 2);
           if (obstacles.some(([a, b, c, d]) => !(_x1 + 64 < a || _x0 - 64 > c || _y1 + 64 < b || _y0 - 64 > d))) continue;
           const _g = H(_x, _y);
-          const _h = (5 + Math.floor(rng() * 10)) * 160;    // 【R572】5~14 层（远景 CBD 天际线抬升，仍只消费 1 次 rng 保持随机流不变）
+          const _h = (6 + Math.floor(rng() * 13)) * 160;    // 【R572】5~14 层；【R574】6~18 层（学习批：CBD 天际线要做高低错落的层次），仍只消费 1 次 rng 保持随机流不变
           const _side = _matPool[Math.floor(rng() * _matPool.length)];
           // 【R530 裁定20-A】背景体量全部改坡顶，平顶一栋不留。
           // 依据：qprobe 的 roof_flat_ratio = 面积(|nz|>0.7 的屋顶族面) / 屋顶族面总面积，

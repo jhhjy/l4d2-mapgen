@@ -314,7 +314,7 @@ export function buildCityTower(doc, ctx) {
   // 【R571】真立面整套：真实窗带/四面落地玻璃/玻璃幕墙/竖肋腰线/转角巨柱/塔冠/入口雨棚/玻璃廊桥。
   //   注：addDetail/addBox 闭包已逐刷累计 solids.details / solids.shells，此处不再重复累加。
   const facadeStats = buildRealFacade(doc, {
-    cx, cy, gz, H, W, doorGap: DW / 2, doorH: 144, r, rng,
+    cx, cy, gz, H, W, doorGap: 112, doorH: 144, r, rng,   // 【R574】主入口门洞由 56u 放宽到 224u（5.7m 宽幅门厅），内部门洞仍 56u
     addBox, addDetail, addEntity, MAT, facadeMats, slabMats, FLOORS,
   });
   const glassStats = facadeStats.glassStats;
@@ -1212,6 +1212,13 @@ function buildRealFacade(doc, ctx) {
   wS(-H, -doorGap, 0, 24); wS(doorGap, H, 0, 24);
   glS(-H, -doorGap, 24, 240); glS(doorGap, H, 24, 240);
   glS(-doorGap, doorGap, doorH, 240);
+  // 【R574】宽幅门厅深灰金属门套（学习批：CBD 主街门厅宽 5~10m、深色门套 + 玻璃亮窗）：
+  //   门洞净宽 224u（约 5.7m）× 净高 144u（3.66m），不侵入通行净空，仅包门洞两侧与门楣。
+  for (const sx of [-1, 1]) {
+    const fx = sx * doorGap;
+    aD(Math.min(fx, fx + sx * 28), -H - 6, 0, Math.max(fx, fx + sx * 28), -H + W, doorH + 28, aluMats);
+  }
+  aD(-doorGap - 28, -H - 6, doorH, doorGap + 28, -H + W, doorH + 28, aluMats);
   wS(-H, H, 240, 288);
 
   // ── ② F2–F6 标准层真实全高窗带（整层高玻璃，楼层水平线由楼板边+竹节腰线给出，节省笔刷）
