@@ -18,7 +18,8 @@ from PIL import Image, ImageDraw
 
 DIR_ORDER = ["前", "左", "后", "右", "上", "下"]
 DIR_CODE = {"前": "f", "左": "l", "后": "b", "右": "r", "上": "u", "下": "d"}
-PAT = re.compile(r"_shot_([^_]+)_([flbrud])_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(前|左|后|右|上|下)\.png$")
+# 【R582】dim 段允许下划线（如 R581_c1 / R582c1），用非贪婪 .+? 匹配到 _<方向码>_ 为止
+PAT = re.compile(r"_shot_(.+?)_([flbrud])_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(前|左|后|右|上|下)\.png$")
 
 
 def main():

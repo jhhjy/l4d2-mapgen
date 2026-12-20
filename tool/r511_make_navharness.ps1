@@ -20,6 +20,9 @@ param(
     [string]$OutDir = 'D:\L4D2_Work\_r511\navharness',
     # 传给 build_stage_compile.ps1 的 vvis 并发数（默认 1，vvis 自己吃满核）
     [int]$VisJobs = 1,
+    # 【R582】vbsp 重试次数外露：本机 vbsp 偶发 0xC0000005，c1/c2 实测需第 6 次才成功，
+    #   夹具编译沿用同一重试预算，避免默认 3 次不够白跑一轮。
+    [int]$VbspRetries = 3,
     # R513：注入到 point_servercommand 的命令串，做成参数以便逐条 A/B 探针，
     # 不必每次改脚本。硬规则：sv_pausable 0 必须放最前，nav_generate 放最后。
     [string]$InjectCommand = 'sv_pausable 0;sv_cheats 1;nav_generate'
@@ -74,7 +77,7 @@ foreach ($src in $Vmf) {
 }
 
 # 编译（单实例：build_stage_compile 内部按阶段串行跑 vbsp/vvis/vrad）
-& (Join-Path $RepoRoot 'tool\build_stage_compile.ps1') -Vmf $made -VisJobs $VisJobs
+& (Join-Path $RepoRoot 'tool\build_stage_compile.ps1') -Vmf $made -VisJobs $VisJobs -VbspRetries $VbspRetries
 
 # 汇总产物
 foreach ($m in $made) {

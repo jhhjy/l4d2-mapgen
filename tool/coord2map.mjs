@@ -8382,11 +8382,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.tag && doc.tag("signage", [x0 + (x1 - x0) * 0.25, y0 - 16, gz + 132, x0 + (x1 - x0) * 0.25 + _sw, y0 - 6, gz + 156]);      // 【修正 106】合成楼竖向分格带：窗格/店面那几步只作用于 OSM 多边形楼，
       // 而这些合成高楼是更后面的循环里生成的，所以广场周边楼一扇窗都没有（VMF 实测 0 扇）。
       // 这里直接用本楼坐标加 3 道竖向浅灰带，让塔楼在远景就能看出"有分格、不是一块砖"。
-      {
+      // 【R582 刷数预算裁定】城市线合成楼不再铺 8 根中面竖向分格带：
+      //   城市随机种子多时可放 29 栋合成楼（c1 实测 29 vs c3 26），每栋 8 根竖带 = 232 刷，
+      //   直接把 c1 顶到 8324 刷超过引擎 MAX_MAP_BRUSHES=8192（vbsp 6 次重试全部失败）。
+      //   城市线已有四角通高铝柱 + 女儿墙压顶 + 勒脚踢脚 + 店招 + 真透明玻璃幕墙，去掉中面竖带
+      //   仍保留完整体量层次；非城市主题（农场/迷宫）保持原逻辑不变，避免影响既有回归样本。
+      if (!isCityTheme) {
         // 【修正 109】竖带原来用 facade_concrete（浅奶油色），在夜景里像一排发光灯柱。
         // 换成深灰砖 cinderwall02 + 收窄到 110，读成"竖向壁柱/凹槽"而不是发光板。
-        // 【R572】城市线竖向分格带改深灰金属（原 opt.materialWall=brick 在玻璃楼里透出一条红砖柱）；非城市主题不变。
-        const _vMat = { top: isCityTheme ? "coord2map/tower_clad" : opt.materialWall, side: isCityTheme ? "coord2map/tower_clad" : opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: isCityTheme ? 0.075 : 0.5 };
+        const _vMat = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
         const _W = x1 - x0, _D = y1 - y0;
         for (const frac of [0.25, 0.75]) {   // 两道即可，多了顶点爆
           const bx0 = x0 + _W * frac - 55;
