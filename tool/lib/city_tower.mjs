@@ -59,10 +59,10 @@ const MODELS = {
   meeting: ["models/props_c17/furnituretable001a.mdl", "models/props_c17/furniturechair001a.mdl", "models/props_interiors/sofa01.mdl", "models/props_interiors/coffee_table_oval.mdl"],
   server: ["models/props/cs_office/computer_caseb.mdl", "models/props/cs_office/shelves_metal.mdl", "models/props/cs_office/shelves_metal1.mdl", "models/props/cs_office/file_cabinet1.mdl"],
   restaurant: ["models/props_interiors/table_cafeteria.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/fridge_mini.mdl", "models/props_interiors/stove02.mdl", "models/props_office/vending_machine01.mdl"],
-  equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
+  equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props/de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
   atlobby: ["models/props_mall/mall_bench.mdl", "models/props_interiors/sofa_chair01.mdl", "models/props_foliage/mall_big_plant01.mdl", "models/props_mall/information_desk.mdl"],
   observation: ["models/props_mall/mall_display_06.mdl", "models/props_mall/mall_display_07.mdl", "models/props_mall/mall_bench.mdl", "models/props_c17/furnituretable001a.mdl"],
-  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_de_train/lockers001a.mdl"],
+  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_mill/tank_medium02.mdl"],
 };
 
 // 【R569 切片 A】F2 开放办公套件模型表（全部经 tool/r569_city_study4.py 核对 VPK 存在 + flags）：
@@ -166,7 +166,7 @@ const PHYSICS_ONLY_MODELS = [
   "props/cs_office/computer_caseb.mdl",
   "props/cs_office/file_cabinet1.mdl",
   "props_interiors/chair_cafeteria.mdl",
-  "props_de_train/lockers001a.mdl",
+  "props/de_train/lockers001a.mdl",
   "props_unique/generator_switch_01.mdl",
   // 【R569 实测】素材 flags 带 STATIC_PROP，但 vbsp 仍报 must be used on a dynamic entity 并删静态实例：
   "props_interiors/phone.mdl",
@@ -555,6 +555,13 @@ function layoutForFloor(doc, ctx) {
     }
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
     addProp(models[3], -300, 420, z0, 0); addProp(models[3], 300, 420, z0, 0);
+    // 【R577】1F 大堂地面青铜徽章（infodecal / DecalModulate，零刷）：贴在大堂中轴、接待台与核心筒之间，
+    //   用双环+罗盘刻度+中央退台塔楼图案压住空旷水磨石地面，补“写字楼首层大堂”识别性；
+    //   材质 coord2map/decals/coord2map_tower_emblem 由 tool/make_r577_emblem.py 生成并镜像到游戏材料目录。
+    addEntity("infodecal", {
+      texture: "decals/coord2map_tower_emblem",
+      origin: `${wx(0)} ${wy(-510)} ${wz(z0 + 1)}`,
+    });
   } else if (theme === "cubicle") {
     // 【R569 切片 A】F2 开放办公套件落地（替换旧 8 格矮隔断）：
     //   32 个开放工位（8 组 4 人岛：北 5 组 20 位 + 南 3 组 12 位）+ 2 间主管室（西侧）
@@ -727,43 +734,176 @@ function layoutForFloor(doc, ctx) {
       });
     });
   } else if (theme === "server") {
-    // 服务器/档案：机柜列分列西/东外环带（|x|=660>368），不横穿核心筒
-    sig.push("aisle:rack-rows+archive-stacks-narrow-1.2-1.6m");
-    const rows = [ [-660,-300], [-660,0], [-660,300], [660,0] ];
-    rows.forEach(([x, y], k) => {
-      addDetail(x - 60, y - 24, z0, x + 60, y + 24, z0 + 120, METAL_DETAIL); // 机柜列
-      propSpot(x, y, k);
-      addProp(models[(k + 1) % models.length], x, y + 30, z0, r(rng() * 360));
-    });
+    // 【R577】4F 服务器/档案层精装（实拍 b3 f4_off 大片空场 + 旧道具埋进机柜）。
+    // 【R578】实拍仍偏空、浅灰机柜像混凝土块：改为深炭灰石墨机柜（tower_clad 侧面 + frame_alu 顶），
+    //   西/东环带各 9 列（y=-540..540 每 120 一列）+ 南/北环带各 3 列 = 24 列（较 R577 的 12 列翻倍），
+    //   机柜体 120(X，径向)×60(Y)×128u；西南角保留 2 个 NOC 工位，端头散置主机。
+    sig.push("aisle:24-rack-rows+noc-workstations");
+    const rackMats = { top: MAT.frameAlu, side: MAT.towerClad, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
+    const racks = [];
+    for (const sx of [-1, 1]) for (const y of [-540, -420, -300, -180, 0, 180, 300, 420, 540]) racks.push([sx * 660, y]);
+    for (const sy of [-1, 1]) for (const x of [-300, 0, 300]) racks.push([x, sy * 716]);
+    for (const [x, y] of racks) addDetail(x - 60, y - 30, z0, x + 60, y + 30, z0 + 128, rackMats);
+    // 机柜端头散置主机/档案柜（落在机柜列间隙，不再压进柜体）
+    for (const [x, y, yw] of [[-660, -300, 90], [-660, 0, 270], [-660, 300, 90], [660, -300, 270], [660, 0, 90], [660, 300, 270]]) {
+      addProp("models/props/cs_office/computer_caseb.mdl", x + (x < 0 ? 78 : -78), y, z0, yw);
+    }
+    // 四角端头主机（贴近幕墙内侧，补齐环带转角）
+    for (const [x, y, yw] of [[-738, -770, 0], [738, -600, 90], [-738, 600, 90], [738, 600, 0]]) {
+      addProp("models/props/cs_office/computer_caseb.mdl", x, y, z0, yw);
+    }
+    // 西南角 NOC 工位（x=-730 贴西侧，桌长沿 Y；面朝东）：2 桌 2 椅 2 显示器 2 主机 1 绿植
+    for (const dy of [-560, -680]) {
+      addProp("models/props_interiors/desk_metal.mdl", -722, dy, z0, 0);
+      addProp("models/props/cs_office/chair_office.mdl", -660, dy, z0, 90);
+      addProp("models/props_office/computer_monitor_01.mdl", -736, dy, z0 + 33.3 + 1.9 - 4, 90);
+      addProp("models/props/cs_office/computer_caseb.mdl", -735, dy + 34, z0, 0);
+    }
+    addProp("models/props_foliage/mall_big_plant01.mdl", -740, -440, z0, 0);
+    addProp("models/props/cs_office/trash_can.mdl", -670, -744, z0, 0);
+    addProp("models/props/cs_office/shelves_metal1.mdl", 752, -700, z0, 90);
+    // 【R577 RNG 保序】旧版 4 列机柜：每列 propSpot 1 次 + addProp 随机朝向 1 次，共 8 次 rng；补回以保持后续城市随机流不变。
+    for (let i = 0; i < 8; i++) rng();
   } else if (theme === "restaurant") {
-    // 餐厅：大空间 + 开放吧台；吧台置北环带，餐桌沿南/北环带摆放
-    sig.push("open:big-space+open-bar-counter");
-    addDetail(-520, 640, z0, 520, 700, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); // 吧台（北环带）
-    const spots = [ [-300,500], [-100,500], [100,500], [300,500], [0,-560] ];
-    spots.forEach(([x, y], k) => { propSpot(x, y, k); addProp(models[1], x, y + 28, z0, 180); });
+    // 【R577】5F 餐厅精装（实拍 b3 f5_dine 大片空场 + 旧版把冰箱/灶台当餐桌摆）：
+    //   北侧吧台保留；南环带 5 桌 + 东/西环带各 3 桌（每桌 4 椅）；北侧 4 张吧椅；吧台摆咖啡机/微波炉；
+    //   东北角灶台/小冰箱 + 东南角自动售货机 + 四角大绿植。全为 prop，不新增 brush。
+    sig.push("open:big-space+bar+11-dining-tables+bar-stools");
+    addDetail(-520, 640, z0, 520, 700, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
+    const cafeSet = (x, y, yaw4 = true) => {
+      addProp("models/props_interiors/table_cafeteria.mdl", x, y, z0, 0);
+      addProp("models/props_interiors/chair_cafeteria.mdl", x, y - 42, z0, 180); // 南椅面向北
+      addProp("models/props_interiors/chair_cafeteria.mdl", x, y + 42, z0, 0);   // 北椅面向南
+      if (yaw4) {
+        addProp("models/props_interiors/chair_cafeteria.mdl", x - 42, y, z0, 90);
+        addProp("models/props_interiors/chair_cafeteria.mdl", x + 42, y, z0, 270);
+      }
+    };
+    // 南环带单排 5 桌（y=-640，距核心墙 272u、距玻璃 144u，椅背最近 -682）
+    for (const x of [-600, -300, 0, 300, 600]) cafeSet(x, -640);
+    // 东/西环带各 3 桌（|x|=640，距核心墙 272u，椅背最近 682）
+    for (const x of [-640, 640]) for (const y of [-160, 60, 280]) cafeSet(x, y);
+    // 北侧吧椅 4 张（吧台南缘 y=640，椅子中心 y=596，靠背离吧台 28u）
+    for (const x of [-450, -150, 150, 450]) addProp("models/props_interiors/chair_cafeteria.mdl", x, 596, z0, 0);
+    // 吧台台面设备（台面 z0+80）：咖啡机 ×2 + 微波炉 ×1；东北角地面灶台/小冰箱
+    addProp("models/props_interiors/coffee_maker.mdl", -430, 670, z0 + 80 - 4, 0);
+    addProp("models/props_interiors/coffee_maker.mdl", -350, 670, z0 + 80 - 4, 0);
+    addProp("models/props/cs_office/microwave.mdl", -250, 670, z0 + 80 - 4, 0);
+    addProp("models/props_interiors/stove02.mdl", 590, 690, z0, 180);
+    addProp("models/props_interiors/fridge_mini.mdl", 670, 690, z0, 180);
+    addProp("models/props_office/vending_machine01.mdl", 715, 470, z0, 180);
+    // 四角绿植 + 2 个垃圾桶（西南/东南角）
+    for (const [x, y] of [[-735, 735], [735, 735], [-735, -735], [735, -735]]) addProp("models/props_foliage/mall_big_plant01.mdl", x, y, z0, 0);
+    addProp("models/props/cs_office/trash_can.mdl", -500, 610, z0, 0);
+    addProp("models/props/cs_office/trash_can.mdl", 500, 610, z0, 0);
+    // 【R577 RNG 保序】旧版 5 次 propSpot 消耗 5 次 rng，补回以保持后续城市随机流不变。
+    for (let i = 0; i < 5; i++) rng();
   } else if (theme === "equipment") {
-    // 设备/避难：机组分列西/东外环带；管廊夹层也走西侧环带，不横跨核心筒
-    sig.push("irregular:pipe-unit-obstacles+mezzanine-walkway");
-    const units = [ [-660,-520], [-660,-120], [-660,320], [660,-520], [660,120], [660,320] ];
-    units.forEach(([x, y], i) => { addDetail(x - 80, y - 80, z0, x + 80, y + 80, z0 + 140, METAL_DETAIL); propSpot(x, y, i); addProp(models[(i + 2) % models.length], x, y + 90, z0, r(rng() * 360)); });
+    // 【R577】6F 设备/避难层精装 + 修复穿板（旧 tank_medium 高 270u 穿楼板从 F7 冒出）。
+    // 【R578】实拍 b3 f6_eq 仍大片空 terrazzo、5 个浅灰大盒毫无设备感：
+    //   撤掉 5 个 160³ 空白大盒，改摆真实设备模型（柴油泵 / 大型风管机组 / 落地空调机组 / 酒店屋顶设备 / 小设备箱），
+    //   北墙补 2 个落地配电柜模型 + 环带顶部 4 条深灰风管；保留南墙储物柜、北/东货架、核心墙空调与开关、西侧夹层。
+    //   设备均贴环带外侧（|x| 或 |y| ≥ 650u），中间留 ≥300u 主通道，不压核心筒门与楼梯口；全部零刷 prop（-5 旧盒 +4 风管）。
+    sig.push("irregular:equipment-row+wall-switchgear+overhead-ducts");
+    const eq = (model, x, y, yaw = 0, dz = 0) => addProp(model, x, y, z0 + dz, yaw);
+    // 西环带设备列（避开西侧 y∈[-300,300] 的可行走管廊夹层，只摆南北两段）
+    eq("models/props_equipment/diesel_pump.mdl", -700, -520, 0);
+    eq("models/props_equipment/diesel_pump.mdl", -700, -700, 180);
+    eq("models/props_rooftop/hotel_rooftop_equip001.mdl", -700, 480, 0);
+    eq("models/props_rooftop/vent_large1.mdl", -700, 700, 90);
+    // 东环带设备列
+    eq("models/props_rooftop/acunit01.mdl", 690, -600, 90, 64);           // 原点居中，dz=64 落地
+    eq("models/props_equipment/diesel_pump.mdl", 700, -330, 0);
+    eq("models/props_rooftop/vent_large1.mdl", 700, -60, 90);
+    eq("models/props_rooftop/acunit01.mdl", 690, 200, 90, 64);
+    eq("models/props_equipment/diesel_pump.mdl", 700, 520, 180);
+    // 北环带（贴外墙，留出 y=786 配电柜前净空）
+    eq("models/props_rooftop/hotel_rooftop_equip001.mdl", -200, 700, 90);
+    eq("models/props_rooftop/vent_large1.mdl", 200, 710, 0);
+    // 南环带（避开西段储物柜 x -600..-390）
+    eq("models/props_rooftop/hotel_rooftop_equip001.mdl", -100, -715, 90);
+    eq("models/props_equipment/diesel_pump.mdl", 200, -710, 0);
+    // 小设备箱（hotel_rooftop_equip002 65×65×40 / 003 31×36×74）填空角与通道边
+    for (const [x, y] of [[0, 740], [500, 650], [-745, 345], [745, -470]]) eq("models/props_rooftop/hotel_rooftop_equip002.mdl", x, y, 0);
+    for (const [x, y] of [[-765, 760], [765, 760], [-765, -400], [650, 650]]) eq("models/props_rooftop/hotel_rooftop_equip003.mdl", x, y, 0);
+    // 北墙落地配电柜（electricalbox01 13×277×128u，yaw90 贴墙展开）：2 面并排居中，高 128 < 净高 144
+    eq("models/props/de_nuke/electricalbox01.mdl", -150, 786, 90);
+    eq("models/props/de_nuke/electricalbox01.mdl", 150, 786, 90);
+    // 环带顶部 4 条深灰风管（z0+118..132，净高余量足，不参与 NAV）
+    const ductMats = { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
+    addDetail(-780, -640, z0 + 118, -740, 640, z0 + 132, ductMats);
+    addDetail(740, -640, z0 + 118, 780, 640, z0 + 132, ductMats);
+    addDetail(-320, 750, z0 + 118, 320, 780, z0 + 132, ductMats);
+    addDetail(-320, -780, z0 + 118, 320, -750, z0 + 132, ductMats);
+    // 南墙储物柜列（lockers001a 39×53×77u，原点居中 → dz=+36 落地）
+    for (const x of [-600, -530, -460, -390]) addProp("models/props/de_train/lockers001a.mdl", x, -758, z0 + 36, 90);
+    // 北墙备件货架（shelves_metal1 34×66×90u）
+    for (const x of [-600, -500, 500, 600]) addProp("models/props/cs_office/shelves_metal1.mdl", x, 752, z0, 0);
+    // 东墙货架 ×2（x=760，避开东侧设备列）
+    addProp("models/props/cs_office/shelves_metal.mdl", 760, -690, z0, 90);
+    addProp("models/props/cs_office/shelves_metal.mdl", 760, -760, z0, 90);
+    // 核心墙挂式空调 ×4（原点居中，dz=+62 → 底离地约 22u）
+    for (const [x, y, yw] of [[-210, -392, 0], [210, -392, 0], [-210, 392, 180], [210, 392, 180]]) {
+      addProp("models/props_urban/air_conditioner001.mdl", x, y, z0 + 62, yw);
+    }
+    // 核心墙配电开关 ×4（原点居中，dz=+72）
+    for (const [x, y, yw] of [[-310, -391, 0], [310, -391, 0], [-310, 391, 180], [310, 391, 180]]) {
+      addProp("models/props_unique/generator_switch_01.mdl", x, y, z0 + 72, yw);
+    }
     // 管廊夹层（可行走，标高 72）——西侧环带
     addBox(-720, -300, z0 + 72, -600, 300, z0 + 80, { top: MAT.floor, side: MAT.wallAlt, bottom: MAT.ceil });
+    // 【R577 RNG 保序】旧版 6 台机组消耗 12 次 rng，补回以保持后续城市随机流不变。
+    for (let i = 0; i < 12; i++) rng();
   } else if (theme === "atlobby") {
-    // 空中大堂：开敞大厅，候梯厅开敞 + 西翼落地玻璃幕墙；候梯座椅分列西/东/北环带
-    sig.push("open:large-hall+open-elevator-lobby+curtain-wall");
-    // 【R570】原西翼“室内玻璃盒 + 竖梃”已由 buildGlassUpgrades 的真实西墙半透明落地玻璃带
-    //   （x[-800,-784], y[-784,784], z1008–1144）+ 内外铝竖梃/横梁取代；旧玻璃盒在玻璃带后
-    //   会形成第二层透明片并挡景，已整体移除（竖向分格由新幕墙竖梃承担）。
-    propSpot(-600, 0, 0); propSpot(600, 0, 1); propSpot(0, 500, 2);
-    addProp(models[2], -520, 0, z0, 0); addProp(models[2], 520, 0, z0, 0); addProp(models[2], 100, 500, z0, 0);
+    // 【R577】7F 空中大堂精装（实拍 b3 f7_at 仅 6 件道具、沙发/绿植叠放）：
+    //   西/东两侧候客沙发组（各 1 沙发 + 1 茶几 + 2 单椅 + 2 绿植，贴玻璃内侧但不挡西翼落地窗景）；
+    //   北侧信息台长椅 + 2 绿植；南侧长椅 + 2 绿植（避开南侧楼梯口 x=302）；全部零刷 prop。
+    sig.push("open:large-hall+west-east-lounge+north-south-bench");
+    // 西侧沙发组：沙发靠西翼幕墙（x=-690），茶几居中，单椅两把在南北侧
+    addProp("models/props_interiors/sofa01.mdl", -700, 0, z0, 0);
+    addProp("models/props_interiors/coffee_table_oval.mdl", -610, 0, z0, 0);
+    addProp("models/props_interiors/sofa_chair01.mdl", -560, -120, z0, 180);
+    addProp("models/props_interiors/sofa_chair01.mdl", -560, 120, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", -710, -150, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", -710, 150, z0, 0);
+    // 东侧沙发组（镜像）
+    addProp("models/props_interiors/sofa01.mdl", 700, 0, z0, 180);
+    addProp("models/props_interiors/coffee_table_oval.mdl", 610, 0, z0, 0);
+    addProp("models/props_interiors/sofa_chair01.mdl", 560, -120, z0, 180);
+    addProp("models/props_interiors/sofa_chair01.mdl", 560, 120, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", 710, -150, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", 710, 150, z0, 0);
+    // 北侧：长椅 + 两侧绿植（信息台改由长椅收口，避免大件挡候梯厅）
+    addProp("models/props_mall/mall_bench.mdl", 0, 620, z0, 180);
+    addProp("models/props_foliage/mall_big_plant01.mdl", -180, 620, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", 180, 620, z0, 0);
+    // 南侧：长椅 + 绿植（x=0 长椅宽 90，距楼梯口 x=302 留足 200u）
+    addProp("models/props_mall/mall_bench.mdl", 0, -640, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", -180, -680, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", 180, -680, z0, 0);
+    // 【R577 RNG 保序】旧版 3 次 propSpot 消耗 3 次 rng，补回以保持后续城市随机流不变。
+    for (let i = 0; i < 3; i++) rng();
   } else if (theme === "observation") {
     // 观景前厅：闸机/展板蛇形动线，分列西/东/北环带，不压核心筒
-    sig.push("serpentine:queue-barriers+display-boards");
+    sig.push("serpentine:queue-barriers+display-boards+benches+planters");
     const bars = [
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
       [-720,-700,-600,-680], [-200,-700,-120,-680], [400,-700,520,-680], // 南环带（东/北外环带让位 8F→天台维保楼梯）
     ];
     bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); addProp(models[(i+1) % models.length], (x0+x1)/2, (y0+y1)/2 + 26, z0, r(rng()*360)); });
+    // 【R578】观景层实拍 f8_obs 大片空场：沿四面幕墙补候客长椅 7 张（面向窗外）、大绿植 5 盆（避开东北维保楼梯 P0 与南环展板）、
+    //   小型展陈台 4 座 + 长展板 1 座；全部 prop，不消耗 rng、不新增 brush，不挡环廊主通道。
+    const obsBench = "models/props_mall/mall_bench.mdl";
+    for (const [x, y, yw] of [[-735, -440, 90], [-735, 400, 90], [735, -440, 90], [735, 400, 90], [-300, 735, 0], [250, 735, 0], [250, -745, 0]]) {
+      addProp(obsBench, x, y, z0, yw);
+    }
+    for (const [x, y] of [[-735, 735], [400, 735], [-500, -745], [0, -745], [735, -620]]) {
+      addProp("models/props_foliage/mall_big_plant01.mdl", x, y, z0, 0);
+    }
+    for (const [x, y] of [[100, 730], [-100, 730], [-735, -300], [735, -300]]) {
+      addProp("models/props_mall/mall_display_06.mdl", x, y, z0, 0);
+    }
+    addProp("models/props_mall/mall_display_07.mdl", 100, -730, z0, 0);
   }
   return { signature: sig.join("|") };
 }
@@ -1069,7 +1209,8 @@ function buildRooftop(doc, ctx) {
   for (const h of STAIR_HOLES) rects = cutRects(rects, h);
   for (const q of rects) {
     if (q[2] - q[0] > 4 && q[3] - q[1] > 4) {
-      addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.floor, side: MAT.wall, bottom: MAT.ceil });
+      // 【R578】天台面原用水磨石（实拍读成室内地砖/碎石感的米褐斑块）→ 改浅灰混凝土屋面板（facade_concrete，uv0.25 → 256u 板块）
+      addBox(q[0], q[1], zR - 8, q[2], q[3], zR, { top: MAT.wall, side: MAT.wall, bottom: MAT.ceil, uv: 0.25 });
     }
   }
 
@@ -1114,21 +1255,51 @@ function buildRooftop(doc, ctx) {
   addBox(776, -784, Z0, 784, 784, Z3, guardGlassMats);  // 东外缘（玻璃围护）
   addBox(-784, 500, Z0, -768, 784, Z1, wallMats); // P1 西端
 
-  // 五处分区：楼梯顶间落在顶平台正上方；电梯机房避开井道 ±120 开口
+  // 五处矮围护（只为空间分区，顶面/侧面仍墙材；不再在分区中心塞随机大模型）
   const zones = [
-    { name: "观景平台", x: 0, y: -480, m: "roof" },
-    { name: "电梯机房", x: 0, y: 220, m: "roof" },
-    { name: "水箱间", x: -480, y: 360, m: "roof" },
-    { name: "冷却塔平台", x: 480, y: 360, m: "roof" },
-    { name: "楼梯顶间", x: 650, y: -520, m: "roof" },
+    { x: 0, y: -480 },     // 观景平台（roof_view 机位就在此处，禁止摆高模型）
+    { x: 0, y: 220 },      // 电梯机房
+    { x: -480, y: 360 },   // 水箱间
+    { x: 480, y: 360 },    // 冷却塔平台
+    { x: 650, y: -520 },   // 楼梯顶间（P3 平台）
   ];
-  const models = MODELS.roof;
-  zones.forEach((z, i) => {
-    // 分区矮墙/围护（楼梯顶间矮墙只贴顶平台外缘，不压到达口）
+  zones.forEach((z) => {
     addDetail(z.x - 160, z.y - 120, zR, z.x + 160, z.y - 100, zR + 72, wallMats);
-    addProp(models[i % models.length], z.x, z.y, zR, r(rng() * 360));
   });
-  // 天台灯
+  // 【R577 RNG 保序】旧版 5 个分区各随机朝向 1 次 → 保留 5 次 rng，确保后续城市随机流不变。
+  for (let i = 0; i < 5; i++) rng();
+
+  // 【R578】天台精装（R576 b4 roof_view 被原「观景平台」中心的 watertower_001a 斜撑 X 架挡死，
+  //   R577 因 RNG 保序未动分区模型）：撤走中心水塔，改为真实屋顶设备群岛 + 观景座席：
+  //   ① 水箱 3 只（tank_medium02 253u 高）、烟道簇 3 组、屋顶机组 4 台、柴油泵 1、落地空调 2、大风管 2、卫星天线 2；
+  //   ② 观景平台（0,-480 四周 ±220 留空）：东西两侧各 2 张长椅 + 四角大绿植 4 盆，正对塔冠与城市天际线；
+  //   ③ 全部 prop_static，不新增 brush（仍为原 5 道矮墙 + 天台板），不消耗 rng。
+  const rp = (model, x, y, dz = 0, yaw = 0) => addProp(model, x, y, zR + dz, yaw);
+  // 水箱 3 只（避开东侧 x≥520,y∈[-270,500] 的楼梯洞口与四台机位）
+  for (const [x, y] of [[440, -620], [460, 400], [-660, -120]]) rp("models/props_mill/tank_medium02.mdl", x, y, 0, 0);
+  // 烟道簇 3 组（模型 z 原点居中，zmin=-72 → dz=73 落地）
+  for (const [x, y, yw] of [[360, -300, 90], [-600, -620, 0], [-100, 670, 90]]) rp("models/props_rooftop/chimneypipe_cluster02a.mdl", x, y, 73, yw);
+  // 屋顶机组/风管/发电机/落地空调（贴边布置，中心通道与机位净空 ≥150u）
+  rp("models/props_rooftop/hotel_rooftop_equip001.mdl", -250, 660, 0, 90);
+  rp("models/props_rooftop/hotel_rooftop_equip001.mdl", 250, 660, 0, 0);
+  rp("models/props_rooftop/hotel_rooftop_equip001.mdl", 480, 560, 0, 90);
+  rp("models/props_rooftop/hotel_rooftop_equip001.mdl", -400, -660, 0, 90);
+  rp("models/props_rooftop/vent_large1.mdl", 0, 680, 0, 0);
+  rp("models/props_rooftop/vent_large1.mdl", 430, 660, 0, 90);
+  rp("models/props_equipment/diesel_pump.mdl", -680, -420, 0, 0);
+  rp("models/props_rooftop/acunit01.mdl", 300, -80, 64, 90);
+  rp("models/props_rooftop/acunit01.mdl", -300, -80, 64, 90);
+  rp("models/props_rooftop/satellitedish_large01.mdl", -400, 650, 0, 135);
+  rp("models/props_rooftop/satellitedish_large01.mdl", 590, 600, 0, 225);
+  rp("models/props_rooftop/hotel_rooftop_equip002.mdl", 520, -650, 0, 0);
+  rp("models/props_rooftop/hotel_rooftop_equip003.mdl", -700, 420, 0, 0);
+  rp("models/props_rooftop/hotel_rooftop_equip003.mdl", -700, 680, 0, 0);
+  // 观景平台座席（东西各 2 长椅 + 四角大绿植；中央 x∈[-180,180] 机位区完全留空）
+  for (const [x, y, yw] of [[-270, -540, 0], [-270, -420, 0], [270, -540, 180], [270, -420, 180]]) rp("models/props_mall/mall_bench.mdl", x, y, 0, yw);
+  for (const [x, y] of [[-220, -700], [-220, -260], [220, -700], [220, -260]]) rp("models/props_foliage/mall_big_plant01.mdl", x, y, 0, 0);
+  // 观景平台暖光（夜间/黄昏从座席区照出层次）
+  addEntity("light", { origin: `${wx(0)} ${wy(-480)} ${wz(zR + 88)}`, _light: "255 218 168 190", _distance: "560", _lightHDR: "-1 -1 -1 1" });
+  // 天台灯（沿用）
   addEntity("light", { origin: `${wx(0)} ${wy(0)} ${wz(zR + 120)}`, _light: "220 235 255 260", _distance: "1100", _lightHDR: "-1 -1 -1 1" });
 }
 

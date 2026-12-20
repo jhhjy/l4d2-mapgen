@@ -229,3 +229,39 @@ export function buildCityCenterCluster(doc, ctx) {
   }
   return result;
 }
+
+// 【R578】远景城市幕墙（BOX 剪影）：T1 地标塔位于 playable 矩形西南角（中心距西/南边界仅 ~1300–1550u），
+//   从广场东缘向西/向南看会直接看到世界边界外的荒漠地平线（实拍 far_e / far_w / far_se / far_se2）。
+//   在世界边界之外（RECT 外，玩家不可达、不参与 NAV/门禁统计）沿西、西南、南三面放 18 栋单盒高楼，
+//   用官方 composite 窗格立面贴图（×1.0）+ 深灰顶，底部下沉 300u 埋入地平以下，只作天空线剪影。
+//   每栋 1 把世界刷（18 把），不消耗 rng，不改任何可玩区 obstacles。
+// 15 栋：西/西南 5（far_w/far_se2）、南 4（far_se/roof 俯瞰）、东南—东 5（far_e/far_se2 东向地平线）、西南远 1。
+//   R578 实测每栋 doc.box 在世界编辑后落成 3 个 solid（15 栋 ≈45 solid），加上楼内 +11 → solids ≈8090 < 8192 上限。
+const BACKDROP_TOWERS = [
+  // 西 / 西南（dx 负、dy 近 0，正对 far_w 机位）
+  [-1780, 260, 620, 560, 1500, MAT_COMP7], [-1900, -380, 660, 600, 2100, MAT_COMP5],
+  [-2060, 980, 640, 600, 1300, MAT_GLASS], [-2420, 720, 700, 640, 1700, MAT_COMP7],
+  [-2520, -260, 640, 620, 2500, MAT_COMP3],
+  // 南（dy < -1580，世界 y 越过 -4948 边界）
+  [-1120, -1820, 620, 600, 1700, MAT_GLASS], [-420, -1960, 640, 600, 2200, MAT_COMP7],
+  [260, -1880, 600, 580, 1450, MAT_COMP5], [-1560, -2080, 640, 600, 2500, MAT_COMP3],
+  [-760, -2660, 680, 640, 2800, MAT_COMP5], [1380, -1820, 600, 580, 1650, MAT_COMP3],
+  // 东南—东（dx 3400..6200、dy≈-1800..-2600：落在 far_e 东向视锥内且在世界南界之外）
+  [2500, -2300, 700, 640, 2700, MAT_COMP7], [4200, -1900, 700, 660, 2400, MAT_COMP5],
+  [5200, -2600, 720, 680, 2800, MAT_COMP3], [6200, -1800, 700, 660, 2000, MAT_GLASS],
+];
+
+export function buildBackdropSkyline(doc, ctx) {
+  const { tx, ty, H, log } = ctx;
+  const r = (v) => Math.round(v);
+  let n = 0;
+  for (const [dx, dy, w, d, h, mat] of BACKDROP_TOWERS) {
+    const x = r(tx + dx), y = r(ty + dy);
+    const g = r(H(x, y));
+    const sideMats = { top: MAT_ROOF, side: mat, bottom: NODRAW, uv: 1.0 };
+    doc.box(r(x - w / 2), r(y - d / 2), g - 300, r(x + w / 2), r(y + d / 2), g + h, sideMats);
+    n++;
+  }
+  if (typeof log === "function") log(`远景城市幕墙：${n} 栋单盒剪影（世界边界外，补西/南地平线）`);
+  return { towers: n, method: "R578-backdrop-single-box-skyline" };
+}

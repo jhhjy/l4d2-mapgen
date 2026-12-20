@@ -63,7 +63,7 @@ import { addMaze } from "./lib/maze.mjs";
 // 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
 import { buildCityTower } from "./lib/city_tower.mjs";
 // 【R571】city 城市中心区配景高层 + 塔基广场家具（不消耗 rng，只服务中心区天际线与街景）
-import { buildCityCenterCluster } from "./lib/city_center.mjs";
+import { buildCityCenterCluster, buildBackdropSkyline } from "./lib/city_center.mjs";
 // 【R-P2b 编辑点 1/3】地形层唯一实现（台地高度场 + 坡度带）；主流程只调用，不内联逻辑
 import { reliefField, addRelief, RELIEF_TYPES, U_PER_M as RELIEF_U_PER_M } from "./lib/relief.mjs";
 // 【R-P3 裁定13】路网与路面口径：合成路网几何/双辙/中缝草/切角/过渡带（relief off 分支）
@@ -8438,6 +8438,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         routeDist: typeof stats.distToRoute === "function" ? stats.distToRoute : null,
         log,
       });
+      // 【R578】世界边界外的远景城市幕墙（补西/南地平线，仅视觉单盒剪影，不占可玩区 obstacles）
+      stats.backdropSkyline = buildBackdropSkyline(doc, { tx: _ctx, ty: _cty, H, log });
     }
 
     // 城市加密填充：在空地按街区网格补住宅/商铺，提高密度

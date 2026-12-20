@@ -1,0 +1,8 @@
+VertexLitGeneric
+{
+	"$basetexture" "decals/coord2map_tower_emblem"
+	"$translucent" "1"
+	"$decal" "1"
+	"$decalscale" "0.45"
+	"%keywords" "l4d2,city,decal"
+}

@@ -372,7 +372,9 @@ def make_floor_terrazzo(rng):
 # ---------------- 3) 矿棉吸音板吊顶 ----------------
 
 def make_ceiling_tile(rng):
-    base = np.array([0.790, 0.778, 0.748], np.float32)   # 米白矿棉板
+    # 【R578】原米白 [0.790,0.778,0.748] + 均值 0.766 在 F5/F7 顶灯直射下过曝（f5_rest_u 43%、f7_at_u 33%）：
+    #   改冷白矿棉板基调并整体压到均值 0.575（≈147），在同样照度下不再打爆高光，同时保留针孔/T 龙骨层次。
+    base = np.array([0.745, 0.755, 0.770], np.float32)   # 冷白矿棉板
     alb = np.ones((H, W, 3), np.float32) * base
     height = np.ones((H, W), np.float32) * 0.30          # 板面低，龙骨高
 
@@ -454,9 +456,9 @@ def make_ceiling_tile(rng):
         r = int(rng.integers(1, 3))
         alb[y:y + r, x:x + r] *= 0.70
 
-    # 回标定：均值 0.766（≈ 195）【主代理 22:58 提亮：b3 实拍天花偏暗偏闷，+6%】
+    # 【R578】回标定：均值 0.575（≈147）——原 0.766 在 F5/F7 顶灯下整片过曝（f5_rest_u 43% / f7_at_u 33%）。
     m = (alb @ LUMA).mean()
-    alb = np.clip(alb * (0.766 / max(m, 1e-4)), 0, 1)
+    alb = np.clip(alb * (0.575 / max(m, 1e-4)), 0, 1)
     return alb.astype(np.float32), blur(height.astype(np.float32), 0.8)
 
 
@@ -565,7 +567,8 @@ JOBS = {
     # 【主代理裁定】乳胶漆墙面物理反差本就低：span 门槛 40→26（40 会逼出"铅笔画水渍圈/满墙裂缝"，实测预览已证）
     "wall_interior": (make_wall_interior, (178, 205, 26), 1.0),
     "floor_terrazzo": (make_floor_terrazzo, (110, 150, 45), 1.4),
-    "ceiling_tile": (make_ceiling_tile, (178, 202, 28), 1.5),
+    # 【R578】ceiling_tile 压暗到均值 147（原 195）治 F5/F7 天花过曝，判据同步改为 135~160
+    "ceiling_tile": (make_ceiling_tile, (135, 160, 28), 1.5),
     # 【主代理裁定】拉丝钢表面均匀，span 门槛 35→30（32 已足够读出不匀，硬拉高会把竖向条纹拉得过重）
     "metal_panel": (make_metal_panel, (130, 165, 30), 1.2),
 }
