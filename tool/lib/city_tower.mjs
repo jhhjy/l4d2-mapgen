@@ -501,6 +501,34 @@ function layoutForFloor(doc, ctx) {
 
   const propSpot = (x, y, i) => addProp(models[i % models.length], x, y, z0, r(rng() * 360));
 
+  // 【R579】核心筒外皮精装：R578 实拍中 F5/F7/F8 核心墙是整面裸露的亮米白/浅灰乳胶漆墙，
+  //   占满 f5_dine 前向、f7_at 右向、f7_lng 长条与 f8_obs 前向半屏，像未完工毛坯。
+  //   这里沿核心筒外皮（±368）包 8u 厚、z0+6..z0+138 的整幅饰面板（主题色：服务器/观景用深炭灰铝板，
+  //   餐厅/空中大堂用胡桃木，设备层用拉丝钢板），上下各留 6u 阴影缝；门洞/楼梯出口两侧各让 2u，绝不缩窄净宽。
+  //   只加 func_detail，不改 world 墙与门洞，NAV 骨架不变；每层 5~8 刷，五层共 34 刷。
+  const coreFace = C + W / 2; // 368：核心筒外皮
+  const cladCoreFaces = (mats) => {
+    // 计算某一面沿墙方向的板段区间：有门洞则挖掉门洞 ±(DW/2+2)，否则整面 -C..C
+    const segs = (gapCenter) => {
+      if (gapCenter === null) return [[-C, C]];
+      const a = gapCenter - DW / 2 - 2, b = gapCenter + DW / 2 + 2;
+      return [[-C, a], [b, C]].filter(([s, e]) => e - s > 8);
+    };
+    // 四面门洞位置（与上方 CORE_DOOR_FLOORS / STAIR_EXIT_FLOORS 对应）
+    const doorFloors = ["F4", "F6", "F8"];
+    let gxS = null, gyW = null, gyE = null, gxN = null;
+    if (doorFloors.includes(fl.id)) { gxS = 0; gxN = 0; gyW = 0; gyE = 0; }
+    if (fl.id === "F5") gxS = -302;      // F5 南墙 A 梯出口
+    if (fl.id === "F7") gxS = 302;       // F7 南墙 B 梯出口
+    const dz0 = z0 + 6, dz1 = z0 + 138;
+    for (const [a, b] of segs(gxS)) addDetail(a, -coreFace - 8, dz0, b, -coreFace, dz1, mats); // 南面
+    for (const [a, b] of segs(gxN)) addDetail(a, coreFace, dz0, b, coreFace + 8, dz1, mats);     // 北面
+    for (const [a, b] of segs(gyW)) addDetail(-coreFace - 8, a, dz0, -coreFace, b, dz1, mats); // 西面
+    for (const [a, b] of segs(gyE)) addDetail(coreFace, a, dz0, coreFace + 8, b, dz1, mats);     // 东面
+  };
+  // 饰面板材质：顶面 NODRAW、侧/底同贴面；uv 与 1F 大堂包板一致（石墨/木饰面 0.05、拉丝钢 0.075）
+  const coreClad = (sideMat, uv = 0.05) => ({ top: MAT.wallAlt, side: sideMat, bottom: "TOOLS/TOOLSNODRAW", uv });
+
   // 核心筒 736×736（|x|,|y|≤C+8=368）内只允许：核心四面墙、电梯井构件、坡道/平台、断点填实。
   // 所有主题道具/隔断一律布置到外围环带（|x|>368 或 |y|>368），不得压进电梯井/坡道井 A(x[-360,-130])/B(x[130,360])。
   if (theme === "lobby") {
@@ -739,6 +767,7 @@ function layoutForFloor(doc, ctx) {
     //   西/东环带各 9 列（y=-540..540 每 120 一列）+ 南/北环带各 3 列 = 24 列（较 R577 的 12 列翻倍），
     //   机柜体 120(X，径向)×60(Y)×128u；西南角保留 2 个 NOC 工位，端头散置主机。
     sig.push("aisle:24-rack-rows+noc-workstations");
+    cladCoreFaces(coreClad(MAT.towerClad, 0.05)); // R579：核心筒包深炭灰铝板，与机柜岛同色系
     const rackMats = { top: MAT.frameAlu, side: MAT.towerClad, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
     const racks = [];
     for (const sx of [-1, 1]) for (const y of [-540, -420, -300, -180, 0, 180, 300, 420, 540]) racks.push([sx * 660, y]);
@@ -769,6 +798,7 @@ function layoutForFloor(doc, ctx) {
     //   北侧吧台保留；南环带 5 桌 + 东/西环带各 3 桌（每桌 4 椅）；北侧 4 张吧椅；吧台摆咖啡机/微波炉；
     //   东北角灶台/小冰箱 + 东南角自动售货机 + 四角大绿植。全为 prop，不新增 brush。
     sig.push("open:big-space+bar+11-dining-tables+bar-stools");
+    cladCoreFaces(coreClad(MAT.doorWood, 0.05)); // R579：核心筒包胡桃木饰面，消除 f5_dine 前向整面灰墙
     addDetail(-520, 640, z0, 520, 700, z0 + 80, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" });
     const cafeSet = (x, y, yaw4 = true) => {
       addProp("models/props_interiors/table_cafeteria.mdl", x, y, z0, 0);
@@ -805,6 +835,7 @@ function layoutForFloor(doc, ctx) {
     //   北墙补 2 个落地配电柜模型 + 环带顶部 4 条深灰风管；保留南墙储物柜、北/东货架、核心墙空调与开关、西侧夹层。
     //   设备均贴环带外侧（|x| 或 |y| ≥ 650u），中间留 ≥300u 主通道，不压核心筒门与楼梯口；全部零刷 prop（-5 旧盒 +4 风管）。
     sig.push("irregular:equipment-row+wall-switchgear+overhead-ducts");
+    cladCoreFaces(coreClad(MAT.wallAlt, 0.075)); // R579：核心筒包拉丝钢板，消除 f6_room 空白墙
     const eq = (model, x, y, yaw = 0, dz = 0) => addProp(model, x, y, z0 + dz, yaw);
     // 西环带设备列（避开西侧 y∈[-300,300] 的可行走管廊夹层，只摆南北两段）
     eq("models/props_equipment/diesel_pump.mdl", -700, -520, 0);
@@ -859,6 +890,7 @@ function layoutForFloor(doc, ctx) {
     //   西/东两侧候客沙发组（各 1 沙发 + 1 茶几 + 2 单椅 + 2 绿植，贴玻璃内侧但不挡西翼落地窗景）；
     //   北侧信息台长椅 + 2 绿植；南侧长椅 + 2 绿植（避开南侧楼梯口 x=302）；全部零刷 prop。
     sig.push("open:large-hall+west-east-lounge+north-south-bench");
+    cladCoreFaces(coreClad(MAT.doorWood, 0.05)); // R579：核心筒包胡桃木，消除 f7_at 右向/f7_lng 亮米白大墙
     // 西侧沙发组：沙发靠西翼幕墙（x=-690），茶几居中，单椅两把在南北侧
     addProp("models/props_interiors/sofa01.mdl", -700, 0, z0, 0);
     addProp("models/props_interiors/coffee_table_oval.mdl", -610, 0, z0, 0);
@@ -875,8 +907,10 @@ function layoutForFloor(doc, ctx) {
     addProp("models/props_foliage/mall_big_plant01.mdl", 710, 150, z0, 0);
     // 北侧：长椅 + 两侧绿植（信息台改由长椅收口，避免大件挡候梯厅）
     addProp("models/props_mall/mall_bench.mdl", 0, 620, z0, 180);
-    addProp("models/props_foliage/mall_big_plant01.mdl", -180, 620, z0, 0);
-    addProp("models/props_foliage/mall_big_plant01.mdl", 180, 620, z0, 0);
+    // 【R579】原北侧绿植在 (±180,620) 正挡 f7_at (179,570) / f7_lng (-471,570) 两机位前向镜头（yaw0 朝 +x 直穿绿植）；
+    //   改贴北幕墙内侧 (±320,750)，横向偏离走廊视轴约 50°，两机位前向视线全开，长椅两端仍有绿意。
+    addProp("models/props_foliage/mall_big_plant01.mdl", -320, 750, z0, 0);
+    addProp("models/props_foliage/mall_big_plant01.mdl", 320, 750, z0, 0);
     // 南侧：长椅 + 绿植（x=0 长椅宽 90，距楼梯口 x=302 留足 200u）
     addProp("models/props_mall/mall_bench.mdl", 0, -640, z0, 0);
     addProp("models/props_foliage/mall_big_plant01.mdl", -180, -680, z0, 0);
@@ -886,6 +920,7 @@ function layoutForFloor(doc, ctx) {
   } else if (theme === "observation") {
     // 观景前厅：闸机/展板蛇形动线，分列西/东/北环带，不压核心筒
     sig.push("serpentine:queue-barriers+display-boards+benches+planters");
+    cladCoreFaces(coreClad(MAT.towerClad, 0.05)); // R579：核心筒包深炭灰铝板，消除 f8_obs 前向整面米白大理石墙
     const bars = [
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
       [-720,-700,-600,-680], [-200,-700,-120,-680], [400,-700,520,-680], // 南环带（东/北外环带让位 8F→天台维保楼梯）
