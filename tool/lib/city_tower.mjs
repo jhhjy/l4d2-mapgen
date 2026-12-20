@@ -136,6 +136,10 @@ const GLASS_UP = {
   // 【R571】每面 4 根竖向巨型铝肋（间距 336u≈8.5m），贯通 F2–塔身；北面 x=-504 让开 F3 廊桥门洞（-640..-528）
   finPositions: [-504, -168, 168, 504],
   finW: 24, finOut: 36,
+  // 【R586】细竖梃：在巨肋之间补齐 5 根/面（最大模数 168u≈4.3m），宽 8u、外凸 12u，
+  //   z 288–2220 贯通 F2–上部幕墙；北面 -672 与廊桥门洞(-640..-528)留 20u 净距，南面起于雨棚顶 288 之上。
+  mullionPositions: [-672, -336, 0, 336, 672],
+  mullionW: 8, mullionOut: 12,
   crownTop: 3300,               // 塔冠尖顶总高（局部 z；对齐 R564 设计 3300u≈83.8m）
   mullionY: [-672, -448, -224, 0, 224, 448, 672], // R570 旧竖梃字段（旧函数不再调用，保留避免引用报错）
   bridge: {
@@ -335,6 +339,14 @@ function buildNeonAtmosphere({ addDetail, addEntity, wx, wy, wz, H, gz, r }) {
   // 室内 · F8 观景前厅（紫+青，配落地窗夜景）
   neonLight(0, -520, 1240, "160 96 255 130", 520);
   neonLight(520, 0, 1240, "64 224 255 120", 500);
+  // 【R596】F8 观景层四向补光：R595 全量实拍里 f8_obs_右 亮度 35.3（<40 暗片门禁）、上 39.4，
+  //   两盏原灯只在南侧/东侧中心，西南、北侧转角墙面偏黑；补西中心紫光 + 北中心青光各一盏
+  //   （走彩色霓虹通道 ×0.45 后约 70 级，不冲亮整体曝光，只抬 F8 室内暗角）。
+  neonLight(-520, 0, 1240, "190 110 255 160", 520);
+  neonLight(0, 520, 1240, "64 224 255 150", 520);
+  // 【R597】f8_obs 右向机位 (480,-480) 头顶是楼梯坡道大吊顶斜面，纯深色吸光，R596a 实拍均值 37.1<40；
+  //   在东南角吊顶下加一盏琥珀色霓虹下照（高饱和走彩色通道 ×0.45≈95 级，距 460），只洗亮这个暗角。
+  neonLight(430, -430, 1262, "255 186 96 210", 460);
   // 室外 · 入口雨棚正中品红顶光 + 两柱洗地
   neonLight(0, CY0 + 140, 184, "255 64 205 150", 360);
   neonLight(-288, -1112, 110, "64 224 255 140", 340);
@@ -1248,14 +1260,22 @@ function buildElevator(doc, ctx) {
     ["OnReachedBottom", `${en}_cabdoor`, "Open", "", "0", "-1"],
     ["OnReachedBottom", `${en}_bell`, "PlaySound", "", "0", "-1"],
   ];
+  // 【R590 关键修复】brushEntityMulti 不做坐标变换，盒子必须是世界坐标：
+  //   旧代码直接把局部坐标 cabBoxes 传给 brushEntityMulti，导致整台电梯轿厢 + 6 层厅门 + 轿厢门
+  //   全部堆在 VMF 世界原点 (0,110,z)，不在 T1 核心筒内：实拍里广场上那串“纯白方板”就是它们
+  //   （既位置错、又因 coord2map/door_steel 未部署到游戏被渲染成 fallback 白块）。
+  const cabBoxesWorld = cabBoxes.map(([x0, y0, z0b, x1, y1, z1b]) => [
+    wx(x0), wy(y0), wz(z0b), wx(x1), wy(y1), wz(z1b),
+  ]);
   doc.brushEntityMulti("func_elevator", {
     targetname: en,
+    // origin 保持楼层地板高度：func_elevator 的 top/bottom 以该 origin 为基准插值升降
     origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0)}`,
     top: `${wx(ecx)} ${wy(ecy)} ${wz(zTop)}`,
     bottom: `${wx(ecx)} ${wy(ecy)} ${wz(z0)}`,
     speed: "33", acceleration: "33",
     spawnflags: "0",
-  }, cabBoxes, "coord2map/metal_panel", elevOut, 0.075);
+  }, cabBoxesWorld, "coord2map/metal_panel", elevOut, 0.075);
 
   // 6 个停靠层 info_elevator_floor：楼层标识 = 实体 targetname（MoveToFloor 参数按名匹配）。
   // 中间层到达时由本实体 OnReachedFloor 开该层厅门 + 轿厢门并响铃；roof/f1 见电梯本体输出。
@@ -1286,8 +1306,9 @@ function buildElevator(doc, ctx) {
       ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
     ]);
     // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞；到层由到达输出 Open，wait 后自动关
+    // 【R590】brush 几何必须写世界坐标（wx/wy/wz），否则门会堆在世界原点 (0,110,z) 而非 T1 电梯厅。
     const doorPanel = [
-      [ecx - doorW / 2, ny0 + 2, s.z, ecx + doorW / 2, ny1 - 2, s.z + doorH],
+      [wx(ecx - doorW / 2), wy(ny0 + 2), wz(s.z), wx(ecx + doorW / 2), wy(ny1 - 2), wz(s.z + doorH)],
     ];
     doc.brushEntityMulti("func_door", {
       targetname: `${en}_halldoor_${s.floorName}`,
@@ -1317,12 +1338,13 @@ function buildElevator(doc, ctx) {
   });
 
   // 轿厢门（随电梯 parent）：北壁开口处单扇 brush
+  // 【R590】brush 几何同样写世界坐标，初始位置在轿厢北壁门洞处（与 parent 初始位置一致）
   doc.brushEntityMulti("func_door", {
     targetname: `${en}_cabdoor`,
     parentname: en,
     origin: `${wx(ecx)} ${wy(ecx + cabHalf - 8)} ${wz(z0 + doorH / 2)}`,
     spawnflags: "0", speed: "8", wait: "2", lip: "8", distance: String(doorW),
-  }, [[ecx - doorW / 2, cabHalf - 14, z0, ecx + doorW / 2, cabHalf - 2, z0 + doorH]],
+  }, [[wx(ecx - doorW / 2), wy(ecy + cabHalf - 14), wz(z0), wx(ecx + doorW / 2), wy(ecy + cabHalf - 2), wz(z0 + doorH)]],
     MAT.doorSteel, null, 0.04);
 
   // 到层提示音（plats/elevbell1.wav），origin 在厢内；由到达输出（info_floor.OnReachedFloor / 电梯 OnReachedTop·Bottom）触发
@@ -1644,18 +1666,19 @@ function buildRealFacade(doc, ctx) {
     });
   }
 
-  // ── ④b【R571g】幕墙层间钢板窗槛墙（z 对齐楼板线，高 18u、外凸 6u）──
+  // ── ④b【R571g/R586】幕墙层间钢板窗槛墙（z 对齐楼板线，高 36u、外凸 6u）──
+  //   R586：由 18u（±9）加厚到 36u（±15→±18），只改 z 高度不增刷；楼层横向分格更接近真实写字楼窗槛墙。
   //   覆盖 F2–F8 层线 432/576/720/864/1152 与上部 1584/1872/2160；北面 432 处避开 F3 廊桥门洞。
   for (const z of [432, 576, 720, 864, 1152, 1584, 1872, 2160]) {
     if (z === 432) {
-      aD(-H - 6, H - 4, z - 9, B.ix0 - 16, H + 6, z + 9, cladMats);
-      aD(B.ix1 + 16, H - 4, z - 9, H + 6, H + 6, z + 9, cladMats);
+      aD(-H - 6, H - 4, z - 18, B.ix0 - 16, H + 6, z + 18, cladMats);
+      aD(B.ix1 + 16, H - 4, z - 18, H + 6, H + 6, z + 18, cladMats);
     } else {
-      aD(-H - 6, H - 4, z - 9, H + 6, H + 6, z + 9, cladMats);   // 北
+      aD(-H - 6, H - 4, z - 18, H + 6, H + 6, z + 18, cladMats);   // 北
     }
-    aD(-H - 6, -H - 6, z - 9, H + 6, -H + 4, z + 9, cladMats);   // 南
-    aD(-H - 6, -H + 4, z - 9, -H + 4, H - 4, z + 9, cladMats);   // 西
-    aD(H - 4, -H + 4, z - 9, H + 6, H - 4, z + 9, cladMats);     // 东
+    aD(-H - 6, -H - 6, z - 18, H + 6, -H + 4, z + 18, cladMats);   // 南
+    aD(-H - 6, -H + 4, z - 18, -H + 4, H - 4, z + 18, cladMats);   // 西
+    aD(H - 4, -H + 4, z - 18, H + 6, H - 4, z + 18, cladMats);     // 东
   }
   // ── ⑤ 每面 4 根竖向巨型铝肋（【R571g】改深石墨包板，与层间带统一深色金属网格）──
   for (const p of GU.finPositions) {
@@ -1664,6 +1687,15 @@ function buildRealFacade(doc, ctx) {
     aD(p - fw, H - 8, 288, p + fw, H + fo, UZ1, cladMats);       // 北
     aD(-H - fo, p - fw, 288, -H + 8, p + fw, UZ1, cladMats);     // 西
     aD(H - 8, p - fw, 288, H + fo, p + fw, UZ1, cladMats);       // 东
+  }
+  // ── ⑤b【R586】每面 5 根细竖梃（框料铝，8u 宽、外凸 12u）：把 336u 巨肋间距打散成 168u 模数 ──
+  //   4 面 × 5 = 20 个 detail 刷；不改真透明玻璃/橱窗/廊桥；与巨肋形成“粗主肋 + 细次梃”双层立面节奏。
+  for (const p of GU.mullionPositions) {
+    const mw = GU.mullionW / 2, mo = GU.mullionOut;
+    aD(p - mw, -H - mo, 288, p + mw, -H + 4, UZ1, aluMats);     // 南
+    aD(p - mw, H - 4, 288, p + mw, H + mo, UZ1, aluMats);       // 北
+    aD(-H - mo, p - mw, 288, -H + 4, p + mw, UZ1, aluMats);     // 西
+    aD(H - 4, p - mw, 288, H + mo, p + mw, UZ1, aluMats);       // 东
   }
 
   // ── ⑥ 腰线 4 道（【R571g】同改深石墨包板；288/1008/1296/2016，高 20u、凸出 24u）──
@@ -1748,6 +1780,7 @@ function buildRealFacade(doc, ctx) {
     material: MAT.curtain, uv: GU.uv,
     detailBrushes, frameBrushes, glassPanels,
     fins: GU.finPositions.slice(), finCount: GU.finPositions.length * 4,
+    mullions: GU.mullionPositions.slice(), mullionCount: GU.mullionPositions.length * 4,
     floorToCeiling: {
       f7: { sides: ["S", "N", "W", "E"], z: [GU.f7Z0, GU.f7Z1], height: GU.f7Z1 - GU.f7Z0 },
       f8: { sides: ["S", "N", "W", "E"], z: [GU.f8Z0, GU.f8Z1], height: GU.f8Z1 - GU.f8Z0 },

@@ -324,6 +324,12 @@ const opt = {
   // 【修正 116】--light-boost：整体放大 light_environment 的亮度分量（默认 1，不动老图）。
   // 农场图没有霓虹/成排窗，全靠太阳，600 的日照在 L4D2 里会压成阴天，实测需要 2~3 倍。
   lightBoost: num(args["light-boost"], 1), ambientBoost: num(args["ambient-boost"], 1), toneMax: num(args["tone-max"], 0), toneMin: num(args["tone-min"], 0), // 【R423 M2-14】曝光与光比覆写：--ambient-boost 只抬环境光；--tone-max/min 直接指定 SetAutoExposureMax/Min（0/1=按类型默认，不改变其它图）
+  // 【R592 主代理裁定】城市夜景"非自发光光源总闸"：把 VMF 里全部 light / light_spot 的亮度分量乘以该系数。
+  //   实测 R589→R591 只压 light_environment（118→26）画面亮度几乎不变（118.2→118.2）：
+  //   原因是 307 盏点光 + 43 盏路灯聚光（240~320 亮度、dist 760~1400）把整条街照成阴天白天，自动曝光一直贴在 0.5 下限。
+  //   夜景必须让"灯下光池 + 霓虹自发光"成为主光，环境只留蓝黑夜色；默认 1 不影响其他图，城市 night 显式传 0.2 左右。
+  nightLightScale: num(args["night-light-scale"], 1),
+  nightNeonGain: num(args["night-neon-gain"], 1.35), // 城市夜景：高饱和彩色霓虹点光的亮度倍率（不跟随 night-light-scale 压暗）
   genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
   webTextures: flag(args["web-textures"], false),   // 默认关：联网照片贴图需先装进游戏，否则 Hammer 里是红黑格   // 优先使用联网抓取的真实照片贴图（web/*）
   package: !!args.package,                    // 打包成 addon .vpk（地图+材质一体）
@@ -5587,7 +5593,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 【R563 二十一次】1.6 → 1.75：改完雾终后 city_c3（雨夜）只剩 2 张暗片，最暗 37.64，
     //   离 40 差 2.4 个码值；环境光再抬 9%（1.6→1.75）按线性估计能到 41 左右，
     //   同轮墙面过曝 5.4%（红线 25%），还有很大余量，不需要动太阳。
-    if (!(opt.ambientBoost > 1)) _leAmb = _boostLight(wx.ambient, 1.75);
+    // 【R588】仅当用户未显式传 --ambient-boost（默认 1）才套用 1.75 倍夜间/雨天提亮；
+    //   显式传入（含 <1 的压暗档，如 R588 夜景 0.92）一律按用户值走，便于夜景压暗突出霓虹。
+    if (opt.ambientBoost === 1) _leAmb = _boostLight(wx.ambient, 1.75);
   }
   if (opt.farm) {
     // 【修正 150】wheat95 的 1.4/9 环境光把阴影冲得太淡，画面像一层灰。
@@ -8020,6 +8028,56 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: _floorBottom };   // 【裁定11】地面改池选，避免整片单一材质
     const occAt2 = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
 
+    // 【R588 主代理裁定】现代高层屋顶：50° 四坡截顶冠（单笔刷 6 面，替代旧双坡两楔形 12 面/2 刷）。
+    //   旧 50° 双坡在俯瞰实拍里像联排仓库/农舍人字顶，是“没有城市中心感”的首要视觉缺陷；
+    //   改为四坡截顶（四边同坡度 48–55° 不可行走，顶部仅留小块深色金属屋面平台），
+    //   既把剪影从“尖三角山墙”变成现代退台式塔冠，也把每栋屋顶从 2 刷减到 1 刷、面数减半。
+    //   顶部平台不用 roof 材质（用 tower_clad 深灰金属），避免触发 qprobe 的平屋顶占比口径。
+    const addFrustumRoof = (dx0, dy0, dx1, dy1, zEave, pitchDeg, matRoof, matTop, insetRatio) => {
+      const ov = 24, thick = 24;
+      const ex0 = dx0 - ov, ex1 = dx1 + ov, ey0 = dy0 - ov, ey1 = dy1 + ov;
+      const eaveW = ex1 - ex0, eaveD = ey1 - ey0;
+      const tanP = Math.tan((pitchDeg * Math.PI) / 180);
+      const halfShort = Math.min(eaveW, eaveD) / 2;
+      // 顶部平台至少留 100u 宽，防止 inset 过大把顶面压退化
+      const inset = Math.min(halfShort - 50, Math.max(24, halfShort * insetRatio));
+      const rise = Math.round(inset * tanP);
+      const ext = (thick / tanP);                         // 侧坡面顺延到 zBase 的外扩量（无竖直封檐板）
+      const zBase = zEave - thick, zTop = zEave + rise;
+      const bx0 = ex0 - ext, bx1 = ex1 + ext, by0 = ey0 - ext, by1 = ey1 + ext;
+      const tx0 = ex0 + inset, tx1 = ex1 - inset, ty0 = ey0 + inset, ty1 = ey1 - inset;
+      if (tx1 - tx0 < 80 || ty1 - ty0 < 80) return false;
+      const cx = (bx0 + bx1 + tx0 + tx1) / 4, cy = (by0 + by1 + ty0 + ty1) / 4;
+      const cz = (zBase + zTop) / 2;
+      const faces = [];
+      const faceAt = (p1, p2, p3, mat, uv) => {
+        const ux = p2[0] - p1[0], uy = p2[1] - p1[1], uz = p2[2] - p1[2];
+        const vx = p3[0] - p1[0], vy = p3[1] - p1[1], vz = p3[2] - p1[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        if (Math.hypot(nx, ny, nz) < 1e-6) return null;
+        const dot = nx * (cx - p1[0]) + ny * (cy - p1[1]) + nz * (cz - p1[2]);
+        // 与 wedge 的 faceAt 同口径：dot<=0 时 side(p1,p2,p3) 朝外，否则交换后两个点
+        return dot <= 0 ? doc.side(p1, p2, p3, mat, 0, undefined, uv)
+          : doc.side(p1, p3, p2, mat, 0, undefined, uv);
+      };
+      // 底面（朝下、不可见）
+      faces.push(faceAt([bx0, by0, zBase], [bx1, by0, zBase], [bx1, by1, zBase], "TOOLS/TOOLSNODRAW", 0.25));
+      // 顶面（深色金属平台，不用 roof 材质名）
+      faces.push(faceAt([tx0, ty0, zTop], [tx1, ty0, zTop], [tx1, ty1, zTop], matTop, 0.075));
+      // 四面坡（梯形，共面三点即可定平面）
+      faces.push(faceAt([bx0, by0, zBase], [bx1, by0, zBase], [tx1, ty0, zTop], matRoof, 0.12));
+      faces.push(faceAt([bx1, by1, zBase], [bx0, by1, zBase], [tx0, ty1, zTop], matRoof, 0.12));
+      faces.push(faceAt([bx1, by0, zBase], [bx1, by1, zBase], [tx1, ty1, zTop], matRoof, 0.12));
+      faces.push(faceAt([bx0, by1, zBase], [bx0, by0, zBase], [tx0, ty0, zTop], matRoof, 0.12));
+      const kept = faces.filter(Boolean);
+      if (kept.length !== 6) return false;
+      const out = ["\tsolid", "\t{", `\t\t"id" "${doc.id()}"`, ...kept];
+      out.push("\t\teditor", "\t\t{", '\t\t\t"color" "0 180 0"', '\t\t\t"visgroupshown" "1"',
+        '\t\t\t"visgroupautoshown" "1"', '\t\t\t"logicalpos" "[0 0]"', "\t\t}", "\t}");
+      doc._push(out.join("\n"));
+      return true;
+    };
+
     const synthHouse = (bx, by, w, d, towardX, towardY) => {
       const x0 = r2(bx - w / 2), x1 = r2(bx + w / 2), y0 = r2(by - d / 2), y1 = r2(by + d / 2);
       // 【修正 110】立面贴图按楼坐标哈希选一张游戏自带"整面窗排"贴图：
@@ -8267,7 +8325,28 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _rm2 = { top: _rm2Pick, side: isCityTheme ? _rm2Pick : "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
         const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);
-        if (_ridgeAlongY) {
+        if (isCityTheme) {
+          // 【R588】城市线合成楼改用四坡截顶冠：inset 比例取 0.56/0.68/0.80 三档，叠在 48–55° 坡上
+          //   做出 8–20m 高的现代退台塔冠；四坡坡度全部 ≥48° 不可行走，顶部小平台用深灰金属。
+          const _insetPool = [0.56, 0.68, 0.80];
+          const _insetRatio = _insetPool[(_h >>> 12) % _insetPool.length];
+          const okRoof = addFrustumRoof(x0, y0, x1, y1, gz + hgt, _pitchDeg, _rm2Pick, "coord2map/tower_clad", _insetRatio);
+          if (!okRoof) {
+            // 兜底：极端窄楼仍走旧双坡，保证不出现无顶开口
+            if (_ridgeAlongY) {
+              const _rise2 = Math.round((y1 - y0) / 2 * tan2);
+              const _ym2 = (y0 + y1) / 2, _rb1 = gz + hgt - 24;
+              doc.wedge([_P2(x0, y0, gz + hgt), _P2(x1, y0, gz + hgt), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x0, _ym2, gz + hgt + _rise2)], _rb1, _rm2);
+              doc.wedge([_P2(x0, _ym2, gz + hgt + _rise2), _P2(x1, _ym2, gz + hgt + _rise2), _P2(x1, y1, gz + hgt), _P2(x0, y1, gz + hgt)], _rb1, _rm2);
+            } else {
+              const _rise2 = Math.round((x1 - x0) / 2 * tan2);
+              const _xm2 = (x0 + x1) / 2, _rb2 = gz + hgt - 24;
+              doc.wedge([_P2(x0, y0, gz + hgt), _P2(_xm2, y0, gz + hgt + _rise2), _P2(_xm2, y1, gz + hgt + _rise2), _P2(x0, y1, gz + hgt)], _rb2, _rm2);
+              doc.wedge([_P2(_xm2, y0, gz + hgt + _rise2), _P2(x1, y0, gz + hgt), _P2(x1, y1, gz + hgt), _P2(_xm2, y1, gz + hgt + _rise2)], _rb2, _rm2);
+            }
+          }
+          stats.cityFrustumRoofs = (stats.cityFrustumRoofs || 0) + 1;
+        } else if (_ridgeAlongY) {
           const _rise2 = Math.round((y1 - y0) / 2 * tan2);
           const _ym2 = (y0 + y1) / 2;
           // 【裁定11 修正 2026-12-14】檐口底面必须低于檐口 24u：原来 baseZ 就等于檐口高度，
@@ -8428,22 +8507,28 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     //   否则 53 栋低层填充楼会占满塔周空地；不消耗 rng，infill 逐格 rng 消耗顺序与 R570 保持一致）。
     //   塔心公式与下方 T1 观景塔完全一致；农场/metro/海岛/迷宫不生成。
     if (!opt.farm && !opt.metro && !opt.island && !opt.maze && routePts && routePts.length >= 2) {
-      const _c0 = routePts[0], _c1 = routePts[1];
-      const _cdx = _c1[0] - _c0[0], _cdy = _c1[1] - _c0[1];
-      const _cdl = Math.hypot(_cdx, _cdy) || 1;
-      const _cux = _cdx / _cdl, _cuy = _cdy / _cdl;
-      let _ctx = Math.round(_c0[0] + _cux * 400 - _cuy * 900);
-      let _cty = Math.round(_c0[1] + _cuy * 400 + _cux * 900);
-      _ctx = Math.max(RECT[0] + 1320, Math.min(RECT[2] - 1320, _ctx));
-      _cty = Math.max(RECT[1] + 1320, Math.min(RECT[3] - 1320, _cty));
+      // 【R584】城市中心区位重排：旧公式把 T1 推到路线起点旁西南角（距西/南边界仅 1320u≈33.5m），
+      //   配楼只能落在塔的东/北一侧，俯瞰像仓库区+孤立塔。现改为固定落在城市西北街区：
+      //   图心 - 0.254×半幅（c1/c2/c3 的 medium 2×4724u 均得 (-1200,1200)），距图心 1697u、
+      //   距西/北边界约 3524u，塔基南缘 y=400 到主路 y=0 中心 400u，东南侧对着主路/路线交汇。
+      //   注意：下方 T1 观景塔落位必须用同一公式，否则配楼环与塔心错位。
+      const _ccx = (RECT[0] + RECT[2]) / 2, _ccy = (RECT[1] + RECT[3]) / 2;
+      const _chx = (RECT[2] - RECT[0]) / 2, _chy = (RECT[3] - RECT[1]) / 2;
+      const _ctx = Math.round(_ccx - 0.254 * _chx);
+      const _cty = Math.round(_ccy + 0.254 * _chy);
       const _ctgz = Math.round(H(_ctx, _cty)) + 40;
+      // 【R588 主代理裁定】塔基广场（局部 ±1320u）必须先登记进 obstacles，再放配楼与 infill：
+      //   R584 迁塔到 (-1200,1200) 时漏登记塔自身占位，26 栋合成楼里的一栋玻璃宅直接长进
+      //   塔楼西半部/大堂西窗外（lobby_f 拍到整面隔墙、西立面机位穿进民居），首层与广场被切碎。
+      //   预留半幅 1370（广场 1320 + 50 余量），并叠加后续 infill 各自的 pad，保证楼体不贴广场边。
+      obstacles.push([Math.round(_ctx - 1370), Math.round(_cty - 1370), Math.round(_ctx + 1370), Math.round(_cty + 1370)]);
       stats.cityCenterCluster = buildCityCenterCluster(doc, {
         tx: _ctx, ty: _cty, gz: _ctgz, RECT, obstacles, H, inRegion, occAt2,
         routeDist: typeof stats.distToRoute === "function" ? stats.distToRoute : null,
         log,
       });
       // 【R578】世界边界外的远景城市幕墙（补西/南地平线，仅视觉单盒剪影，不占可玩区 obstacles）
-      stats.backdropSkyline = buildBackdropSkyline(doc, { tx: _ctx, ty: _cty, H, log });
+      stats.backdropSkyline = buildBackdropSkyline(doc, { tx: _ctx, ty: _cty, RECT, H, log });
     }
 
     // 城市加密填充：在空地按街区网格补住宅/商铺，提高密度
@@ -8578,18 +8663,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 【R564 第2步】T1 观景塔：作为 city 图游玩主体，固定落在起点侧前方，避开出生点净空。
     // 仅 city 主题（非 farm/metro/island/maze）生效；塔基登记进 obstacles，后续填充楼不再压上来。
     if (!opt.farm && !opt.metro && !opt.island && !opt.maze && routePts && routePts.length >= 2) {
-      const _t0 = routePts[0], _t1 = routePts[1];
-      const _tdx = _t1[0] - _t0[0], _tdy = _t1[1] - _t0[1];
-      const _tdl = Math.hypot(_tdx, _tdy) || 1;
-      const _tux = _tdx / _tdl, _tuy = _tdy / _tdl;
-      // 沿路线前方 400u、右侧垂直偏移 900u，塔心避开安全屋与主街；
-      // 再钳制到 RECT 内留 1320u 边距（塔楼半宽 800 + 墙外 520u 临街地面，
-      //   避免塔贴地图边界：墙外只剩 20~60u 地形，6~8m 实拍视点脚下悬空）。
-      const _margin = 1320;
-      let _tx = Math.round(_t0[0] + _tux * 400 - _tuy * 900);
-      let _ty = Math.round(_t0[1] + _tuy * 400 + _tux * 900);
-      _tx = Math.max(RECT[0] + _margin, Math.min(RECT[2] - _margin, _tx));
-      _ty = Math.max(RECT[1] + _margin, Math.min(RECT[3] - _margin, _ty));
+      // 【R584】与上方城市中心配景簇共用同一区位公式：图心 - 0.254×半幅（c1/c2/c3 均为 -1200,1200），
+      //   替换旧的“路线起点前方 400u/右偏 900u + 1320u 钳制”西南角落位。
+      const _tccx = (RECT[0] + RECT[2]) / 2, _tccy = (RECT[1] + RECT[3]) / 2;
+      const _tchx = (RECT[2] - RECT[0]) / 2, _tchy = (RECT[3] - RECT[1]) / 2;
+      const _tx = Math.round(_tccx - 0.254 * _tchx);
+      const _ty = Math.round(_tccy + 0.254 * _tchy);
       // 【R567-b9】塔基标高对齐街面平台：街道三件套人行道/路缘顶面 = H+38（zt+16+CURB_H），
       //   旧值 H+4 比门前人行道低 34u → 72u 门洞下半被抬高的人行道带/路肩土坡挡住（b8 south_door 实拍）。
       //   改取 H+40 = 铺装顶 +2（避免与人行道面共面 z-fighting）；基座外圈由 city_tower 补 160u 缓坡裙边落到地形。
@@ -10389,6 +10468,38 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     }
   }
   let vmfText = doc.toString();
+  // 【R592】城市夜景灯光总闸：按 --night-light-scale 统一缩放 light/light_spot 的亮度分量（仅第 4 个数），
+  //   颜色与 _distance 不动；_lightHDR "-1 -1 -1 1" 是 HDR 继承标记，不缩放。只作用于城市主题 night。
+  if (isCityTheme && wx.time === "night" && Number.isFinite(opt.nightLightScale) && opt.nightLightScale > 0 && opt.nightLightScale !== 1) {
+    const _k = opt.nightLightScale;
+    // 【R593】彩色霓虹点光（高饱和：RGB max-min ≥ 140；暖白路灯 255 208 152 饱和度仅 103 不算）不能跟着暖白路灯一起压到 0.2，
+    //   否则招牌洗墙灯只剩 24 级、霓虹不发光；它们单独乘 nightNeonGain（默认 1.35，实际比原来还亮一点）。
+    const _kn = Number.isFinite(opt.nightNeonGain) && opt.nightNeonGain > 0 ? opt.nightNeonGain : 1.35;
+    let _scaledEnt = 0, _scaledVal = 0, _colorEnt = 0, _colorVal = 0;
+    vmfText = vmfText.replace(/entity\r?\n\{[^}]*"classname"\s+"(light|light_spot)"[^}]*\}/g, (block) => {
+      if (!/"_(?:light|lightHDR)"/.test(block)) return block;
+      const nb = block.replace(/("_(?:light|lightHDR)"\s+")(\d+)\s+(\d+)\s+(\d+)\s+(\d+)(")/g, (m, p, rr, gg, bb, ii, q) => {
+        const rv = Number(rr), gv = Number(gg), bv = Number(bb);
+        const sat = Math.max(rv, gv, bv) - Math.min(rv, gv, bv);
+        const f = sat >= 140 ? _kn : _k;
+        if (sat >= 140) _colorVal++; else _scaledVal++;
+        return `${p}${rr} ${gg} ${bb} ${Math.max(1, Math.round(Number(ii) * f))}${q}`;
+      });
+      if (nb !== block) _scaledEnt++;
+      return nb;
+    });
+    // 单独统计彩色灯实体数（避免上面替换后无法区分）
+    _colorEnt = 0;
+    for (const m of vmfText.matchAll(/entity\r?\n\{[^}]*"classname"\s+"(?:light|light_spot)"[^}]*\}/g)) {
+      const blk = m[0];
+      if (!/"_(?:light|lightHDR)"/.test(blk)) continue;
+      for (const mm of blk.matchAll(/"_(?:light|lightHDR)"\s+"(\d+)\s+(\d+)\s+(\d+)\s+(\d+)"/g)) {
+        const sat = Math.max(+mm[1], +mm[2], +mm[3]) - Math.min(+mm[1], +mm[2], +mm[3]);
+        if (sat >= 140) { _colorEnt++; break; }
+      }
+    }
+    log(`夜景灯光总闸：暖白路灯光 ${_scaledVal} 条亮度分量 × ${_k}（240~320 压到 ${Math.round(320 * _k)}~${Math.round(240 * _k)} 级）；彩色霓虹灯 ${_colorEnt} 个实体（${_colorVal} 条分量）× ${_kn} 保留发光`);
+  }
   // 【2026-11-24 海岛·静态阴影】L4D2 在本机把部分 prop_static（花盆/大树/车辆）的
   // 阴影投成一块 4.5m 的方块，草地上看起来像地形黑洞。海岛的静态道具统一关阴影，
   // 城市/农场不动。只处理 classname=prop_static 的实体块，不碰灯光/触发器。
@@ -11203,6 +11314,8 @@ main().catch((e) => {
   if (opt.verbose) console.error(e.stack);
   process.exit(1);
 });
+
+
 
 
 

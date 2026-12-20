@@ -1,0 +1,9 @@
+// R589 霓虹光晕：env_sprite 专用 Sprite 材质（RGB 径向渐变 + $additive；vp_parallel）
+"Sprite"
+{
+	"$basetexture" "coord2map/glow_soft"
+	"$spriteorientation" "vp_parallel"
+	"$spriteorigin" "[0.5 0.5]"
+	"$additive" "1"
+	"$nofog" "1"
+}

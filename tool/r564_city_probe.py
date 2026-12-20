@@ -405,7 +405,10 @@ def main():
     if tower:
         tower_cx, tower_cy = tower.get("center", [0, 0])
         tower_gz = tower.get("groundZ", 0)
-    FOOT_HALF = 380  # 塔内采样半径（覆盖核心筒 ±360 + 平台外挑）
+    # 【R588 主代理裁定】原 380 只够到旧版核心筒外皮：R584/R586 后各层可走环廊在
+    #   核心筒 ±360 外侧、外墙 ±784 内侧，nav area 中心多在 390–740，380 会被滤空而误报
+    #   “主分量覆盖 0/9 层”。改 760 覆盖室内环廊并排除外墙以外广场/街面（≥800）。
+    FOOT_HALF = 760  # 塔内采样半径（核心筒 ±360 到内玻璃 ±784 以内）
 
     def floor_bucket(a):
         """把一个 area 中心映射到楼层桶名；不在塔内或高于 F8 归 roof/None。"""
