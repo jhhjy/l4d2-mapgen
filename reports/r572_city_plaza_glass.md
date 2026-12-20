@@ -1,6 +1,6 @@
 # R572 — city 城市中心感精修（广场新石材 + 楼体增高 + 入口抬高）
 
-日期：2026-12-20。范围：`city_c3`（seed 3004）全链验收；`city_c1/c2` 同步重建留待下一批。
+日期：2026-12-20。范围：`city_c1/c2/c3`（seed 2001/2002/3004）三图全部重建并全链验收。
 本轮全部改动仅本地提交，不 push GitHub。
 
 ## 一、改动内容（用户要求 → 主代理裁定落地）
@@ -48,8 +48,20 @@
 
 - 已部署正式版：`D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2\maps\sgmb_city_c3.bsp` + `.nav`（与 `gen\city_c3.bsp` / `gen\patched\city_c3.nav` 一致）。
 - 游戏材质目录已同步：`ground_plaza_city.{vmt,vtf}`、`ground_plaza_city_b.{vmt,vtf}`、`metal_roof_slate.vmt`。
-- 遗留：`city_c1/c2` 尚未用 R572 代码重建（游戏目录仍是 R571k 版）；qprobe/navtool 缺失致 85 分与 roof UNKNOWN；P11 电梯实拍未拍；216 机位 plan 未重算。
+- 三图部署一致性已用 MD5 核对：`sgmb_city_c1/c2/c3` 的 bsp/nav 与 R572 正式产物全部 `MATCH`。
+- 遗留：qprobe/navtool 缺失致 85 分与 roof UNKNOWN；P11 电梯实拍未拍；216 机位 plan 未重算。
+
+## 五-B、city_c1 / city_c2 同步结果（同代码、同流程）
+
+| 图 | BSP (B) | NAV areas / comps / main% / outside | Gate | 城市探针 | 实拍 | 证据目录 |
+|---|---|---|---|---|---|---|
+| city_c1 | 41,607,024 | 8473 / 73 / **97.33%** / 226 | 85 分，21 PASS / 0 NOT_MET / 1 UNKNOWN | 14 PASS / 1 FAIL / 1 UNKNOWN | 立面 5/5、地面 3/3 | `D:\L4D2_Work\_r572_c1\` |
+| city_c2 | 38,791,356 | 8275 / 72 / **97.26%** / 227 | 85 分，21 PASS / 0 NOT_MET / 1 UNKNOWN | 14 PASS / 1 FAIL / 1 UNKNOWN | 立面 5/5、地面 3/3 | `D:\L4D2_Work\_r572_c2\` |
+| city_c3 | 40,339,184 | 8377 / 76 / **97.21%** / 234 | 85 分，21 PASS / 0 NOT_MET / 1 UNKNOWN | 14 PASS / 1 FAIL / 1 UNKNOWN | 立面 5/5、地面 3/3 | `D:\L4D2_Work\_r572_c3\` |
+
+- c1/c2 联络表（8 站合集）：`D:\L4D2_Work\_r572_c1\preview\contact_all_r572.jpg`、`D:\L4D2_Work\_r572_c2\preview\contact_all_r572.jpg`。
+- 目检：三图均为干净浅暖色大板广场、抬高后的 5.1m 入口雨棚与两根钢柱、深灰收边玻璃塔楼；c1/c2 未出现旧橙色花斑。
 
 ## 六、信心指数
 
-8.5/10（c3 全链证据齐全；c1/c2 未同步，已如实列为遗留）。
+9/10（三图全链证据齐全；已知 UNKNOWN/遗留均已如实标注）。
