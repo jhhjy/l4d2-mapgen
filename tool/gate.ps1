@@ -28,7 +28,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-$qprobe = "D:\L4D2_Work\_r526\qprobe\qprobe.py"
+$qprobe = Join-Path $PSScriptRoot "qprobe.py"   # 【R575】仓库内自包含 qprobe（原 D:\L4D2_Work\_r526 临时目录已丢失），提供屋顶平证与材质交叉校验
 $navtool = "D:\L4D2_Work\_r526\navtool\navtool.py"
 
 # ===== 阈值（唯一真源，只许收紧不许放宽）=====
