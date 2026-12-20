@@ -16,7 +16,7 @@
   - `neon_sign_arcade`「电玩城 / ARCADE」（紫+青）
   - 画法：深蓝黑灯箱底 + 扫描线 + 外框双线 + 中英双行文字，经 3px/9px/22px 三级高斯辉光 screen 叠加后压清晰白热芯字。
 - 全部 VMT 为 `UnlitGeneric` + `$basetexture`，不依赖 vrad 烘焙即可自发光；同时写入 `repo/materials/coord2map` 与游戏 `left4dead2/materials/coord2map`（`.vtf` 被 `.gitignore` 忽略，`.vmt` 入库；克隆/换机后重跑脚本即可再生成 VTF）。
-- **实拍修正**：首拍发现南/西外立面 box 的 u 轴相对观察者左右相反导致招牌文字镜像；已对 5 张招牌 VTF 统一做 `ImageOps.mirror`（预览表仍保留正向可读版），R580b 复拍确认「城市中心 / CITY CENTER」正读（`preview/cmp_sign_orientation.jpg`：VTF 原样镜像 / 翻转正读 / 实拍正读三联对比）。
+- **实拍修正（R581 复核纠偏）**：R580 首拍确实发现招牌方向异常，但当时误判为「u 轴左右镜像」并只做 `ImageOps.mirror`；R581 用 `crop_sign.py` 放大复核后确认实际是 `vmf.mjs` 的 `axesFor` 对竖直墙面给出 v=+Z（向上）而 Source 纹理 v=0 在顶端，导致**上下颠倒**；只做水平翻转会叠加成 180° 旋转。R581 已改为 `ImageOps.flip`（仅垂直翻转）并在 `preview/crop_sign_smoke6b.jpg` 实拍确认「城市中心 / CITY CENTER」正读。R580 历史实拍（`crop_entry_new.jpg`、`preview/key54/*`）中的招牌仍是上下颠倒，最终以 R581 实拍为准。
 
 ### 1.2 `tool/lib/city_tower.mjs` 新增 `buildNeonAtmosphere`
 在 `buildCityTower` 调完 `buildRealFacade` 后调用，**41 个自发光 func_detail 薄板刷 + 20 盏彩色 light 实体（0 刷）**：
@@ -42,7 +42,7 @@
 
 | 问题 | 首拍证据 | 修正 | 复拍结果 |
 | --- | --- | --- | --- |
-| 招牌文字左右镜像 | 冒烟 `preview/crop_front_sign.jpg`、`crop_west_sign.jpg` | 5 张招牌 VTF 水平翻转 | `preview/crop_entry_new.jpg` 正读「城市中心 / CITY CENTER」 |
+| 招牌文字方向异常 | 首拍 `preview/crop_front_sign.jpg`、`crop_west_sign.jpg` | R580 仅水平翻转（误判）；R581 改为仅垂直翻转 `ImageOps.flip` | R581 `preview/crop_sign_smoke6b.jpg` 正读「城市中心 / CITY CENTER」 |
 | `lobby_f` 过曝 29% | 首拍 key60 日志 `[37/60]` | F1 两盏彩光 135→70 并外移至玻璃角 `(±300,-720,180)` | R580b `lobby_f` 过曝 **5%**、亮度 129.2（冒烟 12 张日志） |
 | `aerial` 机位全黑/偏暗 | 首拍 `aerial_u` mean 23.8 BLACK、`aerial_f` 31.7 | 删除该机位，改用 R578 已验收的东侧俯瞰 `east_aerial (0,-3100,2300) yaw -174.9 pitch 5.7 fov 95` | key54 6 向亮度 103.5–124.8，过曝 1–4% |
 | `oblique_se_b/l` 过曝 24.8%/25%（贴 25% 红线） | 首拍 `run_wide.json` 第 27 条 `p_any250=0.248` | 删除 `oblique_se` 站，最终保留 9 站 54 张 | key54 worst overexp 8.53% |
@@ -76,7 +76,7 @@
 | 联络表 | key54 全 9 站 | 9 张 | 已生成 | `preview/key54/s1_front.jpg … s9_f8_obs.jpg` |
 
 目视结论（逐张读图 + 缩图裁切，非仅日志）：
-- `front`/`entry_close`：南入口雨棚外沿品红灯带+两翼青带、两根霓虹门柱（西青东品红）、门厅上方「城市中心 / CITY CENTER」与两侧「夜市」「24H 便利店」全部正读；塔身 8 条通高紫/青竖管把立面框成发光轮廓；见 `preview/key54/s1_front.jpg`、`s2_entry_close.jpg`。
+- `front`/`entry_close`：南入口雨棚外沿品红灯带+两翼青带、两根霓虹门柱（西青东品红）、门厅上方「城市中心 / CITY CENTER」与两侧「夜市」「24H 便利店」灯箱（R580 实拍中文字方向上下颠倒，R581 垂直翻转贴图后已正读，见 `_r581_twilight/preview/crop_sign_smoke6b.jpg` 与 `_r581_twilight/preview/key54/s1_front.jpg`）；塔身 8 条通高紫/青竖管把立面框成发光轮廓；见 `preview/key54/s1_front.jpg`、`s2_entry_close.jpg`（R580 历史批次）。
 - `west_sign`/`east_sign`：西立面「霓虹酒店」品红、东立面「电玩城」紫青，F1 踢脚青/品红灯带已亮；`s3_west_sign.jpg`、`s4_east_sign.jpg`。
 - `east_aerial`：东侧俯瞰可见塔冠 2460 品红/青霓虹环、2038 腰线圈与通高竖管；`s5_east_aerial.jpg`。
 - `lobby`：F1 大堂暖色基调保留，左前玻璃出现室外招牌紫粉反光，踢脚青线环绕；过曝由 29% 降到 5%，`s6_lobby.jpg`。

@@ -201,12 +201,13 @@ def main() -> None:
     for name, (cn, en, c1, c2) in signs.items():
         img = make_sign_image(cn, en, c1, c2)
         previews[name] = img
-        # 【R580 实拍修正】Source 世界外立面 box 的 u 轴相对观察者左右相反（南/西立面实拍文字镜像）；
-        # 四个朝向外立面统一镜像，写入游戏/仓库的 VTF 用水平翻转后的版本，预览表保留正向可读版
-        mir = ImageOps.mirror(img)
+        # 【R581 实拍复核修正】vmf.mjs 的 axesFor 给竖直墙面生成 u=右、v=+Z(向上) 的贴图轴，
+        # 而 Source 纹理 v=0 在图片顶端，导致外立面灯箱上下颠倒（左右方向本身正确，R580 误做水平翻转反而转了 180°）；
+        # 因此写入游戏/仓库的招牌 VTF 只做垂直翻转（上下镜像），u 方向保持正向，预览表仍保留正向可读版
+        vflip = ImageOps.flip(img)
         for d in (REPO_MAT, GAME_MAT):
-            write_vtf(d / f"{name}.vtf", mir)
-        write_unlit_vmt(name, f"R580 霓虹招牌 {name}：{cn} / {en}，UnlitGeneric 自发光（VTF 水平翻转以抵消 box u 轴镜像）")
+            write_vtf(d / f"{name}.vtf", vflip)
+        write_unlit_vmt(name, f"R580 霓虹招牌 {name}：{cn} / {en}，UnlitGeneric 自发光（VTF 垂直翻转以抵消 v 轴向上映射）")
 
     # 生成预览联络表便于人工目视核对（不进入游戏包）
     sheet = Image.new("RGB", (1024, 660), (12, 12, 18))

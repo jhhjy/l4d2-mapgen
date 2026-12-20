@@ -1,4 +1,4 @@
-// R580 霓虹招牌 neon_sign_hotel：霓虹酒店 / NEON HOTEL，UnlitGeneric 自发光（VTF 水平翻转以抵消 box u 轴镜像）
+// R580 霓虹招牌 neon_sign_hotel：霓虹酒店 / NEON HOTEL，UnlitGeneric 自发光（VTF 垂直翻转以抵消 v 轴向上映射）
 "UnlitGeneric"
 {
 	"$basetexture" "coord2map/neon_sign_hotel"
