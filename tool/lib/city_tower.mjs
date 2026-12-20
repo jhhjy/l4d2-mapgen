@@ -289,7 +289,8 @@ export function buildCityTower(doc, ctx) {
   //   塔内部分被基座/楼板盖住不可见；外露边侧/底走 NODRAW，避免立一圈 24u 墙裙。
   const OUT_E = 520;
   addBox(-H - OUT_E, -H - OUT_E, -24, H + OUT_E, H + OUT_E, 0,
-    { top: "coord2map/ground_sidewalk_a", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
+    // 【R572】塔基外圈铺装改用冷灰大板广场石（原 ground_sidewalk_a 红砖在暖光下呈橙褐花斑）
+    { top: "coord2map/ground_plaza_city", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" });
   // 【R567-b9】塔基外圈坡裙：塔基标高对齐街面平台后（coord2map: gz = H+40，人行道顶 H+38 +2），
   //   基座外沿比周边地形（H）高约 40u，不接坡就是一圈 40u 直崖（nav step 上限 18u 跨不过去）。
   //   做法：基座外沿再外扩 SW=160u 铺一圈缓坡（落差 38u → 坡度 13.4°，≤25° 可走），
@@ -297,7 +298,7 @@ export function buildCityTower(doc, ctx) {
   //   四块梯形坡面：南/北通长（含四角），东/西夹在 y∈[-O,O]，彼此不重叠。
   const SW = 160;
   const O = H + OUT_E;                          // 基座外沿半宽（相对塔心）
-  const _skMats = { top: "coord2map/ground_sidewalk_a", side: "coord2map/ground_soil", bottom: "TOOLS/TOOLSNODRAW" };
+  const _skMats = { top: "coord2map/ground_plaza_city", side: "coord2map/ground_soil", bottom: "TOOLS/TOOLSNODRAW" };
   const _skBot = wz(-96);                       // 坡体底面压进地形/基座以下，避免悬空
   const _P4 = (x, y, z) => ({ x: wx(x), y: wy(y), z: wz(z) });
   // 南坡（内沿 y=-O z=0 → 外沿 y=-O-SW z=-38）
@@ -313,7 +314,7 @@ export function buildCityTower(doc, ctx) {
   // 【R571】真立面整套：真实窗带/四面落地玻璃/玻璃幕墙/竖肋腰线/转角巨柱/塔冠/入口雨棚/玻璃廊桥。
   //   注：addDetail/addBox 闭包已逐刷累计 solids.details / solids.shells，此处不再重复累加。
   const facadeStats = buildRealFacade(doc, {
-    cx, cy, gz, H, W, doorGap: DW / 2, doorH: 72, r, rng,
+    cx, cy, gz, H, W, doorGap: DW / 2, doorH: 144, r, rng,
     addBox, addDetail, addEntity, MAT, facadeMats, slabMats, FLOORS,
   });
   const glassStats = facadeStats.glassStats;
@@ -1207,7 +1208,7 @@ function buildRealFacade(doc, ctx) {
   wN(-H, H, 0, 24); glN(-H, H, 24, 240); wN(-H, H, 240, 288);
   wW(-H + W, H - W, 0, 24); glW(-H + W, H - W, 24, 240); wW(-H + W, H - W, 240, 288);
   wE(-H + W, H - W, 0, 24); glE(-H + W, H - W, 24, 240); wE(-H + W, H - W, 240, 288);
-  // 南立面绕开主入口门洞 x∈[-28,28] z∈[0,72]；门顶 72–240 为玻璃亮窗
+  // 南立面绕开主入口门洞 x∈[-28,28] z∈[0,144]；门顶 144–240 为玻璃亮窗（R572b 门洞抬高至 3.66m 大厅入口）
   wS(-H, -doorGap, 0, 24); wS(doorGap, H, 0, 24);
   glS(-H, -doorGap, 24, 240); glS(doorGap, H, 24, 240);
   glS(-doorGap, doorGap, doorH, 240);
@@ -1336,15 +1337,15 @@ function buildRealFacade(doc, ctx) {
     });
   }
 
-  // ── ⑧ 南入口雨棚（x±260，y -H-280..-H，z 100–114）+ 玻璃顶 + 2 根钢柱 + 2 盏暖筒灯 ──
+  // ── ⑧ 南入口雨棚（x±260，y -H-280..-H，z 200–216（约 5.1m 高，R572b 抬高避免压抑））+ 玻璃顶 + 2 根钢柱 + 2 盏暖筒灯 ──
   const CY0 = -H - 280, CY1 = -H;
-  aD(-260, CY0, 100, 260, CY1, 114, aluMats);
-  aD(-260, CY0 - 8, 96, 260, CY0 + 4, 122, aluMats);            // 外沿封边梁
-  gD(-240, CY0 + 12, 114, 240, CY1 - 8, 120, gMats);           // 玻璃雨棚顶
+  aD(-260, CY0, 200, 260, CY1, 216, aluMats);
+  aD(-260, CY0 - 8, 196, 260, CY0 + 4, 224, aluMats);            // 外沿封边梁
+  gD(-240, CY0 + 12, 216, 240, CY1 - 8, 222, gMats);           // 玻璃雨棚顶
   for (const xc of [-220, 220]) {
-    aD(xc - 12, CY0 + 18, 0, xc + 12, CY0 + 42, 100, aluMats); // 2 根钢柱（24×24）
+    aD(xc - 12, CY0 + 18, 0, xc + 12, CY0 + 42, 200, aluMats); // 2 根钢柱（24×24）
     addEntity("light", {
-      origin: `${wxo(xc * 0.5)} ${wyo(CY0 + 120)} ${wzo(92)}`,
+      origin: `${wxo(xc * 0.5)} ${wyo(CY0 + 120)} ${wzo(188)}`,
       _light: "255 216 164 170", _distance: "250", _lightHDR: "-1 -1 -1 1",
     });
   }

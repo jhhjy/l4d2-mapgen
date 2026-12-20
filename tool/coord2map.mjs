@@ -1597,9 +1597,9 @@ const GROUND_MAXSHARE = 0.28;
 //   其它主题（island / farm / maze / metro）保持原来的官方材质池不动。
 const GROUND_POOLS = isCityTheme ? {
   road: ["coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_asphalt_c"],
-  sidewalk: ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_sidewalk_c"],
+  sidewalk: ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_sidewalk_c"],
   grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
-  plaza: ["coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b"],
+  plaza: ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_sidewalk_c"],
   detail: ["models/props_urban/curb_drain001_32.mdl", "models/props_street/manhole_cover_surround.mdl"],
 } : {
   road: ["concrete/blacktop_ext_01", "concrete/blacktop_ext_02", "concrete/blacktop_ext_04", "concrete/blend_blacktop_02"],
@@ -3627,7 +3627,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 城市地面改用游戏自带的灰色人行道 blend 材质，和沥青带对比才对。
       : ((opt.metro || opt.maze) ? opt.materialGrass
         // 【R567】城市地形基底顶面切自研人行道 a；其它主题保留官方 blend_sidewalk_01
-        : isCityTheme ? "coord2map/ground_sidewalk_a"
+        : isCityTheme ? "coord2map/ground_plaza_city"
         : "concrete/blend_sidewalk_01")));
     // 【2026-11-24】位移面不能挂在 func_detail 上（vbsp 直接报错），只有楔形体走 detail。
     // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射，detail 段也不开。
@@ -3663,7 +3663,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
+              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
@@ -3695,7 +3695,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_sidewalk_a", "coord2map/ground_sidewalk_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
+              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
@@ -6176,7 +6176,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             if (nPave < 420) {
               // 【R567】城市分区带交替自研人行道 a / 沥青 b；其它主题保留官方混合水泥/黑top
               const _paveMats = isCityTheme
-                ? ["coord2map/ground_sidewalk_a", "coord2map/ground_asphalt_b"]
+                ? ["coord2map/ground_plaza_city", "coord2map/ground_asphalt_b"]
                 : ["concrete/blend_concrete_01", "concrete/blacktop_ext_04"];
               for (const s of [1, -1]) {
                 const o0 = s * (RW / 2 + CURB_W), o1 = s * (RW / 2 + CURB_W + PAVE_W);
@@ -8097,7 +8097,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 在 z1 那条 OSM 路径上用，合成楼（skyscraper 全是合成楼）压根没读过它们。
       // 现在按 default-levels × floor-height 算，并允许 ±1 层错落；上限受 max-height 约束。
       // city / 地铁这类 default-levels=1 的图仍落到 2 层（和旧值等量级），不会误伤。
-      const _lv = Math.max(2, opt.defaultLevels + ((rng() < 0.34) ? 1 : 0) - ((rng() < 0.18) ? 1 : 0));
+      // 【R572】城市线合成楼从 2~3 层抬到 4~8 层：层数由楼坐标哈希决定（不消费 rng，后续随机流与 R571k 完全一致），
+      //   外壳仍为真透明玻璃幕墙 + 深灰金属坡顶，街区从"玻璃小屋"变中高层玻璃楼，补足城市中心体量。
+      const _lvCity = 4 + (Math.abs((Math.floor(x0 / 64) * 2654435761) ^ (Math.floor(y0 / 64) * 40503)) % 5);
+      const _lv = isCityTheme
+        ? _lvCity
+        : Math.max(2, opt.defaultLevels + ((rng() < 0.34) ? 1 : 0) - ((rng() < 0.18) ? 1 : 0));
       const hgt = Math.min(Math.round(u(_lv * opt.floorHeight)), Math.round(u(opt.maxHeight)));
       if (process.env.C2M_DBG) console.error('[HGT] lvl=' + opt.defaultLevels + ' _lv=' + _lv + ' hgt=' + hgt + ' maxH=' + opt.maxHeight + ' floorH=' + opt.floorHeight);
       const t = 24, doorW = 128, doorH = 176;   // 墙厚 24：更"实体"，不穿模
@@ -8332,7 +8337,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const pw = 56, po = 6;
       // 檐口/腰线换浅色混凝土：原来和墙体同一个 cinderwall 材质，远看完全消失，
       // 塔楼就退化成一整块砖板（实拍 skyc3f_d_top2）。换材质只改 face 的贴图，面数不变。
-      const trimMats = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
+      // 【R572】城市线女儿墙/腰线改深灰金属收边（原浅色 facade_concrete 在玻璃塔顶/四角形成白边，显旧）；非城市主题保持不变。
+      const trimMats = isCityTheme
+        ? { top: "coord2map/tower_clad", side: "coord2map/tower_clad", bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 }
+        : { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" };
       // 女儿墙：只做楼顶四条边（内凹 2 让出楼顶面），不封顶
       doc.box(x0 - po, y0 - po, gz + hgt, x1 + po, y0 + 2, gz + hgt + pw, trimMats);
       doc.box(x0 - po, y1 - 2, gz + hgt, x1 + po, y1 + po, gz + hgt + pw, trimMats);
@@ -8344,6 +8352,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
       // 楼层腰线：每 3 层一道 12 高、外凸 8，打断"一根到底"的光板感
       const _fh = u(opt.floorHeight), _nf = Math.max(1, Math.round(hgt / _fh));
+      // 【R572】4~8 层玻璃楼加腰线会顶爆 vbsp MAX_MAP_BRUSHES（实测 Brush 57749 报错），城市线暂沿用 8 层一道腰线（4~8 层不触发腰线）。
       for (let f = 8; f < _nf; f += 8) {   // 【修正 106】4→8 层：顶点预算顶死，先减腰线腾空间
         const bz = gz + f * _fh;
         doc.box(x0 - 8, y0 - 8, bz, x1 + 8, y0 + 2, bz + 12, trimMats);
@@ -8374,7 +8383,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       {
         // 【修正 109】竖带原来用 facade_concrete（浅奶油色），在夜景里像一排发光灯柱。
         // 换成深灰砖 cinderwall02 + 收窄到 110，读成"竖向壁柱/凹槽"而不是发光板。
-        const _vMat = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.5 };
+        // 【R572】城市线竖向分格带改深灰金属（原 opt.materialWall=brick 在玻璃楼里透出一条红砖柱）；非城市主题不变。
+        const _vMat = { top: isCityTheme ? "coord2map/tower_clad" : opt.materialWall, side: isCityTheme ? "coord2map/tower_clad" : opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: isCityTheme ? 0.075 : 0.5 };
         const _W = x1 - x0, _D = y1 - y0;
         for (const frac of [0.25, 0.75]) {   // 两道即可，多了顶点爆
           const bx0 = x0 + _W * frac - 55;
@@ -8390,10 +8400,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       if (w > d) wall(cx0 - 8, y0 + t, cx0 + 8, cy0 - 64, gz, gz + hgt - 12), wall(cx0 - 8, cy0 + 64, cx0 + 8, y1 - t, gz, gz + hgt - 12);
       else wall(x0 + t, cy0 - 8, cx0 - 64, cy0 + 8, gz, gz + hgt - 12), wall(cx0 + 64, cy0 - 8, x1 - t, cy0 + 8, gz, gz + hgt - 12);
       // 室内灯
-      doc.entity("light", {
-        origin: `${r2(cx0)} ${r2(cy0)} ${r2(gz + hgt - 32)}`,
-        _light: "255 236 200 300", _distance: "380", _lightHDR: "-1 -1 -1 1",
-      });
+      // 【R572】城市线合成楼已抬到 4~8 层，单盏顶灯够不到地面：按层高每 420u 布一盏，直到距顶 120u。
+      if (isCityTheme) {
+        for (let _lz = gz + 170; _lz < gz + hgt - 80; _lz += 420) {
+          doc.entity("light", {
+            origin: `${r2(cx0)} ${r2(cy0)} ${r2(_lz)}`,
+            _light: "255 236 200 240", _distance: "520", _lightHDR: "-1 -1 -1 1",
+          });
+        }
+      } else {
+        doc.entity("light", {
+          origin: `${r2(cx0)} ${r2(cy0)} ${r2(gz + hgt - 32)}`,
+          _light: "255 236 200 300", _distance: "380", _lightHDR: "-1 -1 -1 1",
+        });
+      }
       obstacles.push([x0, y0, x1, y1]);
       stats.synthBuildings = (stats.synthBuildings || 0) + 1;
     };
@@ -8490,7 +8510,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _y0 = Math.round(_y - _d / 2), _y1 = Math.round(_y + _d / 2);
           if (obstacles.some(([a, b, c, d]) => !(_x1 + 64 < a || _x0 - 64 > c || _y1 + 64 < b || _y0 - 64 > d))) continue;
           const _g = H(_x, _y);
-          const _h = (3 + Math.floor(rng() * 6)) * 160;     // 3~8 层
+          const _h = (5 + Math.floor(rng() * 10)) * 160;    // 【R572】5~14 层（远景 CBD 天际线抬升，仍只消费 1 次 rng 保持随机流不变）
           const _side = _matPool[Math.floor(rng() * _matPool.length)];
           // 【R530 裁定20-A】背景体量全部改坡顶，平顶一栋不留。
           // 依据：qprobe 的 roof_flat_ratio = 面积(|nz|>0.7 的屋顶族面) / 屋顶族面总面积，
