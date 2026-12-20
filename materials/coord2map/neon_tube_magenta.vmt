@@ -1,0 +1,6 @@
+// R580 霓虹灯 竖管 neon_tube_magenta：UnlitGeneric 自发光，中央白热芯+两侧色晕
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/neon_tube_magenta"
+	"$surfaceprop" "glass"
+}

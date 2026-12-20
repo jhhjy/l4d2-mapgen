@@ -1,0 +1,6 @@
+// R580 霓虹灯 横带 neon_bar_violet：UnlitGeneric 自发光，中央白热芯+两侧色晕
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/neon_bar_violet"
+	"$surfaceprop" "glass"
+}

@@ -1,0 +1,6 @@
+// R580 霓虹招牌 neon_sign_city：城市中心 / CITY CENTER，UnlitGeneric 自发光（VTF 水平翻转以抵消 box u 轴镜像）
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/neon_sign_city"
+	"$surfaceprop" "glass"
+}
