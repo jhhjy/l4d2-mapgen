@@ -724,14 +724,22 @@ function layoutForFloor(doc, ctx) {
     // ③ 门洞上方深灰门楣（z 248–288 跨门洞，不挡通行）：钢梁 + 中间拉丝钢标识板
     addDetail(-72, -coreFace - 12, dz + 248, 72, -coreFace, dz + 288, cladM);
     addDetail(-52, -coreFace - 14, dz + 256, 52, -coreFace - 12, dz + 282, steelM);
-    // ④ 南门厅接待背景墙（位于接待台与南橱窗之间，x −220..220、z 0–136）：胡桃木主体 + 中央拉丝钢 logo 板 + 两侧竖向铝条
-    addDetail(-220, -752, dz, 220, -740, dz + 136, woodM);
-    addDetail(-70, -754, dz + 22, 70, -752, dz + 114, steelM);
-    for (const x of [-216, -120, 120, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
-    // ⑤ 接待台升级：原台腿/台面保留，正面加铝框饰条 + 侧翼木饰面（保持原碰撞/通行）
-    addDetail(-164, -704, dz, -160, -640, dz + 76, steelM);
-    addDetail(160, -704, dz, 164, -640, dz + 76, steelM);
-    addDetail(-164, -704, dz + 72, 164, -640, dz + 76, { top: MAT.trim, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
+    // ④ 南门厅入口门墙（R598 修复 NAV 断流）：原 R571i 把胡桃木背景墙做成 x−220..220 整面实墙，
+    //   且接待台横梁高 72–76u 横跨入口中轴，把 224u 宽主入口完全封死（nav 洪水只到门外 y−800 就停止，
+    //   塔内 F1–F8 全无 NAV area）。这里改为「宽 192u × 净高 120u 的中央门洞」+ 两侧木饰面翼墙 + 门楣：
+    //   净宽 192u（4.88m）> 外墙门洞 224u 内净 224u，净高 120u（3.05m）≥ 生存者船体 72u，保证玩家与
+    //   NAV 都能从南入口直入大堂中轴；拉丝钢标识板移到左翼墙面，铝条收边改到门洞两侧（±102）。
+    const gateHalf = 96;
+    addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, woodM);          // 左翼墙
+    addDetail(gateHalf, -752, dz, 220, -740, dz + 136, woodM);            // 右翼墙
+    addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, woodM); // 门楣（底 120u 净高）
+    addDetail(-200, -754, dz + 28, -116, -752, dz + 108, steelM);         // 左翼拉丝钢标识板（不挡通行）
+    for (const x of [-216, -102, 102, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
+    // ⑤ 接待台（R598 移位并降为真实台面高度）：原 328u 宽高架横梁正好压在入口中轴 z72–76u（头部净空），
+    //   现整体移到门洞东侧 x300..620，顶面 z42–46u（约 1.1m），两条 16u 钢腿落地；中轴 x±96 净空零遮挡。
+    addDetail(300, -704, dz, 316, -640, dz + 42, steelM);                 // 西台腿
+    addDetail(604, -704, dz, 620, -640, dz + 42, steelM);                 // 东台腿
+    addDetail(300, -704, dz + 42, 620, -640, dz + 46, { top: MAT.trim, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" }); // 台面
     // ⑥ 大堂候客区与绿化：南/东/西玻璃内侧 8 盆大绿植 + 西侧候客沙发/长椅 + 东侧长椅 + 北侧两座接待台
     for (const [x, y] of [[-700, -700], [700, -700], [-700, -360], [700, -360], [-700, 360], [700, 360], [-700, 700], [700, 700]]) {
       addProp(MODELS.lobby[3], x, y, z0, (x + y) % 360);
