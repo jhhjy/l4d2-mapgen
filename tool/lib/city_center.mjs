@@ -110,25 +110,78 @@ export function buildCityCenterCluster(doc, ctx) {
     for (const [qx, qy] of [[x - podHalf, y - podHalf], [x + podHalf, y - podHalf], [x - podHalf, y + podHalf], [x + podHalf, y + podHalf]]) {
       const hz = H(qx, qy); gMin = Math.min(gMin, hz); gMax = Math.max(gMax, hz);
     }
-    const gBot = r(gMin - 140);
     const gTop = r(gMax + 2);
     const H1 = Math.round(c.h * 0.66);              // 主塔下段（退台前）
     const H2 = c.h;                                  // 主塔上段顶
-    const ph = c.ph;                                 // 裙房高
+    const ph = c.ph;                                 // 原裙房高（仅用于保持配楼总高与立面分带节奏）
+    // 【R600 主代理裁定】旧版六栋城市中心配楼各自坐在 420–500u（约 10.7–12.7m）高的实心裙房基座上：
+    //   基座是封闭实体盒，没有门也没有台阶，玩家根本上不去；夜景里读成“悬空楼/超高地基”，是本轮用户
+    //   明确指出的问题。现改为：主塔落地，底层做 144u（约 3.66m）净高、真实可走入的玻璃大堂——
+    //   外墙围合 + 朝塔楼一面留 168×112u 门洞 + 地坪/吊顶/雨棚/接待台 + 暖白室内灯，总高和塔冠位置不变。
+    //   玩家可从街面直接走进每栋配楼的一层大堂；不再存在爬不上去的高基座平台。
+    const zFloor = gTop;                               // 大堂地坪顶（比地形 443 高 2u，NAV 可直接迈上）
+    const zCeil = gTop + 144;                          // 大堂吊顶底：净高 144u
+    const zSlabTop = zCeil + 20;                       // 首层顶板厚 20u，上方主塔从 zSlabTop 起落地
+    const zBot = r(gMin - 24);                         // 墙脚/地坪埋入地面以下 24u，避免悬空
+    const zP0 = gTop + ph;                             // 原裙房顶标高（保持总高、层间带与核心筒节奏）
+    const zT1 = zP0 + H1, zT2 = zP0 + H2;
     // 【R571j】配楼立面去贴图化：主塔四壁统一改 coord2map 真玻璃幕墙（uv 0.05 → 5×8 窗格/1280u，层高≈160u），
     //   并以 tower_clad 层间带 + frame_alu 竖肋做真实三维分段；不再用 build 官方烘焙窗格贴图当整面墙。
     const sideMats = { top: MAT_ROOF, side: MAT_GLASS_T, bottom: NODRAW, uv: 0.18 };
     const bandMats = { top: MAT_ALU, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
     const aluMats = { top: MAT_ALU, side: MAT_ALU, bottom: NODRAW, uv: 0.05 };
-    const podMats = { top: MAT_ROOF, side: MAT_PODIUM, bottom: NODRAW, uv: 0.25 };
+    // —— 底层大堂材质（玻璃墙四面透明，深灰铝板做门楣与吊顶，浅灰石板做地坪）——
+    const lobbyGlassMats = { top: NODRAW, side: MAT_GLASS_T, bottom: NODRAW, uv: 0.18 };
+    const lobbyHeaderMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: MAT_CLAD, uv: 0.075 };
+    const lobbyFloorMats = { top: "coord2map/ground_plaza_city", side: MAT_CLAD, bottom: NODRAW, uv: 0.25 };
+    const lobbyCeilMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: MAT_CLAD, uv: 0.075 };
+    const lobbyDoorW = 168, lobbyDoorH = 112, lobbyWallT = 24;
+    const tx0 = r(x - c.w / 2), tx1 = r(x + c.w / 2), ty0 = r(y - c.d / 2), ty1 = r(y + c.d / 2);
+    const cxI = r(x), cyI = r(y);
+    const dxA = cxI - lobbyDoorW / 2, dxB = cxI + lobbyDoorW / 2;
+    const dyA = cyI - lobbyDoorW / 2, dyB = cyI + lobbyDoorW / 2;
+    const doorTopZ = zFloor + lobbyDoorH;
+    // 入口方向：朝 T1 塔楼的主立面（与下方霓虹招牌同一面）
+    const entrAlongX = Math.abs(c.dx) >= Math.abs(c.dy);
+    const sxT = c.dx > 0 ? -1 : 1;   // 朝塔楼的 X 面法向
+    const syT = c.dy > 0 ? -1 : 1;   // 朝塔楼的 Y 面法向
 
-    // ① 裙房（streetwall，约 11–13m）+ 勒脚深色基座（裙房材质区）
-    doc.box(r(x - podHalf), r(y - podHalf), gBot, r(x + podHalf), r(y + podHalf), r(gTop + ph), podMats);
-    // ② 主塔下段（退台前）
-    doc.box(r(x - c.w / 2), r(y - c.d / 2), gTop, r(x + c.w / 2), r(y + c.d / 2), r(gTop + ph + H1), sideMats);
-    // ③ 主塔上段（退台：0.78 倍平面）
+    // ① 大堂地坪 + 吊顶（世界实体，给 NAV 提供平整可走地面；顶板同时封住大堂上方）
+    doc.box(tx0, ty0, zBot, tx1, ty1, zFloor, lobbyFloorMats);
+    doc.box(tx0, ty0, zCeil, tx1, ty1, zSlabTop, lobbyCeilMats);
+    // ② 落地玻璃外墙环：入口面切成“左段 + 右段 + 门楣”，其余三面整段玻璃；门洞 168 宽 × 112 高
+    if (entrAlongX) {
+      // 南北两面整段（夹在东西墙内侧，避免体积重叠）
+      doc.box(tx0 + lobbyWallT, ty0, zBot, tx1 - lobbyWallT, ty0 + lobbyWallT, zCeil, lobbyGlassMats);
+      doc.box(tx0 + lobbyWallT, ty1 - lobbyWallT, zBot, tx1 - lobbyWallT, ty1, zCeil, lobbyGlassMats);
+      // 背向塔楼的一面整段
+      if (sxT > 0) doc.box(tx0, ty0, zBot, tx0 + lobbyWallT, ty1, zCeil, lobbyGlassMats);
+      else doc.box(tx1 - lobbyWallT, ty0, zBot, tx1, ty1, zCeil, lobbyGlassMats);
+      // 朝塔楼的入口面：门洞两侧 + 门楣
+      const ex0 = sxT > 0 ? tx1 - lobbyWallT : tx0;
+      const ex1 = sxT > 0 ? tx1 : tx0 + lobbyWallT;
+      doc.box(ex0, ty0, zBot, ex1, dyA, zCeil, lobbyGlassMats);
+      doc.box(ex0, dyB, zBot, ex1, ty1, zCeil, lobbyGlassMats);
+      doc.box(ex0, dyA, doorTopZ, ex1, dyB, zCeil, lobbyHeaderMats);
+    } else {
+      // 东西两面整段（夹在南北墙内侧）
+      doc.box(tx0, ty0 + lobbyWallT, zBot, tx0 + lobbyWallT, ty1 - lobbyWallT, zCeil, lobbyGlassMats);
+      doc.box(tx1 - lobbyWallT, ty0 + lobbyWallT, zBot, tx1, ty1 - lobbyWallT, zCeil, lobbyGlassMats);
+      // 背向塔楼的一面整段
+      if (syT > 0) doc.box(tx0, ty0, zBot, tx1, ty0 + lobbyWallT, zCeil, lobbyGlassMats);
+      else doc.box(tx0, ty1 - lobbyWallT, zBot, tx1, ty1, zCeil, lobbyGlassMats);
+      // 朝塔楼的入口面：门洞两侧 + 门楣
+      const ey0 = syT > 0 ? ty1 - lobbyWallT : ty0;
+      const ey1 = syT > 0 ? ty1 : ty0 + lobbyWallT;
+      doc.box(tx0, ey0, zBot, dxA, ey1, zCeil, lobbyGlassMats);
+      doc.box(dxB, ey0, zBot, tx1, ey1, zCeil, lobbyGlassMats);
+      doc.box(dxA, ey0, doorTopZ, dxB, ey1, zCeil, lobbyHeaderMats);
+    }
+    // ③ 主塔下段（落地：从首层顶板 zSlabTop 一直升到退台线 zT1）
+    doc.box(tx0, ty0, zSlabTop, tx1, ty1, r(zT1), sideMats);
+    // ④ 主塔上段（退台：0.78 倍平面）
     const w2 = Math.round(c.w * 0.78), d2 = Math.round(c.d * 0.78);
-    doc.box(r(x - w2 / 2), r(y - d2 / 2), r(gTop + ph + H1), r(x + w2 / 2), r(y + d2 / 2), r(gTop + ph + H2), sideMats);
+    doc.box(r(x - w2 / 2), r(y - d2 / 2), r(zT1), r(x + w2 / 2), r(y + d2 / 2), r(zT2), sideMats);
     // ④ 塔冠（0.56 倍平面，铝板收口）
     const w3 = Math.round(c.w * 0.56), d3 = Math.round(c.d * 0.56);
     doc.box(r(x - w3 / 2), r(y - d3 / 2), r(gTop + ph + H2), r(x + w3 / 2), r(y + d3 / 2), r(gTop + ph + H2 + 170), aluMats);
@@ -136,22 +189,50 @@ export function buildCityCenterCluster(doc, ctx) {
     const w4 = Math.round(c.w * 0.30), d4 = Math.round(c.d * 0.30);
     doc.box(r(x - w4 / 2), r(y - d4 / 2), r(gTop + ph + H2 + 170), r(x + w4 / 2), r(y + d4 / 2), r(gTop + ph + H2 + 330), aluMats);
 
-    // ⑥ 四角竖向铝肋（detail，24×24，从裙房顶到主塔顶）：强化竖向线条并遮挡盒子转角
+    // ⑥ 四角竖向铝肋（detail，24×24，从首层顶板到主塔顶）：强化竖向线条并遮挡盒子转角
     const fx = c.w / 2, fy = c.d / 2;
     doc.beginDetail();
+    // ⑥a 【R600】入口雨棚 + 大堂接待台：雨棚沿入口面向外挑 96u（深灰铝板），接待台放在背向入口一侧（拉丝钢台面）
+    //   二者都是 func_detail，不切 leaf、不挡 168u 门洞中轴；玩家进大堂后可见完整前台。
+    if (entrAlongX) {
+      const cx0 = sxT > 0 ? tx1 : tx0 - 96, cx1 = sxT > 0 ? tx1 + 96 : tx0;
+      doc.box(cx0, cyI - 116, zCeil - 10, cx1, cyI + 116, zCeil + 6, aluMats);
+      const kx = x - sxT * (fx - 110);
+      doc.box(r(kx - 28), r(y - 110), zFloor, r(kx + 28), r(y + 110), zFloor + 44, aluMats);
+    } else {
+      const cy0 = syT > 0 ? ty1 : ty0 - 96, cy1 = syT > 0 ? ty1 + 96 : ty0;
+      doc.box(cxI - 116, cy0, zCeil - 10, cxI + 116, cy1, zCeil + 6, aluMats);
+      const ky = y - syT * (fy - 110);
+      doc.box(r(x - 110), r(ky - 28), zFloor, r(x + 110), r(ky + 28), zFloor + 44, aluMats);
+    }
+    // ⑥b 大堂室内暖白灯：两盏点光落在吊顶下 26u，一盏洗前台、一盏洗入口，保证夜景透过玻璃能读到室内进深
+    doc.entity("light", {
+      origin: `${cxI} ${cyI} ${zCeil - 26}`,
+      _light: "255 226 188 210", _distance: "620", _lightHDR: "-1 -1 -1 1",
+    });
+    if (entrAlongX) {
+      doc.entity("light", {
+        origin: `${r(x - sxT * (fx - 130))} ${r(y)} ${zCeil - 30}`,
+        _light: "255 214 170 150", _distance: "460", _lightHDR: "-1 -1 -1 1",
+      });
+    } else {
+      doc.entity("light", {
+        origin: `${r(x)} ${r(y - syT * (fy - 130))} ${zCeil - 30}`,
+        _light: "255 214 170 150", _distance: "460", _lightHDR: "-1 -1 -1 1",
+      });
+    }
     for (const sx of [-1, 1]) {
       for (const sy of [-1, 1]) {
         const cx0 = x + sx * fx, cy0 = y + sy * fy;
-        doc.box(r(cx0 - 12), r(cy0 - 12), r(gTop + ph), r(cx0 + 12), r(cy0 + 12), r(gTop + ph + H1), aluMats);
+        doc.box(r(cx0 - 12), r(cy0 - 12), r(zSlabTop), r(cx0 + 12), r(cy0 + 12), r(zT1), aluMats);
       }
     }
     // ⑦ 冠顶发光条（UnlitGeneric，夜里天际线识别点）
-    doc.box(r(x - w4 / 2 - 8), r(y - d4 / 2 - 8), r(gTop + ph + H2 + 330), r(x + w4 / 2 + 8), r(y + d4 / 2 + 8), r(gTop + ph + H2 + 352),
+    doc.box(r(x - w4 / 2 - 8), r(y - d4 / 2 - 8), r(zT2 + 330), r(x + w4 / 2 + 8), r(y + d4 / 2 + 8), r(zT2 + 352),
       { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
     // ⑧ 【R571j】真实层间带（每 288u=6.86m 一道深灰铝板，外凸 7u，1 笔刷/道）：
-    //   下段（退台前）与上段（0.78 倍平面）分别绕各自平面，形成真实楼板阴影线，配玻璃幕墙不再平面化。
-    const zP0 = gTop + ph, zT1 = zP0 + H1, zT2 = zP0 + H2;
-    for (let zb = zP0 + 288; zb < zT1 - 80; zb += 288) {
+    //   下段（落地玻璃幕墙）与上段（0.78 倍平面）分别绕各自平面，形成真实楼板阴影线，配玻璃幕墙不再平面化。
+    for (let zb = zSlabTop + 288; zb < zT1 - 80; zb += 288) {
       doc.box(r(x - c.w / 2 - 7), r(y - c.d / 2 - 7), r(zb - 10), r(x + c.w / 2 + 7), r(y + c.d / 2 + 7), r(zb + 10), bandMats);
     }
     doc.box(r(x - c.w / 2 - 9), r(y - c.d / 2 - 9), r(zT1 - 14), r(x + c.w / 2 + 9), r(y + c.d / 2 + 9), r(zT1 + 14), bandMats); // 退台腰线
@@ -161,10 +242,11 @@ export function buildCityCenterCluster(doc, ctx) {
     // ⑧b 【R571j-v2】玻璃后的深色内芯 + 室内发光楼板线：
     //   真透明 curtain_glass 需要背后有可读的进深，否则会看穿到天空/虚空。内芯按上段平面内缩 44u
     //   （下段因此有约 119u 的幕墙进深腔），每层板位藏一圈 UnlitGeneric 冷白灯带，夜里透出楼层光。
+    //   【R600】内芯从首层顶板 zSlabTop+2 起（大厅内部留空，仅上层塔身有内芯），不会堵住可走入的底层大堂。
     const coreW = w2 - 88, coreD = d2 - 88;
     const coreMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
-    doc.box(r(x - coreW / 2), r(y - coreD / 2), r(zP0 + 2), r(x + coreW / 2), r(y + coreD / 2), r(zT2 - 6), coreMats);
-    for (let zg = zP0 + 288; zg < zT2 - 80; zg += 288) {
+    doc.box(r(x - coreW / 2), r(y - coreD / 2), r(zSlabTop + 2), r(x + coreW / 2), r(y + coreD / 2), r(zT2 - 6), coreMats);
+    for (let zg = zSlabTop + 288; zg < zT2 - 80; zg += 288) {
       doc.box(r(x - coreW / 2 - 4), r(y - coreD / 2 - 4), r(zg - 14), r(x + coreW / 2 + 4), r(y + coreD / 2 + 4), r(zg - 8),
         { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
     }
@@ -175,11 +257,11 @@ export function buildCityCenterCluster(doc, ctx) {
     }
     for (const f of [-1, 1]) {
       const mx = x + f * (c.w * 0.28), my = y + f * (c.d * 0.28);
-      // 南北面（y=±c.d/2）与东西面（x=±c.w/2）各 2 根中竖肋（只做下段，避免与上段错位）
-      doc.box(r(mx - 9), r(y - c.d / 2 - 6), r(zP0), r(mx + 9), r(y - c.d / 2 + 4), r(zT1), aluMats); // 南面
-      doc.box(r(mx - 9), r(y + c.d / 2 - 4), r(zP0), r(mx + 9), r(y + c.d / 2 + 6), r(zT1), aluMats); // 北面
-      doc.box(r(x - c.w / 2 - 6), r(my - 9), r(zP0), r(x - c.w / 2 + 4), r(my + 9), r(zT1), aluMats); // 西面
-      doc.box(r(x + c.w / 2 - 4), r(my - 9), r(zP0), r(x + c.w / 2 + 6), r(my + 9), r(zT1), aluMats); // 东面
+      // 南北面（y=±c.d/2）与东西面（x=±c.w/2）各 2 根中竖肋（从首层顶板起，避免穿进底层大堂）
+      doc.box(r(mx - 9), r(y - c.d / 2 - 6), r(zSlabTop), r(mx + 9), r(y - c.d / 2 + 4), r(zT1), aluMats); // 南面
+      doc.box(r(mx - 9), r(y + c.d / 2 - 4), r(zSlabTop), r(mx + 9), r(y + c.d / 2 + 6), r(zT1), aluMats); // 北面
+      doc.box(r(x - c.w / 2 - 6), r(my - 9), r(zSlabTop), r(x - c.w / 2 + 4), r(my + 9), r(zT1), aluMats); // 西面
+      doc.box(r(x + c.w / 2 - 4), r(my - 9), r(zSlabTop), r(x + c.w / 2 + 6), r(my + 9), r(zT1), aluMats); // 东面
     }
 
     // ⑨b 【R593】夜景亮窗外挂面板：在透明幕墙外侧贴 UnlitGeneric 亮窗（暖光 window_lit_warm / 冷光 window_lit_cool），
@@ -243,63 +325,63 @@ export function buildCityCenterCluster(doc, ctx) {
     const tubeMats = (color) => ({ top: `coord2map/neon_tube_${color}`, side: `coord2map/neon_tube_${color}`, bottom: NODRAW, uv: +(14 / 64).toFixed(5) });
     // 主立面 = 朝塔楼的主轴面；次立面 = 朝塔楼的另一轴面；二者在靠塔楼一角相交
     const mainAlongX = Math.abs(c.dx) >= Math.abs(c.dy);
-    const sxT = c.dx > 0 ? -1 : 1;   // 朝塔楼的 X 面法向
-    const syT = c.dy > 0 ? -1 : 1;   // 朝塔楼的 Y 面法向
-    const signZ0 = gTop + Math.round(ph * 0.58), signZ1 = signZ0 + 76;
+    // 【R600】原裙房已改为落地大堂，霓虹全部改挂到主塔落地玻璃幕墙上：
+    //   小灯箱位于首层顶板之上 36u（离街约 4.5m），不遮挡 168×112 门洞与室内前台。
+    const signZ0 = zSlabTop + 36, signZ1 = signZ0 + 76;
     // (a) 主/次立面灯箱招牌：宽 304u（约 7.7m）、高 76u（约 1.9m）、外凸 12u
     const putSign = (alongX, sgn, matName) => {
       if (alongX) {
-        const fx = x + sgn * podHalf;
+        const fx = x + sgn * (c.w / 2);
         doc.box(r(Math.min(fx, fx + sgn * 12)), r(y - 152), r(signZ0), r(Math.max(fx, fx + sgn * 12)), r(y + 152), r(signZ1), signMats(matName));
       } else {
-        const fy = y + sgn * podHalf;
+        const fy = y + sgn * (c.d / 2);
         doc.box(r(x - 152), r(Math.min(fy, fy + sgn * 12)), r(signZ0), r(x + 152), r(Math.max(fy, fy + sgn * 12)), r(signZ1), signMats(matName));
       }
     };
     if (mainAlongX) { putSign(true, sxT, st1.sign); putSign(false, syT, st2.sign); }
     else { putSign(false, syT, st1.sign); putSign(true, sxT, st2.sign); }
-    // (b) 主/次立面檐口霓虹带：贴裙房顶下 24u，厚 14u，长度收进两端 70u 避开转角
-    const barZ = gTop + ph - 30, barHalf = podHalf - 70;
+    // (b) 主/次立面首层顶板霓虹带：贴落地幕墙 +22u，厚 14u，长度收进两端 70u 避开转角
+    const barZ = zSlabTop + 22;
     const putBar = (alongX, sgn, color) => {
       if (alongX) {
-        const fx = x + sgn * podHalf;
-        doc.box(r(Math.min(fx, fx + sgn * 10)), r(y - barHalf), r(barZ - 7), r(Math.max(fx, fx + sgn * 10)), r(y + barHalf), r(barZ + 7), barMats(color));
+        const fx = x + sgn * (c.w / 2);
+        doc.box(r(Math.min(fx, fx + sgn * 10)), r(y - (c.d / 2 - 70)), r(barZ - 7), r(Math.max(fx, fx + sgn * 10)), r(y + (c.d / 2 - 70)), r(barZ + 7), barMats(color));
       } else {
-        const fy = y + sgn * podHalf;
-        doc.box(r(x - barHalf), r(Math.min(fy, fy + sgn * 10)), r(barZ - 7), r(x + barHalf), r(Math.max(fy, fy + sgn * 10)), r(barZ + 7), barMats(color));
+        const fy = y + sgn * (c.d / 2);
+        doc.box(r(x - (c.w / 2 - 70)), r(Math.min(fy, fy + sgn * 10)), r(barZ - 7), r(x + (c.w / 2 - 70)), r(Math.max(fy, fy + sgn * 10)), r(barZ + 7), barMats(color));
       }
     };
     if (mainAlongX) { putBar(true, sxT, st1.bar); putBar(false, syT, st2.bar); }
     else { putBar(false, syT, st1.bar); putBar(true, sxT, st2.bar); }
-    // (c) 靠塔楼转角竖向霓虹灯管：14×14 截面，从裙房 +90u 到檐口下 36u
+    // (c) 靠塔楼转角竖向霓虹灯管：14×14 截面，挂在塔楼转角外侧 16–30u，从首层顶板上方 36u 到退台下方 36u
     // 【R588 修复 TDZ】旧变量名 tx/ty 与函数参数 tx/ty 在循环块内同名，const 声明提升导致
     //   第 90 行读取 tx 直接报 “Cannot access 'tx' before initialization”，改用 tubeX/tubeY。
-    const tubeX = x + sxT * podHalf, tubeY = y + syT * podHalf;
-    const tubeX2 = tubeX + sxT * 14, tubeY2 = tubeY + syT * 14;
-    doc.box(r(Math.min(tubeX, tubeX2)), r(Math.min(tubeY, tubeY2)), r(gTop + 90), r(Math.max(tubeX, tubeX2)), r(Math.max(tubeY, tubeY2)), r(gTop + ph - 36), tubeMats(st1.tube));
+    const tubeX = x + sxT * (fx + 16), tubeY = y + syT * (fy + 16);
+    const tubeX2 = x + sxT * (fx + 30), tubeY2 = y + syT * (fy + 30);
+    doc.box(r(Math.min(tubeX, tubeX2)), r(Math.min(tubeY, tubeY2)), r(zSlabTop + 36), r(Math.max(tubeX, tubeX2)), r(Math.max(tubeY, tubeY2)), r(zT1 - 36), tubeMats(st1.tube));
 
-    // (c2) 【R593】三条新增自发光霓虹几何（UnlitGeneric，不受夜景灯光总闸压暗，越暗越亮）：
-    //   ① 裙房屋顶巨型招牌（520×108，主/次立面各 1 块，高出女儿墙）：远处广场/俯瞰可读的文字灯箱；
+    // (c2) 【R593/R600】三条新增自发光霓虹几何（UnlitGeneric，不受夜景灯光总闸压暗，越暗越亮）：
+    //   ① 主塔下段高位巨型招牌（520×108，主/次立面各 1 块，退台下方 190u）：远处广场/俯瞰可读的文字灯箱；
     //   ② 对侧转角第二根竖灯管（次立面颜色），让背向主立面的街角也有霓虹轮廓；
     //   ③ 主塔上段冠顶霓虹环边（朝塔楼两面各 1 条）：天际线上彩色描边。
     //   每栋 5 刷、6 栋 30 刷（7982→8012，仍 ≤8192）。
     const bigSignMats = (name) => ({ top: NODRAW, side: `coord2map/neon_sign_${name}`, bottom: NODRAW, uv: 1.0 }); // 512×128 ≈ 520×108
-    const roofSignZ0 = gTop + ph + 26, roofSignZ1 = roofSignZ0 + 108;
+    const roofSignZ0 = Math.round(zT1 - 190), roofSignZ1 = roofSignZ0 + 108;
     const putRoofSign = (alongX, sgn, matName) => {
       if (alongX) {
-        const fx = x + sgn * podHalf;
-        doc.box(r(Math.min(fx, fx + sgn * 14)), r(y - 260), r(roofSignZ0), r(Math.max(fx, fx + sgn * 14)), r(y + 260), r(roofSignZ1), bigSignMats(matName));
+        const fx2 = x + sgn * (c.w / 2);
+        doc.box(r(Math.min(fx2, fx2 + sgn * 14)), r(y - 260), r(roofSignZ0), r(Math.max(fx2, fx2 + sgn * 14)), r(y + 260), r(roofSignZ1), bigSignMats(matName));
       } else {
-        const fy = y + sgn * podHalf;
-        doc.box(r(x - 260), r(Math.min(fy, fy + sgn * 14)), r(roofSignZ0), r(x + 260), r(Math.max(fy, fy + sgn * 14)), r(roofSignZ1), bigSignMats(matName));
+        const fy2 = y + sgn * (c.d / 2);
+        doc.box(r(x - 260), r(Math.min(fy2, fy2 + sgn * 14)), r(roofSignZ0), r(x + 260), r(Math.max(fy2, fy2 + sgn * 14)), r(roofSignZ1), bigSignMats(matName));
       }
     };
     putRoofSign(mainAlongX, mainAlongX ? sxT : syT, st1.sign);
     putRoofSign(!mainAlongX, !mainAlongX ? sxT : syT, st2.sign);
     // ② 对侧转角竖灯管（次立面远端角）
-    const tube2X = x - sxT * podHalf, tube2Y = y + syT * podHalf;
-    const tube2X2 = tube2X - sxT * 16, tube2Y2 = tube2Y + syT * 16;
-    doc.box(r(Math.min(tube2X, tube2X2)), r(Math.min(tube2Y, tube2Y2)), r(gTop + 90), r(Math.max(tube2X, tube2X2)), r(Math.max(tube2Y, tube2Y2)), r(gTop + ph - 36), tubeMats(st2.tube));
+    const tube2X = x - sxT * (fx + 16), tube2Y = y + syT * (fy + 16);
+    const tube2X2 = x - sxT * (fx + 30), tube2Y2 = y + syT * (fy + 30);
+    doc.box(r(Math.min(tube2X, tube2X2)), r(Math.min(tube2Y, tube2Y2)), r(zSlabTop + 36), r(Math.max(tube2X, tube2X2)), r(Math.max(tube2Y, tube2Y2)), r(zT1 - 36), tubeMats(st2.tube));
     // ③ 主塔上段冠顶霓虹环边（朝塔楼的主、次两面，位于上段顶下 24u，外凸 8u）
     const crownZ = zT2 - 24, crownW = Math.max(120, w2 - 120), crownD = Math.max(120, d2 - 120);
     if (mainAlongX) {
@@ -316,9 +398,9 @@ export function buildCityCenterCluster(doc, ctx) {
 
     // (d) 彩色点光 + 光晕（实体，0 刷）：主招牌洗墙灯、次招牌补光、主招牌外侧 env_sprite
     const signMidZ = Math.round((signZ0 + signZ1) / 2);
-    const mainFacePos = mainAlongX ? [x + sxT * (podHalf + 66), y] : [x, y + syT * (podHalf + 66)];
-    const secFacePos = mainAlongX ? [x, y + syT * (podHalf + 66)] : [x + sxT * (podHalf + 66), y];
-    const glowPos = mainAlongX ? [x + sxT * (podHalf + 22), y] : [x, y + syT * (podHalf + 22)];
+    const mainFacePos = mainAlongX ? [x + sxT * (c.w / 2 + 66), y] : [x, y + syT * (c.d / 2 + 66)];
+    const secFacePos = mainAlongX ? [x, y + syT * (c.d / 2 + 66)] : [x + sxT * (c.w / 2 + 66), y];
+    const glowPos = mainAlongX ? [x + sxT * (c.w / 2 + 22), y] : [x, y + syT * (c.d / 2 + 22)];
     doc.entity("light", {
       origin: `${r(mainFacePos[0])} ${r(mainFacePos[1])} ${r(signMidZ)}`,
       _light: `${st1.light} 125`, _distance: "460", _lightHDR: "-1 -1 -1 1",
@@ -338,7 +420,16 @@ export function buildCityCenterCluster(doc, ctx) {
     doc.endDetail();
 
     obstacles.push([r(x - podHalf), r(y - podHalf), r(x + podHalf), r(y + podHalf)]);
-    placed.push({ x, y, w: c.w, d: c.d, h: c.h, podiumH: ph, topZ: gTop + ph + H2 + 352, mat: c.mat, gTop });
+    // 【R600】每栋配楼一层玻璃大堂：记录门洞朝向/尺寸/地坪标高与室内净高，供验收脚本核对可达性
+    placed.push({
+      x, y, w: c.w, d: c.d, h: c.h, podiumH: ph, topZ: zT2 + 352, mat: c.mat, gTop,
+      lobby: {
+        entranceFace: entrAlongX ? (sxT > 0 ? "E" : "W") : (syT > 0 ? "N" : "S"),
+        doorWidth: lobbyDoorW, doorHeight: lobbyDoorH,
+        floorZ: zFloor, ceilZ: zCeil, clearHeight: zCeil - zFloor,
+        footprint: [tx0, ty0, tx1, ty1],
+      },
+    });
   }
 
   // ── 塔基广场街道家具（prop_static，solid=0，只做视觉不干扰 NAV）──
