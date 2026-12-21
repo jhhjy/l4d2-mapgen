@@ -463,7 +463,9 @@ export function buildCityTower(doc, ctx) {
   //   四块梯形坡面：南/北通长（含四角），东/西夹在 y∈[-O,O]，彼此不重叠。
   const SW = 160;
   const O = H + OUT_E;                          // 基座外沿半宽（相对塔心）
-  const _skMats = { top: "coord2map/ground_plaza_city", side: "coord2map/ground_soil", bottom: "TOOLS/TOOLSNODRAW" };
+  // 【R599】坡体侧面也由 ground_soil 改为广场石：塔基外圈不再露出一圈棕色泥地坡面，
+  //   与顶面铺装和周边地形连成完整灰石广场。
+  const _skMats = { top: "coord2map/ground_plaza_city", side: "coord2map/ground_plaza_city", bottom: "TOOLS/TOOLSNODRAW" };
   const _skBot = wz(-96);                       // 坡体底面压进地形/基座以下，避免悬空
   const _P4 = (x, y, z) => ({ x: wx(x), y: wy(y), z: wz(z) });
   // 南坡（内沿 y=-O z=0 → 外沿 y=-O-SW z=-38）
@@ -766,6 +768,41 @@ function layoutForFloor(doc, ctx) {
       texture: "decals/coord2map_tower_emblem",
       origin: `${wx(0)} ${wy(-510)} ${wz(z0 + 1)}`,
     });
+    // ⑧ 【R599】入口广场两座城市中心地标（全部 func_detail，落在外广场铺装 dz 起，避开现有花箱/长椅）：
+    //   R598 实拍中南广场中段只有随机花箱长椅，缺少“市中心地标广场”的识别物；此处按塔楼中轴对称补两件：
+    //   西侧「城市中心」导视景墙（local x -460..-260、y -908..-858）：深灰石基座 + 石墨铝板景墙
+    //     + 拉丝钢压顶 + 双面发光的城市中心灯箱牌（140×35u 等比，uv=140/512）+ 暖白灯槽线；
+    //   东侧「夜城光塔」现代雕塑（local x 260..460、y -908..-858）：石基座 + 三根高低错落的
+    //     拉丝钢/石墨铝板立柱（最高 213u≈5.4m），南面嵌青/琥珀/品红三条竖向霓虹发光槽，
+    //     与塔楼立面霓虹同色系；夜间作为广场近景的第二个视觉焦点。
+    //   两座均为实心碰撞体（func_detail），但位于入口中轴 x=0 两侧 ±260 以外，不挡玩家与 NAV 主路径。
+    //   新增 14 刷 + 2 盏低强度点光，总刷数仍在 8192 上限内。
+    const stoneM = { top: MAT.wallAlt, side: MAT.towerClad, bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
+    const steelCapM = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
+    // —— 西侧：城市中心导视景墙 ——
+    addDetail(-460, -908, dz, -260, -858, dz + 22, stoneM);                    // 石基座 200×50×22
+    addDetail(-448, -900, dz + 22, -272, -868, dz + 172, stoneM);              // 主体景墙 176×32×150
+    addDetail(-454, -902, dz + 172, -266, -854, dz + 180, steelCapM);          // 拉丝钢压顶
+    // 双面灯箱牌：140×35u 与 512×128 贴图同为 4:1，uv=140/512=0.2734375
+    const signFaceM = { top: "TOOLS/TOOLSNODRAW", side: "coord2map/neon_sign_city", bottom: "TOOLS/TOOLSNODRAW", uv: 0.2734375 };
+    addDetail(-430, -903, dz + 104, -290, -900, dz + 139, signFaceM);          // 南面主视灯箱牌（凸出 3u）
+    addDetail(-430, -868, dz + 104, -290, -865, dz + 139, signFaceM);          // 北面同款灯箱牌
+    // 暖白灯槽线（4u 高琥珀横带，贴南面景墙 z 92–96，作为牌下洗墙线）
+    addDetail(-430, -902, dz + 92, -290, -900, dz + 96, { top: "TOOLS/TOOLSNODRAW", side: "coord2map/neon_bar_amber", bottom: "TOOLS/TOOLSNODRAW", uv: 0.0625 });
+    addEntity("light", { origin: `${wx(-360)} ${wy(-934)} ${wz(dz + 76)}`, _light: "255 208 156 95", _distance: "240", _lightHDR: "-1 -1 -1 1" });
+    // —— 东侧：夜城光塔雕塑 ——
+    addDetail(260, -908, dz, 460, -858, dz + 22, stoneM);                      // 石基座 200×50×22
+    addDetail(312, -889, dz + 22, 332, -873, dz + 150, steelCapM);             // 立柱 A（西，高 128）
+    addDetail(348, -889, dz + 22, 372, -873, dz + 235, stoneM);                // 立柱 B（中，最高 213）
+    addDetail(388, -889, dz + 22, 408, -873, dz + 185, steelCapM);             // 立柱 C（东，高 163）
+    // 三条 6u 宽竖发光槽：贴各立柱南面（x 均落在对应柱内部、y 凸出 2u）
+    const slitM = (c) => ({ top: "TOOLS/TOOLSNODRAW", side: `coord2map/neon_tube_${c}`, bottom: "TOOLS/TOOLSNODRAW", uv: 0.09375 });
+    addDetail(319, -891, dz + 30, 325, -889, dz + 142, slitM("cyan"));
+    addDetail(357, -891, dz + 30, 363, -889, dz + 226, slitM("amber"));
+    addDetail(395, -891, dz + 30, 401, -889, dz + 177, slitM("magenta"));
+    // 基座前沿一条 4u 高青色洗地灯带，勾出雕塑底座轮廓
+    addDetail(300, -903, dz + 14, 420, -901, dz + 18, { top: "TOOLS/TOOLSNODRAW", side: "coord2map/neon_bar_cyan", bottom: "TOOLS/TOOLSNODRAW", uv: 0.0625 });
+    addEntity("light", { origin: `${wx(360)} ${wy(-934)} ${wz(dz + 120)}`, _light: "120 205 255 90", _distance: "260", _lightHDR: "-1 -1 -1 1" });
   } else if (theme === "cubicle") {
     // 【R569 切片 A】F2 开放办公套件落地（替换旧 8 格矮隔断）：
     //   32 个开放工位（8 组 4 人岛：北 5 组 20 位 + 南 3 组 12 位）+ 2 间主管室（西侧）

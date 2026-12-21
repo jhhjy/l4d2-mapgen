@@ -541,14 +541,23 @@ if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
 if (isCityTheme) {
   if (args["material-ground"] === undefined) opt.materialGround = "coord2map/ground_sidewalk_a";
   if (args["material-road"] === undefined) opt.materialRoad = "coord2map/ground_asphalt_a";
-  if (args["material-yard"] === undefined) opt.materialYard = "coord2map/ground_soil";
+  // 【R599】院子/地形侧面默认材质也由 ground_soil（泥地碎石）改为 ground_curb（灰混凝土板），
+  //   避免地形边缘或低洼处再露出棕色泥地；显式 --material-yard 参数仍优先。
+  if (args["material-yard"] === undefined) opt.materialYard = "coord2map/ground_curb";
   // 【R567】路网（emitSegment / 切角路口）按类别取的路面材质一并切自研写实地面；
-  //   rut（车辙）与 grass（中缝草）保留既有官方/农场材质。
+  // 【R599】原 rut（coord2map/farm_rut 农场泥辙）与 grass（nature/ground_grass02 夜间被暖灯
+  //   照成棕荒草）在城市路面上就是大片棕色斑块：改为 rut=深灰沥青 b（车道磨损），
+  //   grass=灰混凝土板（铺装中缝），城市车行道不再出现泥土/荒草。
   ROUTE_MATS.asphalt = "coord2map/ground_asphalt_a";
   ROUTE_MATS.concrete = "coord2map/ground_sidewalk_a";
-  ROUTE_MATS.dirt = "coord2map/ground_soil";
+  // 【R599】ground_asphalt_b 虽是灰沥青，但夜景暖灯下粗骨料呈棕褐色（实拍像泥地碎石），
+  //   城市路网 rut 改与主路面同色沥青 a（仅保留 2u 高差磨损），不再用沥青 b。
+  ROUTE_MATS.rut = "coord2map/ground_asphalt_a";
+  ROUTE_MATS.grass = "coord2map/ground_curb";
+  // 【R599】城市路网 dirt/shoulder 同步改灰混凝土，不保留 ground_soil。
+  ROUTE_MATS.dirt = "coord2map/ground_curb";
   ROUTE_MATS.boardwalk = "coord2map/ground_sidewalk_b";
-  ROUTE_MATS.shoulder = "coord2map/ground_soil";
+  ROUTE_MATS.shoulder = "coord2map/ground_curb";
 }
 
 // —— 随机生图（--random）：随机挑一个有地形起伏的地点，配合随机参数直接出图 ——
@@ -1599,10 +1608,13 @@ if (opt.webTextures && hasWeb) {
 // 变体数从 2 扩到 4，并把计数上限压到 0.28（比 0.30 更紧，只许收紧不许放宽）。
 const GROUND_MAXSHARE = 0.28;
 // 【R567】city 主题的地面池全部切到自研 1024² 写实地面（repo materials/coord2map），
-//   每类 3 变体：road = 沥青 a/b/c，sidewalk / plaza = 人行道 a/b/c。
+//   每类 3 变体：sidewalk / plaza = 人行道 a/b/c。
+// 【R599】ground_asphalt_b/c 夜景暖灯下粗骨料显棕（实拍像泥地），城市 road 池改为
+//   三格互不相同的中性灰路面：自研蓝灰沥青 a / 官方中性灰沥青 blacktop_ext_01 / 灰混凝土板。
+//   保持 3 个不同材质名，diversePick 的 rng 取数次数与旧池完全一致，布局不漂移。
 //   其它主题（island / farm / maze / metro）保持原来的官方材质池不动。
 const GROUND_POOLS = isCityTheme ? {
-  road: ["coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_asphalt_c"],
+  road: ["coord2map/ground_asphalt_a", "concrete/blacktop_ext_01", "coord2map/ground_curb"],
   sidewalk: ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_sidewalk_c"],
   grass: ["nature/ground_grass02", "nature/blend_grass_grass_01", "nature/blend_grass_gravel_01"],
   plaza: ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_sidewalk_c"],
@@ -3417,7 +3429,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 7.5) 街景道具：沿道路两侧 + 绿地里摆放真实模型（材质已验证的 L4D2 原生道具）
   if (opt.propsOn) {
     // 街景池（第16批）：官方 props_street / props_urban / props_fairgrounds 等，已逐个核对 VPK 存在
-    const streetProps = opt.farm
+    // 【R599】城市主题禁摆三类违和/过曝道具（整个街景段统一过滤，含下面的杂项轮换与自动素材展示）：
+    //   ① props_urban/boat002（小艇）与 buoy001（浮标）属滨水件，R598 实拍落在塔楼南广场
+    //      （c1 实体约 -1063,202,484）像搁浅在市中心步行街；海岛主题保留。
+    //   ② props_street/rent_sign2（白色折叠告示牌，c1 实体约 -1299,202,445）白面在夜景
+    //      泛光下整块过曝成白牌，破坏夜场氛围；同池保留 rent_sign 等其余招牌。
+    //   只按主题过滤，不改各材质池定义；非城市主题原样返回同一数组。
+    const _CITY_DENY = /props_urban\/(boat002|buoy001)\.mdl$|props_street\/rent_sign2\.mdl$/;
+    const citySafePool = (arr) => (isCityTheme ? arr.filter((m) => !_CITY_DENY.test(m)) : arr);
+    let streetProps = opt.farm
       ? [
         // 农场路肩只放农具/干草/轮胎/木托盘，避免消防栓、路灯、公交站这类城市件
         "models/props_unique/haybails_single.mdl",
@@ -3434,6 +3454,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           "models/props_street/awning_short.mdl",
           "models/props_street/trashbin01.mdl",
         ];
+    // 街景池过滤见上方 citySafePool 注释（R599 城市主题剔除小艇/浮标/rent_sign2）
+    streetProps = citySafePool(streetProps);
     const streetCounts = new Map();
     const greenProps = opt.farm
       ? [
@@ -3561,7 +3583,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (!inRect([x, y]) || onRoad(x, y, 24) || inBuilding(x, y, u(2)) || blocked(x, y, u(2))) continue;
           const cat = miscCatsWeighted[Math.floor(rng() * miscCatsWeighted.length) % miscCatsWeighted.length];
           catIdx++;
-          const mdl = diversePick(MATERIAL_POOLS[cat] || [], miscCounts, rng);
+          const mdl = diversePick(citySafePool(MATERIAL_POOLS[cat] || []), miscCounts, rng);
           if (!mdl) continue;
           placeProp(mdl, x, y, rng() * 360);
           miscCatCounts.set(cat, (miscCatCounts.get(cat) || 0) + 1);
@@ -3573,7 +3595,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       stats.miscCategories = miscCatCounts.size;
       // 第20批 P-11：自动扫描新增模型展示放置（每个自动入库模型放 1 个，保证覆盖率不下降）
       if (opt.fullMaterialPool) {
-        const addSet = [...new Set(Object.values(AUTO_ADDITIONS || {}).flat())];
+        const addSet = citySafePool([...new Set(Object.values(AUTO_ADDITIONS || {}).flat())]);
         let showcase = 0;
         const showcaseCap = Math.min(24, opt.maxMiscProps);   // 新模型展示也计入噪声预算，最多 24 件
         for (const mdl of addSet) {
@@ -3669,7 +3691,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
+              // 【R599】城市地形池第六格由 ground_soil（泥地碎石）改为 ground_sidewalk_b（冷灰砖石）；
+              //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
+              //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
+              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
@@ -3701,7 +3726,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
-              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_asphalt_b", "coord2map/ground_soil", "coord2map/ground_sidewalk_c"]
+              // 【R599】城市地形池第六格由 ground_soil（泥地碎石）改为 ground_sidewalk_b（冷灰砖石）；
+              //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
+              //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
+              ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
               : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
@@ -6182,9 +6210,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 人行道/路肩行顶面标高：路缘顶与铺装带同高（裁定19 剖面），路肩缓坡也以它为起点
             const _paveZ1 = zRoadTop + CURB_H;
             if (nPave < 420) {
-              // 【R567】城市分区带交替自研人行道 a / 沥青 b；其它主题保留官方混合水泥/黑top
+              // 【R567】城市分区带交替自研人行道 plaza_city / plaza_city_b；其它主题保留官方混合水泥/黑top
+              // 【R599】原配 ground_asphalt_b 夜景下显棕，换成广场石 b，人行道带保持冷灰铺装。
               const _paveMats = isCityTheme
-                ? ["coord2map/ground_plaza_city", "coord2map/ground_asphalt_b"]
+                ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b"]
                 : ["concrete/blend_concrete_01", "concrete/blacktop_ext_04"];
               for (const s of [1, -1]) {
                 const o0 = s * (RW / 2 + CURB_W), o1 = s * (RW / 2 + CURB_W + PAVE_W);
@@ -6240,8 +6269,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               const _areaV = _a2v / 2;
               if (Math.abs(_areaV) < 1000 || (s > 0 ? _areaV < 0 : _areaV > 0)) continue;
               // 上沿 = 人行道顶、外沿 = 地形 +2，底面踩到 zBot：楔形永远踩实，不产生悬空平台
-              // 【R567】城市路肩缓坡用自研 ground_soil；其它主题保留官方 dirt_ext_01
-              const _vergeMats = { top: isCityTheme ? "coord2map/ground_soil" : "nature/dirt_ext_01", side: isCityTheme ? "coord2map/ground_soil" : "nature/dirt_ext_01", bottom: "TOOLS/TOOLSNODRAW" };
+              // 【R599】城市路肩缓坡由 ground_soil（泥地碎石，实拍像广场上大片未铺装烂地）改为
+        //   ground_plaza_city 广场灰石铺装：与塔基外圈/人行道同材质，形成“车道—路缘—人行道—铺装缓坡—
+        //   广场地面”的连续城市铺装界面；其它主题仍保留官方 dirt_ext_01。仅换材质，楔形几何/NAV 不变。
+        const _vergeMat = isCityTheme ? "coord2map/ground_plaza_city" : "nature/dirt_ext_01";
+        const _vergeMats = { top: _vergeMat, side: _vergeMat, bottom: "TOOLS/TOOLSNODRAW" };
               _stWedge([
                 { x: _vq[0][0], y: _vq[0][1], z: _paveZ1 },
                 { x: _vq[1][0], y: _vq[1][1], z: _paveZ1 },
