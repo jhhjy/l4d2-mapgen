@@ -61,7 +61,9 @@ const MODELS = {
   restaurant: ["models/props_interiors/table_cafeteria.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/fridge_mini.mdl", "models/props_interiors/stove02.mdl", "models/props_office/vending_machine01.mdl"],
   equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props/de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
   atlobby: ["models/props_mall/mall_bench.mdl", "models/props_interiors/sofa_chair01.mdl", "models/props_foliage/mall_big_plant01.mdl", "models/props_mall/information_desk.mdl"],
-  observation: ["models/props_mall/mall_display_06.mdl", "models/props_mall/mall_display_07.mdl", "models/props_mall/mall_bench.mdl", "models/props_c17/furnituretable001a.mdl"],
+  // 【R601-v2】实拍确认 mall_display_06 / 06b / 06c 全部在主 VPK 中材质缺失，渲染成纯白线框架；
+  //   furnituretable001a 同批实拍也出现白色线框轮廓。观景层只保留已实拍验证正常的模型。
+  observation: ["models/props_interiors/sofa_chair01.mdl", "models/props_interiors/coffee_table_oval.mdl", "models/props_mall/mall_bench.mdl", "models/props_foliage/mall_big_plant01.mdl"],
   roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_mill/tank_medium02.mdl"],
 };
 
@@ -342,8 +344,14 @@ function buildNeonAtmosphere({ addDetail, addEntity, wx, wy, wz, H, gz, r }) {
   // 【R596】F8 观景层四向补光：R595 全量实拍里 f8_obs_右 亮度 35.3（<40 暗片门禁）、上 39.4，
   //   两盏原灯只在南侧/东侧中心，西南、北侧转角墙面偏黑；补西中心紫光 + 北中心青光各一盏
   //   （走彩色霓虹通道 ×0.45 后约 70 级，不冲亮整体曝光，只抬 F8 室内暗角）。
-  neonLight(-520, 0, 1240, "190 110 255 160", 520);
-  neonLight(0, 520, 1240, "64 224 255 150", 520);
+  // 【R601】f8_obs 暗角补 3 盏暖白功能光（核心墙两角 + 坡道吊顶下缘）：
+  //   此前 F8 全部是彩色霓虹，缺办公/观景前厅的暖白功能照明，西南/北侧暗片贴门槛；
+  //   同时把最暗的西/北两盏彩色补光各降约 20%，保持冷暖层次不过曝。
+  neonLight(-690, -690, 1240, "255 230 200 140", 400);
+  neonLight(690, -690, 1240, "255 230 200 140", 400);
+  neonLight(-500, 500, 1240, "255 230 200 130", 400);
+  neonLight(-520, 0, 1240, "190 110 255 130", 520);
+  neonLight(0, 520, 1240, "64 224 255 120", 520);
   // 【R597】f8_obs 右向机位 (480,-480) 头顶是楼梯坡道大吊顶斜面，纯深色吸光，R596a 实拍均值 37.1<40；
   //   在东南角吊顶下加一盏琥珀色霓虹下照（高饱和走彩色通道 ×0.45≈95 级，距 460），只洗亮这个暗角。
   neonLight(430, -430, 1262, "255 186 96 210", 460);
@@ -719,6 +727,21 @@ function layoutForFloor(doc, ctx) {
       addDetail(-coreFace - 8, x0, dz, -coreFace, x1, dz + 264, cladM);     // 西面/东面
       addDetail(coreFace, x0, dz, coreFace + 8, x1, dz + 264, cladM);
     }
+    // ①b 【R601】1F 大堂悬浮吊顶：F1 挑高 288u，原顶面是 2F 楼板底部的水泥格矿棉砖，
+    //   大堂仰视（s8_lobby_u）看像地下车库顶板。现紧贴原顶下方加一圈 4u 厚深炭灰石墨铝板
+    //   （towerClad，仅底面可见，覆盖核心筒外 368..720 的环形大堂顶），并嵌一圈 3u 宽暖琥珀
+    //   灯带（neon_bar_amber，自发光，不参与光贴图）；不改 world 楼板/不占通行高度，
+    //   让大堂仰视呈现“深色铝板 + 暖色灯槽”的现代写字楼首层顶面。
+    const ceilDarkM = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: MAT.towerClad, uv: 0.05 };
+    const coveM = { top: "TOOLS/TOOLSNODRAW", side: "coord2map/neon_bar_amber", bottom: "coord2map/neon_bar_amber", uv: 0.0625 };
+    addDetail(-720, -720, dz + 283, 720, -368, dz + 287, ceilDarkM);   // 南环带顶板
+    addDetail(-720, 368, dz + 283, 720, 720, dz + 287, ceilDarkM);     // 北环带顶板
+    addDetail(-720, -368, dz + 283, -368, 368, dz + 287, ceilDarkM);   // 西环带顶板
+    addDetail(368, -368, dz + 283, 720, 368, dz + 287, ceilDarkM);     // 东环带顶板
+    addDetail(-660, -548, dz + 280, 660, -544, dz + 283, coveM);       // 南灯槽
+    addDetail(-660, 544, dz + 280, 660, 548, dz + 283, coveM);         // 北灯槽
+    addDetail(-548, -330, dz + 280, -544, 330, dz + 283, coveM);       // 西灯槽
+    addDetail(544, -330, dz + 280, 548, 330, dz + 283, coveM);         // 东灯槽
     // ② 核心筒南面门洞两侧木格栅（竖向胡桃木条，宽 10u 间距 28u，留门洞 ±44）
     for (const [a, b] of [[-300, -80], [80, 300]]) {
       for (let x = a; x <= b; x += 28) addDetail(x - 5, -coreFace - 9, dz + 8, x + 5, -coreFace - 8, dz + 240, woodM);
@@ -739,9 +762,10 @@ function layoutForFloor(doc, ctx) {
     for (const x of [-216, -102, 102, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
     // ⑤ 接待台（R598 移位并降为真实台面高度）：原 328u 宽高架横梁正好压在入口中轴 z72–76u（头部净空），
     //   现整体移到门洞东侧 x300..620，顶面 z42–46u（约 1.1m），两条 16u 钢腿落地；中轴 x±96 净空零遮挡。
-    addDetail(300, -704, dz, 316, -640, dz + 42, steelM);                 // 西台腿
-    addDetail(604, -704, dz, 620, -640, dz + 42, steelM);                 // 东台腿
-    addDetail(300, -704, dz + 42, 620, -640, dz + 46, { top: MAT.trim, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" }); // 台面
+    // 【R601】接待台由三段自绘钢盒刷改为 VPK 已验证的 mall_counter_entrance.mdl：
+  //   原钢盒台面用 MAT.trim=shopfront 白色灯箱布，近光照成一条白板；成品前台模型比例/材质更真实。
+  //   位置仍在门洞东侧（x300..620 中部），中轴 x±96 净空不变；减少 3 把 detail 刷、0 新增刷。
+    addProp("models/props_mall/mall_counter_entrance.mdl", 460, -672, z0, 0);
     // ⑥ 大堂候客区与绿化：南/东/西玻璃内侧 8 盆大绿植 + 西侧候客沙发/长椅 + 东侧长椅 + 北侧两座接待台
     for (const [x, y] of [[-700, -700], [700, -700], [-700, -360], [700, -360], [-700, 360], [700, 360], [-700, 700], [700, 700]]) {
       addProp(MODELS.lobby[3], x, y, z0, (x + y) % 360);
@@ -752,11 +776,29 @@ function layoutForFloor(doc, ctx) {
     addProp(MODELS.lobby[1], 560, 520, z0, 270);
     addProp(MODELS.lobby[1], -180, 720, z0, 180);
     addProp(MODELS.lobby[1], 180, 720, z0, 180);
-    // ⑦ 暖光洗墙灯：接待背景墙 3 盏 + 四角 4 盏（z 约 236，暖白 3000K，照亮大堂但不改曝光基调）
+    // 【R601】四组候客沙发各补齐“沙发 + 椭圆茶几 + 两把单椅”完整会客组团（复用 7F 空中大堂已验证模型）：
+    //   原大堂只有 4 张孤零零的沙发和 6 条长椅，缺茶几/单椅，实拍像家具仓库而非写字楼大堂。
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const gx = sx * 460, gy = sy * 520;
+      addProp("models/props_interiors/coffee_table_oval.mdl", gx, gy, z0, 0);
+      addProp("models/props_interiors/sofa_chair01.mdl", gx, gy - 110, z0, 180); // 南侧单椅朝北
+      addProp("models/props_interiors/sofa_chair01.mdl", gx, gy + 110, z0, 0);   // 北侧单椅朝南
+    }
+    // 【R601】大堂吊顶嵌入筒灯 8 个（0 刷 prop）：环带两轴各 2 对，避开南入口中轴 x±96 与四组沙发正上方；
+    //   原吊顶只有 4 条琥珀灯槽，顶面缺功能光点，仰视/远景读不出“精装大堂”。
+    for (const [lx, ly] of [[-590, -200], [590, -200], [-590, 200], [590, 200], [-200, 590], [200, 590], [-200, 300], [200, 300]]) {
+      addProp("models/props/cs_office/light_inset.mdl", lx, ly, z0 + 279, 0, 0);
+    }
+    // 【R601】核心筒南侧电梯厅门洞补一盏暖白小灯（照明门槛与门内 2m，消除实拍右侧黑洞）：
+    addEntity("light", {
+      origin: `${wx(0)} ${wy(-coreFace - 70)} ${wz(z0 + 155)}`,
+      _light: "255 226 190 70", _distance: "200", _lightHDR: "-1 -1 -1 1",
+    });
+    // ⑦ 暖光洗墙灯：接待背景墙 3 盏 + 四角 4 盏（R601：190/460 → 230/520，补前台区域整体照度）
     for (const [lx, ly] of [[-140, -720], [0, -720], [140, -720], [-600, -600], [600, -600], [-600, 600], [600, 600]]) {
       addEntity("light", {
         origin: `${wx(lx)} ${wy(ly)} ${wz(z0 + 232)}`,
-        _light: "255 224 178 190", _distance: "460", _lightHDR: "-1 -1 -1 1",
+        _light: "255 224 178 230", _distance: "520", _lightHDR: "-1 -1 -1 1",
       });
     }
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);
@@ -1138,7 +1180,9 @@ function layoutForFloor(doc, ctx) {
       [-720,-220,-600,-200], [-720,120,-600,140],   // 西环带
       [-720,-700,-600,-680], [-200,-700,-120,-680], [400,-700,520,-680], // 南环带（东/北外环带让位 8F→天台维保楼梯）
     ];
-    bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); addProp(models[(i+1) % models.length], (x0+x1)/2, (y0+y1)/2 + 26, z0, r(rng()*360)); });
+    // 【R601-v2】展台顶统一摆大绿植（mall_big_plant01，已实拍验证）：原 models[(i+1)] 会落到未验证模型，
+    //   且展台高 100u 放桌椅比例不对；绿植与商业观景前厅气质一致。
+    bars.forEach(([x0, y0, x1, y1], i) => { addDetail(x0, y0, z0, x1, y1, z0 + 100, { top: MAT.trim, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW" }); propSpot((x0+x1)/2, (y0+y1)/2, i); const _ry = r(rng() * 360); addProp("models/props_foliage/mall_big_plant01.mdl", (x0+x1)/2, (y0+y1)/2, z0 + 100, _ry); }); // rng 调用次数与旧版一致（每 bar 1 次），保随机流
     // 【R578】观景层实拍 f8_obs 大片空场：沿四面幕墙补候客长椅 7 张（面向窗外）、大绿植 5 盆（避开东北维保楼梯 P0 与南环展板）、
     //   小型展陈台 4 座 + 长展板 1 座；全部 prop，不消耗 rng、不新增 brush，不挡环廊主通道。
     const obsBench = "models/props_mall/mall_bench.mdl";
@@ -1148,10 +1192,20 @@ function layoutForFloor(doc, ctx) {
     for (const [x, y] of [[-735, 735], [400, 735], [-500, -745], [0, -745], [735, -620]]) {
       addProp("models/props_foliage/mall_big_plant01.mdl", x, y, z0, 0);
     }
+    // 【R601-v2】原 4 座 mall_display_06 展陈台全部换成落地大绿植（已验证模型），消除白色线框道具；
+    //   位置贴近四面幕墙内侧，不挡环廊主通道。
     for (const [x, y] of [[100, 730], [-100, 730], [-735, -300], [735, -300]]) {
-      addProp("models/props_mall/mall_display_06.mdl", x, y, z0, 0);
+      addProp("models/props_foliage/mall_big_plant01.mdl", x, y, z0, 0);
     }
-    addProp("models/props_mall/mall_display_07.mdl", 100, -730, z0, 0);
+    // 【R601-v2】原 mall_display_06b（白线框）→ 南幕墙内侧大绿植
+    addProp("models/props_foliage/mall_big_plant01.mdl", 100, -730, z0, 0);
+    // 【R601】F8 观景前厅补 2 组咖啡桌椅（复用 F5 餐厅已验证的 table_cafeteria/chair_cafeteria 组合）：
+    //   原观景层只有长椅+展台，环带中部空；补两组座位增加“可停留观景”的室内人气，不挡环廊主通道。
+    for (const tx2 of [-260, 260]) {
+      addProp("models/props_interiors/table_cafeteria.mdl", tx2, 560, z0, 0);
+      addProp("models/props_interiors/chair_cafeteria.mdl", tx2, 518, z0, 180); // 南椅面向北
+      addProp("models/props_interiors/chair_cafeteria.mdl", tx2, 602, z0, 0);   // 北椅面向南
+    }
   }
   return { signature: sig.join("|") };
 }
@@ -1704,12 +1758,15 @@ function buildRealFacade(doc, ctx) {
   const upLights = [
     [-760, 320, 1368], [760, -320, 1512], [320, 760, 1656], [-320, -760, 1800], [760, 340, 1944], [-760, -340, 2088],
   ];
-  for (const [lx, ly, lz] of upLights) {
+  // 【R601】6 盏同色同距腔灯改 4 暖 + 2 冷交错（索引 1/4 冷白）：
+  //   原来 6 层清一色 255/218/170 暖光、等距排布像复制粘贴；错温后透过幕墙读成不同办公层灯光。
+  upLights.forEach(([lx, ly, lz], i) => {
+    const cool = (i === 1 || i === 4);
     addEntity("light", {
       origin: `${wxo(lx)} ${wyo(ly)} ${wzo(lz)}`,
-      _light: "255 218 170 150", _distance: "460", _lightHDR: "-1 -1 -1 1",
+      _light: cool ? "215 230 255 110" : "255 218 170 130", _distance: "460", _lightHDR: "-1 -1 -1 1",
     });
-  }
+  });
 
   // ── ④b【R571g/R586】幕墙层间钢板窗槛墙（z 对齐楼板线，高 36u、外凸 6u）──
   //   R586：由 18u（±9）加厚到 36u（±15→±18），只改 z 高度不增刷；楼层横向分格更接近真实写字楼窗槛墙。
@@ -1782,6 +1839,24 @@ function buildRealFacade(doc, ctx) {
       _light: "206 228 255 220", _distance: "900", _lightHDR: "-1 -1 -1 1",
     });
   }
+  // 【R601】塔冠收口：>60m 超高层按航空障碍灯规则在角塔顶加 2 盏红灯 + 红色柔光晕，
+  //   尖顶下再加 1 盏暖白泛光，与原有冷白洗墙形成“暖芯 + 冷轮廓 + 红色航空障碍点”三层塔冠。
+  //   全部 0 刷实体，不改几何/随机流。
+  for (const [lx, ly] of [[-620, -620], [620, 620]]) {
+    addEntity("light", {
+      origin: `${wxo(lx)} ${wyo(ly)} ${wzo(3155)}`,
+      _light: "255 46 36 110", _distance: "300", _lightHDR: "-1 -1 -1 1",
+    });
+    addEntity("env_sprite", {
+      origin: `${wxo(lx)} ${wyo(ly)} ${wzo(3158)}`,
+      model: "sprites/light_glow03.vmt", rendermode: "9", rendercolor: "255 60 40",
+      scale: "2.5", spawnflags: "1",
+    });
+  }
+  addEntity("light", {
+    origin: `${wxo(0)} ${wyo(0)} ${wzo(3160)}`,
+    _light: "255 226 190 120", _distance: "600", _lightHDR: "-1 -1 -1 1",
+  });
 
   // ── ⑧ 南入口雨棚（x±260，y -H-280..-H，z 200–216（约 5.1m 高，R572b 抬高避免压抑））+ 玻璃顶 + 2 根钢柱 + 2 盏暖筒灯 ──
   const CY0 = -H - 280, CY1 = -H;

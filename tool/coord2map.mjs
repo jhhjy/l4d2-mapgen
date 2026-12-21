@@ -3434,8 +3434,30 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     //      （c1 实体约 -1063,202,484）像搁浅在市中心步行街；海岛主题保留。
     //   ② props_street/rent_sign2（白色折叠告示牌，c1 实体约 -1299,202,445）白面在夜景
     //      泛光下整块过曝成白牌，破坏夜场氛围；同池保留 rent_sign 等其余招牌。
-    //   只按主题过滤，不改各材质池定义；非城市主题原样返回同一数组。
-    const _CITY_DENY = /props_urban\/(boat002|buoy001)\.mdl$|props_street\/rent_sign2\.mdl$/;
+    // 【R601】城市主题街景净化扩充（仍只按主题过滤，不改各材质池定义）：
+    //   ③ props_buildings/bus_stop（520×1281×699u 巨型黑色公交棚，c1 落在 -2244,202 后从广场/主街
+    //      看像横跨街面的黑色钢梁+悬空黑板，c2/c3 各一座同样突兀；同类的 bus_canopy_frame 一并禁）；
+    //   ④ props_mill/company_sign01（690u 长黑字招牌，c1 在广场地面平躺成 "co." 黑色铁架，c2/c3 同样出现）；
+    //   ⑤ props_urban/mega_phone001（小尺寸深色件，夜景下成一团黑块，c1 三处）；
+    //   ⑥ props_street/concertinawire128/512（铁丝网/蛇腹网，市中心步行街违和）；
+    //   ⑦ 加油站/露营/工地/室内/独立门等非 CBD 道具：
+    //      gas_pump、diesel_pump（街景池实例；屋顶机组不受影响）、sleeping_bag1/2、
+    //      checkpoint_doorframe_02、construction_crane_leverhandle、cinderblock01a、garbage_pile01、
+    //      gas_station_banner、warehouse_shelf001/002、boiler_01、column_01、beam_01、brace_01、
+    //      cooler、intercom、firepit_campground、storefront_window_*、watertower_001a、stage_scaffold_128、
+    //      各类独立门（door_urban_double01 / door_urban_rooftop / door_rotate_112 / door_sliding_112 /
+    //      door_urban_48_118_boarded）。
+    //   ⑧ AUTO_ADDITIONS 里混入室外街景的屋顶/墓园/谷仓/桥坡/游乐场/室内件：crypts_roofapex(short)、
+    //      mansion_roof_wall、barn_structure、bridge_onramp_01、anvil_case_casters_32/64、arcadegame01、
+    //      phone_booth_indoor、phone_booth_airport；另在 addSet 处按类别白名单只保留
+    //      street/urban/downtown/signs/barricades/debris/crates 七类的自动新增模型。
+    //   ⑨ 空花箱：随机街景池里的 planter001_128 是空木槽，R600 实拍已证空槽观感差；城市主题禁随机空槽，
+    //      广场 6 个花箱改由 city_center.mjs 显式“花箱+绿植”成套摆放（R601）。
+    //   ⑩ 墙面雨棚 awning_short / awning_department_store：本是贴建筑外墙的悬挑雨棚，被随机街景池平放到
+    //      地面广场后会变成挡镜头的巨大灰石板（R601 第一版 c1 hero_plaza 机位正前 90u 处实测被挡），
+    //      城市主题街景池禁放；建筑立面装饰仍由立面代码正常贴墙生成，不受影响。
+    //   以上模型仍保留在非城市主题池中；过滤后 diversePick 仍每次只抽 1 个 rng，不额外消耗随机数。
+    const _CITY_DENY = /props_urban\/(boat002|buoy001|mega_phone001|planter001_128)\.mdl$|props_street\/(?:rent_sign2|concertinawire(?:128|512)|awning_(?:short|department_store))\.mdl$|props_buildings\/(?:bus_stop|bus_canopy_frame|storefront_window_(?:neutral|left|right)|watertower_001a)\.mdl$|props_mill\/(?:company_sign01|boiler_01|column_01|beam_01|brace_01)\.mdl$|props_equipment\/(?:gas_pump|diesel_pump|sleeping_bag\d|cooler|intercom|phone_booth_indoor)\.mdl$|props_doors\/(?:checkpoint_doorframe_02|door_urban_double01|door_urban_rooftop|door_rotate_112|door_sliding_112|door_urban_48_118_boarded)\.mdl$|props_(?:industrial|signs)\/(?:construction_crane_leverhandle|warehouse_shelf00\d|gas_station_banner)\.mdl$|props_junk\/cinderblock01a\.mdl$|props_fairgrounds\/(?:garbage_pile01|stage_scaffold_128|anvil_case_casters_(?:32|64)|arcadegame01)\.mdl$|props_cemetery\/crypts_roofapex(?:short)?\.mdl$|props_foliage\/(?:mall_bush01|urban_bush02)\.mdl$|props_downtown\/mansion_roof_wall\.mdl$|props_unique\/(?:barn_structure|bridge_onramp_01|firepit_campground|bus_canopy_frame|airport\/phone_booth_airport)\.mdl$/;
     const citySafePool = (arr) => (isCityTheme ? arr.filter((m) => !_CITY_DENY.test(m)) : arr);
     let streetProps = opt.farm
       ? [
@@ -3595,7 +3617,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       stats.miscCategories = miscCatCounts.size;
       // 第20批 P-11：自动扫描新增模型展示放置（每个自动入库模型放 1 个，保证覆盖率不下降）
       if (opt.fullMaterialPool) {
-        const addSet = citySafePool([...new Set(Object.values(AUTO_ADDITIONS || {}).flat())]);
+        // 【R601】城市主题自动新增模型按类别白名单收口：只保留适合室外 CBD 街景的七类，
+        //   避免内饰/屋顶/墓园/机场/谷仓/管线等被当街景展示；非城市主题仍全量展示以保覆盖率。
+        const _CITY_AUTO_CATS = new Set(["street", "urban", "downtown", "signs", "barricades", "debris", "crates"]);
+        const addSet = citySafePool([...new Set(Object.entries(AUTO_ADDITIONS || {})
+          .filter(([cat]) => !isCityTheme || _CITY_AUTO_CATS.has(cat))
+          .flatMap(([, arr]) => arr))]);
         let showcase = 0;
         const showcaseCap = Math.min(24, opt.maxMiscProps);   // 新模型展示也计入噪声预算，最多 24 件
         for (const mdl of addSet) {
@@ -6354,13 +6381,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //   阴影里可读、日光下不烧白。家族变体仍由其它面的 urban_glass_03 承担。
         const glassMat = { top: CITY_ALU, side: "coord2map/shop_glass", bottom: "TOOLS/TOOLSNODRAW" };
         // 【修正 113】店招原来清一色 coord2map/shopfront（白底红条），一条街全一样，
-        // 远看就是"每栋楼腰上缠了同一条红白带"。改成四种店招材质轮流用：
-        // 红白灯箱 / 深色金属板 / 米黄瓷砖墙 / 灰泥墙，街面立刻有"一间间店"的区别。
+        // 远看就是"每栋楼腰上缠了同一条红白带"。
+        // 【R601】原四档为 shopfront 浅色灯箱 / 深色金属板 / 米黄瓷砖墙 / 灰泥墙。
+        //   实拍复核：shopfront 与 tile/urban_tilewall01a 两档浅色面在夜间暖光贴脸照射下
+        //   整条 60u 高的店招带被烧成纯白发光长板（c1/c2 主街右视 20m 连续白条、无细节），
+        //   与历史 R544 的"白矩形"悬案同源。现四档全部改为中低明度、有纹理的外墙材质
+        // 【R601 二次目检修正】四档改暗后主街右视仍出现一条 20m 长的"发光红砖带"：
+        //   暗红砖 coord2map/brick 与灰泥 facade_concrete 在路灯/橱窗暖光近距直射 + 高重复 UV 下
+        //   仍会被打亮成彩色砖纹长带，像悬空贴上去的招牌。现改为四档全深色金属体系
+        //   （拉丝钢 / 塔楼深灰铝板 / 石板灰屋面金属 / 炭灰屋面金属），60u 店招带读成
+        //   一条低反射的深色金属挑檐，不再抢首层橱窗和霓虹灯牌的视觉焦点。
         const signMats = [
-          { top: CITY_METAL, side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" },
           { top: CITY_METAL, side: CITY_METAL, bottom: "TOOLS/TOOLSNODRAW" },
-          { top: CITY_METAL, side: "tile/urban_tilewall01a", bottom: "TOOLS/TOOLSNODRAW" },
-          { top: CITY_METAL, side: "coord2map/facade_concrete", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "coord2map/tower_clad", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "coord2map/metal_roof_slate", bottom: "TOOLS/TOOLSNODRAW" },
+          { top: CITY_METAL, side: "coord2map/metal_roof_charcoal", bottom: "TOOLS/TOOLSNODRAW" },
         ];
         // 【修正 79】楼体窗格：33 栋楼全是"砖墙 + 几条竖缝"，这是街景最空的根因。
         // 按每条已登记的立面，铺 3 层 × 每 4 m 一扇的窗（1200×100 的窗洞感），
@@ -6463,24 +6498,37 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const yawA = Math.round(Math.atan2(e.ny, e.nx) * 180 / Math.PI);   // 模型 +X 朝外法线
             // 外挑距离必须大于墙厚，否则外机会被"埋进实体"过滤掉（第一版固定 7，墙面厚 16+，只剩 34 台）
             const outA = (e.t || 16) + 12;
+            // 【R601】立面挂件竖向基准纠偏：部分楼体 bBase 低于实际地表（被地形埋住一截），
+            //   旧写法 e.base + u(3.2/3.6) 会把雨棚/外机放到离地仅 19u 的脚边——雨棚在广场/主街
+            //   变成堵路的巨大灰石板（c1 hero_plaza 机位正前 90u 实测），外机像地面小箱子。
+            //   现统一以 max(楼基, 当地地表 H) 为基准：外机抬到 3.6~5m（二层墙面），雨棚抬到 3.2m；
+            //   若楼基比地表低出 1.2m 以上（底层已被地形埋住，抬雨棚仍会贴着镜头），该边雨棚直接不生成。
+            const _groundAtEdge = (typeof H === "function") ? H((e.ax + e.bx) / 2, (e.ay + e.by) / 2) : e.base;
+            const _baseTopEdge = Math.max(e.base, _groundAtEdge);
             for (let p = u(2); p < e.L - u(2) && nAC < 150; p += u(5)) {
               const px = e.ax + uxA * p + e.nx * outA, py = e.ay + uyA * p + e.ny * outA;
-              const pz = e.base + u(3.6) + rng() * u(1.4);
+              const pz = _baseTopEdge + u(3.6) + rng() * u(1.4);
               doc.entity("prop_static", {
                 model: "models/props_urban/air_conditioner001.mdl",
                 origin: `${r2(px)} ${r2(py)} ${r2(pz)}`,
                 angles: `0 ${yawA} 0`, solid: "0", skin: "0", disableshadows: "1",
-                targetname: "street_furniture",
+                // 【R601】立面挂件改标 facade_fixture（不再标 street_furniture）：
+                //   收尾阶段 propClamp 会把所有 street_furniture 强制吸附到“脚下铺装顶面 +0.5u”，
+                //   外墙 3.2~5m 处的雨棚/空调外机也被拽回地面（雨棚只剩 2.5~18u 高，成堵街灰石板）。
+                //   改标后贴墙挂件保留计算高度，街面道具仍走 street_furniture 落地逻辑不受影响。
+                targetname: "facade_fixture",
               });
               nAC++;
             }
-            if (nAwn < 120 && e.L > u(6)) {
+            // 【R601 二次目检】夜景不生成 street awning_short：该模型是白底布篷，贴墙 3.2m 高仍被橱窗暖光打爆，
+            //   并制造一片无纹理亮面；白天保留。该分支内部无 rng 调用，跳过不改变随机流。
+            if (nAwn < 120 && e.L > u(6) && e.base >= _groundAtEdge - u(1.2) && opt.timeOfDay !== "night") {
               const px = e.ax + uxA * (e.L / 2) + e.nx * (outA + 2), py = e.ay + uyA * (e.L / 2) + e.ny * (outA + 2);
               doc.entity("prop_static", {
                 model: "models/props_street/awning_short.mdl",
-                origin: `${r2(px)} ${r2(py)} ${r2(e.base + u(3.2))}`,
+                origin: `${r2(px)} ${r2(py)} ${r2(_baseTopEdge + u(3.2))}`,
                 angles: `0 ${yawA} 0`, solid: "0", skin: "0", disableshadows: "1",
-                targetname: "street_furniture",
+                targetname: "facade_fixture",
               });
               nAwn++;
             }
@@ -8147,6 +8195,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【R571k】城市线合成楼去烘焙贴图化：四面外墙改真透明玻璃幕墙（curtain_glass，$translucent 1 + $nocull 1），
       //   不再用 brick / facade_concrete / window_glass 这些"画好窗排"的整面贴图糊墙；
       //   配合既有门洞/踏步/店招，低层小楼变街区玻璃亭/临街玻璃铺面，与 T1、配楼同一玻璃材质体系。
+      // 【R601】城市线合成楼外墙曾由 pavilion_glass 改为不透明 window_glass（理由：透明空壳楼俯瞰像玻璃棚）。
+      // 【R603 主代理裁定·回退】实拍对比 R600（玻璃）与 R603a（不透明 window_glass）：
+      //   ① window_glass 在夜景 ambient 26 下整栋读成近黑实心方块，R603a c1/c2 俯瞰最暗 mean 掉到
+      //      26.1 / 23.8，直接触发 shot.too_dark(mean>=40) NOT_MET（R600 同机位为 48.2 / ≥41）；
+      //   ② 透明幕墙虽有“空壳”感，但能把主塔灯光/街面反光透出来，天际线层次和夜色通透度明显更好；
+      //      真正真透明玻璃仍只用于主塔/6 栋配楼/廊桥，合成背景楼继续用 pavilion_glass 与全城玻璃体系一致。
+      //   故恢复 R571k 的 pavilion_glass；只换材质名，不改刷数与随机流。
       const _cityMats = ["coord2map/pavilion_glass"];
       const _fm = opt.farm
         ? _farmMats[Math.abs(Math.round((x0 + y0) / 40)) % _farmMats.length]
@@ -8484,7 +8539,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.box(x0 - 10, y1 + 4, gz - 40, x1 + 10, y1 + 10, gz + 2, plinthMats);
       doc.box(x0 - 10, y0 - 4, gz - 40, x0 - 4, y1 + 4, gz + 2, plinthMats);
       doc.box(x1 + 4, y0 - 4, gz - 40, x1 + 10, y1 + 4, gz + 2, plinthMats);
-      const signMats = { top: "coord2map/shopfront", side: "coord2map/shopfront", bottom: "TOOLS/TOOLSNODRAW" };
+      // 【R601】合成高楼店招原用 coord2map/shopfront（白底灯箱贴图），夜间被首层暖光直射后
+      //   整块 160×24u 烧成纯白发光大板（主街/入口实拍里 20m 连续白亮带，R544 白矩形同源）。
+      //   改为深灰拉丝钢板 CITY_METAL，读成"暗色金属招牌底板"，与玻璃幕墙/霓虹灯条协调。
+      const signMats = { top: CITY_METAL, side: CITY_METAL, bottom: "TOOLS/TOOLSNODRAW" };
       const _sw = Math.min(160, (x1 - x0) * 0.5);
       doc.currentBuilding = (stats.synthBuildings || 0);
       doc.box(x0 + (x1 - x0) * 0.25, y0 - 16, gz + 132, x0 + (x1 - x0) * 0.25 + _sw, y0 - 6, gz + 156, signMats);
@@ -9969,7 +10027,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // —— 统一发射灌木（A）：树旁 1~2 株 + 绿地边缘成排，避开建筑与路面 ——
   if (opt.bushes && bushSpecs.length > 0) {
     // 灌木池（第40轮扩到 13 种）：叶片形态/颜色/高度各不相同，避免同一丛灌木重复。
-    const bushPool = [
+    const bushPoolAll = [
       "models/props_foliage/mall_bush01.mdl",
       "models/props_foliage/mall_bush02.mdl",
       "models/props_foliage/mall_grass_bush01.mdl",
@@ -9984,6 +10042,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       "models/props_foliage/mall_bigleaves_plant02.mdl",
       "models/props_foliage/urban_bigplant01.mdl",
     ];
+    // 【R601】城市线剔除 mall_bush01 / urban_bush02：两者模型原点偏低，落在铺装面上只露几根弯刺叶
+    //   （neon_hotel 机位右下角实拍像半埋破损道具），且不属于城市绿化语言；保留其余灌木。
+    //   仅过滤池成员，不改变 diversePick 的 rng 调用次数，随机流完全一致。
+    const bushPool = isCityTheme ? bushPoolAll.filter((m) => !/mall_bush01|urban_bush02/.test(m)) : bushPoolAll;
     const bushCounts = new Map();
     let placed = 0;
     for (const bs of bushSpecs) {

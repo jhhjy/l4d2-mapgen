@@ -278,21 +278,49 @@ export function buildCityCenterCluster(doc, ctx) {
         { hw: c.w / 2, hd: c.d / 2, zA: zP0, zB: zT1 },
         { hw: w2 / 2, hd: d2 / 2, zA: zT1, zB: zT2 },
       ];
+      // 【R602b】亮窗“逐间开灯”升级为三档变体（hi 整间全亮 / dim 百叶调暗 / sil 只留台灯显示器）：
+      //   借鉴真实办公塔夜景“成层成片开灯”的规律：每栋先抽 1–2 个热层（P≈0.70 立面开灯），
+      //   其余层是零散加班层（P≈0.20）；同一立面的 3 个开间槽位共享该层/该面的开灯意向，
+      //   相邻 2–3 槽一起亮，读起来像一整间大办公室而非均匀噪点。全部走本块独立 LCG，不耗主 rng。
+      //   配楼角色色温：酒店/商业偏暖（0.68），办公/电玩偏冷（0.42–0.50）。
+      const _warmBias = [0.42, 0.68, 0.50, 0.58, 0.50, 0.68][placed.length % 6];
+      // 先统计总层数并抽“热层”集合（1–2 个）
+      const _floorCounts = _segs.map((sg) => Math.max(0, Math.floor((sg.zB - sg.zA - 96) / 288)));
+      const _totalFloors = _floorCounts.reduce((a, b) => a + b, 0);
+      const _hotFloors = new Set();
+      if (_totalFloors > 0) {
+        const f1 = Math.min(_totalFloors - 1, Math.floor(_rnd() * _totalFloors));
+        _hotFloors.add(f1);
+        if (_totalFloors > 2 && _rnd() < 0.58) {
+          const f2 = (f1 + 1 + Math.floor(_rnd() * Math.max(1, _totalFloors - 1))) % _totalFloors;
+          if (f2 !== f1) _hotFloors.add(f2);
+        }
+      }
       let panels = 0;
+      let _gf = 0; // 跨上/下段连续楼层号
       for (const sg of _segs) {
         const floors = Math.floor((sg.zB - sg.zA - 96) / 288);
-        for (let f = 0; f < floors; f++) {
+        for (let f = 0; f < floors; f++, _gf++) {
           const pz0 = sg.zA + f * 288 + 78, pz1 = pz0 + _ph;
+          const _isHot = _hotFloors.has(_gf);
           // 四个立面：0=南(y-)、1=北(y+)、2=西(x-)、3=东(x+)
           for (let face = 0; face < 4; face++) {
             const alongX = face < 2; // 南北面沿 x 排开间，东西面沿 y 排
             const half = alongX ? sg.hw : sg.hd;
+            // 该层该立面是否“开间成片亮”：热层 0.78、普通层 0.20
+            const _faceOpen = _rnd() < (_isHot ? 0.78 : 0.20);
             for (const slot of [-0.26, 0, 0.26]) {
-              if (_rnd() > 0.34) continue; // 约 1/3 概率开灯
-              // 面板不能越过幕墙边角（留 14u 给角肋）
+              const _r1 = _rnd();
+              const _r2 = _rnd();
+              const _r3 = _rnd();
+              if (!_faceOpen || _r1 > (_isHot ? 0.80 : 0.72)) continue; // 未开放立面/槽位不亮
               const pc = slot * half;
+              // 面板不能越过幕墙边角（留 14u 给角肋）
               if (Math.abs(pc) + _pw / 2 > half - 14) continue;
-              const litMat = _rnd() < 0.58 ? "coord2map/window_lit_warm" : "coord2map/window_lit_cool";
+              // 三档：hi 最亮 46%，dim 中亮 32%，sil 暗档（只留局部灯）22%
+              const _tier = _r2 < 0.46 ? "hi" : (_r2 < 0.78 ? "dim" : "sil");
+              const _col = _r3 < _warmBias ? "warm" : "cool";
+              const litMat = `coord2map/window_lit_${_col}_${_tier}`;
               const mats = { top: NODRAW, side: litMat, bottom: NODRAW, uv: 0.25 };
               if (face === 0) doc.box(r(x + pc - _pw / 2), r(y - sg.hd - 5), r(pz0), r(x + pc + _pw / 2), r(y - sg.hd + 1), r(pz1), mats);
               else if (face === 1) doc.box(r(x + pc - _pw / 2), r(y + sg.hd - 1), r(pz0), r(x + pc + _pw / 2), r(y + sg.hd + 5), r(pz1), mats);
@@ -303,7 +331,7 @@ export function buildCityCenterCluster(doc, ctx) {
           }
         }
       }
-      if (placed.length === 0) log(`[R593] 亮窗外挂面板：首栋 ${panels} 块（每块 1 detail 刷）`);
+      if (placed.length === 0) log(`[R602b] 亮窗三档变体面板：首栋 ${panels} 块（热层 ${_hotFloors.size}/${_totalFloors}；每块 1 detail 刷）`);
     }
 
     // ⑩ 【R587】配楼裙房霓虹系统：每栋 2 块灯箱招牌 + 2 条檐口灯带 + 1 根转角竖灯管 = 5 detail 刷，
@@ -455,13 +483,29 @@ export function buildCityCenterCluster(doc, ctx) {
   });
   PLANTERS.forEach(([lx, ly], i) => {
     ent("models/props_urban/planter001_128.mdl", lx, ly, 2, (i * 90) % 360);
-    propCount++;
+    // 【R601】花箱补植：planter001_128 是 138×138×34u 的空木纹花槽，R600 实拍（entry_close 前景）
+    //   只是一排空箱像未完工。花槽内沿 z≈+31u 处补一株绿植（奇偶交替：灌木 / 大叶室内植物，均为
+    //   大厅已有 prop_static 模型、solid=0 不影响 NAV），花箱从“空槽”变为完整广场绿化。
+    ent(i % 2 ? "models/props_foliage/mall_bigleaves_plant01.mdl" : "models/props_foliage/urban_bush01.mdl", lx, ly, 32, (i * 67 + 20) % 360);
+    propCount += 2;
   });
   // 4 盏广场暖光（落在四角路灯附近，不新增路灯模型；只补光让树/铺装夜间可读）
   for (const [lx, ly] of LAMPS) {
     doc.entity("light", {
       origin: `${r(tx + lx)} ${r(ty + ly)} ${r(gz + 250)}`,
-      _light: "255 214 158 150", _distance: "480", _lightHDR: "-1 -1 -1 1",
+      // 【R601】广场四角暖光由 150/480 提到 190/420：光池更亮更集中，首层铺装出现椭圆暖光斑，
+      //   与青/品红霓虹形成冷暖层次；不压环境光，暗片门禁更稳。
+      _light: "255 214 158 190", _distance: "420", _lightHDR: "-1 -1 -1 1",
+    });
+  }
+  // 【R601】选景树上照灯（5 棵，其余树保留暗部做对比）：
+  //   A 报告规则：景观树在 1/3 树高处设 2700–3000K 上照灯，树冠出现受光面而非纯黑团。
+  //   选点对应 key54 视野：南入口迎宾树 2 棵、北广场 1 棵、东/西步道各 1 棵；仅新增实体，不耗 rng。
+  for (const ti of [0, 1, 4, 6, 10]) {
+    const [lx, ly] = TREES[ti];
+    doc.entity("light", {
+      origin: `${r(tx + lx)} ${r(ty + ly)} ${r(gz + 78)}`,
+      _light: "255 214 160 105", _distance: "280", _lightHDR: "-1 -1 -1 1",
     });
   }
 
@@ -470,7 +514,8 @@ export function buildCityCenterCluster(doc, ctx) {
     towers: placed,
     attempted: CANDIDATES.length,
     skipped,
-    furniture: { trees: TREES.length, lamps: LAMPS.length, benches: BENCHES.length, planters: PLANTERS.length, props: propCount, lights: LAMPS.length },
+    // 【R601】广场四角暖光 4 盏 + 5 棵选景树上照灯（均 0 刷实体）
+    furniture: { trees: TREES.length, lamps: LAMPS.length, benches: BENCHES.length, planters: PLANTERS.length, planterPlants: PLANTERS.length, treeUplights: 5, props: propCount, lights: LAMPS.length + 5 },
     // 【R587】裙房霓虹：每栋 2 灯箱 + 2 檐口带 + 1 转角竖管 = 5 刷；另每栋 2 盏彩色点光 + 1 个光晕精灵
     neon: { signsPerTower: 2, barsPerTower: 2, tubesPerTower: 1, brushes: placed.length * 5, lights: placed.length * 2, sprites: placed.length },
     brushEstimate: placed.length * 41,
