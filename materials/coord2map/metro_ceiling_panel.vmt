@@ -1,0 +1,11 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_ceiling_panel"
+	"$surfaceprop" "metal"
+	"$bumpmap" "coord2map/metro_ceiling_panel_n"
+	"$texturescale" "0.25"
+	"$phong" "1"
+	"$phongexponent" "24"
+	"$phongboost" "0.16"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

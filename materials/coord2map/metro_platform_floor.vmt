@@ -1,0 +1,11 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_platform_floor"
+	"$surfaceprop" "concrete"
+	"$bumpmap" "coord2map/metro_platform_floor_n"
+	"$texturescale" "0.25"
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongboost" "0.1"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

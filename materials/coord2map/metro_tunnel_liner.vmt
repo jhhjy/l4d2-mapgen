@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_tunnel_liner"
+	"$surfaceprop" "concrete"
+	"$bumpmap" "coord2map/metro_tunnel_liner_n"
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "0.06"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

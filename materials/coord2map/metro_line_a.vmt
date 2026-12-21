@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_line_a"
+	"$surfaceprop" "metal"
+	"$phong" "1"
+	"$phongexponent" "20"
+	"$phongboost" "0.12"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

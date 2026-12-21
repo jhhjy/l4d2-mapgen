@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/metro_light_tube"
+	"$surfaceprop" "metal"
+	"%keywords" "l4d2,metro,sign"
+}

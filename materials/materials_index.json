@@ -3770,10 +3770,29 @@
           "surfaceprop": "concrete"
         }
       ]
+    },
+    "metal": {
+      "count": 2,
+      "candidates": [
+        {
+          "name": "metal/ceiling_white01",
+          "path": "pak01_dir.vpk:materials/metal/ceiling_white01.vmt",
+          "source": "vpk",
+          "has_basetexture": true,
+          "surfaceprop": "metal"
+        },
+        {
+          "name": "metal/metal_corrugated03a",
+          "path": "pak01_dir.vpk:materials/metal/metal_corrugated03a.vmt",
+          "source": "vpk",
+          "has_basetexture": true,
+          "surfaceprop": "metal"
+        }
+      ]
     }
   },
   "coord2map": {
-    "count": 122,
+    "count": 142,
     "names": [
       "asphalt",
       "barn_door",
@@ -3896,7 +3915,27 @@
       "window_lit",
       "door_steel",
       "frame_alu",
-      "door_wood"
+      "door_wood",
+      "window_glass_lit",
+      "window_glass_lit2",
+      "coord2map/metro_wall_tile_a",
+      "coord2map/metro_wall_tile_b",
+      "coord2map/metro_platform_floor",
+      "coord2map/metro_ceiling_panel",
+      "coord2map/metro_tunnel_liner",
+      "coord2map/metro_light_tube",
+      "coord2map/metro_sign_station_1",
+      "coord2map/metro_sign_station_2",
+      "coord2map/metro_sign_station_3",
+      "coord2map/metro_sign_station_4",
+      "coord2map/metro_sign_direction",
+      "coord2map/metro_line_a",
+      "coord2map/metro_line_b",
+      "coord2map/metro_map",
+      "coord2map/metro_poster_a",
+      "coord2map/metro_poster_b",
+      "coord2map/metro_entrance_a",
+      "coord2map/metro_entrance_b"
     ],
     "paths": [
       "materials/coord2map/asphalt",
@@ -4153,7 +4192,7 @@
   },
   "project_owned": {
     "note": "本项目自建材质白名单；准入=VMT 实体存在 且 $basetexture 指向的 VTF 实体存在",
-    "count": 10,
+    "count": 30,
     "names": [
       "coord2map/facade_concrete",
       "coord2map/roof",
@@ -4164,7 +4203,27 @@
       "coord2map/window_lit_warm",
       "coord2map/window_lit_cool",
       "coord2map/window_boarded",
-      "coord2map/curtain_glass"
+      "coord2map/curtain_glass",
+      "coord2map/window_glass_lit",
+      "coord2map/window_glass_lit2",
+      "coord2map/metro_wall_tile_a",
+      "coord2map/metro_wall_tile_b",
+      "coord2map/metro_platform_floor",
+      "coord2map/metro_ceiling_panel",
+      "coord2map/metro_tunnel_liner",
+      "coord2map/metro_light_tube",
+      "coord2map/metro_sign_station_1",
+      "coord2map/metro_sign_station_2",
+      "coord2map/metro_sign_station_3",
+      "coord2map/metro_sign_station_4",
+      "coord2map/metro_sign_direction",
+      "coord2map/metro_line_a",
+      "coord2map/metro_line_b",
+      "coord2map/metro_map",
+      "coord2map/metro_poster_a",
+      "coord2map/metro_poster_b",
+      "coord2map/metro_entrance_a",
+      "coord2map/metro_entrance_b"
     ],
     "entries": [
       {
@@ -4235,6 +4294,146 @@
         "vmt": "materials/coord2map/curtain_glass.vmt",
         "vtf": "materials/coord2map/curtain_glass.vtf",
         "basetexture": "coord2map/curtain_glass",
+        "verified": true
+      },
+      {
+        "name": "coord2map/window_glass_lit",
+        "vmt": "materials/coord2map/window_glass_lit.vmt",
+        "vtf": "materials/coord2map/window_glass_lit.vtf",
+        "basetexture": "coord2map/window_glass_lit",
+        "verified": true
+      },
+      {
+        "name": "coord2map/window_glass_lit2",
+        "vmt": "materials/coord2map/window_glass_lit2.vmt",
+        "vtf": "materials/coord2map/window_glass_lit2.vtf",
+        "basetexture": "coord2map/window_glass_lit2",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_wall_tile_a",
+        "vmt": "materials/coord2map/metro_wall_tile_a.vmt",
+        "vtf": "materials/coord2map/metro_wall_tile_a.vtf",
+        "basetexture": "coord2map/metro_wall_tile_a",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_wall_tile_b",
+        "vmt": "materials/coord2map/metro_wall_tile_b.vmt",
+        "vtf": "materials/coord2map/metro_wall_tile_b.vtf",
+        "basetexture": "coord2map/metro_wall_tile_b",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_platform_floor",
+        "vmt": "materials/coord2map/metro_platform_floor.vmt",
+        "vtf": "materials/coord2map/metro_platform_floor.vtf",
+        "basetexture": "coord2map/metro_platform_floor",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_ceiling_panel",
+        "vmt": "materials/coord2map/metro_ceiling_panel.vmt",
+        "vtf": "materials/coord2map/metro_ceiling_panel.vtf",
+        "basetexture": "coord2map/metro_ceiling_panel",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_tunnel_liner",
+        "vmt": "materials/coord2map/metro_tunnel_liner.vmt",
+        "vtf": "materials/coord2map/metro_tunnel_liner.vtf",
+        "basetexture": "coord2map/metro_tunnel_liner",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_light_tube",
+        "vmt": "materials/coord2map/metro_light_tube.vmt",
+        "vtf": "materials/coord2map/metro_light_tube.vtf",
+        "basetexture": "coord2map/metro_light_tube",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_sign_station_1",
+        "vmt": "materials/coord2map/metro_sign_station_1.vmt",
+        "vtf": "materials/coord2map/metro_sign_station_1.vtf",
+        "basetexture": "coord2map/metro_sign_station_1",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_sign_station_2",
+        "vmt": "materials/coord2map/metro_sign_station_2.vmt",
+        "vtf": "materials/coord2map/metro_sign_station_2.vtf",
+        "basetexture": "coord2map/metro_sign_station_2",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_sign_station_3",
+        "vmt": "materials/coord2map/metro_sign_station_3.vmt",
+        "vtf": "materials/coord2map/metro_sign_station_3.vtf",
+        "basetexture": "coord2map/metro_sign_station_3",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_sign_station_4",
+        "vmt": "materials/coord2map/metro_sign_station_4.vmt",
+        "vtf": "materials/coord2map/metro_sign_station_4.vtf",
+        "basetexture": "coord2map/metro_sign_station_4",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_sign_direction",
+        "vmt": "materials/coord2map/metro_sign_direction.vmt",
+        "vtf": "materials/coord2map/metro_sign_direction.vtf",
+        "basetexture": "coord2map/metro_sign_direction",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_line_a",
+        "vmt": "materials/coord2map/metro_line_a.vmt",
+        "vtf": "materials/coord2map/metro_line_a.vtf",
+        "basetexture": "coord2map/metro_line_a",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_line_b",
+        "vmt": "materials/coord2map/metro_line_b.vmt",
+        "vtf": "materials/coord2map/metro_line_b.vtf",
+        "basetexture": "coord2map/metro_line_b",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_map",
+        "vmt": "materials/coord2map/metro_map.vmt",
+        "vtf": "materials/coord2map/metro_map.vtf",
+        "basetexture": "coord2map/metro_map",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_poster_a",
+        "vmt": "materials/coord2map/metro_poster_a.vmt",
+        "vtf": "materials/coord2map/metro_poster_a.vtf",
+        "basetexture": "coord2map/metro_poster_a",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_poster_b",
+        "vmt": "materials/coord2map/metro_poster_b.vmt",
+        "vtf": "materials/coord2map/metro_poster_b.vtf",
+        "basetexture": "coord2map/metro_poster_b",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_entrance_a",
+        "vmt": "materials/coord2map/metro_entrance_a.vmt",
+        "vtf": "materials/coord2map/metro_entrance_a.vtf",
+        "basetexture": "coord2map/metro_entrance_a",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_entrance_b",
+        "vmt": "materials/coord2map/metro_entrance_b.vmt",
+        "vtf": "materials/coord2map/metro_entrance_b.vtf",
+        "basetexture": "coord2map/metro_entrance_b",
         "verified": true
       }
     ],

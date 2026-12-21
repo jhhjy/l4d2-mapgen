@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/metro_sign_station_3"
+	"$surfaceprop" "metal"
+	"%keywords" "l4d2,metro,sign"
+}

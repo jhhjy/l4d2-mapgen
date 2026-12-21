@@ -361,6 +361,9 @@ const opt = {
   metroBenchSpacing: Math.min(900, Math.max(100, num(args["metro-bench-spacing"], 620))),
   metroBenchAngles: str(args["metro-bench-angles"], ""),
   metroBenchLastOnly: !!args["metro-bench-last-only"],
+  // 【R603-W1-M12】站台停靠列车：官方 subwaycar_all_onetexture 模型；车厢数 0=按站自动（首末 2 节、中间 1 节）
+  metroTrainModel: str(args["metro-train-model"], "models/props_unique/subwaycar_all_onetexture.mdl"),
+  metroTrainCars: Math.max(0, Math.min(4, Math.round(num(args["metro-train-cars"], 0)))),
   // —— 第12批 P0-2：沿途侧室（壁龛 + 物资 + 感染点）——
   sideRooms: !flag(args["no-side-rooms"], false),
   maxSideRooms: num(args["max-side-rooms"], 8),   // 第23批：降默认值，给地面细节/密封留 t-junction 预算
@@ -3236,7 +3239,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
   // 5.7) 城市声景（凯凯V2 P0-4）：街道→urban.street，公园→smalltown_05.park，河岸→smalltown_01.river
   //      声音名全部从游戏 pak01_dir.vpk 的 soundscapes_urban.res / soundscapes_smalltown.res 核对过。
-  if (opt.soundscapes) {
+  // 【R603-W3-M22】metro 不走地面城市声景（collectedRoads 为空但旧 plan 仍撒了 9 个 urban.street 在地下）；
+  //   站厅/站台/隧道分层声景在 metro 分支内按 urban.underground_2 / urban.subway / urban.underground_1 铺设。
+  if (opt.soundscapes && !opt.metro) {
     const plan = planSoundscapes({
       roads: collectedRoads, greens, waterPolys,
       inRect: (p) => inRect(p), H, rng,
@@ -3381,7 +3386,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
   prog(82, "布置路灯");
   // 7) 路灯（真实模型 + 光源）
-  if (opt.lamps) {
+  // 【R603-M06】metro 是纯地下图，地面密封层外的地表路灯/街具不进画面却污染实体统计 → metro 下整段跳过。
+  if (opt.lamps && !opt.metro) {
     let lampCapped = 0;
     const place = (x, y) => {
       if (!inRect([x, y])) return;
@@ -3427,7 +3433,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   }
 
   // 7.5) 街景道具：沿道路两侧 + 绿地里摆放真实模型（材质已验证的 L4D2 原生道具）
-  if (opt.propsOn) {
+  // 【R603-M06】metro 是纯地下图，站厅道具全部在 metro 分支内手工摆放；这里的地表随机街景池
+  //   （ticketbooth_01/firepipe01/streetlight 等）会落在轨床面 z≈-767 污染模型统计，metro 下整段跳过。
+  if (opt.propsOn && !opt.metro) {
     // 街景池（第16批）：官方 props_street / props_urban / props_fairgrounds 等，已逐个核对 VPK 存在
     // 【R599】城市主题禁摆三类违和/过曝道具（整个街景段统一过滤，含下面的杂项轮换与自动素材展示）：
     //   ① props_urban/boat002（小艇）与 buoy001（浮标）属滨水件，R598 实拍落在塔楼南广场
@@ -4170,6 +4178,23 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const mF = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "concrete/concrete_floor_01" };
       const mN = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW" };
       const mMet = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+      // 【R603-W1】主代理裁定 R-1 / R-4 的共享尺度：
+      //   PF = 月台边缘距轨道中心 60u（原 TW+40=160u，4 m 的假月台边）；PH 在站厅循环内为 44u（原 96u≈2.44 m）。
+      //   R-3 隧道净高 TZ = zF + 340（原 zC=zF+576，14.6 m 高隧道像地下停车场）。
+      const PF = 60;
+      const TZ = zF + 340;
+      // 【R603-W1-M16】出口指示牌重用官方 models/props_urban/exit_sign001.mdl（hull 26×17u，薄面法线朝 ±X）。
+      //   yaw 约定：0 朝 +X，90 朝 +Y，180 朝 −X，270 朝 −Y。solid 0 不参与碰撞/NAV，仅作标识。
+      const _exitModel = "models/props_urban/exit_sign001.mdl";
+      const _placeExitSign = (ex, ey, ez, yaw, tag) => {
+        doc.entity("prop_dynamic", {
+          model: _exitModel,
+          origin: `${r2(ex)} ${r2(ey)} ${r2(ez)}`,
+          angles: `0 ${yaw} 0`, solid: "0", skin: "0", modelscale: "1", disableshadows: "1",
+          targetname: tag || "metro_exit_sign",
+        });
+        stats.metroExitSigns = (stats.metroExitSigns || 0) + 1;
+      };
 
       // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
       // 【R563 第八轮·材质去瘤】去掉城市合成楼后，mat.dominant 58.71%（concrete_floor_01）。
@@ -4211,40 +4236,183 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.box(gx0 - t4, gy0, zF - 32, gx0, gy1, zC + 32, mF);
       doc.box(gx1, gy0, zF - 32, gx1 + t4, gy1, zC + 32, mF);
 
+      // 【R603 连通修复 v6】到站隧道入口 X 坐标：每段 L 形隧道竖段落在下一站南墙，
+      //   若正对站厅中心会撞上 P1 安全屋（x±200）、P3 偏东安全屋（x+82..482）或停靠车厢；
+      //   统一按站偏移：P1 +400（避开安全屋与车厢，靠近 +650 楼梯井）、P2 居中（无安全屋）、
+      //   末站 −400（避开偏东安全屋）。首站无到站隧道，返回自身中心。
+      const _metroArrivalX = (idx) => {
+        const px = routePts[idx][0];
+        if (idx <= 0) return px;
+        if (idx === 1) return px + 400;
+        if (idx === routePts.length - 1) return px - 400;
+        return px;
+      };
       // 3) 站厅：每个路线点一个。不 push obstacles——站厅是通路，push 了连通性自检会当死路。
       for (const [hx, hy] of routePts) {
+        // 【R603-W1】站厅序号（0..3）在生成前锁定：瓷砖 A/B 交替、站名灯箱 1..4 都依赖它。
+        const _hallIdx = stats.metroHalls || 0;
+        const _snMat = `coord2map/metro_sign_station_${Math.min(4, _hallIdx + 1)}`;
         // 【11-20 修正 60】月台抬高 96（≈2.2 m 视感，实际引擎里是 1.5 个台阶的视觉台阶）。
-        // 修正 55 里月台和轨床同高，拍出来"整个大厅就是一整块灰地砖"，
-        // 完全看不出"站台 + 轨道沟"的高差 —— 地铁最认得出的剖面就是这个高差。
-        // 抬起来之后：月台面 zF+96、轨道沟 zF，边沿一圈黄色警示条，中间铺枕木 + 两根钢轨。
-        const _PH = 96;
+        // 【R603-W1-R1】主代理裁定：月台高差 96→44u（≈1.12 m，对真实 1.05–1.13 m 站台）。
+        const _PH = 44;
         const mPlat = {
-          // 【R563 第六轮·材质分流·metro-only】月台地面从 concrete_floor_01 分流到 blend_concrete_01，
-          // 压低单一材质面积占比（gate mat.dominant≤45%）；同色系水泥面，观感不变。
-          top: "concrete/blend_concrete_01",
-          side: opt.materialWall,
+          // 【R603-W1-M09】站台地面从 blend_concrete_01 换成自制防滑水磨石砖 metro_platform_floor；
+          //   侧面用 concrete_floor_02，让站台断面的“石材厚度”与地面有层次差。
+          top: "coord2map/metro_platform_floor",
+          side: "concrete/concrete_floor_02",
           bottom: "TOOLS/TOOLSNODRAW",
         };
-        doc.box(hx - HW, hy - HD, zF, hx + HW, hy - TW - 40, zF + _PH, mPlat);
-        doc.box(hx - HW, hy + TW + 40, zF, hx + HW, hy + HD, zF + _PH, mPlat);
-        // 黄色安全警示条：贴着轨道一侧的月台边沿，宽 36、凸出 6
+        // 【R603 连通修复 v2】44u 月台高差落在 Source nav 的 StepHeight(24) 与 JumpCrouchHeight(64) 死区，
+        //   既不能步行上台阶又不产生跳下边。改为在每侧月台内缘开一个 80u 宽的内嵌楼梯井（不向外墙开洞，
+        //   避开 P0/P3 站厅外没有底板的外圈），三级 11u 踏步 + 36u 底部平台把月台面 zF+44 降回轨行区地面 zF，
+        //   轨行区与隧道/站厅各层同高连通。楼梯井中心与安全栏乘降口对齐：2 节车在 x=hx−142，1 节车在 x=hx−128。
+        const _carsEff = Math.max(1, Math.min(2, opt.metroTrainCars > 0 ? opt.metroTrainCars
+          : ((_hallIdx === 0 || _hallIdx === routePts.length - 1) ? 2 : 1)));
+        // 【R603 连通修复 v4】楼梯井全部移到列车两端之外（hx±650），避开 1/2 节车厢碰撞体
+        //   （车厢即使 solid0 + spawnflags256 也可能被引擎当作碰撞体挡死轨行区）以及检查点安全屋：
+        //   2 节车尾 hx±526、1 节车尾 hx±256，+650 正好落在月台端头空档；首站 P0 西墙在底板外，
+        //   西轨行区无外圈地面可绕，故 P0 额外在 hx−650 再开一个楼梯井；其余站西轨行区经西墙检修门
+        //   可通外圈地面，只保留东侧一个井。安全栏开口与楼梯井一一对应。
+        const _notchOffs = (_hallIdx === 0) ? [-650, 650] : [650];
+        const _notchHalf = 40;
+        const _notchOuter = PF + 144;              // 楼梯井沿月台深度方向外沿：PF+144=204
+        const _notchSpans = _notchOffs.map((o) => [hx + o - _notchHalf, hx + o + _notchHalf]).sort((a, b) => a[0] - b[0]);
+        const _notchCx = hx + _notchOffs[_notchOffs.length - 1];
+        // 【R603 连通修复 v6】到站隧道在站厅南侧月台内出口：挖一条宽 120u 的入口楼梯槽
+        //   （x=_arrivalCx±60，南月台 d=HD−144..HD 外带），槽内 36u 落地承台 + 三级踏步
+        //   上到月台面；这样隧道 zF 地面直接接月台，再经 +650 楼梯下轨行区，不再被 44u 月台挡死。
+        const _arrivalCx = _hallIdx >= 1 ? _metroArrivalX(_hallIdx) : null;
+        const _portalHalf = 80;                    // 入口楼梯槽半宽 80（净宽 160，与隧道中央可走带 150 对齐）
+        const _portalInnerD = HD - 144;            // 楼梯槽内沿距离：HD−144≈407，内侧月台保留 PF..407
+        // 月台在 X 方向扣除所有楼梯井后的实心段（给月台面/黄条/盲道共用）
+        const _solidXSegs = [];
+        {
+          let _curX = hx - HW;
+          for (const [_na, _nb] of _notchSpans) {
+            if (_na - _curX > 1) _solidXSegs.push([_curX, _na]);
+            _curX = Math.max(_curX, _nb);
+          }
+          if (hx + HW - _curX > 1) _solidXSegs.push([_curX, hx + HW]);
+        }
+        // 【R603-W1-R4】月台内收：边缘从 TW+40=160 改 PF=60（轨道沟宽 120u≈3.05 m，车厢半宽 59.6u 正好落沟）。
+        //   每个楼梯井扣除 PF..HD 全深月台，再补 notchOuter..HD 的外侧台面，井底由踏步接回轨行区。
+        for (const _bs of [-1, 1]) {
+          const _ya = Math.min(hy + _bs * PF, hy + _bs * HD);
+          const _yb = Math.max(hy + _bs * PF, hy + _bs * HD);
+          const _yc0 = Math.min(hy + _bs * _notchOuter, hy + _bs * HD);
+          const _yc1 = Math.max(hy + _bs * _notchOuter, hy + _bs * HD);
+          // 南月台（bs=-1）且是到站厅：从实心段中挖掉入口楼梯槽 x=_arrivalCx±60，
+          //   只保留内侧月台 PF..HD−144；外侧 d=HD−144..HD 交给入口承台+踏步。
+          let _sideSegs = _solidXSegs;
+          if (_bs === -1 && _arrivalCx != null) {
+            const _p0 = _arrivalCx - _portalHalf, _p1 = _arrivalCx + _portalHalf;
+            _sideSegs = [];
+            for (const [_xa, _xb] of _solidXSegs) {
+              if (_p1 <= _xa || _p0 >= _xb) { _sideSegs.push([_xa, _xb]); continue; }
+              if (_p0 - _xa > 1) _sideSegs.push([_xa, _p0]);
+              if (_xb - _p1 > 1) _sideSegs.push([_p1, _xb]);
+            }
+          }
+          for (const [_xa, _xb] of _sideSegs) {
+            doc.box(_xa, _ya, zF, _xb, _yb, zF + _PH, mPlat);
+          }
+          for (const [_na, _nb] of _notchSpans) {
+            doc.box(_na, _yc0, zF, _nb, _yc1, zF + _PH, mPlat);
+          }
+          if (_bs === -1 && _arrivalCx != null) {
+            // 入口楼梯槽内侧保留的月台带（PF..HD−144）
+            const _iy0 = Math.min(hy - PF, hy - _portalInnerD);
+            const _iy1 = Math.max(hy - PF, hy - _portalInnerD);
+            doc.box(_arrivalCx - _portalHalf, _iy0, zF, _arrivalCx + _portalHalf, _iy1, zF + _PH, mPlat);
+          }
+        }
+        // 黄色安全警示条：贴着轨道一侧的月台边沿，宽 36、凸出 6；在所有楼梯井 x 区间断开。
         const mYellow = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
-        doc.box(hx - HW, hy - TW - 76, zF + _PH, hx + HW, hy - TW - 40, zF + _PH + 6, mYellow);
-        doc.box(hx - HW, hy + TW + 40, zF + _PH, hx + HW, hy + TW + 76, zF + _PH + 6, mYellow);
+        for (const _bs of [-1, 1]) {
+          const _yy0 = Math.min(hy + _bs * PF, hy + _bs * (PF + 36));
+          const _yy1 = Math.max(hy + _bs * PF, hy + _bs * (PF + 36));
+          for (const [_xa, _xb] of _solidXSegs) {
+            doc.box(_xa, _yy0, zF + _PH, _xb, _yy1, zF + _PH + 6, mYellow);
+          }
+        }
+        // 【R603-M07】启用盲道材质 coord2map/metro_tactile_yellow（原来落盘但 VMF 出现 0 次）：
+        //   ① 两侧月台沿黄条内侧 6u 起铺 24u 宽 × 2u 厚纵向盲道（zF+_PH+1..+3），楼梯井处断开；
+        //   ② 每厅闸机前（x=hx+120-70..-46，南北月台各一段）补 2 段横向提示盲道（24×120u）；
+        //   每厅 4 块 × 4 厅 = 16 块，贴地 3u 不改变通行净空。
+        // 【R603-W1】盲道起点随月台内收改为 PF+36+6=102，仍贴黄条内侧。
+        {
+          const mTactile = { top: "coord2map/metro_tactile_yellow", side: "coord2map/metro_tactile_yellow", bottom: "TOOLS/TOOLSNODRAW" };
+          const _t0 = PF + 36 + 6, _t1 = _t0 + 24;
+          for (const _bs of [-1, 1]) {
+            const _ty0 = Math.min(hy + _bs * _t0, hy + _bs * _t1);
+            const _ty1 = Math.max(hy + _bs * _t0, hy + _bs * _t1);
+            for (const [_xa, _xb] of _solidXSegs) {
+              doc.box(_xa, _ty0, zF + _PH + 1, _xb, _ty1, zF + _PH + 3, mTactile);
+            }
+          }
+          doc.box(hx - 280 - 70, hy + 236, zF + _PH + 1, hx - 280 - 46, hy + 356, zF + _PH + 3, mTactile);
+          doc.box(hx - 280 - 70, hy - 356, zF + _PH + 1, hx - 280 - 46, hy - 236, zF + _PH + 3, mTactile);
+          stats.metroTactiles = (stats.metroTactiles || 0) + 4;
+        }
+        // 【R603 连通修复 v2/v4】内嵌楼梯三级踏步：靠月台面 44u → 33/22/11 三级 → 轨行区 zF。
+        //   每个楼梯井中心各铺一组，南北月台对称。
+        {
+          const mStair = { top: "coord2map/metro_platform_floor", side: "concrete/concrete_floor_02", bottom: "TOOLS/TOOLSNODRAW" };
+          for (const _ncx of _notchOffs.map((o) => hx + o)) {
+            for (const _bs of [-1, 1]) {
+              // 【R603 连通修复 v5】楼梯口落地承台：轨行区边 y=PF 到首级踏步 y=PF+36 之间
+              //   原为 36u 宽踏空（P0 西井 / P3 东井在 ±4948 底板外更完全没有地面），
+              //   NAV 走不到第一级踏步。补一块顶面=zF 的承台，接住轨行区与踏步。
+              const _ly0 = Math.min(hy + _bs * PF, hy + _bs * (PF + 36));
+              const _ly1 = Math.max(hy + _bs * PF, hy + _bs * (PF + 36));
+              doc.box(_ncx - _notchHalf, _ly0, zF - 16, _ncx + _notchHalf, _ly1, zF, {
+                top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "TOOLS/TOOLSNODRAW",
+              });
+              for (let k = 0; k < 3; k++) {
+                const _st0 = PF + 36 + k * 36;
+                const _st1 = _st0 + 36;
+                const _sy0 = Math.min(hy + _bs * _st0, hy + _bs * _st1);
+                const _sy1 = Math.max(hy + _bs * _st0, hy + _bs * _st1);
+                const _zTop = zF + 11 * (k + 1);    // k=0 靠内（轨行区）顶 11，k=1 顶 22，k=2 靠外（月台面 44）顶 33
+                doc.box(_ncx - _notchHalf, _sy0, zF, _ncx + _notchHalf, _sy1, _zTop, mStair);
+              }
+              stats.metroStairs = (stats.metroStairs || 0) + 3;
+            }
+          }
+        }
+        // 【R603 连通修复 v6】到站隧道入口楼梯：南月台外带 d=HD−144..HD 已被挖成入口槽，
+          //   墙边落地承台（d=HD−36..HD，top=zF）+ 三级踏步 11/22/33 上到月台面（d≤HD−144）。
+          if (_arrivalCx != null) {
+            const mPortalStair = { top: "coord2map/metro_platform_floor", side: "concrete/concrete_floor_02", bottom: "TOOLS/TOOLSNODRAW" };
+            const _py0 = (d0, d1) => Math.min(hy - d0, hy - d1);
+            const _py1 = (d0, d1) => Math.max(hy - d0, hy - d1);
+            doc.box(_arrivalCx - _portalHalf, _py0(HD - 36, HD), zF - 16, _arrivalCx + _portalHalf, _py1(HD - 36, HD), zF, {
+              top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "TOOLS/TOOLSNODRAW",
+            });
+            for (let k = 0; k < 3; k++) {
+              const _d1 = HD - 36 - k * 36, _d0 = _d1 - 36;
+              const _top = zF + 11 * (k + 1);      // k=0 靠墙顶 11，k=1 顶 22，k=2 靠月台面顶 33
+              doc.box(_arrivalCx - _portalHalf, _py0(_d0, _d1), zF, _arrivalCx + _portalHalf, _py1(_d0, _d1), _top, mPortalStair);
+            }
+            stats.metroPortalStairs = (stats.metroPortalStairs || 0) + 3;
+          }
         // 【修正 98】轨床补地 + 枕木换材质：实拍 metro50/51 轨道沟里一格一格的纯黑方块，
         // 不是缺地面，是枕木用了 `Tools/toolsblack`——它不参与光照，永远纯黑。
         // 枕木改深灰混凝土（会受灯），轨床再垫一块地面防止看穿到 void。
-        doc.box(hx - HW, hy - TW - 40, zF - 16, hx + HW, hy + TW + 40, zF, {
+        doc.box(hx - HW, hy - PF, zF - 16, hx + HW, hy + PF, zF, {
           top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW",
         });
         // 轨道：枕木（每 80 一根）+ 两根钢轨（间距 60，metalwall003a）
+        // 【R603 连通修复 v5】站内枕木/钢轨也压平：枕木 zF..zF+2、钢轨 zF..zF+4（原 8/20 高）。
+        //   实测 20u 高的钢轨 + 8u 枕木会把 120u 轨行区切成 3 条窄带，NAV 只剩零散 25×25 小岛
+        //   （P2 轨行区 L1/L2 区域全部无 NAV），楼梯口下来的玩家接不上隧道。压平后轨行区整宽可采样。
         {
           const mSleeper = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           for (let sx = hx - HW + 60; sx < hx + HW - 40; sx += 80) {
-            doc.box(sx, hy - 52, zF, sx + 34, hy + 52, zF + 8, mSleeper);
+            doc.box(sx, hy - 52, zF, sx + 34, hy + 52, zF + 2, mSleeper);
           }
-          doc.box(hx - HW, hy - 30, zF + 8, hx + HW, hy - 22, zF + 20, mMet);
-          doc.box(hx - HW, hy + 22, zF + 8, hx + HW, hy + 30, zF + 20, mMet);
+          doc.box(hx - HW, hy - 30, zF, hx + HW, hy - 22, zF + 4, mMet);
+          doc.box(hx - HW, hy + 22, zF, hx + HW, hy + 30, zF + 4, mMet);
         }
         // 四角柱（撑到顶）：改成八边形柱 —— 地铁站厅的柱子是圆的，
         // 方柱一眼就成"地下室/停车场"。八边形用 prism 一次成型，
@@ -4261,16 +4429,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.prism(_octPts(hx + sx * HW, hy + sy * HD, 46), zF, zC, mF);
         }
         // 月台边缘黄线已经做在月台体上（见上），旧的两根金属条会埋在月台里，删掉
-        // 站厅灯 3×3（吊顶压到 zF+300 后，灯必须跟着降到吊顶下面，否则整厅全黑）
-        // 【修正 60】亮度从 300 降到 190、距离 1600→1300：9 盏 300 亮度的灯把整个厅
-        // 打成"白炽厂房"，实拍 metro22 里车体和墙全过曝成白色，看不出材质。
+        // 【R603-W1-M15】厅主灯照度分级：9 盏主灯改 210 232 255 200 / 1500，并给两侧月台中线各补 1 盏
+        //   200 228 255 170 / 1200（zF+250），让站台面/安全栏/车厢受光均匀、灯槽下方不过曝。
         for (let lx = -1; lx <= 1; lx++) {
           for (let ly = -1; ly <= 1; ly++) {
             doc.entity("light", {
               origin: `${r2(hx + lx * HW * 0.5)} ${r2(hy + ly * HD * 0.5)} ${r2(zF + 250)}`,
-              _light: "190 214 240 190", _distance: "1300", _lightHDR: "-1 -1 -1 1",
+              _light: "210 232 255 200", _distance: "1500", _lightHDR: "-1 -1 -1 1",
             });
           }
+        }
+        for (const _ps of [-1, 1]) {
+          doc.entity("light", {
+            origin: `${r2(hx)} ${r2(hy + _ps * (PF + (HD - PF) / 2))} ${r2(zF + 250)}`,
+            _light: "200 228 255 170", _distance: "1200",
+          });
         }
         // 【11-20 修正 47】站厅顶盖：这是"抬头看天"的最后一块缺口。
         // 修正 46 只给隧道轴线封了顶，站厅（不在隧道轴上的那 48×36 m 大厅）
@@ -4288,10 +4461,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 实拍 metro28_c 顶部那条纯黑横带就是这层空腔：吊顶只有 40 厚，往上到 -192 是
         // 一整层没光的空腔，VRAD 光根本进不去，任何角度看到腔体边缘就是死黑。
         // 填实后顶面直接压住 -192，与结构顶板齐平，黑带根除。
+        // 【R603-W1-M10】吊顶填实盒底面换 coord2map/metro_ceiling_panel（浅灰铝板分缝），
+        //   顶面/侧面完全藏在结构顶与外墙里，直接 nodraw 省面积、避免无效材质占比。
         doc.box(hx - HW, hy - HD, zF + 300, hx + HW, hy + HD, zC, {
-          top: "concrete/concrete_floor_01",
-          side: "concrete/concrete_floor_01",
-          bottom: "concrete/concrete_floor_01",
+          top: "TOOLS/TOOLSNODRAW",
+          side: "TOOLS/TOOLSNODRAW",
+          bottom: "coord2map/metro_ceiling_panel",
         });
         // 【R563 二十次裁定】这一段是"入口大厅"路径（metroHallCaps），不是主站厅；
         //   灯箱统一改到主站厅（metroHallWalls 分支）里做，这里不再排队。
@@ -4304,65 +4479,72 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 门洞朝四个方向都开：L 形隧道的接入口方向不固定，四面开保证通路不被墙截死。
         {
           const _wt = 40;                      // 墙厚
-          const _dhw = Math.round(TW + 60);    // 「接隧道那面」的门洞半宽：略宽于隧道半宽
-          const _dw = 120;                     // 「不接隧道那面」的检修门半宽（240 宽，够人过）
+          // 【R603-M05】门洞半宽对齐隧道侧壁外沿：原 TW+60=180 比侧壁外沿 TW+WT=160 每侧多 20u，
+          //   门洞与隧道接口两侧各留一条 20u 宽、340u 高的漏缝；改为 TW+_wt（=160）后边界与侧壁外沿齐平。
+          const _dhw = Math.round(TW + _wt);   // 「接隧道那面」的门洞半宽：与隧道侧壁外沿一致
+          const _dw = 120;                     // 「不接隧道那面」的检修门半宽（240 宽，恢复原始尺度）
           const _dh = 340;                     // 门洞净高
-          // 墙面材质：不能用 coord2map/facade_tile —— 那是"建筑外立面窗格"；
-          // 也不能用 concrete/cinderwall02 —— 它的砌块颗粒太大，576 高的墙只排得下 5 皮，
-          // 实拍 metro18_a 看着像整面玻璃幕墙。改用和地面同一套灰色瓷砖 concrete_floor_01，
-          // 墙地同材质，视觉上才是一个站厅。
-          const mWall = { top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "concrete/concrete_floor_01" };
-          // 【修正 60】VPK 里查到的真地铁白瓷砖墙：concrete/concrete_floor_01（之前用的
-          // concrete_floor_01 是大块灰地砖，铺到墙上像写字楼幕墙）。腰线用 concrete/street_overlay_parkingstripe，
-          // 一条 60 高的黄带，是地铁站最典型的识别符号。
-          const mBand = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "concrete/street_overlay_parkingstripe" };
-          // 吊顶灯带的发光面板（VPK 里的白顶棚材质 metal/ceiling_white01）
-          const mPanel = { top: "metal/ceiling_white01", side: "metal/ceiling_white01", bottom: "metal/ceiling_white01" };
+          // 【R603-W1-M08】站厅墙砖：自制釉面瓷砖 metro_wall_tile_a/_b 按厅号 A/B 交替（白 / 米白），
+        //   柱列共用 mWall，墙面 + 柱子形成统一的白瓷砖地铁站基调；边带仍保留黄漆腰线。
+        const _wallTile = (_hallIdx % 2 === 0) ? "coord2map/metro_wall_tile_a" : "coord2map/metro_wall_tile_b";
+        const mWall = { top: _wallTile, side: _wallTile, bottom: _wallTile };
+        const mBand = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "concrete/street_overlay_parkingstripe" };
+        // 吊牌金属框材质（原误标为灯带面板 mPanel，现只作金属件）
+        const mPanel = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
           // 【11-20 修正 49】四面都开大洞的版本（修正 48）实拍 metro16_a 仍是大半面墙在漏：
           // 隧道半宽 TW≈591，门洞宽就成了 1302，占站厅面宽 1890 的七成，
           // 透过这个洞看出去就是街区/天空。现在先算出所有隧道段矩形，
           // 只有**真的从这一面穿进来**才开大门洞，其余三面只留一扇 240 宽的检修门。
           const _segsT = [];
           for (let i = 0; i + 1 < routePts.length; i++) {
-            const [ax, ay2] = routePts[i], [bx2, by2] = routePts[i + 1];
-            const loX = Math.min(ax, bx2), hiX = Math.max(ax, bx2);
+            const [ax, ay2] = routePts[i], [, by2] = routePts[i + 1];
+            // 【R603 连通修复 v6】竖段实际中心 vx 用 _metroArrivalX(i+1)，横段也收在 vx
+            const vx = _metroArrivalX(i + 1);
+            const loX = Math.min(ax, vx), hiX = Math.max(ax, vx);
             const loY = Math.min(ay2, by2), hiY = Math.max(ay2, by2);
             _segsT.push({ x0: loX - _wt, x1: hiX + _wt, y0: ay2 - TW - _wt, y1: ay2 + TW + _wt });
-            _segsT.push({ x0: bx2 - TW - _wt, x1: bx2 + TW + _wt, y0: loY - _wt, y1: hiY + _wt });
+            _segsT.push({ x0: vx - TW - _wt, x1: vx + TW + _wt, y0: loY - _wt, y1: hiY + _wt });
           }
           const _crossT = (x0, x1, y0, y1) => _segsT.some(s => s.x1 > x0 && s.x0 < x1 && s.y1 > y0 && s.y0 < y1);
           // 南北墙（沿 X 展开，顺带盖住东西墙的角）
           for (const s of [1, -1]) {
             const yA = s > 0 ? hy + HD : hy - HD - _wt;
             const yB = s > 0 ? hy + HD + _wt : hy - HD;
-            const _w = _crossT(hx - _dhw, hx + _dhw, yA, yB) ? _dhw : _dw;
-            doc.box(hx - HW - _wt, yA, zF, hx - _w, yB, zC, mWall);
-            doc.box(hx + _w, yA, zF, hx + HW + _wt, yB, zC, mWall);
-            doc.box(hx - _w, yA, zF + _dh, hx + _w, yB, zC, mWall);
-            // 黄色腰线（贴在墙内侧 6 厚，只覆盖实墙段，跨过检修门会悬空，所以两段分开铺）
+            // 南墙门洞中心：到站隧道进门时按 _arrivalCx 偏移，其余按站厅中心 hx
+            const _cW = (s < 0 && _arrivalCx != null) ? _arrivalCx : hx;
+            const _tCross = _crossT(_cW - _dhw, _cW + _dhw, yA, yB);
+            const _w = _tCross ? _dhw : _dw;
+            // 【R603 连通修复 v2/v6】南北墙各一单门洞；南墙到站厅门洞与偏移后的隧道入口对齐。
+            doc.box(hx - HW - _wt, yA, zF, _cW - _w, yB, zC, mWall);
+            doc.box(_cW + _w, yA, zF, hx + HW + _wt, yB, zC, mWall);
+            doc.box(_cW - _w, yA, zF + _dh, _cW + _w, yB, zC, mWall);
+            // 黄色腰线（贴在墙内侧 6 厚，只覆盖实墙段）
             const _by0 = s > 0 ? hy + HD - 6 : hy - HD;
             const _by1 = s > 0 ? hy + HD : hy - HD + 6;
-            doc.box(hx - HW - _wt, _by0, zF + 150, hx - _w, _by1, zF + 210, mBand);
-            doc.box(hx + _w, _by0, zF + 150, hx + HW + _wt, _by1, zF + 210, mBand);
+            doc.box(hx - HW - _wt, _by0, zF + 150, _cW - _w, _by1, zF + 210, mBand);
+            doc.box(_cW + _w, _by0, zF + 150, hx + HW + _wt, _by1, zF + 210, mBand);
             // 【R563 五次裁定】站厅南北实墙嵌两块广告灯箱（一个冷白窗玻 + 一个自发光灯箱）。
             //   依据：门禁 visual.family_ok>=5 要求至少 5 类材质家族，metro 长期只有
             //   ground/wall/roof/nature 四类（metro_c1 实测被判 NOT_MET）；这两块玻璃补上 glass 家族的两个变体，
             //   同时是地铁站最真实的识别物（站台灯箱广告）。只在实墙段放（_w<=120），不跨门洞。
-            if (_w <= 120) {
+            if (!_tCross) {
               const mAdA = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
               const mAdB = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
-              doc.box(hx - HW + 90, _by0, zF + 230, hx - HW + 390, _by1, zF + 470, mAdA);
-              doc.box(hx + HW - 390, _by0, zF + 230, hx + HW - 90, _by1, zF + 470, mAdB);
+              // 【R603-M04】墙面灯箱原来顶到 zF+470，被吊顶（zF+300 填实到 zC）截掉 170u，且与下方
+              //   N/S 墙 shopfront 广告盒 x/z 重叠；现统一压到吊顶以下 zF+150..290（与东西墙同高），
+              //   并在灯箱中心 zF+220 补暖光（取代被删的 N/S 墙广告盒补光，亮度/距离沿用 130/560）。
+              doc.box(hx - HW + 90, _by0, zF + 150, hx - HW + 390, _by1, zF + 290, mAdA);
+              doc.box(hx + HW - 390, _by0, zF + 150, hx + HW - 90, _by1, zF + 290, mAdB);
+              const _adCy = (_by0 + _by1) / 2;
+              for (const _adCx of [hx - HW + 240, hx + HW - 240]) {
+                doc.entity("light", {
+                  origin: `${r2(_adCx)} ${r2(_adCy)} ${r2(zF + 220)}`,
+                  _light: "255 236 205 130", _distance: "560",
+                });
+              }
             }
-            // 【R563 十次裁定】南北墙的灯箱只在"实墙段"生效（门洞越宽越放不下），
-            //   实测 metro_c3 的门洞全是 660 半宽，墙上一块都没放下 → glass 家族仍是 1 个变体。
-            //   吊顶一定实心，所以再在站厅吊顶下贴两块灯箱（-8 厚，紧贴 zC），保证任何一张地铁图都有 2 个玻璃变体。
-            if (s > 0) {
-              const mCeilA = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
-              const mCeilB = { top: "coord2map/window_glass_lit", side: "coord2map/window_glass_lit", bottom: "coord2map/window_glass_lit" };
-              doc.box(hx - 320, hy - 180, zC - 10, hx - 20, hy + 180, zC - 2, mCeilA);
-              doc.box(hx + 20, hy - 180, zC - 10, hx + 320, hy + 180, zC - 2, mCeilB);
-            }
+            // 【R603-M03】原“吊顶下贴两块灯箱”位于 zC-10..zC-2，该区间已被 zF+300..zC 的吊顶填实
+            //   整块占满（静态推断完全不可见，却仍计玻璃面积）；已删除，可见玻璃灯箱由 4646-4652 承担。
           }
           // 东西墙（只铺南北墙之间那一段，避免重叠笔刷）
           for (const s of [1, -1]) {
@@ -4378,13 +4560,114 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             doc.box(_bx0, hy - HD, zF + 150, _bx1, hy - _w, zF + 210, mBand);
             doc.box(_bx0, hy + _w, zF + 150, _bx1, hy + HD, zF + 210, mBand);
           }
+          // 【R603 连通修复 v5】检修门门槛台阶：月台面 zF+44，门外大地面 zF，落差 44 落在
+          //   L4D2 NAV 的 24..64 死区（既不能上也不能 drop），导致 P0/P2/P3 站台与门外地面全断。
+          //   每个非隧道侧门洞外补 3 级踏步（顶 zF+33/22/11，深 36，宽 220），像真地铁出入口。
+          //   只铺在 ±4940 地图底板内：P0 西/南、P3 东/北贴着地图边界，外侧无地面，直接跳过。
+          {
+            const _mStep = { top: "concrete/concrete_floor_02", side: "concrete/concrete_floor_02", bottom: "TOOLS/TOOLSNODRAW" };
+            const _inMap = (x0, x1, y0, y1) => Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)) < 4940;
+            const _stepRow = (horiz, innerFace, outward, center) => {
+              // innerFace=墙内皮：第一级踏步从墙内皮起铺，40u 深正好穿过 40u 墙厚（补上门槛地板，
+              // 否则门洞下方 40u 厚是空的，NAV 跨不过墙）；之后两级在门外，再落大地面。
+              for (let k = 0; k < 3; k++) {
+                const _d0 = k * 40, _d1 = _d0 + 40;
+                const _top = zF + 33 - 11 * k;
+                const _a0 = innerFace + outward * _d0, _a1 = innerFace + outward * _d1;
+                const _lo = Math.min(_a0, _a1), _hi = Math.max(_a0, _a1);
+                if (horiz) {
+                  if (!_inMap(_lo, _hi, center - 110, center + 110)) continue;
+                  doc.box(_lo, center - 110, zF - 12, _hi, center + 110, _top, _mStep);
+                } else {
+                  if (!_inMap(center - 110, center + 110, _lo, _hi)) continue;
+                  doc.box(center - 110, _lo, zF - 12, center + 110, _hi, _top, _mStep);
+                }
+              }
+            };
+            for (const s of [1, -1]) {
+              const yA = s > 0 ? hy + HD : hy - HD - _wt;
+              const yB = s > 0 ? hy + HD + _wt : hy - HD;
+              const _scx = (s < 0 && _arrivalCx != null) ? _arrivalCx : hx; // 南墙门洞与偏移隧道对齐
+              if (!_crossT(_scx - _dhw, _scx + _dhw, yA, yB)) {
+                _stepRow(false, s > 0 ? hy + HD : hy - HD, s, _scx);
+              }
+              const xA = s > 0 ? hx + HW : hx - HW - _wt;
+              const xB = s > 0 ? hx + HW + _wt : hx - HW;
+              if (!_crossT(xA, xB, hy - _dhw, hy + _dhw)) {
+                _stepRow(true, s > 0 ? hx + HW : hx - HW, s, hy);
+              }
+            }
+            stats.metroDoorSteps = (stats.metroDoorSteps || 0) + 1;
+          }
 
+          // 【R603 连通修复 v2】原外墙北/南/西三组台阶已删除：P0 西/南、P3 东/北都在
+          //   ±4948 底板之外，台阶脚落不到地面且 P0 南侧贴着 y=-4948 边界墙。
+          //   改为上一段每侧月台内嵌楼梯（_notchCx），直接接轨行区 zF 地面。
+          // 【R603-W1-M11】半高站台安全栏：沿两侧站台缘内侧 y=hy±(PF+80)=±140 布置，
+          //   玻璃栏板（window_glass）z0+2..z0+40 + 金属顶横杆 z0+40..z0+47 + 开口两侧立柱 z0..z0+52。
+          //   开口与 M12 车厢门位对齐：2 节车 4 个门区（±142 / ±398，净宽 60），1 节车保留车门 ±128 + 两端疏散口 ±256；
+          //   【R603 连通修复 v4】楼梯井全部移到列车两端之外（±650）：1 节车保留车门 ±128 + 两端疏散口 ±256；
+          //   2 节车保留 ±142/±398 四个车门区（净宽 60），另在 ±650 楼梯口各开 80u。
+          //   首站 P0 有 ±650 两个楼梯口，安全栏开口宽 2×60+2×80=280，栏长 1502.8 → 连续率 81.4%≥80%；
+          //   其余站 3×60+1×80=260 → 连续率 82.7%≥80%，每侧开口 4 处。
+          const _baseOpen = _carsEff === 2
+            ? [[-398, 60], [-142, 60], [142, 60], [398, 60]]
+            : [[-256, 44], [-128, 60], [128, 60], [256, 44]];
+          const _openings = [..._baseOpen, ..._notchOffs.map((o) => [o, 80])].sort((a, b) => a[0] - b[0]);
+          {
+            const mRail = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
+            const mRailGlass = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
+            const _z0 = zF + _PH;
+            const _rx0 = hx - HW + 36, _rx1 = hx + HW - 36;
+            for (const _bs of [-1, 1]) {
+              const _by = hy + _bs * (PF + 80);
+              let _cur = _rx0;
+              // 栏端立柱
+              doc.box(_rx0, _by - 8, _z0, _rx0 + 14, _by + 8, _z0 + 52, mRail);
+              doc.box(_rx1 - 14, _by - 8, _z0, _rx1, _by + 8, _z0 + 52, mRail);
+              for (const [ox, ow] of _openings) {
+                const _g0 = hx + ox - ow / 2, _g1 = hx + ox + ow / 2;
+                if (_g0 - _cur > 8) {
+                  doc.box(_cur, _by - 2, _z0 + 2, _g0, _by + 2, _z0 + 40, mRailGlass);
+                  doc.box(_cur, _by - 7, _z0 + 40, _g0, _by + 7, _z0 + 47, mRail);
+                }
+                // 开口两侧立柱（立柱压在栏板端头，不占开口净宽）
+                doc.box(_g0 - 14, _by - 8, _z0, _g0, _by + 8, _z0 + 52, mRail);
+                doc.box(_g1, _by - 8, _z0, _g1 + 14, _by + 8, _z0 + 52, mRail);
+                _cur = _g1;
+                stats.metroBarrierOpenings = (stats.metroBarrierOpenings || 0) + 1;
+              }
+              if (_rx1 - _cur > 8) {
+                doc.box(_cur, _by - 2, _z0 + 2, _rx1, _by + 2, _z0 + 40, mRailGlass);
+                doc.box(_cur, _by - 7, _z0 + 40, _rx1, _by + 7, _z0 + 47, mRail);
+              }
+              stats.metroBarrierSides = (stats.metroBarrierSides || 0) + 1;
+            }
+          }
+          // 【R603-W1-M12】站台列车：官方 subwaycar_all_onetexture（hull X±256.4 / Y±59.6 / Z-2.1..156.3）。
+          //   轨顶 zF+20，取 origin z=zF+46 让车厢地板面与月台面 zF+44 齐平（门区可跨入）。
+          {
+            const _trainCenters = _carsEff === 2 ? [hx - 270, hx + 270] : [hx];
+            for (let _ti = 0; _ti < _trainCenters.length; _ti++) {
+              doc.entity("prop_dynamic", {
+                model: opt.metroTrainModel,
+                origin: `${r2(_trainCenters[_ti])} ${r2(hy)} ${r2(zF + 46)}`,
+                // 【R603 连通修复 v2】solid 6→0：车厢模型半宽 59.6u 几乎塞满 120u 宽轨行区，
+                //   实体碰撞会把站厅轨行区地面 NAV 切成两半并在车顶 z≈-564 生成孤岛
+                //   （实测 44u 平台断流时主连通率只有 35.4%）。先保持无碰撞让轨行区 NAV 连续，
+                //   车门/车体视觉保留；后续如需真实车体碰撞须做分段碰撞并留出乘降口通路。
+                angles: "0 0 0", solid: "0", spawnflags: "256", skin: "0", modelscale: "1", disableshadows: "0",
+                // spawnflags 256 = "Start with collision disabled"（base.fgd prop_dynamic_base）：
+                //   solid 0 仍可能被 vbsp 当成碰撞体生成 NAV 障碍，加 256 双保险；楼梯也已避到车体两端。
+                targetname: `metro_train_${_hallIdx + 1}_${_ti + 1}`,
+              });
+              stats.metroTrainCars = (stats.metroTrainCars || 0) + 1;
+            }
+          }
           // 站厅细节（2026-11-20）：只上游戏自带模型 + 少量笔刷，控制笔刷数。
           // 长椅：默认两侧月台各 3 张，面朝轨道；可用 --metro-bench-* 换成末站 3 张室内大椅。
-          // 注意偏移要夹在站厅半深内：TW≈591 时 TW+150 会跑到墙外（第一版就摆到街上了）。
-          // 另外 TW+150 会和柱列 y=HD-170 撞同一条线，第三张正好压柱被剔除；
-          // 往轨道边挪到 TW+80，既在月台内，也避开柱列。
-          const _benchOff = Math.min(TW + 80, HD - 120);
+          // 【R603-W1】安全栏在 ±140，长椅后移到 PF+130=190，避免与栏板重叠（栏后净宽 404u）。
+          const _benchOff = Math.min(PF + 130, HD - 120);
           const _benchY = [hy - _benchOff, hy + _benchOff].slice(0, opt.metroBenchSides);
           const _isLastHall = (stats.metroHalls || 0) === routePts.length - 1;
           if (opt.metroBenchCount > 0 && _benchY.length > 0 && (!opt.metroBenchLastOnly || _isLastHall)) {
@@ -4445,36 +4728,45 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             ];
             for (let q = 0; q < 10; q++) {
               const s2 = (q % 2) ? 1 : -1;
-              const px = hx + (rng() * 2 - 1) * (HW - 200);
-              const py = hy + s2 * (TW + 120 + rng() * (HD - TW - 200));
+              // 【R603-W3-M20/M21】末站东侧留出功能房区，杂物 x 上限收到 HW−260；闸机排 x=hx+120±延伸带内跳过。
+              const _jLast = _hallIdx === routePts.length - 1;
+              const _jSpan = _jLast ? HW - 260 : HW - 200;
+              const px = hx + (rng() * 2 - 1) * _jSpan;
+              // 【R603-W1】杂物带随月台内收改到 PF+180（安全栏 147 之外）..HD−120；柱列在 HD−170 仍需避让。
+              const py = hy + s2 * (PF + 180 + rng() * Math.max(40, HD - PF - 300));
               if (Math.abs(py - (hy + s2 * (HD - 170))) < 70) continue;   // 别和柱子重叠
+              if (Math.abs(px - (hx - 280)) < 78 && Math.abs(py - hy) > 150) continue; // 避开西侧闸机排
+              // 【R603 连通修复 v4】避开所有月台内嵌楼梯井（±650±40，y∈PF..PF+144 及上方净空）。
+              if (_notchSpans.some(([na, nb]) => px > na - 35 && px < nb + 35 && Math.abs(py - hy) < _notchOuter + 55)) continue;
               const _jm = _junk[q % _junk.length];
-              doc.entity(propEntity(_jm), {
+              // 【R603-W0 收尾】airport/luggage1/3 在 vbsp 报「必须用动态实体」并被删除：
+              //   行李类统一改 prop_dynamic + solid 0，既消掉编译报错也保留站厅撤离氛围。
+              const _jdyn = /airport\/luggage/.test(_jm);
+              const _jcls = _jdyn ? "prop_dynamic" : propEntity(_jm);
+              doc.entity(_jcls, {
                 model: _jm,
                 origin: `${r2(px)} ${r2(py)} ${r2(zF + _PH)}`,
-                angles: `0 ${Math.round(rng() * 360)} 0`, solid: isPhysicsOnly(_jm) ? "6" : "2", skin: "0",
+                angles: `0 ${Math.round(rng() * 360)} 0`,
+                solid: _jdyn ? "0" : (isPhysicsOnly(_jm) ? "6" : "2"), skin: "0",
                 disableshadows: "1", targetname: "station_junk",
               });
             }
           }
-          // 【修正 71】闸机排：地铁站最认得出的一件东西，比再多行李都管用。
-          // 每侧月台 4 台机身（30 深 × 90 宽 × 105 高）并排成 3 条通道，落在月台面，
-          // 机身用站厅同款金属，顶上盖一块玻璃当刷卡面板。
+          // 【R603-W3-M20】闸机阵列规范化：南北月台各 1 排 × 3 台（共 6 台/厅），
+          //   机身 30×90×105，机间净通道 40u（1.0 m），外侧留 36u 靠墙通道（>玩家 32u 碰撞宽）；
+          //   y 中心 ±210/±340/±470 → 机身边缘 [165,255][295,385][425,515]，通道 255..295、385..425。
           {
             const _mtl = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
             const _gls = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "glass/urban_glass_03" };
-            // 位置必须真的落在月台范围内：北月台 y 267..658、南月台 -444..-233。
-            // 上一版按 300+k*120 排，第 4 台直接排到墙外去了。
-            const _rows = [[1, [340, 470]], [-1, [-280, -400]]];
-            for (const [s, ys] of _rows) {
-              for (const gy of ys) {
-                const gx = hx + 120;                       // 【修正 73】挪到厅中线偏东，机位 1（-3100 朝东）正对，机位 3（-2500 朝西）也能扫到
-                doc.box(gx - 15, hy + gy - 45, zF + _PH, gx + 15, hy + gy + 45, zF + _PH + 105, _mtl);
-                doc.box(gx - 18, hy + gy - 48, zF + _PH + 105, gx + 18, hy + gy + 48, zF + _PH + 113, _gls);
-                // （这里原来调了 cnt()，但 cnt 只在载具块里定义，metro 段一跑就 "cnt is not defined"）
-              }
+            // 【R603 连通修复 v4】闸机排从 x=hx+120 移到西侧 x=hx−280：北门洞 x=hx±120 完全腾空，
+            //   也不再压 P0 北侧外圈大地面入口、P3 功能房（x≥615）与安全屋（P1 x±200，闸机 x−295..−265 在外）。
+            const _gateYs = [210, 340, 470, -210, -340, -470];
+            const _gateX = hx - 280;
+            for (const _gy of _gateYs) {
+              doc.box(_gateX - 15, hy + _gy - 45, zF + _PH, _gateX + 15, hy + _gy + 45, zF + _PH + 105, _mtl);
+              doc.box(_gateX - 18, hy + _gy - 48, zF + _PH + 105, _gateX + 18, hy + _gy + 48, zF + _PH + 113, _gls);
+              stats.metroGates = (stats.metroGates || 0) + 1;
             }
-            stats.metroGates = (stats.metroGates || 0) + 4;
           }
           // 【修正 75】站厅补"售票机排 + 竖向导视牌" —— 闸机有了、售票机没有，
           // 站厅还是像个空仓库。售票机用笔刷拼（游戏里没有现成 mdl），
@@ -4482,25 +4774,76 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           {
             const _mtl2 = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a" };
             const _scr = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: "glass/urban_glass_03" };
-            const _tvY = hy + HD - 90;                 // 贴北墙内侧，避开闸机排（y 340/470）
-            for (let k = -2; k <= 2; k++) {
-              const _tx = hx + k * 230;
-              doc.box(_tx - 35, _tvY - 28, zF + _PH, _tx + 35, _tvY + 28, zF + _PH + 150, _mtl2);
-              // 屏幕：正面（朝厅内，y 小的一侧）贴一块 2 厚的玻璃
-              doc.box(_tx - 26, _tvY - 30, zF + _PH + 72, _tx + 26, _tvY - 28, zF + _PH + 132, _scr);
-              doc.entity("light", {
-                origin: `${r2(_tx)} ${r2(_tvY - 70)} ${r2(zF + _PH + 110)}`,
-                _light: "190 225 255 90", _distance: "260",
+            // 【R603 连通修复 v4】TVM 从北门中央分列到门洞两侧：西组 -640/-560，东组 380/460/540；
+          //   北门洞 x=hx±120 与门内外通路彻底腾空；机身高度从 150 收到 105（顶 zF+149），
+          //   不再顶住墙面玻璃灯箱下沿 zF+150；东组最右 x+575 < P3 功能房西墙 x+615，留 40u。
+          const _tvY = hy + HD - 90;                 // 贴北墙内侧
+          const _tvmOffs = [-640, -560, 380, 460, 540];
+          for (const _to of _tvmOffs) {
+            const _tx = hx + _to;
+            doc.box(_tx - 35, _tvY - 28, zF + _PH, _tx + 35, _tvY + 28, zF + _PH + 105, _mtl2);
+            // 屏幕：正面（朝厅内，y 小的一侧）贴一块 2 厚的玻璃
+            doc.box(_tx - 26, _tvY - 30, zF + _PH + 72, _tx + 26, _tvY - 28, zF + _PH + 96, _scr);
+            doc.entity("light", {
+              origin: `${r2(_tx)} ${r2(_tvY - 70)} ${r2(zF + _PH + 110)}`,
+              _light: "190 225 255 90", _distance: "260",
+            });
+          }
+          stats.metroTicketMachines = (stats.metroTicketMachines || 0) + 5;
+          }
+          // 【R603-W3-M21】末站东侧功能房 2 间（车控室 / 设备间）：180×160u 净空（外皮 172×200u），
+          //   西墙开 90×90u 观察窗（coord2map/window_glass），朝厅侧墙开 56u 净门洞 + prop_door_rotating
+          //   （door_interior_112_01，高 111.6u 正好进 112u 门洞），室内补 1 盏灯；不动站厅外墙/不改 nav 主干。
+          if (_hallIdx === routePts.length - 1) {
+            const _rxA = hx + HW - 172;              // 房间西墙外皮 x=615
+            const _rxB = hx + HW;                    // 贴站厅东墙内皮 x=787
+            const _rcx = hx + HW - 86;               // 门洞/房间中心 x=701
+            const _z0 = zF + _PH, _z1 = zF + 300;
+            const _mGlRoom = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
+            for (const _rd of [{ yc: 370, y0: 270, y1: 470, door: "s" }, { yc: -370, y0: -470, y1: -270, door: "n" }]) {
+              const _ry0 = hy + _rd.y0, _ry1 = hy + _rd.y1;
+              const _gwy0 = hy + _rd.yc - 45, _gwy1 = hy + _rd.yc + 45;
+              // 西墙（观察窗 y=yc±45，z=z0+100..+190）
+              doc.box(_rxA, _ry0, _z0, _rxA + 10, _ry1, _z0 + 100, mWall);
+              doc.box(_rxA, _ry0, _z0 + 190, _rxA + 10, _ry1, _z1, mWall);
+              doc.box(_rxA, _ry0, _z0 + 100, _rxA + 10, _gwy0, _z0 + 190, mWall);
+              doc.box(_rxA, _gwy1, _z0 + 100, _rxA + 10, _ry1, _z0 + 190, mWall);
+              doc.box(_rxA + 3, _gwy0, _z0 + 100, _rxA + 7, _gwy1, _z0 + 190, _mGlRoom);
+              // 门墙（A 在南墙 y0..y0+10；B 在北墙 y1−10..y1），门洞 x=rcx±28 净宽 56、高 112
+              const _dy0 = _rd.door === "s" ? _ry0 : _ry1 - 10;
+              const _dy1 = _dy0 + 10;
+              const _dw0 = _rcx - 28, _dw1 = _rcx + 28;
+              doc.box(_rxA, _dy0, _z0, _dw0, _dy1, _z1, mWall);
+              doc.box(_dw1, _dy0, _z0, _rxB, _dy1, _z1, mWall);
+              doc.box(_dw0, _dy0, _z0 + 112, _dw1, _dy1, _z1, mWall);
+              // 另一侧整墙
+              if (_rd.door === "s") doc.box(_rxA, _ry1 - 10, _z0, _rxB, _ry1, _z1, mWall);
+              else doc.box(_rxA, _ry0, _z0, _rxB, _ry0 + 10, _z1, mWall);
+              // 旋转门（默认门宽沿 Y，yaw 90 后沿 X 放进东西向门墙）
+              doc.entity("prop_door_rotating", {
+                model: "models/props_downtown/door_interior_112_01.mdl",
+                origin: `${r2(_rcx)} ${r2((_dy0 + _dy1) / 2)} ${r2(_z0 + 1)}`,
+                angles: "0 90 0", spawnflags: "0",
+                targetname: `metro_room_door_${_hallIdx + 1}_${_rd.door}`,
               });
+              // 室内灯（观察窗透出微光，让房间“有在用”）
+              doc.entity("light", {
+                origin: `${r2(_rcx)} ${r2(hy + _rd.yc)} ${r2(zF + 230)}`,
+                _light: "220 235 255 110", _distance: "500",
+              });
+              stats.metroRooms = (stats.metroRooms || 0) + 1;
             }
-            stats.metroTicketMachines = (stats.metroTicketMachines || 0) + 5;
           }
           // 竖向导视牌：月台两端各一块，双面，顶上一盏小灯（地铁里最认得出的"出口/站台"牌）
           {
-            const _sv = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
-            for (const sx of [-1, 1]) {
+            // 【R603-W1-M14】竖向导视牌改用线路色带色块（蓝/橙分别对应 1/2 号线），不再贴 shopfront 卷帘门。
+          //   每厅四角各一块，顶部小灯保留。
+          for (const sx of [-1, 1]) {
               for (const sy of [-1, 1]) {
-                const _sx = hx + sx * (HW - 130), _sy2 = hy + sy * (HD - 120);
+                const _sv = { top: "metal/metalwall003a", side: sy < 0 ? "coord2map/metro_line_a" : "coord2map/metro_line_b", bottom: "metal/metalwall003a" };
+                // 【R603-W3-M21】末站东侧两间功能房占 x=615..787、y=±270..470，东侧两块导视牌内移到 HW−260。
+                const _sx = hx + (sx > 0 && _hallIdx === routePts.length - 1 ? HW - 260 : sx * (HW - 130));
+                const _sy2 = hy + sy * (HD - 120);
                 doc.box(_sx - 6, _sy2 - 40, zF + 300 - 250, _sx + 6, _sy2 + 40, zF + 300 - 20, _sv);
                 doc.entity("light", {
                   origin: `${r2(_sx)} ${r2(_sy2)} ${r2(zF + 300 - 270)}`,
@@ -4513,11 +4856,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 【修正 80】站名牌 + 吊顶风管 + 墙面海报框。
           // 站厅真正"不像地铁"的地方是：没有可读的站名、没有管线、墙上光秃秃。
           {
-            const _nm = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
-            // 站名牌：南北墙各一块 760×16×120，挂在闸机上方（吊顶下 40）
+            // 【R603-W1-M14】站名牌改可读站名灯箱（蓝底白字中英站名，1..4 站对应 Metro 线路四站）。
+            const _nm = { top: "metal/metalwall003a", side: _snMat, bottom: "metal/metalwall003a" };
+            // 站名牌：南北墙各一块 760×16×120，挂在闸机上方；补两根吊杆避免浮空
             for (const _sy3 of [-1, 1]) {
               const _wy = hy + _sy3 * (HD - 222);
               doc.box(hx - 380, _wy - 8, zF + 300 - 160, hx + 380, _wy + 8, zF + 300 - 40, _nm);
+              for (const _rx of [-300, 300]) {
+                doc.box(hx + _rx - 4, _wy - 4, zF + 260, hx + _rx + 4, _wy + 4, zF + 300, mMet);
+              }
               doc.entity("light", {
                 origin: `${r2(hx)} ${r2(hy + _sy3 * (HD - 320))} ${r2(zF + 300 - 90)}`,
                 _light: "230 240 255 110", _distance: "420",
@@ -4527,19 +4874,24 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const _duct = { top: "metal/metal_corrugated03a", side: "metal/metal_corrugated03a", bottom: "metal/metal_corrugated03a" };
             for (const _dy of [-1, 1]) {
               const _yy = hy + _dy * (HD - 150);
-              doc.box(hx - HW + 40, _yy - 18, zF + 258, hx + HW - 40, _yy + 18, zF + 294, _duct);
+              // 【R603-W3-M21】末站东侧两间功能房占 x≥615，风管提前在 HW−200 收口避免穿房间。
+              const _ductEnd = (_hallIdx === routePts.length - 1) ? HW - 200 : HW - 40;
+              doc.box(hx - HW + 40, _yy - 18, zF + 258, hx + _ductEnd, _yy + 18, zF + 294, _duct);
             }
-            // 墙面海报框：每侧墙 4 块，140×10×190，贴着墙面
+            // 【R603-W1-M14】墙面海报框：每面墙 2 块（x=hx±290，避开中央检修门与 ±397..697 玻璃灯箱），
+            //   88×10×166 竖版，贴 metro_poster_a/_b；原 _pk*520（±1040）实际悬在站厅墙外，已修。
+            let _posterN = 0;
             for (const _py of [-1, 1]) {
-              for (let _pk = -2; _pk <= 2; _pk++) {
-                if (_pk === 0) continue;                 // 中间留给广告灯箱
-                const _px = hx + _pk * 520;
+              for (const _pxo of [-290, 290]) {
+                const _px = hx + _pxo;
                 const _y0p = hy + _py * (HD - 41), _y1p = hy + _py * (HD - 31);
-                doc.box(_px - 70, Math.min(_y0p, _y1p), zF + 120, _px + 70, Math.max(_y0p, _y1p), zF + 310,
-                  { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" });
+                const _pm = ((_pxo > 0) !== (_py > 0)) ? "coord2map/metro_poster_a" : "coord2map/metro_poster_b";
+                doc.box(_px - 44, Math.min(_y0p, _y1p), zF + 120, _px + 44, Math.max(_y0p, _y1p), zF + 286,
+                  { top: "metal/metalwall003a", side: _pm, bottom: "metal/metalwall003a" });
+                _posterN++;
               }
             }
-            stats.metroNameBoards = 2; stats.metroDucts = 2; stats.metroPosters = 8;
+            stats.metroNameBoards = 2; stats.metroDucts = 2; stats.metroPosters = _posterN;
           }
           // 【修正 82】站厅"生活物件"：售货机 2 台 + 电话亭 1 座 + 站区图牌 1 块。
           // 实拍 metro43_b 里站厅还是"墙 + 柱 + 灯"，缺的是人撤离后留下的日常设备。
@@ -4551,29 +4903,36 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                 angles: `0 180 0`, solid: "2", skin: "0", disableshadows: "1",
               });
             }
+            // 【R603-W3-M21】末站东侧功能房占用 x=615..787、y=270..470，电话亭移到西侧 y=−320 避开房门。
+            const _pbLast = _hallIdx === routePts.length - 1;
             doc.entity("prop_static", {
               model: "models/props_equipment/phone_booth_indoor.mdl",
-              origin: `${r2(hx + HW - 90)} ${r2(hy + 250)} ${r2(zF + _PH)}`,
-              angles: `0 270 0`, solid: "2", skin: "0", disableshadows: "1",
+              origin: `${r2(_pbLast ? hx - HW + 110 : hx + HW - 90)} ${r2(_pbLast ? hy - 320 : hy + 250)} ${r2(zF + _PH)}`,
+              angles: `0 ${_pbLast ? 90 : 270} 0`, solid: "2", skin: "0", disableshadows: "1",
             });
-            // 站区图牌：挂在售票机上方，200×10×140，背后一盏小灯
-            const _mapY = hy + HD - 120;
-            doc.box(hx - 100, _mapY - 5, zF + 300 - 250, hx + 100, _mapY + 5, zF + 300 - 110,
-              { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" });
+            // 【R603-W1-M14】站区图牌改贴 coord2map/metro_map，并移到西墙（x=hx−HW 内侧面）：
+            //   原位置 y=HD−120 正好藏在北侧售票机机身后面（完全不可见），现挂西墙 y=hy+170..+370、zF+140..280，
+            //   避开西墙中央检修门（±120）与玻璃灯箱；背后补一盏小灯。
+            const _mapX = hx - HW;
+            doc.box(_mapX + 4, hy + 170, zF + 140, _mapX + 14, hy + 370, zF + 280,
+              { top: "metal/metalwall003a", side: "coord2map/metro_map", bottom: "metal/metalwall003a" });
             doc.entity("light", {
-              origin: `${r2(hx)} ${r2(_mapY - 60)} ${r2(zF + 300 - 200)}`,
+              origin: `${r2(_mapX + 70)} ${r2(hy + 270)} ${r2(zF + 210)}`,
               _light: "225 235 255 80", _distance: "260",
             });
             stats.metroVending = 2; stats.metroPhoneBooth = 1;
           }
           // 自动售货机：两侧月台端头各一台，贴墙摆（游戏自带模型 props_office/vending_machine01）
           // 【修正 60】原来 y 偏移 250 < 月台内侧 267，等于摆在轨道沟里 —— 挪到月台内 HD-110。
-          for (const s of [1, -1]) {
-            doc.entity("prop_static", {
-              model: "models/props_office/vending_machine01.mdl",
-              origin: `${r2(hx + s * (HW - 90))} ${r2(hy + s * (HD - 110))} ${r2(zF + _PH)}`,
-              angles: `0 ${s > 0 ? 180 : 0} 0`, solid: "2", skin: "0", disableshadows: "1",
-            });
+          // 【R603-W3-M21】末站东侧两间功能房占用该位置，跳过东侧角机（西墙两台售货机已在上面生成）。
+          if (_hallIdx !== routePts.length - 1) {
+            for (const s of [1, -1]) {
+              doc.entity("prop_static", {
+                model: "models/props_office/vending_machine01.mdl",
+                origin: `${r2(hx + s * (HW - 90))} ${r2(hy + s * (HD - 110))} ${r2(zF + _PH)}`,
+                angles: `0 ${s > 0 ? 180 : 0} 0`, solid: "2", skin: "0", disableshadows: "1",
+              });
+            }
           }
           // 【修正 66】四角上部补光：9 盏灯全在 zF+250 以下，墙体 zF+300 以上与吊顶边缘
           // 没有直接光，实拍 metro30_c 顶部那条黑带就是这片完全无光的交界。补 4 盏到 zF+330。
@@ -4596,21 +4955,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           }
           // 墙面广告灯箱（四面各两块，贴在墙内侧）+ 一盏小灯给一点反光
           // 高度也压到吊顶以下（zF+210..330），否则会戳穿吊顶
-          const _adMat = { top: "metal/metalwall003a", side: "coord2map/shopfront", bottom: "metal/metalwall003a" };
+          // 【R603-M04】删除 N/S 墙 _adMat（shopfront）广告盒：它们与南北实墙玻璃灯箱 x/z 重叠且会 z-fight，
+          //   对应暖光补光已上移到玻璃灯箱中心 zF+220；东西墙广告不动。
+          // 【R603-W1-M14】吊牌（导轨上方两侧各一块）改蓝底导向牌：520×20×60 的 ±Y 长面正好 8.67:1，
+        //   与 1024×128 导向贴图匹配；底面也贴导向面，仰视时是蓝色而非黑块。
+          const _hangMat = { top: "metal/metalwall003a", side: "coord2map/metro_sign_direction", bottom: "coord2map/metro_sign_direction" };
           for (const s of [1, -1]) {
-            for (const t of [-1, 1]) {
-              const ax = hx + t * 460;
-              const ay = s > 0 ? hy + HD - 18 : hy - HD + 2;
-              doc.box(ax - 190, ay, zF + 150, ax + 190, ay + 16, zF + 290, _adMat);
-              doc.entity("light", {
-                origin: `${r2(ax)} ${r2(ay + (s > 0 ? -40 : 40))} ${r2(zF + 220)}`,
-                _light: "255 236 205 130", _distance: "560",
-              });
-            }
-          }
-          // 吊牌：悬挂在轨道上方（两侧各一块），指向月台（同样压到吊顶下面）
-          for (const s of [1, -1]) {
-            doc.box(hx - 260, hy + s * 170 - 10, zF + 180, hx + 260, hy + s * 170 + 10, zF + 240, mPanel);
+            doc.box(hx - 260, hy + s * 170 - 10, zF + 180, hx + 260, hy + s * 170 + 10, zF + 240, _hangMat);
             // 【修正 66】补两根吊杆：原来 520×20×60 的白盒是"悬空浮着的"，实拍像浮空箱子
             doc.box(hx - 230, hy + s * 170 - 4, zF + 240, hx - 222, hy + s * 170 + 4, zF + 300, mMet);
             doc.box(hx + 222, hy + s * 170 - 4, zF + 240, hx + 230, hy + s * 170 + 4, zF + 300, mMet);
@@ -4629,12 +4980,41 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               _light: "255 242 214 150", _distance: "420", _lightHDR: "-1 -1 -1 1",
             });
           }
-          // 吊顶灯带：两排白色灯槽贴在天花底面（修正 60）。9 盏 light 实体在 VRAD 里
-          // 只贡献间接光，天花板本身是平的，拍出来顶上一片空 —— 加两排白色灯槽才有"站厅"感。
-          for (const s of [1, -1]) {
-            for (let k = -2; k <= 2; k++) {
-              const _lx = hx + k * 560, _ly = hy + s * (HD * 0.45);
-              doc.box(_lx - 110, _ly - 30, zF + 292, _lx + 110, _ly + 30, zF + 300, mPanel);
+          // 【R603-W1-M16】应急出口标识与应急灯：
+          //   ① 每厅南北墙各 1 块 exit_sign001（x=hx±360，避开海报 ±290 与玻璃灯箱 ±397..697，zF+230）；
+          //   ② 每个隧道口 1 块（厅内一侧 zF+220，上方补 4×4 吊杆）；共 3 段×2 端=6 个口；
+          //   ③ 每厅 4 盏低亮绿白应急灯（120 255 170 90 / 300，zF+200，贴四角内侧 80u）。
+          _placeExitSign(hx - 360, hy + HD - 8, zF + 230, 270, `metro_exit_${_hallIdx + 1}_n`);
+          _placeExitSign(hx + 360, hy - HD + 8, zF + 230, 90, `metro_exit_${_hallIdx + 1}_s`);
+          if (_hallIdx + 1 < routePts.length) {
+            const _nx = routePts[_hallIdx + 1][0];
+            const _dx = Math.sign(_nx - hx) || 1;
+            const _exx = hx + _dx * (HW - 8);
+            _placeExitSign(_exx, hy, zF + 220, _dx > 0 ? 180 : 0, `metro_exit_mouth_${_hallIdx + 1}_x`);
+            doc.box(_exx - 3, hy - 3, zF + 228, _exx + 3, hy + 3, zF + 300, mMet);
+          }
+          if (_hallIdx > 0) {
+            const _pyPrev = routePts[_hallIdx - 1][1];
+            const _dy = Math.sign(hy - _pyPrev) || 1;
+            const _eyy = hy + _dy * (HD - 8);
+            _placeExitSign(hx, _eyy, zF + 220, _dy > 0 ? 270 : 90, `metro_exit_mouth_${_hallIdx + 1}_y`);
+            doc.box(hx - 3, _eyy - 3, zF + 228, hx + 3, _eyy + 3, zF + 300, mMet);
+          }
+          for (const [ux4, uy4] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            doc.entity("light", {
+              origin: `${r2(hx + ux4 * (HW - 80))} ${r2(hy + uy4 * (HD - 80))} ${r2(zF + 200)}`,
+              _light: "120 255 170 90", _distance: "300",
+            });
+            stats.metroEmergencyLights = (stats.metroEmergencyLights || 0) + 1;
+          }
+          // 【R603-W1-M10】吊顶灯槽：原 2 排×5 个 220×60 小盒（k=-2..2 最外两盏在 HW=787 时 x=±1120 已伸出站厅外）
+          //   改每厅 2 条连续发光灯槽：y=hy±HD*0.45，x=hx±(HW−90)，zF+292..300，底面 metro_light_tube（冷白自发光）。
+          {
+            const _mTube = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "coord2map/metro_light_tube" };
+            for (const s of [1, -1]) {
+              const _ly = hy + s * (HD * 0.45);
+              doc.box(hx - (HW - 90), _ly - 22, zF + 292, hx + (HW - 90), _ly + 22, zF + 300, _mTube);
+              stats.metroLightStrips = (stats.metroLightStrips || 0) + 1;
             }
           }
           stats.metroHallWalls = (stats.metroHallWalls || 0) + 1;
@@ -4654,8 +5034,27 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
 
         // 站名灯箱（两侧月台各一块，发光面板）——同样压到吊顶下方
-        doc.box(hx - 160, hy - HD + 24, zF + 120, hx + 160, hy - HD + 40, zF + 260, mMet);
+        // 【R603-W1-M14】南墙站名灯箱改贴可读站名贴图（原为纯金属块）
+        doc.box(hx - 160, hy - HD + 24, zF + 120, hx + 160, hy - HD + 40, zF + 260,
+          { top: "metal/metalwall003a", side: _snMat, bottom: "metal/metalwall003a" });
         doc.entity("light", { origin: `${r2(hx)} ${r2(hy - HD + 16)} ${r2(zF + 190)}`, _light: "180 230 255 200", _distance: "500" });
+        // 【R603-W3-M22】站厅 / 站台分层声景：
+        //   站厅中心 urban.underground_2（带地下底噪 + 售票机/火源点声），半径 1300 覆盖 40×28m 大厅；
+        //   两侧月台中心 urban.subway，半径 700，让站台与站厅音色有区分。
+        if (opt.soundscapes) {
+          doc.entity("env_soundscape", {
+            origin: `${r2(hx)} ${r2(hy)} ${r2(zF + 150)}`,
+            radius: "1300", soundscape: "urban.underground_2",
+          });
+          for (const _ss of [-1, 1]) {
+            doc.entity("env_soundscape", {
+              origin: `${r2(hx)} ${r2(hy + _ss * (PF + (HD - PF) / 2))} ${r2(zF + 150)}`,
+              radius: "700", soundscape: "urban.subway",
+            });
+          }
+          stats.metroSoundscapes = (stats.metroSoundscapes || 0) + 3;
+          stats.soundscapes = (stats.soundscapes || 0) + 3;
+        }
         stats.metroHalls = (stats.metroHalls || 0) + 1;
         // 【修正 72】记录站厅平面范围，末尾用来清掉"落在厅里"的楼体残墙
         stats.metroHallPts = (stats.metroHallPts || []).concat([[hx - HW, hy - HD, hx + HW, hy + HD]]);
@@ -4663,21 +5062,91 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
       // 4) 隧道：相邻站厅之间 L 形走（横段 + 竖段），只砌两侧壁（地板/顶板整层已铺）
       const WT = 40;
+      // 【R603-W2-M18】隧道侧壁换自制管片混凝土 metro_tunnel_liner；M17 吊顶用 metro_ceiling_panel，
+      //   填实到 TZ=zF+340..zC，形成 340u≈8.6m 净高的真实地铁圆形隧道观感（原 576u=14.6m）。
+      const mTunWall = { top: "TOOLS/TOOLSNODRAW", side: "coord2map/metro_tunnel_liner", bottom: "TOOLS/TOOLSNODRAW" };
+      const mTunCeil = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "coord2map/metro_ceiling_panel" };
+      const mTunConc = { top: "concrete/concrete_floor_02", side: "concrete/concrete_floor_02", bottom: "TOOLS/TOOLSNODRAW" };
+      const mTunStrip = { top: "concrete/street_overlay_parkingstripe", side: "concrete/street_overlay_parkingstripe", bottom: "TOOLS/TOOLSNODRAW" };
+      const _nearHallL = (px, py) => routePts.some(([qx, qy]) =>
+        Math.abs(px - qx) < HW + 120 && Math.abs(py - qy) < HD + 120);
       for (let i = 0; i + 1 < routePts.length; i++) {
-        const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
+        const [ax, ay] = routePts[i];
+        // 【R603 连通修复 v6】竖段中心改用到站偏移 _metroArrivalX(i+1)，横段也止于此 X；
+        //   到站隧道不再正对安全屋/车厢，站厅南侧入口楼梯槽与之对齐。
+        const bx = _metroArrivalX(i + 1), by = routePts[i + 1][1];
         const loX = Math.min(ax, bx), hiX = Math.max(ax, bx);
         const loY = Math.min(ay, by), hiY = Math.max(ay, by);
+        const _sxD = Math.sign(bx - ax) || 1, _syD = Math.sign(by - ay) || 1;
         // 横段两侧壁（沿 X，中线 in ay）
-        doc.box(loX - WT, ay - TW - WT, zF, hiX + WT, ay - TW, zC, mF);
-        doc.box(loX - WT, ay + TW, zF, hiX + WT, ay + TW + WT, zC, mF);
-        // 竖段两侧壁（沿 Y，中线 in bx）
-        doc.box(bx - TW - WT, loY - WT, zF, bx - TW, hiY + WT, zC, mF);
-        doc.box(bx + TW, loY - WT, zF, bx + TW + WT, hiY + WT, zC, mF);
-        // 钢轨延伸进隧道（只铺两根轨，不做枕木，省笔刷；压在月台体里的部分不可见，无妨）
-        doc.box(loX - WT, ay - 30, zF + 8, hiX + WT, ay - 22, zF + 20, mMet);
-        doc.box(loX - WT, ay + 22, zF + 8, hiX + WT, ay + 30, zF + 20, mMet);
-        doc.box(bx - 30, loY - WT, zF + 8, bx - 22, hiY + WT, zF + 20, mMet);
-        doc.box(bx + 22, loY - WT, zF + 8, bx + 30, hiY + WT, zF + 20, mMet);
+        const _hDinA = ax + _sxD * HW, _hDinB = bx - _sxD * TW;
+        const _hLo = Math.min(_hDinA, _hDinB), _hHi = Math.max(_hDinA, _hDinB);
+        const _vDinA = ay + _syD * TW, _vDinB = by - _syD * HD;
+        const _vLo = Math.min(_vDinA, _vDinB), _vHi = Math.max(_vDinA, _vDinB);
+        // 【R603 连通修复 v4】L 形隧道拐角必须挖通：原横段南北两壁都从站厅墙一直铺到拐角东侧，
+        //   横段北壁（syD 侧）整条横穿竖段 240u 净空，把竖隧道（含 P1→P2 竖段）彻底封死；
+        //   竖段西壁也错误地南延到横段南壁，把拐角西半封死。改成按 L 形并集取边界：
+        //     · 横段 syD 侧壁只铺到竖段西内沿 bx−sxD*TW；另一侧壁铺到竖段东内沿 bx+sxD*TW；
+        //     · 竖段靠横段内角一侧的壁从 ay+syD*TW 起，另一侧从 ay−syD*TW 起。
+        //   同时横段轨面细节/钢轨收口到 bx−sxD*TW，把拐角方块整个腾空给 NAV。
+        const _hWallLo = Math.min(ax + _sxD * HW, bx + _sxD * TW);
+        const _cornerFar = bx + _sxD * TW;                      // 竖段东内沿（拐角方块远边）
+        const _cornerNear = bx - _sxD * TW;                     // 竖段西内沿（拐角方块近边）
+        const _hWarNear = Math.min(_hWallLo, _cornerNear), _hWarNearHi = Math.max(_hWallLo, _cornerNear);
+        const _hWarFar = Math.min(_hWallLo, _cornerFar), _hWarFarHi = Math.max(_hWallLo, _cornerFar);
+        const _vEdgeA = ay + _syD * TW, _vEdgeB = ay - _syD * TW;
+        const _vWestA = Math.min(_vEdgeA, _vDinB), _vWestB = Math.max(_vEdgeA, _vDinB);
+        const _vEastA = Math.min(_vEdgeB, _vDinB), _vEastB = Math.max(_vEdgeB, _vDinB);
+        // 横段两侧壁：syD 侧（内角侧）止于 _cornerNear；-syD 侧（外转角侧）到 _cornerFar
+        const _hYPos0 = Math.min(ay + _syD * TW, ay + _syD * (TW + WT));
+        const _hYPos1 = Math.max(ay + _syD * TW, ay + _syD * (TW + WT));
+        const _hYNeg0 = Math.min(ay - _syD * TW, ay - _syD * (TW + WT));
+        const _hYNeg1 = Math.max(ay - _syD * TW, ay - _syD * (TW + WT));
+        doc.box(_hWarNear, _hYPos0, zF, _hWarNearHi, _hYPos1, zC, mTunWall);
+        doc.box(_hWarFar, _hYNeg0, zF, _hWarFarHi, _hYNeg1, zC, mTunWall);
+        // 竖段两侧壁：西侧（内角侧）从 ay+syD*TW 起；东侧（外转角侧）从 ay−syD*TW 起
+        doc.box(bx - TW - WT, _vWestA, zF, bx - TW, _vWestB, zC, mTunWall);
+        doc.box(bx + TW, _vEastA, zF, bx + TW + WT, _vEastB, zC, mTunWall);
+        // 【R603-W2-M17】隧道吊顶填实：横段铺满到拐角方块远边 _cornerFar；竖段从 ay+syD*TW 起、到 B 站厅内墙
+        doc.box(_hWallLo, ay - TW, TZ, _cornerFar, ay + TW, zC, mTunCeil);
+        const _vCy0 = ay + _syD * TW;
+        const _vCy1 = by - _syD * HD;
+        if (Math.abs(_vCy1 - _vCy0) > 1) doc.box(bx - TW, Math.min(_vCy0, _vCy1), TZ, bx + TW, Math.max(_vCy0, _vCy1), zC, mTunCeil);
+        // 【R603-W1-M13 连通修复】轨行区细节范围两端改到站厅墙内皮（HW / HD）：
+        if (_hHi - _hLo > 60) {
+          // 北侧第三轨槽 + 保护盖板（40 宽 × 26 高，离车厢半宽 59.6 留 14u 安全距）
+          // 【R603 连通修复 v7】隧道第三轨也压平到 zF..zF+4（原顶部 42u 高、40u 宽），
+          //   否则 NAV 会在第三轨保护盖板上生成一条 57 块/18 块的孤立窄带（z≈-729，x=662/4038），
+          //   白白拉低主连通率近 5 个百分点；压平后与隧道地面连成一体。
+          doc.box(_hLo, ay + TW - 46, zF, _hHi, ay + TW - 6, zF + 4, mMet);
+          // 南侧疏散平台 44u 宽 + 黄边（顶 zF+40，不侵入车辆限界 ±60）
+          doc.box(_hLo, ay - TW, zF, _hHi, ay - TW + 44, zF + 40, mTunConc);
+          doc.box(_hLo, ay - TW + 40, zF + 40, _hHi, ay - TW + 44, zF + 44, mTunStrip);
+          // 北壁电缆桥架 + 每 400u 一个支架
+          doc.box(_hLo, ay + TW - 12, zF + 188, _hHi, ay + TW - 2, zF + 200, mMet);
+          for (let x = Math.ceil((_hLo + 80) / 400) * 400; x < _hHi - 40; x += 400) {
+            doc.box(x - 4, ay + TW - 40, zF + 184, x + 4, ay + TW, zF + 192, mMet);
+          }
+        }
+        if (_vHi - _vLo > 60) {
+          // 竖段同构：东侧第三轨、西侧疏散平台、东壁电缆（范围已避开拐角重叠）
+          doc.box(bx + TW - 46, _vLo, zF, bx + TW - 6, _vHi, zF + 4, mMet);
+          doc.box(bx - TW, _vLo, zF, bx - TW + 44, _vHi, zF + 40, mTunConc);
+          doc.box(bx - TW + 40, _vLo, zF + 40, bx - TW + 44, _vHi, zF + 44, mTunStrip);
+          doc.box(bx + TW - 12, _vLo, zF + 188, bx + TW - 2, _vHi, zF + 200, mMet);
+          for (let y = Math.ceil((_vLo + 80) / 400) * 400; y < _vHi - 40; y += 400) {
+            doc.box(bx + TW - 40, y - 4, zF + 184, bx + TW, y + 4, zF + 192, mMet);
+          }
+        }
+        // 钢轨延伸进隧道（只铺两根轨，不做枕木，省笔刷）；【v2】范围与隧道侧壁一致，在站厅内墙收口，
+        //   不再斜穿站厅月台内部。
+        // 【R603 连通修复 v4】隧道内钢轨压到 zF..zF+4 贴地（原 zF+8..+20 高 20u），
+        //   否则 NAV 采样会在 160u 宽竖隧道里被两根 8u 宽钢轨切成 3 条窄带（实测只剩左侧 25u 带），
+        //   无法与楼梯井（x±40）及轨行区完整连通；贴地 4u 仍可辨识钢轨且不影响采样步高。
+        doc.box(_hLo, ay - 30, zF, _hHi, ay - 22, zF + 4, mMet);
+        doc.box(_hLo, ay + 22, zF, _hHi, ay + 30, zF + 4, mMet);
+        doc.box(bx - 30, _vLo, zF, bx - 22, _vHi, zF + 4, mMet);
+        doc.box(bx + 22, _vLo, zF, bx + 30, _vHi, zF + 4, mMet);
         // 隧道拱肋：每 320 单位一道，4 层逐级内收 —— 地铁隧道最认得出的特征就是"拱"。
         // 之前隧道是两壁直上直下 + 平顶，看着像地下停车场的通道。
         // 只用轴对齐 box 做阶梯近似（不引斜 brush，避免面数炸；拱只在离地 400 以上）。
@@ -4689,20 +5158,23 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _ribStep = 560, _ribW = 46, _ribLayers = 3;
           const _nearHall = (px, py) => routePts.some(([qx, qy]) =>
             Math.abs(px - qx) < HW + 120 && Math.abs(py - qy) < HD + 120);
+          // 【R603 实拍修正】拱肋原用 mF（metro 分支即 coord2map/brick 红砖），仰拍时像
+          //   悬空砖块压在吊顶下；改 mTunConc 管片混凝土，与 metro_tunnel_liner 侧壁成同一套。
+          // 【R603-W2-M17】拱肋随净高下移：zb = TZ - 44*(r+1)（原 zC-44*(r+1)），3 层/560 步不变。
           for (let x = loX + _ribStep; x < hiX - 40; x += _ribStep) {
             if (_nearHall(x, ay)) continue;
             for (let r = 0; r < _ribLayers; r++) {
               const hw = TW * (1 - (r / _ribLayers) * 0.8);
-              const zb = zC - 44 * (r + 1);
-              doc.box(x - _ribW / 2, ay - hw, zb, x + _ribW / 2, ay + hw, zb + 44, mF);
+              const zb = TZ - 44 * (r + 1);
+              doc.box(x - _ribW / 2, ay - hw, zb, x + _ribW / 2, ay + hw, zb + 44, mTunConc);
             }
           }
           for (let y = loY + _ribStep; y < hiY - 40; y += _ribStep) {
             if (_nearHall(bx, y)) continue;
             for (let r = 0; r < _ribLayers; r++) {
               const hw = TW * (1 - (r / _ribLayers) * 0.8);
-              const zb = zC - 44 * (r + 1);
-              doc.box(bx - hw, y - _ribW / 2, zb, bx + hw, y + _ribW / 2, zb + 44, mF);
+              const zb = TZ - 44 * (r + 1);
+              doc.box(bx - hw, y - _ribW / 2, zb, bx + hw, y + _ribW / 2, zb + 44, mTunConc);
             }
           }
           // 【11-20 修正 45】顶盖：这才是"拍不到拱肋"的真凶。
@@ -4724,9 +5196,47 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             stats.metroCaps = (stats.metroCaps || 0) + 1;
           }
         }
-        // 隧道灯：横段 / 竖段各每 800 units 一盏
-        for (let x = loX; x <= hiX; x += 800) doc.entity("light", { origin: `${r2(x)} ${r2(ay)} ${r2(zC - 56)}`, _light: "200 225 255 240", _distance: "900" });
-        for (let y = loY; y <= hiY; y += 800) doc.entity("light", { origin: `${r2(bx)} ${r2(y)} ${r2(zC - 56)}`, _light: "200 225 255 240", _distance: "900" });
+        // 【R603-W2-M17】隧道灯随吊顶下移到 zF+284，色温降为 200 225 255 190 / 800，且只在隧道可见范围内布灯
+        //   （原每 800 从站厅中心起算且挂在 zC-56=-248，比站厅门洞顶 340 高 180u，站厅里根本看不到隧道灯）。
+        if (_hHi - _hLo > 60) {
+          for (let x = _hLo + 160; x < _hHi; x += 800) {
+            doc.entity("light", { origin: `${r2(x)} ${r2(ay)} ${r2(zF + 284)}`, _light: "200 225 255 190", _distance: "800" });
+          }
+        }
+        if (_vHi - _vLo > 60) {
+          for (let y = _vLo + 160; y < _vHi; y += 800) {
+            doc.entity("light", { origin: `${r2(bx)} ${r2(y)} ${r2(zF + 284)}`, _light: "200 225 255 190", _distance: "800" });
+          }
+        }
+        stats.metroTunnelDetails = (stats.metroTunnelDetails || 0) + ((_hHi - _hLo > 60 ? 1 : 0) + (_vHi - _vLo > 60 ? 1 : 0));
+        // 【R603-W3-M22】隧道分层声景：urban.underground_1（地下隆隆声 + subway 底噪）覆盖拐角与长段中点；
+        //   隧道口加 ambient_generic 低频循环（官方 soundscapes_urban.res 已引用同路径，确保 VPK 可播放）。
+        if (opt.soundscapes) {
+          doc.entity("env_soundscape", {
+            origin: `${r2(bx)} ${r2(ay)} ${r2(zF + 150)}`, radius: "1100", soundscape: "urban.underground_1",
+          });
+          let _ssN = 1;
+          if (_hHi - _hLo > 1200) {
+            doc.entity("env_soundscape", {
+              origin: `${r2((_hLo + _hHi) / 2)} ${r2(ay)} ${r2(zF + 150)}`, radius: "1200", soundscape: "urban.underground_1",
+            });
+            _ssN++;
+          }
+          if (_vHi - _vLo > 1200) {
+            doc.entity("env_soundscape", {
+              origin: `${r2(bx)} ${r2((_vLo + _vHi) / 2)} ${r2(zF + 150)}`, radius: "1200", soundscape: "urban.underground_1",
+            });
+            _ssN++;
+          }
+          doc.entity("ambient_generic", {
+            origin: `${r2(bx)} ${r2(ay)} ${r2(zF + 240)}`, targetname: `metro_tunnel_amb_${i + 1}`,
+            message: "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            health: "6", radius: "1000", spawnflags: "0",
+          });
+          stats.metroSoundscapes = (stats.metroSoundscapes || 0) + _ssN;
+          stats.metroAmbient = (stats.metroAmbient || 0) + 1;
+          stats.soundscapes = (stats.soundscapes || 0) + _ssN;
+        }
         stats.metroSegments = (stats.metroSegments || 0) + 1;
       }
 
@@ -4745,6 +5255,36 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         for (let s = 0; s < 12; s++) {
           const zt = zC + 32 + (0 - (zC + 32)) * (s + 1) / 12;
           doc.box(ix - 160, iy - SH + s * 46, zt - 40, ix + 160, iy - SH + (s + 1) * 46, zt, mF);
+        }
+        // 【R603-W2-M19】竖井出入口标识：雨棚檐口挂 A/B 入口牌；竖井东西内墙各 1 块导向牌；
+        //   楼梯两侧加 4 段金属扶手条（随台阶抬升，顶端夹在 z=-8 以下，不挡出口通行）。
+        {
+          const _shTag = shIdx === 0 ? "a" : "b";
+          const _entMat = { top: "metal/metalwall003a", side: `coord2map/metro_entrance_${_shTag}`, bottom: "metal/metalwall003a" };
+          const _sfy = iy - SH - 72;                    // 与雨棚南檐（ry0=iy−SH−64）外贴在一条线上
+          doc.box(ix - 130, _sfy - 8, 286, ix + 130, _sfy, 350, _entMat);
+          const _shSign = { top: "metal/metalwall003a", side: "coord2map/metro_sign_direction", bottom: "metal/metalwall003a" };
+          const _syA = iy - SH + 10;
+          doc.box(ix + SH - 8, _syA, -65, ix + SH, _syA + 280, -30, _shSign);
+          doc.box(ix - SH, _syA, -65, ix - SH + 8, _syA + 280, -30, _shSign);
+          for (const _hs of [-1, 1]) {
+            const _hrx = ix + _hs * 172;
+            for (let k = 0; k < 4; k++) {
+              const _ry0 = iy - SH + k * 138, _ry1 = _ry0 + 132;
+              const _midStep = k * 3 + 1.5;
+              const _zt = (zC + 32) + (0 - (zC + 32)) * (_midStep / 12);
+              const _zTop = Math.min(_zt + 80, -8);
+              doc.box(_hrx - 7, _ry0, _zTop - 12, _hrx + 7, _ry1, _zTop, mMet);
+            }
+            for (let k = 0; k < 4; k++) {
+              const _py = iy - SH + k * 138;
+              const _midStep = k * 3;
+              const _zt = (zC + 32) + (0 - (zC + 32)) * (_midStep / 12);
+              const _zTop = Math.min(_zt + 80, -8);
+              doc.box(_hrx - 7, _py - 7, Math.min(_zt - 10, _zTop - 12), _hrx + 7, _py + 7, _zTop, mMet);
+            }
+          }
+          stats.metroShaftRails = (stats.metroShaftRails || 0) + 1;
         }
         // 【R563 第八轮】地面雨棚：四柱 + 坡顶站亭（原来是 360..392 的平板顶盒）。
         //   起因：metro 跳过城市合成楼后，离线探针 family_ok=4（ground/wall/glass/nature）、
@@ -10075,7 +10615,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 【R567-b9】城市也禁石：b8 synth_far 实拍巷内出现漂浮的粉白“面团”团块，源模型正是
   //   swamp_rock01/01_grass（城市里没有配套湿地苔藓贴图/底座，远看就是塑料布团），
   //   城市街景应靠灌木/盆栽/杂物，不需要这种自然岩；因此城市主题（isCityTheme）整段跳过。
-  if (!opt.noRocks && !opt.farm && !isCityTheme) {
+  // 【R603-M06】metro 同为纯地下图，地表岩石不应生成（基线残留 57 个 swamp_rock），同步加 !opt.metro。
+  if (!opt.noRocks && !opt.farm && !isCityTheme && !opt.metro) {
     // 岩石池（第40轮）：只保留真正的石头，去掉 swamp_rockcypress01/02（柏树根/残根）。
     // 那两种模型远看就是一排枯树桩，在城市/地铁里尤其像烂木头。
     const rockModels = [
