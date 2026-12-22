@@ -1,0 +1,12 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "coord2map/ac_outdoor_clean"
+	"$model" "1"
+	"$surfaceprop" "metal"
+	"$phong" "1"
+	"$phongexponent" "26"
+	"$phongboost" "0.10"
+	"$phongtint" "[0.68 0.76 0.88]"
+	"$phongfresnelranges" "[0.05 0.22 0.55]"
+	"%keywords" "l4d2,city,prop"
+}

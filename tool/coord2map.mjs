@@ -339,8 +339,8 @@ const opt = {
   // 【R603-e3】配楼裙房檐口洗墙灯“未缩放亮度”（仍会再乘 night-light-scale）：
   //   默认 480（×0.20 后最终 96）供 c1/c2；c3 实测仰拍 mean 39.2 差 0.8，c3 脚本显式传 720（最终 144）微调，不改全局判据。
   washLight: num(args["wash-light"], 480),
-  // 【R603-Q5】城市 T1 塔南门厅门墙式样：默认 grille（深灰铝板+双面胡桃木格栅）；
-  //   plain 回退旧版整块木饰面翼墙（4 刷），仅当该图贴近 MAX_MAP_BRUSHES=8192 上限时使用（c3 8187+26 会溢出）。
+  // 【R603-Q5】城市 T1 塔南门厅门墙式样参数；【R605】三图已统一为 4 刷胡桃木格栅饰面，
+  //   参数仅保留旧脚本兼容解析，不再改变几何（c3 旧 --lobby-gate-style plain 可继续传）。
   lobbyGateStyle: str(args["lobby-gate-style"], "grille") === "plain" ? "plain" : "grille",
   nightNeonGain: num(args["night-neon-gain"], 1.35), // 城市夜景：高饱和彩色霓虹点光的亮度倍率（不跟随 night-light-scale 压暗）
   genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
@@ -558,6 +558,9 @@ const CITY_METAL = isCityTheme ? "coord2map/metal_panel" : "metal/metalwall003a"
 const CITY_ALU = isCityTheme ? "coord2map/frame_alu" : "metal/metalwall003a";
 // 城市线入户/室内钢质防火门板；其它主题保留官方金属料。
 const CITY_DOOR_STEEL = isCityTheme ? "coord2map/door_steel" : "metal/metalwall003a";
+// 【R605】城市线空调外机：派生模型（同官方网格/包围盒，仅换冷灰金属机壳材质），
+//   其它主题仍用官方 air_conditioner001；派生四件套由 make_r605_ac_material.py 本地生成。
+const CITY_AC_MODEL = isCityTheme ? "models/coord2map/ac_outdoor_clean001.mdl" : "models/props_urban/air_conditioner001.mdl";
 // 【R603-a】城市街道断面三分唯一真源（图纸规则落地到生成常量，供 probe/gate 直接核对）：
 //   车道 2 条 × 3.5m（3.25–3.75m/条，双车道总宽 7.0m）；路缘 0.35m；
 //   人行道 4.0m（通用下限 2.5m、商业段下限 4.0m）；退界 主干道 5.0m / 商业街 3.0m。
@@ -4883,7 +4886,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 街道家具多样化
     // 【修正 121】农场图不摆城市街具：草坪/田地里出现垃圾桶、长椅、路灯非常出戏。
     if (!opt.farm && Array.isArray(routePts)) {
-      const _furn = ["models/props_street/firehydrant.mdl", "models/props_street/trafficlight01.mdl", "models/props_street/newspaper_dispensers.mdl", "models/props_street/mail_dropbox.mdl", "models/props_street/electrical_box01.mdl", "models/props_urban/garbage_can002.mdl", "models/props_urban/dumpster001.mdl", "models/props_urban/bench002.mdl", "models/props_street/bollards_512.mdl", "models/props_fortifications/barricade001_128_reference.mdl", "models/props_downtown/street_lamp01.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_plants/claypot03.mdl", "models/props_urban/plastic_chair001.mdl"];
+      const _furn = ["models/props_street/firehydrant.mdl", "models/props_street/trafficlight01.mdl", "models/props_street/newspaper_dispensers.mdl", "models/props_street/mail_dropbox.mdl", "models/props_street/electrical_box01.mdl", "models/props_urban/garbage_can002.mdl", "models/props_urban/dumpster001.mdl", "models/props_urban/bench002.mdl", "models/props_street/bollards_512.mdl", "models/props_fortifications/barricade001_128_reference.mdl", "models/props_downtown/street_lamp01.mdl", CITY_AC_MODEL, "models/props_plants/claypot03.mdl", "models/props_urban/plastic_chair001.mdl"];
       for (let _fi = 0; _fi < routePts.length; _fi += 2) {
         const _p = routePts[_fi], _q = routePts[_fi + 1] || _p;
         let _dx = _q[0] - _p[0], _dy = _q[1] - _p[1];
@@ -6025,7 +6028,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               //   旧高度 3.6~5.0m 正好压在临街玻璃橱窗上，既不合建筑常识，也让棕盒挡死整片店面玻璃。
               const pz = _baseTopEdge + u(5.55) + rng() * u(1.1);
               doc.entity("prop_static", {
-                model: "models/props_urban/air_conditioner001.mdl",
+                model: CITY_AC_MODEL,
                 origin: `${r2(px)} ${r2(py)} ${r2(pz)}`,
                 angles: `0 ${yawA} 0`, modelscale: `${acScale}`, solid: "0", skin: "0", disableshadows: "1",
                 // 【R601】立面挂件改标 facade_fixture（不再标 street_furniture）：
@@ -10332,6 +10335,47 @@ function removeHallStrayWalls(text, boxes) {
     ensureCityNightSky([skyAssetDir]);
     console.log(`🌌 城市夜空盒：${CITY_NIGHT_SKY_NAME} → ${skyAssetDir}`);
   }
+  // 【R605】城市门厅/空调材质与派生模型随地图资产落盘，供最终 VPK 打包带走；
+  //   同时确保游戏 loose 命中新材质/新模型（不再覆盖官方同名 VMT，避免 VPK 优先导致失效）。
+  if (isCityTheme) {
+    const cityPropAssets = [
+      ["materials/coord2map/ac_outdoor_clean.vtf", "materials/coord2map/ac_outdoor_clean.vtf"],
+      ["materials/coord2map/walnut_fluted.vtf", "materials/coord2map/walnut_fluted.vtf"],
+      ["materials/coord2map/walnut_fluted_normal.vtf", "materials/coord2map/walnut_fluted_normal.vtf"],
+      ["materials/models/coord2map/ac_outdoor_clean001.vmt", "materials/models/coord2map/ac_outdoor_clean001.vmt"],
+    ];
+    let _copiedProp = 0;
+    for (const [rel, dstRel] of cityPropAssets) {
+      const src = resolve(rel);
+      if (!existsSync(src)) continue;
+      const dst = join(assetDir, dstRel);
+      mkdirSync(dirname(dst), { recursive: true });
+      copyFileSync(src, dst);
+      _copiedProp += 1;
+    }
+    // 派生模型四件套：repo/tool/generated/models/coord2map → <map>.assets/models/coord2map + 游戏 loose
+    const _acModelSrcDir = resolve("tool", "generated", "models", "coord2map");
+    const _acModelAssetDir = join(assetDir, "models", "coord2map");
+    const _acModelGameDir = join(opt.game, "left4dead2", "models", "coord2map");
+    if (existsSync(_acModelSrcDir)) {
+      mkdirSync(_acModelAssetDir, { recursive: true });
+      mkdirSync(_acModelGameDir, { recursive: true });
+      for (const fn of readdirSync(_acModelSrcDir)) {
+        if (!/^ac_outdoor_clean001\.(mdl|vvd|dx90\.vtx|phy)$/i.test(fn)) continue;
+        copyFileSync(join(_acModelSrcDir, fn), join(_acModelAssetDir, fn));
+        copyFileSync(join(_acModelSrcDir, fn), join(_acModelGameDir, fn));
+        _copiedProp += 1;
+      }
+    }
+    // 新材质 VMT 同步进游戏 loose（路径与仓库/资产目录一致）
+    const _acVmtSrc = resolve("materials", "models", "coord2map", "ac_outdoor_clean001.vmt");
+    const _acVmtDst = join(opt.game, "left4dead2", "materials", "models", "coord2map", "ac_outdoor_clean001.vmt");
+    if (existsSync(_acVmtSrc)) {
+      mkdirSync(dirname(_acVmtDst), { recursive: true });
+      copyFileSync(_acVmtSrc, _acVmtDst);
+    }
+    if (_copiedProp) console.log(`🏢 城市道具/饰面材质与派生模型：${_copiedProp} 个 → ${join(assetDir, "materials")}`);
+  }
   if (opt.vscript) {
     const nutPath = join(assetDir, "scripts", "vscripts", "urban_random.nut");
     mkdirSync(dirname(nutPath), { recursive: true });
@@ -10873,12 +10917,20 @@ function removeHallStrayWalls(text, boxes) {
         log("打包：已加入 scripts/vscripts（VScript 随机事件层）");
       }
       const localMaterials = join(assetDir, "materials");
-      if (opt.neon && existsSync(localMaterials)) {
+      if (existsSync(localMaterials)) {
         mkdirSync(join(stage, "materials"), { recursive: true });
         for (const ent of readdirSync(localMaterials)) {
           cpSync(join(localMaterials, ent), join(stage, "materials", ent), { recursive: true });
         }
-        log("打包：已加入地图本地材质（霓虹 VMT）");
+        log("打包：已加入地图本地材质（霓虹/天空盒/城市饰面）");
+      }
+      const localModels = join(assetDir, "models");
+      if (existsSync(localModels)) {
+        mkdirSync(join(stage, "models"), { recursive: true });
+        for (const ent of readdirSync(localModels)) {
+          cpSync(join(localModels, ent), join(stage, "models", ent), { recursive: true });
+        }
+        log("打包：已加入派生模型（城市空调外机）");
       }
       // 第24批：VPK 体积预估（BSP + 材质/脚本；目标 15~25MB）
       {

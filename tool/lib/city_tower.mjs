@@ -59,12 +59,12 @@ const MODELS = {
   meeting: ["models/props_c17/furnituretable001a.mdl", "models/props_c17/furniturechair001a.mdl", "models/props_interiors/sofa01.mdl", "models/props_interiors/coffee_table_oval.mdl"],
   server: ["models/props/cs_office/computer_caseb.mdl", "models/props/cs_office/shelves_metal.mdl", "models/props/cs_office/shelves_metal1.mdl", "models/props/cs_office/file_cabinet1.mdl"],
   restaurant: ["models/props_interiors/table_cafeteria.mdl", "models/props_interiors/chair_cafeteria.mdl", "models/props_interiors/fridge_mini.mdl", "models/props_interiors/stove02.mdl", "models/props_office/vending_machine01.mdl"],
-  equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/props_urban/air_conditioner001.mdl", "models/props/de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
+  equipment: ["models/props_mill/tank_medium01.mdl", "models/props_mill/tank_medium02.mdl", "models/coord2map/ac_outdoor_clean001.mdl", "models/props/de_train/lockers001a.mdl", "models/props_unique/generator_switch_01.mdl"],
   atlobby: ["models/props_mall/mall_bench.mdl", "models/props_interiors/sofa_chair01.mdl", "models/props_foliage/mall_big_plant01.mdl", "models/props_mall/information_desk.mdl"],
   // 【R601-v2】实拍确认 mall_display_06 / 06b / 06c 全部在主 VPK 中材质缺失，渲染成纯白线框架；
   //   furnituretable001a 同批实拍也出现白色线框轮廓。观景层只保留已实拍验证正常的模型。
   observation: ["models/props_interiors/sofa_chair01.mdl", "models/props_interiors/coffee_table_oval.mdl", "models/props_mall/mall_bench.mdl", "models/props_foliage/mall_big_plant01.mdl"],
-  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/props_urban/air_conditioner001.mdl", "models/props_mill/tank_medium02.mdl"],
+  roof: ["models/props_buildings/watertower_001a.mdl", "models/props_rooftop/chimneypipe_cluster02a.mdl", "models/coord2map/ac_outdoor_clean001.mdl", "models/props_mill/tank_medium02.mdl"],
 };
 
 // 【R569 切片 A】F2 开放办公套件模型表（全部经 tool/r569_city_study4.py 核对 VPK 存在 + flags）：
@@ -765,33 +765,17 @@ function layoutForFloor(doc, ctx) {
     //   净宽 192u（4.88m）> 外墙门洞 224u 内净 224u，净高 120u（3.05m）≥ 生存者船体 72u，保证玩家与
     //   NAV 都能从南入口直入大堂中轴；拉丝钢标识板移到左翼墙面，铝条收边改到门洞两侧（±102）。
     const gateHalf = 96;
-    // 【R603-Q5】南门厅门墙由“整块巨幅木饰面”改成“深灰铝板底 + 双面竖向胡桃木格栅”：
-    //   旧版两翼各 124×136u 的整张木纹平板在近景像三合板隔断，比例笨重；
-    //   改为深色金属框底 + 细木格栅（宽 8u / 间距 20u），既与核心筒木格栅语言统一，也保留中央 192u 净宽与 120u 净高。
-    const gatePlain = ctx && ctx.lobbyGateStyle === "plain";
-    if (gatePlain) {
-      // 【R603-Q5 兼容分支】c3 旧基线已用 8187/8192 刷，再加木格栅 26 刷会触发 vbsp
-      //   nummapbrushes==MAX_MAP_BRUSHES 崩溃；显式传 --lobby-gate-style plain 时回退旧 4 刷木饰面，
-      //   保留中性暖光/门墙洗墙/玻璃/外机等其他 Q5 改动，待后续合并旧刷子后再统一样式。
-      addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, woodM);          // 左翼墙
-      addDetail(gateHalf, -752, dz, 220, -740, dz + 136, woodM);            // 右翼墙
-      addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, woodM); // 门楣（底 120u 净高）
-      addDetail(-200, -754, dz + 28, -116, -752, dz + 108, steelM);         // 左翼拉丝钢标识板（不挡通行）
-    } else {
-      const gateWing = (x0, x1) => {
-        addDetail(x0, -752, dz, x1, -740, dz + 136, cladM);
-        for (let x = x0 + 6; x + 8 <= x1 - 4; x += 20) {
-          addDetail(x, -754, dz + 6, x + 8, -752, dz + 128, woodM);
-          addDetail(x, -740, dz + 6, x + 8, -738, dz + 128, woodM);
-        }
-      };
-      gateWing(-220, -gateHalf);
-      gateWing(gateHalf, 220);
-      addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, cladM); // 深灰门楣（底 120u 净高）
-      addDetail(-52, -754, dz + 123, 52, -752, dz + 133, steelM);            // 门楣外侧拉丝钢标识板
-      addDetail(-52, -740, dz + 123, 52, -738, dz + 133, steelM);            // 门楣内侧拉丝钢标识板
-      addDetail(-200, -756, dz + 34, -116, -754, dz + 104, steelM);          // 左翼外侧拉丝钢导视牌（贴木格栅外）
-    }
+    // 【R603-Q5】南门厅门墙由“整块巨幅木饰面”改成格栅语言，保留中央 192u 净宽与 120u 净高。
+    // 【R605 统一样式 + 刷子瘦身】旧分支用 30 把刷子做双面格栅（2 块底板 + 24 根木条 + 门楣/钢牌 4 刷），
+    //   c3 因旧基线 8187/8192 刷子逼近 vbsp MAX_MAP_BRUSHES 只能退回 plain 4 刷平板，导致三图门厅样式不统一。
+    //   现改为 4 刷整板贴自建 `coord2map/walnut_fluted`（512px/32 道半圆棱 + 法线贴图，
+    //   uv=0.242 时 512*0.242≈124u 刚好铺满一扇翼墙，每道棱≈3.9u）；c1/c2 各少 26 把刷子，
+    //   c3 保持 8187 把不变，三图走同一条代码路径（--lobby-gate-style 仅保留兼容解析，不再分叉）。
+    const gateFlutedM = { top: MAT.wallAlt, side: "coord2map/walnut_fluted", bottom: "TOOLS/TOOLSNODRAW", uv: 0.242 };
+    addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, gateFlutedM);          // 左翼胡桃木格栅饰面
+    addDetail(gateHalf, -752, dz, 220, -740, dz + 136, gateFlutedM);            // 右翼胡桃木格栅饰面
+    addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, gateFlutedM); // 门楣（底 120u 净高）
+    addDetail(-200, -754, dz + 28, -116, -752, dz + 108, steelM);               // 左翼拉丝钢标识板（不挡通行）
     for (const x of [-216, -102, 102, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
     // ⑤ 接待台（R598 移位并降为真实台面高度）：原 328u 宽高架横梁正好压在入口中轴 z72–76u（头部净空），
     //   现整体移到门洞东侧 x300..620，顶面 z42–46u（约 1.1m），两条 16u 钢腿落地；中轴 x±96 净空零遮挡。
@@ -1171,7 +1155,7 @@ function layoutForFloor(doc, ctx) {
     addProp("models/props/cs_office/shelves_metal.mdl", 760, -760, z0, 90);
     // 核心墙挂式空调 ×4（原点居中，dz=+62 → 底离地约 22u）
     for (const [x, y, yw] of [[-210, -392, 0], [210, -392, 0], [-210, 392, 180], [210, 392, 180]]) {
-      addProp("models/props_urban/air_conditioner001.mdl", x, y, z0 + 62, yw);
+      addProp("models/coord2map/ac_outdoor_clean001.mdl", x, y, z0 + 62, yw);
     }
     // 核心墙配电开关 ×4（原点居中，dz=+72）
     for (const [x, y, yw] of [[-310, -391, 0], [310, -391, 0], [-310, 391, 180], [310, 391, 180]]) {
