@@ -4885,7 +4885,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
     // 街道家具多样化
     // 【修正 121】农场图不摆城市街具：草坪/田地里出现垃圾桶、长椅、路灯非常出戏。
-    if (!opt.farm && Array.isArray(routePts)) {
+    // 【R606】metro 站厅完全在地下，通用街面街具会落进站厅/安全屋内（消防栓、邮筒、报箱、街椅、垃圾桶），
+    //   属于地表城市逻辑误入地下场景；仅地面图生成，地下三站厅改由 metro.mjs 自备站内家具。
+    if (!opt.farm && !opt.metro && Array.isArray(routePts)) {
       const _furn = ["models/props_street/firehydrant.mdl", "models/props_street/trafficlight01.mdl", "models/props_street/newspaper_dispensers.mdl", "models/props_street/mail_dropbox.mdl", "models/props_street/electrical_box01.mdl", "models/props_urban/garbage_can002.mdl", "models/props_urban/dumpster001.mdl", "models/props_urban/bench002.mdl", "models/props_street/bollards_512.mdl", "models/props_fortifications/barricade001_128_reference.mdl", "models/props_downtown/street_lamp01.mdl", CITY_AC_MODEL, "models/props_plants/claypot03.mdl", "models/props_urban/plastic_chair001.mdl"];
       for (let _fi = 0; _fi < routePts.length; _fi += 2) {
         const _p = routePts[_fi], _q = routePts[_fi + 1] || _p;
@@ -4901,8 +4903,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
 
-    // 街道车辆、路障、锥桶，增加城市密度
-    if (!opt.farm && Array.isArray(routePts)) {
+    // 街道车辆、路障、锥桶，增加城市密度；【R606】metro 地下无街道车辆，跳过整段。
+    if (!opt.farm && !opt.metro && Array.isArray(routePts)) {
       const _cars = ["models/props_vehicles/cara_84sedan.mdl", "models/props_vehicles/cara_95sedan.mdl", "models/props_vehicles/cara_69sedan.mdl", "models/props_vehicles/cara_95sedan_wrecked.mdl", "models/props_vehicles/pickup_truck_78.mdl", "models/props_vehicles/pickup_truck_2004.mdl", "models/props_vehicles/van.mdl", "models/props_vehicles/flatnose_truck.mdl", "models/props_vehicles/longnose_truck.mdl", "models/props_vehicles/suv_2001.mdl", "models/props_vehicles/taxi_city.mdl", "models/props_vehicles/taxi_rural.mdl", "models/props_vehicles/ambulance.mdl", "models/props_vehicles/police_car_city.mdl", "models/props_vehicles/police_car_rural.mdl"];
       for (let _ri = 2; _ri < routePts.length - 2; _ri += 3) {
         const _p = routePts[_ri], _q = routePts[_ri + 1] || _p;
@@ -4922,8 +4924,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
 
-    // 沿街官方街具，填满空街
-    if (!opt.farm && Array.isArray(routePts)) {
+    // 沿街官方街具，填满空街；【R606】metro 已有站内长椅与行李角，禁止再回灌街面街椅/垃圾桶。
+    if (!opt.farm && !opt.metro && Array.isArray(routePts)) {
       for (let _ri = 1; _ri < routePts.length - 1; _ri += 2) {
         const _p = routePts[_ri];
         const _q = routePts[_ri + 1] || _p;
@@ -6345,7 +6347,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【R399】先掏空室内空气盒范围内的既有墙体，再砌安全屋（顺序不能反：反了会把自己的墙也切掉）
       carveRoomInterior(sx, sy, z0, z1, half, th);
       // 海岛安全屋是渔屋/船坞值班房：墙面换成码头木板，别让出生点变成城市砖房。
-      const _shedWallMat = opt.island ? "wood/wood_dock_pylon_01" : opt.materialWall;
+      // 【R606】metro 安全屋位于地下站厅中央：红砖墙与站厅白瓷砖/蓝腰线冲突，统一改贴 A 款站厅瓷砖；
+      //   海岛仍保留码头木板，其余地面图沿用原 materialWall，不改变已验收地图材质。
+      const _shedWallMat = opt.island ? "wood/wood_dock_pylon_01"
+        : (opt.metro ? "coord2map/metro_wall_tile_a" : opt.materialWall);
       const m = { top: opt.materialGround, side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
 
       // 门朝哪边开：4 个方向各探 300/600 units，选最空的一侧（避免出生点被围死）
@@ -6395,9 +6400,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "wood/wood_dock_pylon_01" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
       // 门口台阶，保证能走出去（地形起伏时不会卡在门槛）
       doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
+      // 【R606 安全屋白瓷砖过曝修正】metro 安全屋由红砖墙改贴 A 款白瓷砖后墙面反照率明显提高，
+      //   R606 首轮 c1 实拍 H2_02 四向墙面均值 188~202、过曝像素 26%~33%（>25% 门禁），必须降灯。
+      //   只对 metro 调低安全屋吊灯/吸顶灯阵（175/100），预计墙面均值回落到 140~160；其他地图原亮度不动。
+      const _shedCorePower = opt.metro ? 175 : 320;
       doc.entity("light", {
         origin: `${r2(sx)} ${r2(sy)} ${r2(z1 - 24)}`,
-        _light: "255 236 200 320", _lightHDR: "-1 -1 -1 1", _distance: "420",
+        _light: `255 236 200 ${_shedCorePower}`, _lightHDR: "-1 -1 -1 1", _distance: "420",
       });
       // 【R397 修正】安全屋照明分两档，按"这间屋子有没有天光"决定：
       //
@@ -6417,9 +6426,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 折中到 180 / 900：目标是 c1 落在 85~110、c2 落在 150~170，都留在「能看清但不发白」的区间。
         for (const _fx of [-110, 110]) {
           for (const _fy of [-110, 110]) {
+            // 【R606】白瓷砖安全屋反光强，metro 吸顶灯阵 180→100，避免四向白墙过曝；其他地下图保持 180。
+            const _shedRingPower = opt.metro ? 100 : 180;
             doc.entity("light", {
               origin: `${r2(sx + _fx)} ${r2(sy + _fy)} ${r2(z1 - 36)}`,
-              _light: "255 246 224 180", _lightHDR: "-1 -1 -1 1", _distance: "900",
+              _light: `255 246 224 ${_shedRingPower}`, _lightHDR: "-1 -1 -1 1", _distance: "900",
             });
           }
         }

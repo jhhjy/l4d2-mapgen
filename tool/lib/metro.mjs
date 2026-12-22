@@ -97,6 +97,30 @@ export function buildMetroNetwork(ctx) {
         stats.metroExitSigns = (stats.metroExitSigns || 0) + 1;
       };
 
+      // 【R606】安全屋占位禁区：与 coord2map.mjs 的起点/终点安全屋算法保持一致（半宽 200），
+      //   用于阻止地铁列车、月台长椅与 random 站厅杂物落进安全屋。旧版 key36 只拍枢纽站，
+      //   导致 P1/P3 安全屋里的列车穿墙、门洞长椅和杂物一直未被发现。
+      const _shelterRects = [];
+      {
+        const _vcx = (gx0 + gx1) / 2, _vcy = (gy0 + gy1) / 2;
+        let _spawnIdx = 0, _spawnBest = Infinity;
+        for (let i = 0; i < routePts.length; i++) {
+          const _d = Math.hypot(routePts[i][0] - _vcx, routePts[i][1] - _vcy);
+          if (_d < _spawnBest) { _spawnBest = _d; _spawnIdx = i; }
+        }
+        const _sp = routePts[_spawnIdx], _sn = routePts[1] || _sp;
+        const _sdx = _sn[0] - _sp[0], _sdy = _sn[1] - _sp[1];
+        const _sL = Math.hypot(_sdx, _sdy) || 1;
+        const _sr = [_sp[0] - (_sdx / _sL) * 320, _sp[1] - (_sdy / _sL) * 320];
+        const _ep = routePts[routePts.length - 1], _pp = routePts[routePts.length - 2] || _ep;
+        const _edx = _ep[0] - _pp[0], _edy = _ep[1] - _pp[1];
+        const _eL = Math.hypot(_edx, _edy) || 1;
+        const _er = [_ep[0] + (_edx / _eL) * 320, _ep[1] + (_edy / _eL) * 320];
+        for (const [_name, _rc] of [["start", _sr], ["end", _er]]) {
+          _shelterRects.push({ name: _name, x0: _rc[0] - 200, y0: _rc[1] - 200, x1: _rc[0] + 200, y1: _rc[1] + 200 });
+        }
+        stats.metroShelterRooms = _shelterRects.length;
+      }
       // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
       // 【R563 第八轮·材质去瘤】去掉城市合成楼后，mat.dominant 58.71%（concrete_floor_01）。
       //   p33 解析 VMF 定位：388.6M 里 200.4M 是**两面永远看不见的暗面**——
@@ -574,9 +598,19 @@ export function buildMetroNetwork(ctx) {
           {
             const _trainCenters = _carsEff === 2 ? [hx - 270, hx + 270] : [hx];
             for (let _ti = 0; _ti < _trainCenters.length; _ti++) {
+              const _tcx = _trainCenters[_ti];
+              // 【R606】车厢模型半长 256.4 × 半宽 59.6，且 z 跨 -724..-566 与安全屋墙体/门洞重叠。
+              //   命中安全屋（含 10u 净空）时不生成该节车：P1 单节车取消，P3 东端第二节取消、西端第一节保留。
+              const _carHitShelter = _shelterRects.some((r) =>
+                _tcx + 256.4 + 10 > r.x0 && _tcx - 256.4 - 10 < r.x1 &&
+                hy + 59.6 + 10 > r.y0 && hy - 59.6 - 10 < r.y1);
+              if (_carHitShelter) {
+                stats.metroTrainSkippedForShelter = (stats.metroTrainSkippedForShelter || 0) + 1;
+                continue;
+              }
               doc.entity("prop_dynamic", {
                 model: opt.metroTrainModel,
-                origin: `${r2(_trainCenters[_ti])} ${r2(hy)} ${r2(zF + 46)}`,
+                origin: `${r2(_tcx)} ${r2(hy)} ${r2(zF + 46)}`,
                 // 【R603 连通修复 v2】solid 6→0：车厢模型半宽 59.6u 几乎塞满 120u 宽轨行区，
                 //   实体碰撞会把站厅轨行区地面 NAV 切成两半并在车顶 z≈-564 生成孤岛
                 //   （实测 44u 平台断流时主连通率只有 35.4%）。先保持无碰撞让轨行区 NAV 连续，
@@ -609,6 +643,15 @@ export function buildMetroNetwork(ctx) {
               for (let _bi = 0; _bi < opt.metroBenchCount; _bi++) {
                 const _off = (_bi - (opt.metroBenchCount - 1) / 2) * _spacing;
                 const bx = hx + _off;
+                // 【R606】长椅包络约 140×220u（yaw90 后世界 X 半宽 70 / Y 半长 110）：
+                //   原 P1 中间那张正落在安全屋南墙门洞上（bench_2_1_2），北侧同位置已被 insideSolid 删除；
+                //   现按安全屋矩形显式跳过南北两张，使两侧各保留 2 张对称长椅，门洞与室内完全净空。
+                const _benchHitShelter = _shelterRects.some((r) =>
+                  bx + 70 > r.x0 - 6 && bx - 70 < r.x1 + 6 && by + 110 > r.y0 - 6 && by - 110 < r.y1 + 6);
+                if (_benchHitShelter) {
+                  stats.metroBenchSkippedForShelter = (stats.metroBenchSkippedForShelter || 0) + 1;
+                  continue;
+                }
                 doc.entity("prop_dynamic", {
                   model: opt.metroBenchModel,
                   // 月台面是 zF+_PH；原点抬高 _benchLift 避免被道具兜底的 insideSolid 当成“埋在月台里”删掉。
@@ -703,6 +746,11 @@ export function buildMetroNetwork(ctx) {
                 (px > hx + 486 && px < hx + 794 && py > hy - 494 && py < hy - 186) ||
                 (px > hx - 740 && px < hx - 160 && py > hy + 185 && py < hy + 395)
               )) continue;
+              // 【R606】站厅随机杂物（托盘/塑料箱/纸箱等）不得落进安全屋或贴墙遮门；按安全屋外扩 90u 跳过。
+              if (_shelterRects.some((r) => px > r.x0 - 90 && px < r.x1 + 90 && py > r.y0 - 90 && py < r.y1 + 90)) {
+                stats.metroJunkSkippedForShelter = (stats.metroJunkSkippedForShelter || 0) + 1;
+                continue;
+              }
               const _jm = _junk[q % _junk.length];
               // 【R603-W0 收尾】airport/luggage1/3 在 vbsp 报「必须用动态实体」并被删除：
               //   行李类统一改 prop_dynamic + solid 0，既消掉编译报错也保留站厅撤离氛围。
@@ -930,6 +978,17 @@ export function buildMetroNetwork(ctx) {
         //   与 1024×128 导向贴图匹配；底面也贴导向面，仰视时是蓝色而非黑块。
           const _hangMat = { top: "metal/metalwall003a", side: "coord2map/metro_sign_direction", bottom: "coord2map/metro_sign_direction" };
           for (const s of [1, -1]) {
+            // 【R606 安全屋灯害剔除】站厅中央的悬挂导向牌与底部 2 盏补光灯正好跨进相邻安全屋（H2 出生屋
+            //   居中、H3 终点屋偏东北）：白瓷砖改后 4 盏 150 亮补光把 400u 小屋打到过曝。这里按安全屋
+            //   禁区剪掉重叠牌面及补光，保留未重叠的另一侧吊牌。
+            const _hsY = hy + s * 170;
+            const _hangHitShelter = _shelterRects.some((r) =>
+              hx + 260 > r.x0 - 8 && hx - 260 < r.x1 + 8 &&
+              _hsY + 10 > r.y0 - 8 && _hsY - 10 < r.y1 + 8);
+            if (_hangHitShelter) {
+              stats.metroHangSignSkippedForShelter = (stats.metroHangSignSkippedForShelter || 0) + 1;
+              continue;
+            }
             doc.box(hx - 260, hy + s * 170 - 10, zF + 180, hx + 260, hy + s * 170 + 10, zF + 240, _hangMat);
             // 【修正 66】补两根吊杆：原来 520×20×60 的白盒是"悬空浮着的"，实拍像浮空箱子
             doc.box(hx - 230, hy + s * 170 - 4, zF + 240, hx - 222, hy + s * 170 + 4, _ceilZ, mMet);
