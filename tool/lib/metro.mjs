@@ -601,6 +601,9 @@ export function buildMetroNetwork(ctx) {
             // 按可用宽度自动夹紧，保证 3 张都落在月台内。
             const _maxSpacing = Math.max(100, ((HW - 100) * 2) / Math.max(1, opt.metroBenchCount - 1));
             const _spacing = Math.min(opt.metroBenchSpacing, _maxSpacing);
+            // 【R603-Q5】官方地铁站室内椅 bench_indoor001a 的模型包围盒 z=[-19.9,18.5]（原点居中），
+            //   落位只需抬 20u 即贴站台面；旧的公园木椅 bench001（z=[-1,47.4]）仍保留 30u 的兼容抬升。
+            const _benchLift = /bench_indoor001a/.test(opt.metroBenchModel) ? 20 : 30;
             for (let _si = 0; _si < _benchY.length; _si++) {
               const by = _benchY[_si];
               for (let _bi = 0; _bi < opt.metroBenchCount; _bi++) {
@@ -608,16 +611,43 @@ export function buildMetroNetwork(ctx) {
                 const bx = hx + _off;
                 doc.entity("prop_dynamic", {
                   model: opt.metroBenchModel,
-                  // 月台面是 zF+_PH；长椅原点必须再高 30，否则会被道具兜底的 insideSolid
-                  // 当成“埋在月台里”整张删掉（和城市长椅第一次踩的坑同源）。
-                  origin: `${r2(bx)} ${r2(by)} ${r2(zF + _PH + 30)}`,
+                  // 月台面是 zF+_PH；原点抬高 _benchLift 避免被道具兜底的 insideSolid 当成“埋在月台里”删掉。
+                  origin: `${r2(bx)} ${r2(by)} ${r2(zF + _PH + _benchLift)}`,
                   angles: opt.metroBenchAngles || `0 ${by < hy ? 90 : 270} 0`,
                   solid: "0", skin: "0", modelscale: String(opt.metroBenchScale),
-                  targetname: `metro_bench_${stats.metroHalls + 1}_${_si + 1}_${_bi + 1}`,
+                  // 【R603-Q5 修正】原用 stats.metroHalls+1，首站尚未计入总数导致 targetname 出现 metro_bench_NaN
+                  targetname: `metro_bench_${_hallIdx + 1}_${_si + 1}_${_bi + 1}`,
                   disableshadows: "1",
                 });
                 stats.metroBenches = (stats.metroBenches || 0) + 1;
               }
+            }
+            // 【R603-Q5 候车区行李角】在长椅之间的候车带靠墙一侧摆一组撤离线索：
+            //   一大件行李堆 + 两只航空箱 + 两只纸箱（全部 prop_dynamic solid=0 纯视觉，不挡 NAV/不参与碰撞）。
+            //   位置固定在相邻两张长椅的间隙（x=hx+_spacing/2）、长椅后侧 y=_benchOff+55，避开安全栏与过道。
+            const _clX = hx + _spacing * 0.5;
+            const _clY = hy + ((_hallIdx % 2 === 0) ? 1 : -1) * Math.min(HD - 115, _benchOff + 55);
+            const _clFloor = zF + _PH;
+            const _clProps = [
+              // [模型, dx, dy, dz（模型底面到站台面的贴合偏移）, yaw 基准, 缩放]
+              ["models/props_unique/airport/luggage_pile1.mdl", 0, 0, 3, 205, 0.85],
+              ["models/props_unique/airport/luggage1.mdl", 96, -18, 0, 150, 0.92],
+              ["models/props_unique/airport/luggage3.mdl", -94, 26, 3, 70, 1.0],
+              ["models/props/cs_office/cardboard_box01.mdl", 64, 58, 2, 25, 1.0],
+              ["models/props_junk/cardboard_box04.mdl", -46, -62, 14, 320, 1.0],
+            ];
+            for (let _ci = 0; _ci < _clProps.length; _ci++) {
+              const [mdl, dx, dy, dz, yaw0, sc] = _clProps[_ci];
+              // 用站号+序号派生 ±14° 的固定偏转，不消耗 rng 流，避免打乱后续随机杂物与摆位
+              const _yawJit = ((_hallIdx * 13 + _ci * 11) % 29) - 14;
+              doc.entity("prop_dynamic", {
+                model: mdl,
+                origin: `${r2(_clX + dx)} ${r2(_clY + dy)} ${r2(_clFloor + dz)}`,
+                angles: `0 ${yaw0 + _yawJit} 0`,
+                solid: "0", skin: "0", modelscale: String(sc),
+                disableshadows: "1", targetname: "metro_wait_luggage",
+              });
+              stats.metroWaitLuggage = (stats.metroWaitLuggage || 0) + 1;
             }
           }
           // 站厅后续细节（垃圾桶/柱列/闸机等）在下面继续生成。

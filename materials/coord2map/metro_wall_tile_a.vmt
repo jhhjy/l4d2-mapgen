@@ -5,7 +5,7 @@
 	"$bumpmap" "coord2map/metro_wall_tile_a_n"
 	"$texturescale" "0.25"
 	"$phong" "1"
-	"$phongexponent" "36"
-	"$phongboost" "0.22"
+	"$phongexponent" "28"
+	"$phongboost" "0.16"
 	"$phongfresnelranges" "[0.04 0.18 0.45]"
 }

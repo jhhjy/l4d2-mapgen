@@ -361,8 +361,9 @@ const opt = {
   // 长椅回灌：城市路线图额外生成 N 张可见 prop_dynamic 长椅（默认 0，保持旧图不变）。
   // 用 prop_dynamic + solid 0，复刻七图手工长椅的可靠路径；不要再写静态 prop lump。
   extraBenches: Math.max(0, num(args["extra-benches"], 0)),
-  // 地铁站台长椅：默认每站两侧各 3 张 bench001；可换模型、数量、单侧，或只放末站。
-  metroBenchModel: str(args["metro-bench-model"], "models/props_urban/bench001.mdl"),
+  // 地铁站台长椅：默认每站两侧各 3 张（【R603-Q5】改用官方地铁站室内椅 bench_indoor001a，替代公园木椅 bench001）；
+  // 可换模型、数量、单侧，或只放末站。
+  metroBenchModel: str(args["metro-bench-model"], "models/props_trainstation/bench_indoor001a.mdl"),
   metroBenchCount: Math.min(8, Math.max(0, num(args["metro-bench-count"], 3))),
   metroBenchSides: Math.min(2, Math.max(0, num(args["metro-bench-sides"], 2))),
   metroBenchScale: Math.max(0.1, num(args["metro-bench-scale"], 1)),
@@ -5990,7 +5991,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const uxA = (e.bx - e.ax) / e.L, uyA = (e.by - e.ay) / e.L;
             const yawA = Math.round(Math.atan2(e.ny, e.nx) * 180 / Math.PI);   // 模型 +X 朝外法线
             // 外挑距离必须大于墙厚，否则外机会被"埋进实体"过滤掉（第一版固定 7，墙面厚 16+，只剩 34 台）
-            const outA = (e.t || 16) + 12;
+            // 【R603-Q5】外机缩到 0.68 并收近 3u：原模型 1:1 体量像棕色大木箱，收小后更接近真实壁挂机，
+            //   也让外挑支架仍能贴住立面。
+            const outA = (e.t || 16) + 9;
+            const acScale = 0.68;
             // 【R601】立面挂件竖向基准纠偏：部分楼体 bBase 低于实际地表（被地形埋住一截），
             //   旧写法 e.base + u(3.2/3.6) 会把雨棚/外机放到离地仅 19u 的脚边——雨棚在广场/主街
             //   变成堵路的巨大灰石板（c1 hero_plaza 机位正前 90u 实测），外机像地面小箱子。
@@ -6000,11 +6004,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const _baseTopEdge = Math.max(e.base, _groundAtEdge);
             for (let p = u(2); p < e.L - u(2) && nAC < 150; p += u(5)) {
               const px = e.ax + uxA * p + e.nx * outA, py = e.ay + uyA * p + e.ny * outA;
-              const pz = _baseTopEdge + u(3.6) + rng() * u(1.4);
+              // 【R603-Q5】外机抬到 5.55~6.65m（首层橱窗顶 3.5m 之上、上层金属包板/塔身墙面上）：
+              //   旧高度 3.6~5.0m 正好压在临街玻璃橱窗上，既不合建筑常识，也让棕盒挡死整片店面玻璃。
+              const pz = _baseTopEdge + u(5.55) + rng() * u(1.1);
               doc.entity("prop_static", {
                 model: "models/props_urban/air_conditioner001.mdl",
                 origin: `${r2(px)} ${r2(py)} ${r2(pz)}`,
-                angles: `0 ${yawA} 0`, solid: "0", skin: "0", disableshadows: "1",
+                angles: `0 ${yawA} 0`, modelscale: `${acScale}`, solid: "0", skin: "0", disableshadows: "1",
                 // 【R601】立面挂件改标 facade_fixture（不再标 street_furniture）：
                 //   收尾阶段 propClamp 会把所有 street_furniture 强制吸附到“脚下铺装顶面 +0.5u”，
                 //   外墙 3.2~5m 处的雨棚/空调外机也被拽回地面（雨棚只剩 2.5~18u 高，成堵街灰石板）。

@@ -355,6 +355,10 @@ function buildNeonAtmosphere({ addDetail, addEntity, wx, wy, wz, H, gz, r }) {
   // 【R597】f8_obs 右向机位 (480,-480) 头顶是楼梯坡道大吊顶斜面，纯深色吸光，R596a 实拍均值 37.1<40；
   //   在东南角吊顶下加一盏琥珀色霓虹下照（高饱和走彩色通道 ×0.45≈95 级，距 460），只洗亮这个暗角。
   neonLight(430, -430, 1262, "255 186 96 210", 460);
+  // 【R603-Q5】F8 后向/右向复核补光：观景层西北/东南两面仍偏暗，天花矿棉板读成一片灰黑。
+  //   中心加一盏低强度冷白（不盖过紫/青霓虹），东南角补一盏暖白洗墙，拉出功能照明层次而不冲高地板曝光。
+  neonLight(0, 0, 1258, "214 228 255 85", 620);
+  neonLight(600, -600, 1238, "255 230 204 150", 460);
   // 室外 · 入口雨棚正中品红顶光 + 两柱洗地
   neonLight(0, CY0 + 140, 184, "255 64 205 150", 360);
   neonLight(-288, -1112, 110, "64 224 255 140", 340);
@@ -755,10 +759,22 @@ function layoutForFloor(doc, ctx) {
     //   净宽 192u（4.88m）> 外墙门洞 224u 内净 224u，净高 120u（3.05m）≥ 生存者船体 72u，保证玩家与
     //   NAV 都能从南入口直入大堂中轴；拉丝钢标识板移到左翼墙面，铝条收边改到门洞两侧（±102）。
     const gateHalf = 96;
-    addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, woodM);          // 左翼墙
-    addDetail(gateHalf, -752, dz, 220, -740, dz + 136, woodM);            // 右翼墙
-    addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, woodM); // 门楣（底 120u 净高）
-    addDetail(-200, -754, dz + 28, -116, -752, dz + 108, steelM);         // 左翼拉丝钢标识板（不挡通行）
+    // 【R603-Q5】南门厅门墙由“整块巨幅木饰面”改成“深灰铝板底 + 双面竖向胡桃木格栅”：
+    //   旧版两翼各 124×136u 的整张木纹平板在近景像三合板隔断，比例笨重；
+    //   改为深色金属框底 + 细木格栅（宽 8u / 间距 20u），既与核心筒木格栅语言统一，也保留中央 192u 净宽与 120u 净高。
+    const gateWing = (x0, x1) => {
+      addDetail(x0, -752, dz, x1, -740, dz + 136, cladM);
+      for (let x = x0 + 6; x + 8 <= x1 - 4; x += 20) {
+        addDetail(x, -754, dz + 6, x + 8, -752, dz + 128, woodM);
+        addDetail(x, -740, dz + 6, x + 8, -738, dz + 128, woodM);
+      }
+    };
+    gateWing(-220, -gateHalf);
+    gateWing(gateHalf, 220);
+    addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, cladM); // 深灰门楣（底 120u 净高）
+    addDetail(-52, -754, dz + 123, 52, -752, dz + 133, steelM);            // 门楣外侧拉丝钢标识板
+    addDetail(-52, -740, dz + 123, 52, -738, dz + 133, steelM);            // 门楣内侧拉丝钢标识板
+    addDetail(-200, -756, dz + 34, -116, -754, dz + 104, steelM);          // 左翼外侧拉丝钢导视牌（贴木格栅外）
     for (const x of [-216, -102, 102, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
     // ⑤ 接待台（R598 移位并降为真实台面高度）：原 328u 宽高架横梁正好压在入口中轴 z72–76u（头部净空），
     //   现整体移到门洞东侧 x300..620，顶面 z42–46u（约 1.1m），两条 16u 钢腿落地；中轴 x±96 净空零遮挡。
@@ -795,10 +811,18 @@ function layoutForFloor(doc, ctx) {
       _light: "255 226 190 70", _distance: "200", _lightHDR: "-1 -1 -1 1",
     });
     // ⑦ 暖光洗墙灯：接待背景墙 3 盏 + 四角 4 盏（R601：190/460 → 230/520，补前台区域整体照度）
+    //   【R603-Q5】色温由 255/224/178 偏橙改为 255/236/210 中性暖白：旧光照把胡桃木与石材都染成土黄色，
+    //   大堂整体读成“灰黄旧楼”；同时南门墙内侧补两盏 125/320 洗墙，消除近景门墙正面发灰。
     for (const [lx, ly] of [[-140, -720], [0, -720], [140, -720], [-600, -600], [600, -600], [-600, 600], [600, 600]]) {
       addEntity("light", {
         origin: `${wx(lx)} ${wy(ly)} ${wz(z0 + 232)}`,
-        _light: "255 224 178 230", _distance: "520", _lightHDR: "-1 -1 -1 1",
+        _light: "255 236 210 220", _distance: "520", _lightHDR: "-1 -1 -1 1",
+      });
+    }
+    for (const lx of [-170, 170]) {
+      addEntity("light", {
+        origin: `${wx(lx)} ${wy(-696)} ${wz(z0 + 208)}`,
+        _light: "255 232 206 125", _distance: "320", _lightHDR: "-1 -1 -1 1",
       });
     }
     propSpot(-300, 500, 0); propSpot(300, 500, 1); propSpot(-300, -500, 2); propSpot(300, -500, 3);

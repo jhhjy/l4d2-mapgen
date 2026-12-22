@@ -579,14 +579,16 @@ def main():
     os.makedirs(GAME_MAT, exist_ok=True)
 
     # 1) 站厅瓷砖 A/B（4 列 × 8 行错缝 + $texturescale 0.25 → 单砖 32×16u≈0.8×0.4m）
+    # 【R603-Q5 二轮视觉】原白釉面 (226,226,220) 在顶灯直射下局部成片死白；压到 (214,215,210) 并把 phong 36/0.22→28/0.16，
+    #   保留白瓷砖的洁净感，同时收掉局部高光溢出（M15 三图曝光仍有足够余量，配色不变）。
     for name, tile_rgb, seed in (
-        ("metro_wall_tile_a", (226, 226, 220), 3),   # 白釉面
-        ("metro_wall_tile_b", (216, 226, 232), 5),   # 米白偏冷
+        ("metro_wall_tile_a", (214, 215, 210), 3),   # 白釉面（压亮防高光溢出）
+        ("metro_wall_tile_b", (206, 216, 223), 5),   # 米白偏冷（同步压亮）
     ):
         img, hgt = make_tile_texture(512, 4, 8, tile_rgb, (96, 100, 102), stagger=True, seed=seed)
         deploy_image(name, img)
         deploy_image(name + "_n", normal_from_height(hgt, strength=3.2), normal=True)
-        deploy_vmt(name, lightmapped_vmt(name, "tile", phong=(36, 0.22), bump=name + "_n", texscale=0.25))
+        deploy_vmt(name, lightmapped_vmt(name, "tile", phong=(28, 0.16), bump=name + "_n", texscale=0.25))
 
     # 2) 站台防滑水磨石砖（6×6 + scale 0.25 → 单砖约 0.53m）
     img, hgt = make_terrazzo_texture(512, 6, 7)

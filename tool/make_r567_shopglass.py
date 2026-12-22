@@ -97,26 +97,29 @@ def build_albedo() -> Image.Image:
             by = local.choice([0.82, 0.88, 0.94]) - bh
             d.rectangle([(bx - bw / 2) * SIZE, by * SIZE, (bx + bw / 2) * SIZE,
                          (by + bh) * SIZE], fill=(30, 30, 34, 95))
-    # 6) 轻噪点 + 极细竖向脏污
-    noise = local.normal(0, 1, (SIZE // 4, SIZE // 4, 1)).astype(np.float32)
-    noise = np.asarray(Image.fromarray(((noise[..., 0] * 40) + 128).clip(0, 255).astype(np.uint8))
-                       .resize((SIZE, SIZE), Image.BILINEAR), np.float32) - 128.0
-    rgb = np.asarray(img.convert("RGB"), np.float32) + noise[..., None] * 0.22
-    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+    # 6) 【R603-Q5】去掉原来的高频随机噪点：旧版 1px 级噪点配合 window_glass_n 法线 + phong 高光，
+    #    在白天直射光下被放大成整片白麻点（c1 主街后向 s1 实拍整面白斑墙），读成花岗岩而不是玻璃。
+    #    这里改为极平滑的低频竖向明暗（柔和大尺度反光），让深灰蓝玻璃面保持干净、有天空/楼影层次。
+    arr2 = np.asarray(img.convert("RGB"), np.float32)
+    smooth = local.normal(0, 1, (1, SIZE)).astype(np.float32)
+    smooth = np.convolve(smooth[0], np.ones(96, np.float32) / 96, mode="same")
+    smooth = smooth / (np.abs(smooth).max() + 1e-6) * 5.0
+    arr2 += smooth[None, :, None] * np.linspace(1.0, 0.55, SIZE, dtype=np.float32)[:, None, None]
+    return Image.fromarray(np.clip(arr2, 0, 255).astype(np.uint8), "RGB")
 
 
 VMT = '''"LightmappedGeneric"
 {
 	"$basetexture" "coord2map/shop_glass"
-	"$bumpmap" "coord2map/window_glass_n"
+	"$color" "[0.45 0.50 0.60]"
 	"$surfaceprop" "glass"
 	"$phong" "1"
-	"$phongexponent" "96"
-	"$phongboost" "0.55"
-	"$phongtint" "[0.55 0.62 0.72]"
-	"$phongfresnelranges" "[0.08 0.25 0.6]"
+	"$phongexponent" "42"
+	"$phongboost" "0.16"
+	"$phongtint" "[0.48 0.56 0.68]"
+	"$phongfresnelranges" "[0.06 0.22 0.55]"
 	"$selfillum" "1"
-	"$selfillumtint" "[0.42 0.45 0.50]"
+	"$selfillumtint" "[0.22 0.25 0.30]"
 	"%keywords" "l4d2,city,facade"
 }
 '''
