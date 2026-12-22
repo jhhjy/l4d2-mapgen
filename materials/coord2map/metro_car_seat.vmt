@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_car_seat"
+	"$surfaceprop" "plastic"
+	"$texturescale" "0.5"
+	"$phong" "1"
+	"$phongexponent" "28"
+	"$phongboost" "0.22"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

@@ -63,7 +63,7 @@ import { addMaze } from "./lib/maze.mjs";
 // 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
 import { buildCityTower } from "./lib/city_tower.mjs";
 // 【R603-M23】metro 地铁构建独立模块（W0–W5 结构/隧道/竖井/三层枢纽）
-import { buildMetroNetwork } from "./lib/metro.mjs";
+import { buildMetroNetwork, metroSubtractRects } from "./lib/metro.mjs";
 // 【R571】city 城市中心区配景高层 + 塔基广场家具（不消耗 rng，只服务中心区天际线与街景）
 import { buildCityCenterCluster, buildBackdropSkyline } from "./lib/city_center.mjs";
 // 【R-P2b 编辑点 1/3】地形层唯一实现（台地高度场 + 坡度带）；主流程只调用，不内联逻辑
@@ -372,6 +372,10 @@ const opt = {
   // 【R603-W1-M12】站台停靠列车：官方 subwaycar_all_onetexture 模型；车厢数 0=按站自动（首末 2 节、中间 1 节）
   metroTrainModel: str(args["metro-train-model"], "models/props_unique/subwaycar_all_onetexture.mdl"),
   metroTrainCars: Math.max(0, Math.min(4, Math.round(num(args["metro-train-cars"], 0)))),
+  // 【R603-Q4-M30】metro B 段参数化：种子/主题/站体倍率（默认自动：variant 由种子派生，倍率按 variant 1.00/1.04/1.08）
+  metroSeed: Math.max(0, Math.round(num(args["metro-seed"], 0))),
+  metroVariant: (args["metro-variant"] === undefined) ? -1 : Math.max(0, Math.min(2, Math.round(num(args["metro-variant"], -1)))),
+  metroStationScale: (args["metro-station-scale"] === undefined) ? 0 : Math.max(0.95, Math.min(1.20, num(args["metro-station-scale"], 0))),
   // —— 第12批 P0-2：沿途侧室（壁龛 + 物资 + 感染点）——
   sideRooms: !flag(args["no-side-rooms"], false),
   maxSideRooms: num(args["max-side-rooms"], 8),   // 第23批：降默认值，给地面细节/密封留 t-junction 预算
@@ -1026,7 +1030,14 @@ if (opt.webTextures && hasWeb) {
   let startRoomCenter = null;
   let endRoomCenter = null;
   if (opt.route) {
-    const rr = mulberry32(hashSeed(bbox) ^ 0x9e3779b9);
+    // 【R603-Q4-M27】metro 专用：把 opt.seed 混入路线随机种子，让三张地铁图站厅坐标/折线抖动各不相同；
+    //   形状判定仍用原 bbox 种子，避免 c1/c2/c3 的 line/loop 形态意外分裂；非 metro 图行为逐位不变。
+    const _routeBaseSeed = ((hashSeed(bbox) ^ 0x9e3779b9) >>> 0);
+    const _routeSeed = opt.metro
+      ? ((_routeBaseSeed ^ Math.imul((opt.seed || 0) >>> 0, 2654435761)) >>> 0)
+      : _routeBaseSeed;
+    const rr = mulberry32(_routeSeed);
+    const _shapeRr = opt.metro ? mulberry32(_routeBaseSeed) : rr;
     const spanX = halfX * 2, spanY = halfY * 2;
     const uOf = (m) => m * UNITS_PER_METER * opt.scale;
     const corridor = Math.min(uOf(opt.routeWidth), Math.min(spanX, spanY) * 0.5);
@@ -1046,7 +1057,7 @@ if (opt.webTextures && hasWeb) {
     const nlen = Math.hypot(nx, ny) || 1;
 
     // 线路形状：line(对角折线) / loop(环形，起点终点在同一条环上) / auto(随机)
-    const shape = opt.routeShape === "auto" ? (rr() < 0.5 ? "line" : "loop") : opt.routeShape;
+    const shape = opt.routeShape === "auto" ? (_shapeRr() < 0.5 ? "line" : "loop") : opt.routeShape;
     let pts = [];
     let closed = false;
     if (shape === "loop") {
@@ -4502,8 +4513,26 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // outer_seal_v1：强制外包壳，保证任何情况下地图完全密封
   {
     const sky = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
-    const ex = 160, bz = terrainBottom - 160, tz = skyTop + 160;
-    doc.box(gx0 - ex, gy0 - ex, bz, gx1 + ex, gy1 + ex, terrainBottom, sky);
+    const _bS = 160, bz = terrainBottom - 160, tz = skyTop + 160;
+    const ex = _bS;
+    if (opt.metro && routePts && routePts.length >= 3) {
+      // 【R603-Q4】三层枢纽 B1 顶到 zC=-192，会撞上原外包壳底封板（-416..-256，A 段藏在吊顶填实盒内）。
+      //   按第三站（枢纽）站厅内净空挖掉底封板，其余区域照旧保留，避免整张底封板把 B1 空间填死。
+      const _hv = (Number.isInteger(opt.metroVariant) && opt.metroVariant >= 0)
+        ? opt.metroVariant : (((((opt.seed || 2011) - 2011) % 3) + 3) % 3);
+      const _hs = (opt.metroStationScale && opt.metroStationScale > 0)
+        ? opt.metroStationScale : [1.00, 1.04, 1.08][_hv];
+      const _hhw = 20 * UNITS_PER_METER * opt.scale * _hs;
+      const _hhd = 14 * UNITS_PER_METER * opt.scale * _hs;
+      const _hc = routePts[2];
+      const _shellRects = metroSubtractRects(
+        [gx0 - ex, gy0 - ex, gx1 + ex, gy1 + ex],
+        [[_hc[0] - _hhw, _hc[1] - _hhd, _hc[0] + _hhw, _hc[1] + _hhd]],
+      );
+      for (const [sx0, sy0, sx1, sy1] of _shellRects) doc.box(sx0, sy0, bz, sx1, sy1, terrainBottom, sky);
+    } else {
+      doc.box(gx0 - ex, gy0 - ex, bz, gx1 + ex, gy1 + ex, terrainBottom, sky);
+    }
     doc.box(gx0 - ex, gy0 - ex, skyTop, gx1 + ex, gy1 + ex, tz, sky);
     doc.box(gx0 - ex, gy0 - ex, terrainBottom, gx1 + ex, gy0, tz, sky);
     doc.box(gx0 - ex, gy1, terrainBottom, gx1 + ex, gy1 + ex, tz, sky);
@@ -10205,6 +10234,25 @@ function removeHallStrayWalls(text, boxes) {
         cityCenterCluster: stats.cityCenterCluster || null, // 【R571】中心区配楼与广场家具落点/跳过明细
         streetSpec: stats.streetSpec || null,           // 【R603-a】街道断面实参（车道/路缘/人行道/退界）
         storefront: stats.storefront || null,           // 【R603-c】门脸分铺节奏（铺数/铺宽/橱窗/店招/霓虹）
+        // 【R603-Q4-M31】metro 剖面/平面概况：站厅矩形、地面竖井、路线折线、枢纽三层与 theme/scale，供 overview 平面图与探针读取
+        metro: opt.metro ? {
+          variant: stats.metroVariant ?? 0, theme: stats.metroTheme || null,
+          stationScale: stats.metroStationScale || 1, seedUsed: stats.metroSeedUsed || 0,
+          hubIdx: stats.metroHubIdx ?? 2, hallCount: stats.metroHalls || 0,
+          halls: stats.metroHallPts || [], shafts: stats.metroShaftPts || [], route: routePts || [],
+          hub: {
+            built: stats.metroHubBuilt || 0, floors: { b3: -724, b2: -544, b1: -364 },
+            slabPieces: stats.metroHubSlabPieces || 0, atrium: stats.metroHubAtrium || 0,
+            flights: stats.metroHubFlights || 0, stairs: stats.metroHubStairs || 0,
+            elevators: stats.metroHubElevators || 0, elevatorStops: stats.metroHubElevatorStops || 0,
+            wreckCar: stats.metroHubWreckCar || 0, wreckProps: stats.metroHubWreckProps || 0,
+            sideAlley: stats.metroHubSideAlley || 0, sideAlleyProps: stats.metroHubSideAlleyProps || 0,
+            lockedDoors: stats.metroLockedDoors || 0, gates: stats.metroGates || 0,
+            benches: stats.metroHubBenches || 0, plants: stats.metroHubPlants || 0,
+            galleryPanels: stats.metroHubGalleryPanels || 0, lights: stats.metroHubLights || 0,
+            railSegs: stats.metroHubRailSegs || 0,
+          },
+        } : null,
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
@@ -10288,6 +10336,20 @@ function removeHallStrayWalls(text, boxes) {
     soundscapes: stats.soundscapes || 0, soundscapeKinds: stats.soundscapeKinds || {},
     neonSigns: stats.neonSigns || 0, logicScript: stats.logicScript || 0,
     buildings: collected, trees: collectedTrees, roads: collectedRoads,
+    // 【R603-Q4-M31】overview 平面图数据源：4 站厅矩形 + L 形隧道（route 折线）+ 2 竖井 + 枢纽三层标注
+    ...(opt.metro ? {
+      overview: {
+        kind: "metro", variant: stats.metroVariant ?? 0, theme: stats.metroTheme || null,
+        stationScale: stats.metroStationScale || 1, seedUsed: stats.metroSeedUsed || 0,
+        hubs: stats.metroHallPts || [], shafts: stats.metroShaftPts || [],
+        route: routePts || [], hubIdx: stats.metroHubIdx ?? 2,
+        hubFloors: { b3: -724, b2: -544, b1: -364 },
+        hub: { stairs: stats.metroHubStairs || 0, flights: stats.metroHubFlights || 0,
+          elevatorStops: stats.metroHubElevatorStops || 0, wreckCar: stats.metroHubWreckCar || 0,
+          sideAlleyProps: stats.metroHubSideAlleyProps || 0, lockedDoors: stats.metroLockedDoors || 0,
+          atrium: stats.metroHubAtrium || 0, lights: stats.metroHubLights || 0 },
+      },
+    } : {}),
     terrain: heights ? {
       nx: heights.nx, ny: heights.ny, cellX: heights.cellX, cellY: heights.cellY,
       minElev: heights.minElev, maxElev: heights.maxElev,

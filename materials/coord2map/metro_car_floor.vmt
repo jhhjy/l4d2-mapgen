@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/metro_car_floor"
+	"$surfaceprop" "metal"
+	"$texturescale" "0.25"
+	"$phong" "1"
+	"$phongexponent" "32"
+	"$phongboost" "0.26"
+	"$phongfresnelranges" "[0.04 0.18 0.45]"
+}

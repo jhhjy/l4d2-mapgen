@@ -3792,7 +3792,7 @@
     }
   },
   "coord2map": {
-    "count": 142,
+    "count": 145,
     "names": [
       "asphalt",
       "barn_door",
@@ -3935,7 +3935,10 @@
       "coord2map/metro_poster_a",
       "coord2map/metro_poster_b",
       "coord2map/metro_entrance_a",
-      "coord2map/metro_entrance_b"
+      "coord2map/metro_entrance_b",
+      "coord2map/metro_car_body",
+      "coord2map/metro_car_seat",
+      "coord2map/metro_car_floor"
     ],
     "paths": [
       "materials/coord2map/asphalt",
@@ -4192,7 +4195,7 @@
   },
   "project_owned": {
     "note": "本项目自建材质白名单；准入=VMT 实体存在 且 $basetexture 指向的 VTF 实体存在",
-    "count": 30,
+    "count": 33,
     "names": [
       "coord2map/facade_concrete",
       "coord2map/roof",
@@ -4223,7 +4226,10 @@
       "coord2map/metro_poster_a",
       "coord2map/metro_poster_b",
       "coord2map/metro_entrance_a",
-      "coord2map/metro_entrance_b"
+      "coord2map/metro_entrance_b",
+      "coord2map/metro_car_body",
+      "coord2map/metro_car_seat",
+      "coord2map/metro_car_floor"
     ],
     "entries": [
       {
@@ -4434,6 +4440,27 @@
         "vmt": "materials/coord2map/metro_entrance_b.vmt",
         "vtf": "materials/coord2map/metro_entrance_b.vtf",
         "basetexture": "coord2map/metro_entrance_b",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_car_body",
+        "vmt": "materials/coord2map/metro_car_body.vmt",
+        "vtf": "materials/coord2map/metro_car_body.vtf",
+        "basetexture": "coord2map/metro_car_body",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_car_seat",
+        "vmt": "materials/coord2map/metro_car_seat.vmt",
+        "vtf": "materials/coord2map/metro_car_seat.vtf",
+        "basetexture": "coord2map/metro_car_seat",
+        "verified": true
+      },
+      {
+        "name": "coord2map/metro_car_floor",
+        "vmt": "materials/coord2map/metro_car_floor.vmt",
+        "vtf": "materials/coord2map/metro_car_floor.vtf",
+        "basetexture": "coord2map/metro_car_floor",
         "verified": true
       }
     ],

@@ -28,7 +28,7 @@ import sys
 import json
 import math
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from srctools.vtf import VTF, ImageFormats, VTFFlags
 
 REPO_MAT = r"D:\L4D2_Work\repo\materials\coord2map"
@@ -47,6 +47,7 @@ OWNED_BASE = [
     "metro_sign_station_1", "metro_sign_station_2", "metro_sign_station_3", "metro_sign_station_4",
     "metro_sign_direction", "metro_line_a", "metro_line_b", "metro_map",
     "metro_poster_a", "metro_poster_b", "metro_entrance_a", "metro_entrance_b",
+    "metro_car_body", "metro_car_seat", "metro_car_floor",
 ]
 
 
@@ -96,16 +97,21 @@ def lightmapped_vmt(name, surfaceprop="concrete", phong=(12, 0.12), bump=None, t
     return "\n".join(lines)
 
 
-def unlit_vmt(name, surfaceprop="metal"):
-    """自发光/指示牌 VMT：UnlitGeneric 保证暗站厅里文字可读。"""
-    return "\n".join([
+def unlit_vmt(name, surfaceprop="metal", flip_v=False):
+    """自发光/指示牌 VMT：UnlitGeneric 保证暗站厅里文字可读。
+    【R603-Q4】flip_v=True 时加 $basetexturetransform 垂直翻转：VMF 竖直面 V 轴朝世界 +Z，
+    文字/线网图直接贴会 180° 倒置；只在带文字/图案的指示牌材质上翻转，不动纯色灯管与瓷砖。"""
+    lines = [
         '"UnlitGeneric"',
         "{",
         f'\t"$basetexture" "coord2map/{name}"',
         f'\t"$surfaceprop" "{surfaceprop}"',
         '\t"%keywords" "l4d2,metro,sign"',
-        "}",
-    ])
+    ]
+    if flip_v:
+        lines.append('\t"$basetexturetransform" "center .5 .5 scale 1 -1 translate 0 0"')
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def normal_from_height(height, strength=2.0):
@@ -413,6 +419,76 @@ def make_poster(kind):
     return img
 
 
+
+def make_car_body(size=512):
+    """地铁车厢不锈钢外壳：浅银灰拉丝底 + 竖向分板缝 + 铆钉 + 轻微氧化污渍。"""
+    rng = np.random.default_rng(41)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    base = np.full((size, size, 3), (166.0, 172.0, 176.0), np.float32)
+    # 竖向细拉丝：逐列微亮度差 + 高频噪声
+    col = (rng.normal(0, 5.0, size)).astype(np.float32)
+    base += col[None, :, None] * np.array([1.0, 1.0, 1.0], np.float32)
+    noise = rng.normal(0, 3.0, (size, size)).astype(np.float32)
+    base += noise[:, :, None]
+    # 8 块竖向蒙皮板：板缝 2px 深槽，板间微差
+    pw = size // 8
+    for k in range(8):
+        x0 = k * pw
+        shade = 1.0 + (0.035 if k % 2 == 0 else -0.02)
+        base[:, x0:x0 + pw, :] *= shade
+        base[:, x0:x0 + 2, :] *= 0.58
+        base[:, x0 + 2:x0 + 4, :] *= 1.07
+        # 每块板上下两排铆钉
+        for cy in (int(size * 0.22), int(size * 0.78)):
+            for cx in (x0 + 9, x0 + pw - 9):
+                base[cy - 2:cy + 2, cx - 2:cx + 2, :] *= 0.72
+                base[cy - 3:cy - 2, cx - 3:cx + 3, :] *= 1.12
+    # 上半部更亮的不锈钢高光带，下半部略压暗（用于外墙裙带上方的金属带）
+    grad = np.linspace(1.08, 0.9, size, dtype=np.float32)
+    base *= grad[:, None, None]
+    # 零散水渍/锈点
+    for _ in range(90):
+        cx = int(rng.integers(0, size)); cy = int(rng.integers(0, size))
+        r = int(rng.integers(1, 4))
+        base[max(0, cy - r):cy + r, max(0, cx - r // 2):cx + r // 2, :] *= 0.82
+    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+
+
+def make_car_seat(size=256):
+    """车厢座椅：深蓝人造革，竖向压条 + 细纹。"""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    rib = 0.5 + 0.5 * np.cos(xx / size * 2.0 * np.pi * 12.0)
+    base = np.zeros((size, size, 3), np.float32)
+    base[:, :, 0] = 28 + 18 * rib
+    base[:, :, 1] = 46 + 24 * rib
+    base[:, :, 2] = 88 + 34 * rib
+    rng = np.random.default_rng(43)
+    base += rng.normal(0, 2.5, (size, size, 1)).astype(np.float32)
+    # 细缝线
+    for gy in (int(size * 0.2), int(size * 0.8)):
+        base[gy:gy + 2, :, :] *= 0.55
+    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+
+
+def make_car_floor(size=512):
+    """车厢防滑地板：深炭灰橡胶底 + 菱形防滑凸点 + 磨痕。"""
+    rng = np.random.default_rng(47)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    base = np.full((size, size, 3), (46.0, 48.0, 50.0), np.float32)
+    # 6x6 块地板砖缝
+    step = size // 6
+    for k in range(0, size, step):
+        base[k:k + 3, :, :] *= 0.62
+        base[:, k:k + 3, :] *= 0.62
+    # 菱形凸点阵列，点中心提亮、边缘略暗
+    for gy in range(step // 4, size, step // 2):
+        for gx in range(step // 4, size, step // 2):
+            d2 = ((xx - gx) ** 2 + (yy - gy) ** 2)
+            mask = d2 < 26
+            base[mask] += 26.0
+    base += rng.normal(0, 4.0, (size, size, 1)).astype(np.float32)
+    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+
 def deployed(name, ext, data=None):
     """同步写入仓库与游戏目录；data 为空表示从仓库复制。"""
     for dst in (REPO_MAT, GAME_MAT):
@@ -430,8 +506,13 @@ def deployed(name, ext, data=None):
             f.write(data2)
 
 
-def deploy_image(name, img, normal=False):
-    """把 PIL 图像写成仓库 VTF 并镜像到游戏目录。"""
+def deploy_image(name, img, normal=False, flip_v=False):
+    """把 PIL 图像写成仓库 VTF 并镜像到游戏目录。
+    【R603-Q4 修正】flip_v=True：把带文字的指示牌源位图先上下翻转再编码 VTF。
+    实拍验证 VMF 竖直面的贴图呈上下镜像，UnlitGeneric 的 $basetexturetransform 在本机未生效，
+    因此改为直接在源像素上翻转（文字牌 8 张），保持运行期零依赖。"""
+    if flip_v:
+        img = ImageOps.flip(img)
     p_repo = os.path.join(REPO_MAT, f"{name}.vtf")
     os.makedirs(REPO_MAT, exist_ok=True)
     write_vtf_bgr(p_repo, img, normal=normal)
@@ -537,11 +618,11 @@ def main():
             (cn, FONT_CN, 58, 46, (240, 244, 250)),
             (en, FONT_EN, 26, 101, (196, 214, 240)),
         ])
-        deploy_image(f"metro_sign_station_{i}", img)
+        deploy_image(f"metro_sign_station_{i}", img, flip_v=True)
         deploy_vmt(f"metro_sign_station_{i}", unlit_vmt(f"metro_sign_station_{i}", "metal"))
 
     # 7) 导向牌（1024×128）
-    deploy_image("metro_sign_direction", make_direction_sign(1024, 128))
+    deploy_image("metro_sign_direction", make_direction_sign(1024, 128), flip_v=True)
     deploy_vmt("metro_sign_direction", unlit_vmt("metro_sign_direction", "metal"))
     # 7b) 竖井雨棚出入口编号牌 A / B（512×128，蓝底白字）
     for tag, label in (("a", "A 入口  ENTRANCE A"), ("b", "B 入口  ENTRANCE B")):
@@ -550,15 +631,23 @@ def main():
         deploy_vmt(f"metro_entrance_{tag}", unlit_vmt(f"metro_entrance_{tag}", "metal"))
 
     # 8) 线网图 / 海报 / 线路色带
-    deploy_image("metro_map", make_route_map(512))
+    deploy_image("metro_map", make_route_map(512), flip_v=True)
     deploy_vmt("metro_map", unlit_vmt("metro_map", "metal"))
     for k in ("a", "b"):
-        deploy_image(f"metro_poster_{k}", make_poster(k))
+        deploy_image(f"metro_poster_{k}", make_poster(k), flip_v=True)
         deploy_vmt(f"metro_poster_{k}", unlit_vmt(f"metro_poster_{k}", "metal"))
     deploy_image("metro_line_a", make_line_tex((28, 86, 178), (14, 54, 128)))
     deploy_vmt("metro_line_a", lightmapped_vmt("metro_line_a", "metal", phong=(20, 0.12)))
     deploy_image("metro_line_b", make_line_tex((236, 132, 38), (196, 86, 18)))
     deploy_vmt("metro_line_b", lightmapped_vmt("metro_line_b", "metal", phong=(20, 0.12)))
+
+    # 9) 废车厢专用材质：不锈钢外壳 / 深蓝座椅 / 防滑地板
+    deploy_image("metro_car_body", make_car_body(512))
+    deploy_vmt("metro_car_body", lightmapped_vmt("metro_car_body", "metal", phong=(36, 0.30), texscale=0.25))
+    deploy_image("metro_car_seat", make_car_seat(256))
+    deploy_vmt("metro_car_seat", lightmapped_vmt("metro_car_seat", "plastic", phong=(28, 0.22), texscale=0.5))
+    deploy_image("metro_car_floor", make_car_floor(512))
+    deploy_vmt("metro_car_floor", lightmapped_vmt("metro_car_floor", "metal", phong=(32, 0.26), texscale=0.25))
 
     update_index()
     print(f"[R603] W1 地铁材质生成完成：{len(OWNED_BASE)} 个基础材质 + 法线，已写入仓库与游戏目录")
