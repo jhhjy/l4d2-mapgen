@@ -37,13 +37,32 @@ const NODRAW = "TOOLS/TOOLSNODRAW";
 //   塔心 (-1200,1200) 对应绝对坐标：NE-2(1600,1600) / NW-1(-3400,1400) / NE-1(-400,3200)
 //   / SW-1(-3000,-1000) / NW-2(-1800,3200) / SE-1(600,-1000)。
 const CANDIDATES = [
-  { name: "NE-2", dx: 2800, dy: 400, w: 760, d: 660, h: 1589, ph: 500, mat: MAT_COMP7, uv: 1.0 },   // 东北近：深色玻璃次高峰 62.0m
-  { name: "NW-1", dx: -2200, dy: 200, w: 720, d: 640, h: 1471, ph: 460, mat: MAT_GLASS, uv: 0.25 }, // 正西：玻璃幕墙 58.0m
-  { name: "NE-1", dx: 800, dy: 2000, w: 700, d: 620, h: 1353, ph: 460, mat: MAT_COMP5, uv: 1.0 },   // 正北偏东：官幕墙 55.0m
-  { name: "SW-1", dx: -1800, dy: -2200, w: 680, d: 620, h: 1176, ph: 440, mat: MAT_GLASS, uv: 0.25 }, // 西南：玻璃幕墙 50.0m（主路线南侧）
-  { name: "NW-2", dx: -600, dy: 2000, w: 680, d: 600, h: 1097, ph: 440, mat: MAT_CONC, uv: 0.25 },  // 正北偏西：浅灰写字楼 48.0m
-  { name: "SE-1", dx: 1800, dy: -2200, w: 600, d: 560, h: 1039, ph: 420, mat: MAT_COMP3, uv: 1.0 },  // 东南：官幕墙 46.0m（主路与路线交汇外侧）
+  // 【R603-b】新增 pf（裙房层数）与 story（层高 u）：总高 h/ph 保持与 R600 完全一致，
+  //   实体裙房高度 = 大堂 244u + (pf-1)×story；6 栋总高 784–1164u（19.9–29.6m），落在研究区间
+  //   2–6 层 / 18.75–31.5m（738–1240u），层高 180–192u（4.57–4.88m）落在 3.96–6.88m。
+  { name: "NE-2", dx: 2800, dy: 400, w: 760, d: 660, h: 1589, ph: 500, pf: 6, story: 184, mat: MAT_COMP7, uv: 1.0 },   // 东北近：深色玻璃次高峰 62.0m
+  { name: "NW-1", dx: -2200, dy: 200, w: 720, d: 640, h: 1471, ph: 460, pf: 5, story: 192, mat: MAT_GLASS, uv: 0.25 }, // 正西：玻璃幕墙 58.0m
+  { name: "NE-1", dx: 800, dy: 2000, w: 700, d: 620, h: 1353, ph: 460, pf: 5, story: 184, mat: MAT_COMP5, uv: 1.0 },   // 正北偏东：官幕墙 55.0m
+  { name: "SW-1", dx: -1800, dy: -2200, w: 680, d: 620, h: 1176, ph: 440, pf: 4, story: 188, mat: MAT_GLASS, uv: 0.25 }, // 西南：玻璃幕墙 50.0m（主路线南侧）
+  { name: "NW-2", dx: -600, dy: 2000, w: 680, d: 600, h: 1097, ph: 440, pf: 4, story: 184, mat: MAT_CONC, uv: 0.25 },  // 正北偏西：浅灰写字楼 48.0m
+  { name: "SE-1", dx: 1800, dy: -2200, w: 600, d: 560, h: 1039, ph: 420, pf: 4, story: 180, mat: MAT_COMP3, uv: 1.0 },  // 东南：官幕墙 46.0m（主路与路线交汇外侧）
 ];
+
+// 【R603-b/c】配楼实体裙房 + 大堂净高规格（与图纸研究 R603 对齐）：
+//   - 裙房 2–6 层、总高 18.75–31.5m（738–1240u）；本实现 4–6 层、784–1164u；
+//   - 层高 3.96–6.88m（156–271u）；本实现 180–192u；
+//   - 首层大堂净高由 144u（3.66m）提至 224u（5.69m），入口门洞高 144u、宽 168u；
+//   - 主塔下段从裙房顶起按 0.86 倍平面退台（裙房顶 zPodTop，总高与塔冠位置保持不变）。
+const PODIUM_SPEC = Object.freeze({
+  minFloors: 2, maxFloors: 6,
+  storyMinU: 156, storyMaxU: 271,
+  heightMinU: 738, heightMaxU: 1240,
+  towerFootprintRatio: 0.86,
+  lobbyClearU: 224,      // 5.69m，入口大堂净高
+  lobbySlabU: 20,        // 首层顶板厚
+  lobbyDoorW: 168,       // 4.27m 入口门洞宽
+  lobbyDoorH: 144,       // 3.66m 入口门洞高（骑楼/入口净高下限 144u）
+});
 
 // 塔基广场家具（局部坐标，相对塔心；北/东/西三面沿用 r=1120 环，南侧受主路限制）
 // 【R584】塔心迁至 (-1200,1200) 后，塔基南缘绝对 y=400，主路在 y=0（256u 双车道，路缘 y=±128）；
@@ -84,6 +103,7 @@ export function buildCityCenterCluster(doc, ctx) {
   const obstacles = ctx.obstacles;
   const placed = [];
   const skipped = [];
+  let washLightCount = 0; // 【R603-e】裙房檐口洗墙灯计数（循环内累加，结果里写 stats）
 
   for (const c of CANDIDATES) {
     if (placed.length >= 6) break;
@@ -111,31 +131,43 @@ export function buildCityCenterCluster(doc, ctx) {
       const hz = H(qx, qy); gMin = Math.min(gMin, hz); gMax = Math.max(gMax, hz);
     }
     const gTop = r(gMax + 2);
+    // 【R603-b】配楼实体裙房：试点模式只给第 1 栋加裙房，其余保持旧全平面塔身；正式跑六栋全上。
+    const usePodium = !ctx.podiumOnlyFirst || placed.length === 0;
+    const podiumFloors = usePodium ? (c.pf || 4) : 0;
+    const lobbyClear = PODIUM_SPEC.lobbyClearU;        // 大堂净高 224u（5.69m）
+    const lobbySlab = PODIUM_SPEC.lobbySlabU;          // 首层顶板厚 20u
+    const podiumH = usePodium ? lobbyClear + lobbySlab + (podiumFloors - 1) * c.story : 0;
     const H1 = Math.round(c.h * 0.66);              // 主塔下段（退台前）
     const H2 = c.h;                                  // 主塔上段顶
-    const ph = c.ph;                                 // 原裙房高（仅用于保持配楼总高与立面分带节奏）
-    // 【R600 主代理裁定】旧版六栋城市中心配楼各自坐在 420–500u（约 10.7–12.7m）高的实心裙房基座上：
-    //   基座是封闭实体盒，没有门也没有台阶，玩家根本上不去；夜景里读成“悬空楼/超高地基”，是本轮用户
-    //   明确指出的问题。现改为：主塔落地，底层做 144u（约 3.66m）净高、真实可走入的玻璃大堂——
-    //   外墙围合 + 朝塔楼一面留 168×112u 门洞 + 地坪/吊顶/雨棚/接待台 + 暖白室内灯，总高和塔冠位置不变。
-    //   玩家可从街面直接走进每栋配楼的一层大堂；不再存在爬不上去的高基座平台。
+    const ph = c.ph;                                 // 原裙房高（只用于保持配楼总高与塔冠位置）
+    // 【R600/R603】底层改为可走入的玻璃大堂：净高 144→224u，门洞 168×144u；
+    //   大堂上方（zSlabTop 起）为实体裙房（2–6 层），主塔从裙房顶 zPodTop 起按 0.86 倍平面退台。
+    //   总高仍按原 ph 计算，塔冠/桅杆/天际线相对 R600 位置不变。
     const zFloor = gTop;                               // 大堂地坪顶（比地形 443 高 2u，NAV 可直接迈上）
-    const zCeil = gTop + 144;                          // 大堂吊顶底：净高 144u
-    const zSlabTop = zCeil + 20;                       // 首层顶板厚 20u，上方主塔从 zSlabTop 起落地
+    const zCeil = gTop + lobbyClear;                   // 大堂吊顶底：净高 224u
+    const zSlabTop = zCeil + lobbySlab;                // 首层顶板厚 20u，上方裙房从 zSlabTop 起
+    const zPodTop = gTop + podiumH;                    // 裙房顶标高（无裙房时等于地坪）
     const zBot = r(gMin - 24);                         // 墙脚/地坪埋入地面以下 24u，避免悬空
-    const zP0 = gTop + ph;                             // 原裙房顶标高（保持总高、层间带与核心筒节奏）
+    const zP0 = gTop + ph;                             // 总高基准（保持总高、层间带与核心筒节奏）
     const zT1 = zP0 + H1, zT2 = zP0 + H2;
+    // 【R603-b】主塔下段平面：有裙房时从裙房顶起按 0.86 倍退台；试点模式的非裙房楼保持旧全平面。
+    const w1 = usePodium ? Math.round(c.w * PODIUM_SPEC.towerFootprintRatio) : c.w;
+    const d1 = usePodium ? Math.round(c.d * PODIUM_SPEC.towerFootprintRatio) : c.d;
+    const zLowerStart = usePodium ? zPodTop : zSlabTop;
     // 【R571j】配楼立面去贴图化：主塔四壁统一改 coord2map 真玻璃幕墙（uv 0.05 → 5×8 窗格/1280u，层高≈160u），
     //   并以 tower_clad 层间带 + frame_alu 竖肋做真实三维分段；不再用 build 官方烘焙窗格贴图当整面墙。
     const sideMats = { top: MAT_ROOF, side: MAT_GLASS_T, bottom: NODRAW, uv: 0.18 };
     const bandMats = { top: MAT_ALU, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
     const aluMats = { top: MAT_ALU, side: MAT_ALU, bottom: NODRAW, uv: 0.05 };
+    // 【R603-b】实体裙房材质：深色玻璃窗格幕墙（coord2map/window_glass，不发光，与主塔同一深蓝玻璃语言）；
+//   试点实拍证明浅灰预制板 facade_concrete 在夜景暖灯下过亮发白，故改用深色玻璃 + 深炭铝腰线/檐口压边。
+    const podiumMats = { top: MAT_ROOF, side: MAT_GLASS, bottom: NODRAW, uv: 0.25 };
     // —— 底层大堂材质（玻璃墙四面透明，深灰铝板做门楣与吊顶，浅灰石板做地坪）——
     const lobbyGlassMats = { top: NODRAW, side: MAT_GLASS_T, bottom: NODRAW, uv: 0.18 };
     const lobbyHeaderMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: MAT_CLAD, uv: 0.075 };
     const lobbyFloorMats = { top: "coord2map/ground_plaza_city", side: MAT_CLAD, bottom: NODRAW, uv: 0.25 };
     const lobbyCeilMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: MAT_CLAD, uv: 0.075 };
-    const lobbyDoorW = 168, lobbyDoorH = 112, lobbyWallT = 24;
+    const lobbyDoorW = PODIUM_SPEC.lobbyDoorW, lobbyDoorH = PODIUM_SPEC.lobbyDoorH, lobbyWallT = 24;
     const tx0 = r(x - c.w / 2), tx1 = r(x + c.w / 2), ty0 = r(y - c.d / 2), ty1 = r(y + c.d / 2);
     const cxI = r(x), cyI = r(y);
     const dxA = cxI - lobbyDoorW / 2, dxB = cxI + lobbyDoorW / 2;
@@ -177,8 +209,12 @@ export function buildCityCenterCluster(doc, ctx) {
       doc.box(dxB, ey0, zBot, tx1, ey1, zCeil, lobbyGlassMats);
       doc.box(dxA, ey0, doorTopZ, dxB, ey1, zCeil, lobbyHeaderMats);
     }
-    // ③ 主塔下段（落地：从首层顶板 zSlabTop 一直升到退台线 zT1）
-    doc.box(tx0, ty0, zSlabTop, tx1, ty1, r(zT1), sideMats);
+    // ③ 【R603-b】实体裙房（2–6 层，世界实体）+ 主塔下段（从裙房顶 zPodTop 退台起，0.86 倍平面）
+    if (usePodium) {
+      // 裙房与主塔同平面（不放大平面），从首层顶板 zSlabTop 砌到裙房顶 zPodTop；大堂在其正下方可走入。
+      doc.box(tx0, ty0, zSlabTop, tx1, ty1, zPodTop, podiumMats);
+    }
+    doc.box(r(x - w1 / 2), r(y - d1 / 2), zLowerStart, r(x + w1 / 2), r(y + d1 / 2), r(zT1), sideMats);
     // ④ 主塔上段（退台：0.78 倍平面）
     const w2 = Math.round(c.w * 0.78), d2 = Math.round(c.d * 0.78);
     doc.box(r(x - w2 / 2), r(y - d2 / 2), r(zT1), r(x + w2 / 2), r(y + d2 / 2), r(zT2), sideMats);
@@ -191,7 +227,23 @@ export function buildCityCenterCluster(doc, ctx) {
 
     // ⑥ 四角竖向铝肋（detail，24×24，从首层顶板到主塔顶）：强化竖向线条并遮挡盒子转角
     const fx = c.w / 2, fy = c.d / 2;
+    const hw1 = w1 / 2, hd1 = d1 / 2;   // 主塔下段半平面（有裙房时为 0.86 倍退台）
+    const pt0x = r(x - hw1), pt1x = r(x + hw1), pt0y = r(y - hd1), pt1y = r(y + hd1);
     doc.beginDetail();
+    // ⑥0 【R603-b】实体裙房立面装饰（detail，不切 leaf）：
+    //   每层一道外凸 8u 深灰铝板腰线 + 裙房顶 12u 外挑檐口 + 四角 28×28 壁柱，
+    //   把整块裙房盒切成可读的 2–6 层街墙，避免“大盒子”感。
+    if (usePodium) {
+      for (let k = 1; k < podiumFloors; k++) {
+        const zb = zSlabTop + k * c.story;
+        doc.box(tx0 - 8, ty0 - 8, r(zb - 9), tx1 + 8, ty1 + 8, r(zb + 9), bandMats);
+      }
+      doc.box(tx0 - 12, ty0 - 12, r(zPodTop - 12), tx1 + 12, ty1 + 12, r(zPodTop + 12), bandMats);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const px0 = x + sx * fx, py0 = y + sy * fy;
+        doc.box(r(px0 - 14), r(py0 - 14), r(zSlabTop), r(px0 + 14), r(py0 + 14), r(zPodTop), aluMats);
+      }
+    }
     // ⑥a 【R600】入口雨棚 + 大堂接待台：雨棚沿入口面向外挑 96u（深灰铝板），接待台放在背向入口一侧（拉丝钢台面）
     //   二者都是 func_detail，不切 leaf、不挡 168u 门洞中轴；玩家进大堂后可见完整前台。
     if (entrAlongX) {
@@ -223,8 +275,9 @@ export function buildCityCenterCluster(doc, ctx) {
     }
     for (const sx of [-1, 1]) {
       for (const sy of [-1, 1]) {
-        const cx0 = x + sx * fx, cy0 = y + sy * fy;
-        doc.box(r(cx0 - 12), r(cy0 - 12), r(zSlabTop), r(cx0 + 12), r(cy0 + 12), r(zT1), aluMats);
+        // 【R603-b】下段转角铝肋贴退台后的主塔下段（hw1/hd1），从裙房顶/首层顶板起
+        const cx0 = x + sx * hw1, cy0 = y + sy * hd1;
+        doc.box(r(cx0 - 12), r(cy0 - 12), r(zLowerStart), r(cx0 + 12), r(cy0 + 12), r(zT1), aluMats);
       }
     }
     // ⑦ 冠顶发光条（UnlitGeneric，夜里天际线识别点）
@@ -232,10 +285,10 @@ export function buildCityCenterCluster(doc, ctx) {
       { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
     // ⑧ 【R571j】真实层间带（每 288u=6.86m 一道深灰铝板，外凸 7u，1 笔刷/道）：
     //   下段（落地玻璃幕墙）与上段（0.78 倍平面）分别绕各自平面，形成真实楼板阴影线，配玻璃幕墙不再平面化。
-    for (let zb = zSlabTop + 288; zb < zT1 - 80; zb += 288) {
-      doc.box(r(x - c.w / 2 - 7), r(y - c.d / 2 - 7), r(zb - 10), r(x + c.w / 2 + 7), r(y + c.d / 2 + 7), r(zb + 10), bandMats);
+    for (let zb = zLowerStart + 288; zb < zT1 - 80; zb += 288) {
+      doc.box(r(x - hw1 - 7), r(y - hd1 - 7), r(zb - 10), r(x + hw1 + 7), r(y + hd1 + 7), r(zb + 10), bandMats);
     }
-    doc.box(r(x - c.w / 2 - 9), r(y - c.d / 2 - 9), r(zT1 - 14), r(x + c.w / 2 + 9), r(y + c.d / 2 + 9), r(zT1 + 14), bandMats); // 退台腰线
+    doc.box(r(x - hw1 - 9), r(y - hd1 - 9), r(zT1 - 14), r(x + hw1 + 9), r(y + hd1 + 9), r(zT1 + 14), bandMats); // 退台腰线（贴退台后的主塔下段）
     for (let zb = zT1 + 288; zb < zT2 - 60; zb += 288) {
       doc.box(r(x - w2 / 2 - 7), r(y - d2 / 2 - 7), r(zb - 10), r(x + w2 / 2 + 7), r(y + d2 / 2 + 7), r(zb + 10), bandMats);
     }
@@ -245,8 +298,8 @@ export function buildCityCenterCluster(doc, ctx) {
     //   【R600】内芯从首层顶板 zSlabTop+2 起（大厅内部留空，仅上层塔身有内芯），不会堵住可走入的底层大堂。
     const coreW = w2 - 88, coreD = d2 - 88;
     const coreMats = { top: MAT_CLAD, side: MAT_CLAD, bottom: NODRAW, uv: 0.075 };
-    doc.box(r(x - coreW / 2), r(y - coreD / 2), r(zSlabTop + 2), r(x + coreW / 2), r(y + coreD / 2), r(zT2 - 6), coreMats);
-    for (let zg = zSlabTop + 288; zg < zT2 - 80; zg += 288) {
+    doc.box(r(x - coreW / 2), r(y - coreD / 2), r(zLowerStart + 2), r(x + coreW / 2), r(y + coreD / 2), r(zT2 - 6), coreMats);
+    for (let zg = zLowerStart + 288; zg < zT2 - 80; zg += 288) {
       doc.box(r(x - coreW / 2 - 4), r(y - coreD / 2 - 4), r(zg - 14), r(x + coreW / 2 + 4), r(y + coreD / 2 + 4), r(zg - 8),
         { top: MAT_LIT, side: MAT_LIT, bottom: MAT_LIT, uv: 0.09 });
     }
@@ -256,12 +309,12 @@ export function buildCityCenterCluster(doc, ctx) {
       doc.box(r(cx0 - 11), r(cy0 - 11), r(zT1), r(cx0 + 11), r(cy0 + 11), r(zT2), aluMats);
     }
     for (const f of [-1, 1]) {
-      const mx = x + f * (c.w * 0.28), my = y + f * (c.d * 0.28);
-      // 南北面（y=±c.d/2）与东西面（x=±c.w/2）各 2 根中竖肋（从首层顶板起，避免穿进底层大堂）
-      doc.box(r(mx - 9), r(y - c.d / 2 - 6), r(zSlabTop), r(mx + 9), r(y - c.d / 2 + 4), r(zT1), aluMats); // 南面
-      doc.box(r(mx - 9), r(y + c.d / 2 - 4), r(zSlabTop), r(mx + 9), r(y + c.d / 2 + 6), r(zT1), aluMats); // 北面
-      doc.box(r(x - c.w / 2 - 6), r(my - 9), r(zSlabTop), r(x - c.w / 2 + 4), r(my + 9), r(zT1), aluMats); // 西面
-      doc.box(r(x + c.w / 2 - 4), r(my - 9), r(zSlabTop), r(x + c.w / 2 + 6), r(my + 9), r(zT1), aluMats); // 东面
+      const mx = x + f * (w1 * 0.28), my = y + f * (d1 * 0.28);
+      // 南北面（y=±hd1）与东西面（x=±hw1）各 2 根中竖肋（从裙房顶/首层顶板起，避免穿进大堂或裙房）
+      doc.box(r(mx - 9), r(y - hd1 - 6), r(zLowerStart), r(mx + 9), r(y - hd1 + 4), r(zT1), aluMats); // 南面
+      doc.box(r(mx - 9), r(y + hd1 - 4), r(zLowerStart), r(mx + 9), r(y + hd1 + 6), r(zT1), aluMats); // 北面
+      doc.box(r(x - hw1 - 6), r(my - 9), r(zLowerStart), r(x - hw1 + 4), r(my + 9), r(zT1), aluMats); // 西面
+      doc.box(r(x + hw1 - 4), r(my - 9), r(zLowerStart), r(x + hw1 + 6), r(my + 9), r(zT1), aluMats); // 东面
     }
 
     // ⑨b 【R593】夜景亮窗外挂面板：在透明幕墙外侧贴 UnlitGeneric 亮窗（暖光 window_lit_warm / 冷光 window_lit_cool），
@@ -273,9 +326,9 @@ export function buildCityCenterCluster(doc, ctx) {
       if (_s === 0) _s = 0x9e3779b9;
       const _rnd = () => { _s = (Math.imul(_s, 1664525) + 1013904223) >>> 0; return _s / 4294967296; };
       const _pw = 196, _ph = 130, _t = 6;
-      // 对下段（c.w×c.d，zP0→zT1）与上段（w2×d2，zT1→zT2）分别铺
+      // 对下段（退台后的 w1×d1，zLowerStart→zT1）与上段（w2×d2，zT1→zT2）分别铺
       const _segs = [
-        { hw: c.w / 2, hd: c.d / 2, zA: zP0, zB: zT1 },
+        { hw: hw1, hd: hd1, zA: zLowerStart, zB: zT1 },
         { hw: w2 / 2, hd: d2 / 2, zA: zT1, zB: zT2 },
       ];
       // 【R602b】亮窗“逐间开灯”升级为三档变体（hi 整间全亮 / dim 百叶调暗 / sil 只留台灯显示器）：
@@ -381,12 +434,20 @@ export function buildCityCenterCluster(doc, ctx) {
     };
     if (mainAlongX) { putBar(true, sxT, st1.bar); putBar(false, syT, st2.bar); }
     else { putBar(false, syT, st1.bar); putBar(true, sxT, st2.bar); }
-    // (c) 靠塔楼转角竖向霓虹灯管：14×14 截面，挂在塔楼转角外侧 16–30u，从首层顶板上方 36u 到退台下方 36u
-    // 【R588 修复 TDZ】旧变量名 tx/ty 与函数参数 tx/ty 在循环块内同名，const 声明提升导致
-    //   第 90 行读取 tx 直接报 “Cannot access 'tx' before initialization”，改用 tubeX/tubeY。
-    const tubeX = x + sxT * (fx + 16), tubeY = y + syT * (fy + 16);
-    const tubeX2 = x + sxT * (fx + 30), tubeY2 = y + syT * (fy + 30);
-    doc.box(r(Math.min(tubeX, tubeX2)), r(Math.min(tubeY, tubeY2)), r(zSlabTop + 36), r(Math.max(tubeX, tubeX2)), r(Math.max(tubeY, tubeY2)), r(zT1 - 36), tubeMats(st1.tube));
+    // (c) 靠塔楼转角竖向霓虹灯管：14×14 截面，挂在立面转角外侧 16–30u。
+    //   【R603-b】有实体裙房时分成两段：裙房段贴裙房转角（zSlabTop→zPodTop），塔段贴退台后下段转角（zPodTop→zT1）。
+    const putTube = (hx, hy, sxT, syT, zLo, zHi, color) => {
+      if (zHi - zLo < 40) return;
+      const txA = x + sxT * (hx + 16), tyA = y + syT * (hy + 16);
+      const txB = x + sxT * (hx + 30), tyB = y + syT * (hy + 30);
+      doc.box(r(Math.min(txA, txB)), r(Math.min(tyA, tyB)), r(zLo), r(Math.max(txA, txB)), r(Math.max(tyA, tyB)), r(zHi), tubeMats(color));
+    };
+    if (usePodium) {
+      putTube(fx, fy, sxT, syT, zSlabTop + 36, zPodTop - 24, st1.tube);
+      putTube(hw1, hd1, sxT, syT, zPodTop + 24, zT1 - 36, st1.tube);
+    } else {
+      putTube(fx, fy, sxT, syT, zSlabTop + 36, zT1 - 36, st1.tube);
+    }
 
     // (c2) 【R593/R600】三条新增自发光霓虹几何（UnlitGeneric，不受夜景灯光总闸压暗，越暗越亮）：
     //   ① 主塔下段高位巨型招牌（520×108，主/次立面各 1 块，退台下方 190u）：远处广场/俯瞰可读的文字灯箱；
@@ -397,19 +458,22 @@ export function buildCityCenterCluster(doc, ctx) {
     const roofSignZ0 = Math.round(zT1 - 190), roofSignZ1 = roofSignZ0 + 108;
     const putRoofSign = (alongX, sgn, matName) => {
       if (alongX) {
-        const fx2 = x + sgn * (c.w / 2);
+        const fx2 = x + sgn * hw1;
         doc.box(r(Math.min(fx2, fx2 + sgn * 14)), r(y - 260), r(roofSignZ0), r(Math.max(fx2, fx2 + sgn * 14)), r(y + 260), r(roofSignZ1), bigSignMats(matName));
       } else {
-        const fy2 = y + sgn * (c.d / 2);
+        const fy2 = y + sgn * hd1;
         doc.box(r(x - 260), r(Math.min(fy2, fy2 + sgn * 14)), r(roofSignZ0), r(x + 260), r(Math.max(fy2, fy2 + sgn * 14)), r(roofSignZ1), bigSignMats(matName));
       }
     };
     putRoofSign(mainAlongX, mainAlongX ? sxT : syT, st1.sign);
     putRoofSign(!mainAlongX, !mainAlongX ? sxT : syT, st2.sign);
-    // ② 对侧转角竖灯管（次立面远端角）
-    const tube2X = x - sxT * (fx + 16), tube2Y = y + syT * (fy + 16);
-    const tube2X2 = x - sxT * (fx + 30), tube2Y2 = y + syT * (fy + 30);
-    doc.box(r(Math.min(tube2X, tube2X2)), r(Math.min(tube2Y, tube2Y2)), r(zSlabTop + 36), r(Math.max(tube2X, tube2X2)), r(Math.max(tube2Y, tube2Y2)), r(zT1 - 36), tubeMats(st2.tube));
+    // ② 对侧转角竖灯管（次立面远端角，同样按裙房段/塔段分开）
+    if (usePodium) {
+      putTube(fx, fy, -sxT, syT, zSlabTop + 36, zPodTop - 24, st2.tube);
+      putTube(hw1, hd1, -sxT, syT, zPodTop + 24, zT1 - 36, st2.tube);
+    } else {
+      putTube(fx, fy, -sxT, syT, zSlabTop + 36, zT1 - 36, st2.tube);
+    }
     // ③ 主塔上段冠顶霓虹环边（朝塔楼的主、次两面，位于上段顶下 24u，外凸 8u）
     const crownZ = zT2 - 24, crownW = Math.max(120, w2 - 120), crownD = Math.max(120, d2 - 120);
     if (mainAlongX) {
@@ -437,6 +501,35 @@ export function buildCityCenterCluster(doc, ctx) {
       origin: `${r(secFacePos[0])} ${r(secFacePos[1])} ${r(signMidZ)}`,
       _light: `${st2.light} 85`, _distance: "380", _lightHDR: "-1 -1 -1 1",
     });
+    // 【R603-e】裙房檐口洗墙灯（实体，0 刷，仅夜间补光）：试拍门禁 shot.too_dark 报 NEON HOTEL 仰拍 mean≈37.7–
+    //   38.6（低于 40），目检画面正常但深色玻璃裙房上段在仰角里偏黑。按真实商业裙房“檐口下洗墙”做法，
+    //   主立面与次立面各 2 盏 2700K 暖白洗墙灯（距墙 120u、距顶 150u、沿面两端内收 90u），
+    //   照亮裙房上部玻璃/腰线与外挑檐口，形成连续街墙光带；不落地扰民也不改变几何/NAV；仅新增实体，不耗 rng。
+    let washLightCountLocal = 0;
+    if (usePodium) {
+      const washZ = zPodTop - 150;
+      const putWash = (wx, wy) => {
+        doc.entity("light", {
+          origin: `${r(wx)} ${r(wy)} ${r(washZ)}`,
+          // 【R603-e2】注意：本灯最终还要被 --night-light-scale 0.20 统一缩放（20 倍衰减）；
+          //   首版写 85 实拍只剩 17，24 盏也只抬 0.7 码值；这里按未缩放 480（c1/c2）写入 → 最终 96，
+          //   量级与街灯（最终 48–68）同档偏高，作为檐口洗墙泛光灯（distance 600、离墙 120u）；
+          //   c3 因仰拍余量不足 0.8 由 --wash-light 720 微调（最终 144），通过 ctx.washLight 传入。
+          _light: `255 224 188 ${Math.round(ctx.washLight || 480)}`, _distance: "600", _lightHDR: "-1 -1 -1 1",
+        });
+        washLightCountLocal++;
+      };
+      for (const side of [-1, 1]) {
+        if (mainAlongX) {
+          putWash(x + sxT * (fx + 120), y + side * (fy - 90));   // 主立面（法向 X）
+          putWash(x + side * (fx - 90), y + syT * (fy + 120));   // 次立面（法向 Y）
+        } else {
+          putWash(x + side * (fx - 90), y + syT * (fy + 120));   // 主立面（法向 Y）
+          putWash(x + sxT * (fx + 120), y + side * (fy - 90));   // 次立面（法向 X）
+        }
+      }
+      washLightCount += washLightCountLocal;
+    }
     doc.entity("env_sprite", {
       origin: `${r(glowPos[0])} ${r(glowPos[1])} ${r(signMidZ)}`,
       // 【R590】改用官方 VPK 内真实存在的 sprites/light_glow03.vmt（自适应柔光晕），
@@ -450,7 +543,22 @@ export function buildCityCenterCluster(doc, ctx) {
     obstacles.push([r(x - podHalf), r(y - podHalf), r(x + podHalf), r(y + podHalf)]);
     // 【R600】每栋配楼一层玻璃大堂：记录门洞朝向/尺寸/地坪标高与室内净高，供验收脚本核对可达性
     placed.push({
-      x, y, w: c.w, d: c.d, h: c.h, podiumH: ph, topZ: zT2 + 352, mat: c.mat, gTop,
+      name: c.name,
+      x, y, w: c.w, d: c.d, h: c.h,
+      podiumH: usePodium ? podiumH : 0,   // 实体裙房总高（含首层大堂 244u）；无裙房试点楼为 0
+      legacyPh: ph,                       // 原裙房高（只用于保持总高与塔冠位置）
+      topZ: zT2 + 352, mat: c.mat, gTop,
+      // 【R603-b】实体裙房元数据：层数/层高/总高/顶标高/平面/塔下段退台平面，供 drawings probe 核对
+      podium: usePodium ? {
+        floors: podiumFloors,
+        storyHeightU: c.story,
+        heightU: podiumH,
+        topZ: zPodTop,
+        footprint: [tx0, ty0, tx1, ty1],
+        towerLowerFootprint: [pt0x, pt0y, pt1x, pt1y],
+        solid: true,
+        material: MAT_GLASS,
+      } : null,
       lobby: {
         entranceFace: entrAlongX ? (sxT > 0 ? "E" : "W") : (syT > 0 ? "N" : "S"),
         doorWidth: lobbyDoorW, doorHeight: lobbyDoorH,
@@ -516,12 +624,21 @@ export function buildCityCenterCluster(doc, ctx) {
     skipped,
     // 【R601】广场四角暖光 4 盏 + 5 棵选景树上照灯（均 0 刷实体）
     furniture: { trees: TREES.length, lamps: LAMPS.length, benches: BENCHES.length, planters: PLANTERS.length, planterPlants: PLANTERS.length, treeUplights: 5, props: propCount, lights: LAMPS.length + 5 },
-    // 【R587】裙房霓虹：每栋 2 灯箱 + 2 檐口带 + 1 转角竖管 = 5 刷；另每栋 2 盏彩色点光 + 1 个光晕精灵
+    // 【R587/R603-b】裙房霓虹：每栋 2 灯箱 + 2 檐口带 + 1 转角竖管（有裙房时拆裙房段/塔段 2 刷）
     neon: { signsPerTower: 2, barsPerTower: 2, tubesPerTower: 1, brushes: placed.length * 5, lights: placed.length * 2, sprites: placed.length },
-    brushEstimate: placed.length * 41,
+    podium: {
+      spec: PODIUM_SPEC,
+      towers: placed.filter((p) => p.podium).length,
+      floors: placed.filter((p) => p.podium).map((p) => p.podium.floors),
+      heightsU: placed.filter((p) => p.podium).map((p) => p.podium.heightU),
+      // 【R603-e】每栋 2 盏裙房檐口洗墙灯（实体，0 刷），供门禁/报告核对
+      washLights: washLightCount,
+    },
+    brushEstimate: placed.length * 52,
   };
   if (typeof log === "function") {
-    log(`城市中心配景：高层 ${placed.length} 栋（最高 ${Math.max(0, ...placed.map((p) => p.h))}u），广场家具 ${propCount} 件`);
+    const podN = placed.filter((p) => p.podium).length;
+    log(`城市中心配景：高层 ${placed.length} 栋（实体裙房 ${podN} 栋，最高 ${Math.max(0, ...placed.map((p) => p.h))}u），广场家具 ${propCount} 件`);
   }
   return result;
 }

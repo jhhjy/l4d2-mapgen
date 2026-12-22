@@ -285,6 +285,9 @@ const opt = {
   // 关掉城市专属内容（店招/窗户灯带/残车/垃圾桶）。默认关，城市图行为不变。
   farm: flag(args["farm"], false),
   synthBuildings: num(args["synth-buildings"], 3), // 每个广场旁生成的建筑数（--no-osm 时生效）
+  // 【R603-b】配楼裙房试点开关：只给第 1 栋配楼加实体裙房，用于 A/B 目视试点；
+  //   正式三图不传此参数，默认六栋全部落地实体裙房。
+  podiumPilot: !!args["podium-pilot"],
   routeRise: num(args["route-rise"], 12),     // 起点→终点的高差（米），营造立体感；0 = 不做
   maxTrees: num(args["max-trees"], 1200),     // 树木数量上限（prop_static 太多会拖慢/崩溃）
   maxLamps: num(args["max-lamps"], 200),      // 路灯数量上限
@@ -329,6 +332,9 @@ const opt = {
   //   原因是 307 盏点光 + 43 盏路灯聚光（240~320 亮度、dist 760~1400）把整条街照成阴天白天，自动曝光一直贴在 0.5 下限。
   //   夜景必须让"灯下光池 + 霓虹自发光"成为主光，环境只留蓝黑夜色；默认 1 不影响其他图，城市 night 显式传 0.2 左右。
   nightLightScale: num(args["night-light-scale"], 1),
+  // 【R603-e3】配楼裙房檐口洗墙灯“未缩放亮度”（仍会再乘 night-light-scale）：
+  //   默认 480（×0.20 后最终 96）供 c1/c2；c3 实测仰拍 mean 39.2 差 0.8，c3 脚本显式传 720（最终 144）微调，不改全局判据。
+  washLight: num(args["wash-light"], 480),
   nightNeonGain: num(args["night-neon-gain"], 1.35), // 城市夜景：高饱和彩色霓虹点光的亮度倍率（不跟随 night-light-scale 压暗）
   genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
   webTextures: flag(args["web-textures"], false),   // 默认关：联网照片贴图需先装进游戏，否则 Hammer 里是红黑格   // 优先使用联网抓取的真实照片贴图（web/*）
@@ -530,6 +536,24 @@ const CITY_METAL = isCityTheme ? "coord2map/metal_panel" : "metal/metalwall003a"
 const CITY_ALU = isCityTheme ? "coord2map/frame_alu" : "metal/metalwall003a";
 // 城市线入户/室内钢质防火门板；其它主题保留官方金属料。
 const CITY_DOOR_STEEL = isCityTheme ? "coord2map/door_steel" : "metal/metalwall003a";
+// 【R603-a】城市街道断面三分唯一真源（图纸规则落地到生成常量，供 probe/gate 直接核对）：
+//   车道 2 条 × 3.5m（3.25–3.75m/条，双车道总宽 7.0m）；路缘 0.35m；
+//   人行道 4.0m（通用下限 2.5m、商业段下限 4.0m）；退界 主干道 5.0m / 商业街 3.0m。
+//   现状 zoneWidth.street=16m → 红线半幅 8.0m，商业街建筑控制线 = 8.0+3.0=11.0m，
+//   与下方合成楼 clear（u(11)+半楼宽）一致；主干道控制线 8.0+5.0=13.0m 留在常量与探针中。
+const R603_STREET_SPEC = Object.freeze({
+  laneCount: 2,
+  laneWidthM: 3.5,
+  laneWidthMinM: 3.25,
+  laneWidthMaxM: 3.75,
+  curbWidthM: 0.35,
+  sidewalkWidthM: 4.0,              // 商业段人行道 4.0m，满足 ≥4.0m 下限
+  sidewalkMinM: 2.5,                // 一般路段人行道下限 2.5m
+  sidewalkCommercialMinM: 4.0,      // 商业段人行道下限 4.0m
+  streetZoneHalfM: 8.0,             // zoneWidth.street=16m 的红线半幅
+  setbackArterialM: 5.0,            // 主干道退界 5m
+  setbackCommercialM: 3.0,          // 商业街退界 3m
+});
 const GEN_MAT_DIR = join("tool", "generated", "materials", "coord2map");
 if (opt.genMaterials && existsSync(join(GEN_MAT_DIR, "facade_tile.vtf"))) {
   if (args["material-building"] === undefined) opt.materialBuilding = "coord2map/facade_tile";
@@ -6628,8 +6652,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // （实测跳过版本 island 建筑 7 栋→2 栋、family_ok 5→4 类、roof mat 3→2）。所以循环照跑、只是不吐几何。
     if (!opt.metro && !opt.farm && rp.length >= 2) {
       try {
-        const RW = u(10), CURB_W = u(0.8), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
-        const PAVE_W = 256;   // 【R530 裁定19·3b】人行道铺装带宽度 = 256u（6.5 m），分区折幅也按 256u
+        // 【R603-a】车道/路缘/人行道全部由 R603_STREET_SPEC 推导，禁止再写 10m 宽车道与 0.8m 路缘魔数。
+        //   2 车道×3.5m=7.0m + 2×0.35m 路缘 + 2×4.0m 人行道 = 15.7m，落在 16m 街道红线内。
+        const RW = u(R603_STREET_SPEC.laneCount * R603_STREET_SPEC.laneWidthM), CURB_W = u(R603_STREET_SPEC.curbWidthM), CURB_H = 14, SL = 192;   // 192 一段：整城压平后路面等高，分段再密只会顶穿 vbsp 的 t-junction 上限
+        const PAVE_W = Math.round(u(R603_STREET_SPEC.sidewalkWidthM));   // 【R603-a】商业段人行道 4.0m（原 256u=6.5m 过宽，超出 16m 红线）
         // 【R567】城市车道薄板用自研沥青 a；其它主题保留官方 blacktop_ext_02
         const roadMat = { top: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", side: isCityTheme ? "coord2map/ground_asphalt_a" : "concrete/blacktop_ext_02", bottom: "TOOLS/TOOLSNODRAW" };
         // 【R567】城市路缘石用自研 ground_curb；两次 pickGround 空耗保留以维持 rng 流（注释上方约束：跳过会改后续建筑/玻璃/屋顶布局），其它主题池选
@@ -6893,7 +6919,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.streetCrossSkip = nCrossSkip; stats.streetDashSkip = nDashSkip;
         stats.streetPavement = nPave;
         stats.streetVerge = nVerge;   // 【R534 裁定2-A】路肩缓坡块数（诊断用）
-        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 人行道分区带 ${nPave} 块（256u 折幅） / 路肩缓坡 ${nVerge} 块 / 中线 ${nDash} 段（去重 ${nDashSkip}） / 斑马线 ${nCross} 处（去重 ${nCrossSkip}）`);
+        // 【R603-a】街道断面实参落盘：探针核对这些数值与常量区间，避免文档/代码两张皮。
+        const _corridorHalfU = RW / 2 + CURB_W + PAVE_W;
+        stats.streetSpec = {
+          ...R603_STREET_SPEC,
+          roadWidthU: +RW.toFixed(2),
+          curbWidthU: +CURB_W.toFixed(2),
+          sidewalkWidthU: PAVE_W,
+          corridorHalfU: +_corridorHalfU.toFixed(2),
+          corridorHalfM: +(_corridorHalfU / u(1)).toFixed(3),
+          buildingLineCommercialU: +u(R603_STREET_SPEC.streetZoneHalfM + R603_STREET_SPEC.setbackCommercialM).toFixed(2),
+          buildingLineArterialU: +u(R603_STREET_SPEC.streetZoneHalfM + R603_STREET_SPEC.setbackArterialM).toFixed(2),
+          counts: { road: nRoad, curbs: nCurb, pavement: nPave, dashes: nDash, cross: nCross, verge: nVerge },
+        };
+        log(`街道：柏油 ${nRoad} 片 / 路缘 ${nCurb} 段 / 人行道分区带 ${nPave} 块（${PAVE_W}u 宽，商业段≥4.0m） / 路肩缓坡 ${nVerge} 块 / 中线 ${nDash} 段（去重 ${nDashSkip}） / 斑马线 ${nCross} 处（去重 ${nCrossSkip}）`);
 
         // —— 临街店面：沿路线 20 m 内的立面，补玻璃橱窗 + 店招 + 暖光 ——
         // 店面必须等**合成楼**也放完（合成楼在 5300+ 行才生成），
@@ -6956,73 +6995,132 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         let nWin = 0;
         let nGlass = 0, nSign = 0, nShopLight = 0, nNeon = 0;
         const edges = (stats.facadeEdges || []).filter((e) => !e.isDoor && e.L >= u(6));
+        // 【R603-c】门脸节奏：把“整面一条橱窗 + 一条店招”切成按铺分间。
+        //   - 仅处理临街商业立面（到路线距离 ≤44m）且边长 ≥7.5m（保证两铺每铺 ≥3.75m）；
+        //   - 每铺宽度控制在 3.6–12.2m（按 12.2m 上限切分，合成楼 8–13m → 每边 2 铺，约 4–6.5m/铺）；
+        //   - 铺间保留 20u 实墙柱（相邻橱窗间空白 40u≈1.0m，远低于 3.05m 连续实墙上限）；
+        //   - 每铺独立橱窗 + 独立店招（材质轮换），每两铺一块霓虹竖牌 + 一盏暖光；
+        //   - 临街边正中 128u 门洞保留，玻璃在 148u 门洞区间让开（不封门）。
+        const SHOP_SPEC = Object.freeze({
+          minWidthU: u(3.6),
+          maxWidthU: u(12.2),
+          pierInsetU: 20,
+          doorGapU: 148,
+        });
+        const shopEdges = edges.filter((e) => e.L >= u(7.5));
+        const shopWidths = [];
+        let eligibleEdges = 0, shopEdgesUsed = 0, shopCount = 0;
+        let minShopsPerEdge = 0, maxShopsPerEdge = 0;
         // 调试：立面到路线的距离分布（判断"临街"阈值该给多少）
         if (process.env.C2M_DBG) {
-          const ds = edges.map((e) => Math.round(distToRoute((e.ax + e.bx) / 2, (e.ay + e.by) / 2)));
+          const ds = shopEdges.map((e) => Math.round(distToRoute((e.ax + e.bx) / 2, (e.ay + e.by) / 2)));
           ds.sort((a, b) => a - b);
           log(`[DBG] 立面 ${ds.length} 条，距离 min=${ds[0]} 中位=${ds[Math.floor(ds.length / 2)]} max=${ds[ds.length - 1]}`);
         }
-        for (const e of edges) {
+        for (const e of shopEdges) {
           if (nGlass >= 340) break;
           const mx = (e.ax + e.bx) / 2, my = (e.ay + e.by) / 2;
           if (distToRoute(mx, my) > u(44)) continue;
+          eligibleEdges++;
           const ux = (e.bx - e.ax) / e.L, uy = (e.by - e.ay) / e.L;
           const z0 = e.base + 26, z1 = e.base + Math.min(e.gh - 40, 190);
           if (z1 - z0 < 60) continue;
-          // 合成楼每面正中都有一扇 128 宽的门：橱窗只能铺在门两侧，否则玻璃会把门封死
-          const doorGap = 148;
-          const midL = e.L / 2;
-          const spans = e.L > doorGap + u(4)
-            ? [[40, Math.max(40, midL - doorGap / 2)], [Math.min(e.L - 40, midL + doorGap / 2), e.L - 40]]
-            : [[40, e.L - 40]];
-          for (const [p0, p1] of spans) {
-            if (p1 - p0 < u(3)) continue;
-            const gx0 = e.ax + ux * p0, gy0 = e.ay + uy * p0;
-            const gx1 = e.ax + ux * p1, gy1 = e.ay + uy * p1;
-            // 橱窗：贴在墙面外侧 3~7，厚 4
-            doc.prism(ensureCCW([
-              [gx0 + e.nx * 3, gy0 + e.ny * 3], [gx1 + e.nx * 3, gy1 + e.ny * 3],
-              [gx1 + e.nx * 7, gy1 + e.ny * 7], [gx0 + e.nx * 7, gy0 + e.ny * 7],
-            ]), z0, z1, glassMat);
-            nGlass++;
-          }
-          // 店招：整面一条（门洞上方空间够，不挡人），外挑 3~9
-          doc.prism(ensureCCW([
-            [e.ax + ux * 40 + e.nx * 3, e.ay + uy * 40 + e.ny * 3], [e.bx - ux * 40 + e.nx * 3, e.by - uy * 40 + e.ny * 3],
-            [e.bx - ux * 40 + e.nx * 9, e.by - uy * 40 + e.ny * 9], [e.ax + ux * 40 + e.nx * 9, e.ay + uy * 40 + e.ny * 9],
-          ]), z1 + 8, Math.min(z1 + 68, e.base + e.gh - 8), signMats[nSign % signMats.length]);
-          nSign++;
-          // 【修正 84】霓虹竖招牌：每两间店一块竖条灯箱（tile/yellow02 + 暖光），
-          // 夜里街面唯一"有颜色、会发光"的东西，比再摆十个垃圾桶显眼。
-          if (nSign % 2 === 1) {
-            const neonMat = { top: "tile/yellow02", side: "tile/yellow02", bottom: "tile/yellow02" };
-            const _nx0 = e.ax + ux * 40 + e.nx * 4, _ny0 = e.ay + uy * 40 + e.ny * 4;
-            const _lw = u(1.2);
-            const _nTop = Math.min(z1 + 260, e.base + e.gh - 30);
-            if (_nTop > z1 + 80) {
+          // 每边至少 2 铺（15.24m 街道 ≥2 家店）；长边按 12.2m 上限均分，避免出现超宽单铺
+          const nShops = Math.max(2, Math.ceil(e.L / SHOP_SPEC.maxWidthU));
+          const bayW = e.L / nShops;
+          shopEdgesUsed++;
+          shopCount += nShops;
+          if (!minShopsPerEdge || nShops < minShopsPerEdge) minShopsPerEdge = nShops;
+          if (nShops > maxShopsPerEdge) maxShopsPerEdge = nShops;
+          const dg0 = e.L / 2 - SHOP_SPEC.doorGapU / 2;
+          const dg1 = e.L / 2 + SHOP_SPEC.doorGapU / 2;
+          for (let si = 0; si < nShops; si++) {
+            const b0 = si * bayW, b1 = (si + 1) * bayW, bc = (b0 + b1) / 2;
+            shopWidths.push(+bayW.toFixed(2));
+            const gl0 = b0 + SHOP_SPEC.pierInsetU, gl1 = b1 - SHOP_SPEC.pierInsetU;
+            // 本铺橱窗区间：遇到整边正中的门洞区间自动切开成左右两段
+            const spans = [];
+            if (gl0 < dg0 - u(0.8)) spans.push([gl0, Math.min(gl1, dg0)]);
+            if (gl1 > dg1 + u(0.8)) spans.push([Math.max(gl0, dg1), gl1]);
+            if (!spans.length) spans.push([gl0, gl1]);
+            for (const [p0, p1] of spans) {
+              if (p1 - p0 < u(1.2)) continue;
+              const gx0 = e.ax + ux * p0, gy0 = e.ay + uy * p0;
+              const gx1 = e.ax + ux * p1, gy1 = e.ay + uy * p1;
+              // 橱窗：贴在墙面外侧 3~7，厚 4
               doc.prism(ensureCCW([
-                [_nx0, _ny0], [_nx0 + ux * _lw, _ny0 + uy * _lw],
-                [_nx0 + ux * _lw + e.nx * 6, _ny0 + uy * _lw + e.ny * 6],
-                [_nx0 + e.nx * 6, _ny0 + e.ny * 6],
-              ]), z1 + 60, _nTop, neonMat);
-              doc.entity("light", {
-                origin: `${r2(_nx0 + e.nx * 24)} ${r2(_ny0 + e.ny * 24)} ${r2(z1 + 130)}`,
-                _light: "255 226 130 70", _distance: "300",
-              });
-              nNeon++;
+                [gx0 + e.nx * 3, gy0 + e.ny * 3], [gx1 + e.nx * 3, gy1 + e.ny * 3],
+                [gx1 + e.nx * 7, gy1 + e.ny * 7], [gx0 + e.nx * 7, gy0 + e.ny * 7],
+              ]), z0, z1, glassMat);
+              nGlass++;
             }
-          }
-          // 每两间店面给一盏暖光（打亮橱窗和招牌，夜里才像"还在营业"）
-          if (nSign % 2 === 1) {
-            doc.entity("light", {
-              origin: `${r2(mx + e.nx * 40)} ${r2(my + e.ny * 40)} ${r2(e.base + 150)}`,
-              _light: "255 214 160 120", _distance: "300", _lightHDR: "-1 -1 -1 1",
-            });
-            nShopLight++;
+            // 每铺独立店招：本铺范围内一条，外挑 3~9，材质按铺轮换
+            const sg0 = b0 + SHOP_SPEC.pierInsetU, sg1 = b1 - SHOP_SPEC.pierInsetU;
+            if (sg1 - sg0 >= u(2.0)) {
+              doc.prism(ensureCCW([
+                [e.ax + ux * sg0 + e.nx * 3, e.ay + uy * sg0 + e.ny * 3],
+                [e.ax + ux * sg1 + e.nx * 3, e.ay + uy * sg1 + e.ny * 3],
+                [e.ax + ux * sg1 + e.nx * 9, e.ay + uy * sg1 + e.ny * 9],
+                [e.ax + ux * sg0 + e.nx * 9, e.ay + uy * sg0 + e.ny * 9],
+              ]), z1 + 8, Math.min(z1 + 68, e.base + e.gh - 8), signMats[nSign % signMats.length]);
+              nSign++;
+            }
+            // 【修正 84 / R603-c】霓虹竖招牌：每两铺一块竖条灯箱（tile/yellow02 + 暖光），
+            // 挂在两铺中第一铺的左边缘；另一铺用一盏暖光把橱窗和店招打亮。
+            if (si % 2 === 0) {
+              const neonMat = { top: "tile/yellow02", side: "tile/yellow02", bottom: "tile/yellow02" };
+              const _nx0 = e.ax + ux * (b0 + SHOP_SPEC.pierInsetU) + e.nx * 4;
+              const _ny0 = e.ay + uy * (b0 + SHOP_SPEC.pierInsetU) + e.ny * 4;
+              const _lw = u(1.2);
+              const _nTop = Math.min(z1 + 260, e.base + e.gh - 30);
+              if (_nTop > z1 + 80) {
+                doc.prism(ensureCCW([
+                  [_nx0, _ny0], [_nx0 + ux * _lw, _ny0 + uy * _lw],
+                  [_nx0 + ux * _lw + e.nx * 6, _ny0 + uy * _lw + e.ny * 6],
+                  [_nx0 + e.nx * 6, _ny0 + e.ny * 6],
+                ]), z1 + 60, _nTop, neonMat);
+                doc.entity("light", {
+                  origin: `${r2(_nx0 + e.nx * 24)} ${r2(_ny0 + e.ny * 24)} ${r2(z1 + 130)}`,
+                  _light: "255 226 130 70", _distance: "300",
+                });
+                nNeon++;
+              }
+            } else {
+              const lxp = e.ax + ux * bc + e.nx * 40, lyp = e.ay + uy * bc + e.ny * 40;
+              doc.entity("light", {
+                origin: `${r2(lxp)} ${r2(lyp)} ${r2(e.base + 150)}`,
+                _light: "255 214 160 120", _distance: "300", _lightHDR: "-1 -1 -1 1",
+              });
+              nShopLight++;
+            }
           }
         }
         stats.storefrontGlass = nGlass; stats.storefrontSigns = nSign; stats.streetNeon = nNeon;
-        log(`店面：橱窗 ${nGlass} 面 / 店招 ${nSign} 块 / 霓虹 ${nNeon} 块 / 暖光 ${nShopLight} 盏`);
+        // 【R603-c/d】门脸节奏统计落盘：探针检查铺数、铺宽区间与连续空白实墙上限。
+        const _minBayW = shopWidths.length ? Math.min(...shopWidths) : 0;
+        const _maxBayW = shopWidths.length ? Math.max(...shopWidths) : 0;
+        stats.storefront = {
+          minShopWidthM: 3.6,
+          maxShopWidthM: 12.2,
+          requiredMinShopsPerEdge: 2,
+          maxBlankWallM: 3.05,
+          pierInsetU: SHOP_SPEC.pierInsetU,
+          doorGapU: SHOP_SPEC.doorGapU,
+          maxBlankRunU: SHOP_SPEC.pierInsetU * 2,
+          nearbyFacadeEdges: eligibleEdges,
+          shopEdges: shopEdgesUsed,
+          shops: shopCount,
+          minShopsPerEdge,
+          maxShopsPerEdge,
+          minBayWidthU: _minBayW,
+          maxBayWidthU: _maxBayW,
+          bayWidthsU: shopWidths,
+          glass: nGlass,
+          signs: nSign,
+          neon: nNeon,
+          lights: nShopLight,
+        };
+        log(`店面：临街边 ${shopEdgesUsed}（候选 ${eligibleEdges}）/ 分铺 ${shopCount}（每边 ${minShopsPerEdge}–${maxShopsPerEdge} 铺，宽 ${(_minBayW / u(1)).toFixed(1)}–${(_maxBayW / u(1)).toFixed(1)}m）/ 橱窗 ${nGlass} 面 / 店招 ${nSign} 块 / 霓虹 ${nNeon} 块 / 暖光 ${nShopLight} 盏`);
 
         // —— 【修正 99】立面挂件：空调外机 + 店面雨棚 ——
         // 现在立面是"平墙 + 一条玻璃 + 一条店招"，太干净；真实老楼的二层以上墙面上
@@ -9155,6 +9253,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       stats.cityCenterCluster = buildCityCenterCluster(doc, {
         tx: _ctx, ty: _cty, gz: _ctgz, RECT, obstacles, H, inRegion, occAt2,
         routeDist: typeof stats.distToRoute === "function" ? stats.distToRoute : null,
+        // 【R603-b】试点开关：仅第 1 栋加裙房，其余保留旧全平面塔身；正式跑默认 false（六栋全上裙房）
+        podiumOnlyFirst: !!opt.podiumPilot,
+        washLight: opt.washLight,   // 【R603-e3】裙房檐口洗墙灯未缩放亮度（默认 480，c3 显式 720）
         log,
       });
       // 【R578】世界边界外的远景城市幕墙（补西/南地平线，仅视觉单盒剪影，不占可玩区 obstacles）
@@ -9324,7 +9425,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 不能挡在路中央：离路线中线必须超过"该段走廊半宽 + 楼体半径 + 余量"，
         // 否则楼房会把通道截断成死路（实测 seed 33 就断过）
         const routeDist = typeof stats.distToRoute === "function" ? stats.distToRoute(bx, by) : Infinity;
-        const clear = u(11) + Math.max(w, d) * 0.5;
+        // 【R603-a】商业街退界 3m：街道红线半幅 8m + 退界 3m = 建筑控制线 11m（常量化，不再写裸 11）
+      const clear = u(R603_STREET_SPEC.streetZoneHalfM + R603_STREET_SPEC.setbackCommercialM) + Math.max(w, d) * 0.5;
         if (routeDist < clear) continue;
         if (!inRegion([bx, by]) || occAt2(bx, by, Math.max(w, d) * 0.75)) continue;
         synthHouse(bx, by, w, d, px - bx, py - by);
@@ -11285,6 +11387,8 @@ function removeHallStrayWalls(text, boxes) {
         cityTower: stats.cityTower || null,           // 【R564 第2步】T1 塔楼元数据（楼层/停靠/断点/落差/闸门）
         cityTowerPlaced: stats.cityTowerPlaced || null,
         cityCenterCluster: stats.cityCenterCluster || null, // 【R571】中心区配楼与广场家具落点/跳过明细
+        streetSpec: stats.streetSpec || null,           // 【R603-a】街道断面实参（车道/路缘/人行道/退界）
+        storefront: stats.storefront || null,           // 【R603-c】门脸分铺节奏（铺数/铺宽/橱窗/店招/霓虹）
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);

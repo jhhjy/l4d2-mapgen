@@ -146,6 +146,10 @@ if ($ExpectShots -gt 0 -and $cams.Count -ne $ExpectShots) {
 }
 
 if (Test-Path -LiteralPath $ConLog) { Remove-Item -LiteralPath $ConLog -Force -ErrorAction SilentlyContinue }
+# 【R603-e4】不再追加 +director_stop（实测无效且非根因）：c3 第 2/3 次 54 实拍卡在
+#   第 13/15 站，根因是等待 MARK 期间其它窗口抢走前台，单人局随失焦暂停、游戏时钟停走，
+#   而脚本只在截图前抢前台 → 等 MARK 与游戏暂停形成死锁（同一 PID、Host_NewGame 仅一次）。
+#   修复：在等 MARK 的循环里每 500ms 调一次 Focus-Game 维持前台，从根因消除暂停死锁。
 $proc = Start-Process -FilePath $Exe -WorkingDirectory $GameDir -PassThru `
     -ArgumentList @('-console', '-condebug', '-novid', '+map', $MapName, '+sv_cheats', '1',
                     '+cl_drawhud', '0', '+r_drawviewmodel', '0')
@@ -179,7 +183,13 @@ foreach ($c in $cams) {
         $needle = 'MARK ' + $c.pvc
         $deadline = (Get-Date).AddSeconds(240)
         $seen = $false
+        $lastFocus = Get-Date   # 上次维持前台的时刻（R603-e4：防失焦暂停导致 MARK 永不出现）
         while ((Get-Date) -lt $deadline) {
+            # 等待期间每 500ms 抢一次前台：失焦会让单人局暂停、游戏时钟停走，等 MARK 死锁
+            if (((Get-Date) - $lastFocus).TotalMilliseconds -gt 500) {
+                [void](Focus-Game)
+                $lastFocus = Get-Date
+            }
             $txt = Get-Content -LiteralPath $ConLog -Raw -ErrorAction SilentlyContinue
             if ($txt -and $txt.Contains($needle)) { $seen = $true; break }
             Start-Sleep -Milliseconds 150

@@ -23,7 +23,9 @@ param(
   [string]$VvisLog = "",
   [string]$VradLog = "",
   [string]$Shots = "",
-  [string]$Json = ""
+  [string]$Json = "",
+  # 【R603-d】可选：城市图纸规则探针 JSON（街道断面/裙房/门脸/大堂/runs）；不传时保持旧门禁行为不变
+  [string]$DrawingsProbe = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -430,6 +432,18 @@ if (Test-Path -LiteralPath $goldenDir) {
   Add-Result "determinism.golden" $(if(-not $ran){"UNKNOWN"}elseif($bad -eq 0){"PASS"}else{"NOT_MET"}) ("match={0} mismatch={1}" -f ($checked-$bad),$bad) $(if($bad -gt 0){"产物 sha 与 golden 记录不一致"}else{""})
 } else { Add-Result "determinism.golden" "UNKNOWN" "-" "无 golden/" }
 
+# ---------- 5b) 【R603-d】城市图纸规则（可选）：街道断面 / 配楼裙房 / 门脸节奏 / 大堂净高 / runs ----------
+# 只在显式传入 -DrawingsProbe 时追加判据，避免 15 图旧门禁无探针时多出 UNKNOWN 行。
+if ($DrawingsProbe) {
+  if (Test-Path -LiteralPath $DrawingsProbe) {
+    $dp = Get-Content -LiteralPath $DrawingsProbe -Raw | ConvertFrom-Json
+    $dpFail = [int]$dp.fail; $dpPass = [int]$dp.pass; $dpTotal = [int]$dp.total
+    Add-Result "drawings.r603(street/podium/storefront/lobby)" $(if($dpFail -eq 0 -and $dpPass -ge 5){"PASS"}else{"NOT_MET"}) ("pass={0}/{1} fail={2}" -f $dpPass,$dpTotal,$dpFail) ("探针：$DrawingsProbe")
+  } else {
+    Add-Result "drawings.r603(street/podium/storefront/lobby)" "UNKNOWN" "-" ("探针文件不存在：$DrawingsProbe")
+  }
+}
+
 # ---------- 质量分（六维加权，满分 100） ----------
 function Pct([double]$v) { [Math]::Min(1.0, [Math]::Max(0.0, $v)) }
 # 【R567-b9 修复】六个维度一律从 0 起算、只有判据行明确 PASS/NOT_MET 才给分：
@@ -480,6 +494,7 @@ if ($Json) {
     nav             = $Nav
     bsp             = $Bsp
     shots           = $Shots
+    drawings_probe  = $DrawingsProbe
     quality_score   = $score
     score_breakdown = [ordered]@{
       nav  = [Math]::Round(25*$navR, 1)

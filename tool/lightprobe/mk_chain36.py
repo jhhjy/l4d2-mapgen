@@ -66,6 +66,15 @@ def main():
     auto = f.create_ent('logic_auto', origin='0 0 0')
     auto.add_out(vmf.Output('OnMapSpawn', warm, 'Enable', '', 45.0))
     auto.add_out(vmf.Output('OnMapSpawn', warm, 'Disable', '', FIRST - 1.0))
+    # 【R603-e5】主代理裁定：c3 54 实拍两次卡在第 13/15 站，证据为 console.log 被重开、
+    #   MARK 序列从 main_street 重新开始、出现幸存者 "Damage Taken" 98 秒杀 → 团灭触发
+    #   地图重载、VScript 时间表重置。命令行 +director_stop 在进图前执行不可靠，改为
+    #   地图内 OnMapSpawn 延时命令：先开 sv_cheats，再停 Director 并给幸存者无敌，
+    #   从根上阻止团灭重载（仅 --markers 拍摄链注入，不影响普通构建/烘焙）。
+    if a.markers:
+        auto.add_out(vmf.Output('OnMapSpawn', markcmd, 'Command', 'sv_cheats 1', 0.4))
+        auto.add_out(vmf.Output('OnMapSpawn', markcmd, 'Command', 'director_stop', 1.0))
+        auto.add_out(vmf.Output('OnMapSpawn', markcmd, 'Command', 'god 1', 2.0))
 
     sched = []
     t = FIRST
