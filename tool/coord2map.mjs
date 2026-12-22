@@ -376,6 +376,16 @@ const opt = {
   metroSeed: Math.max(0, Math.round(num(args["metro-seed"], 0))),
   metroVariant: (args["metro-variant"] === undefined) ? -1 : Math.max(0, Math.min(2, Math.round(num(args["metro-variant"], -1)))),
   metroStationScale: (args["metro-station-scale"] === undefined) ? 0 : Math.max(0.95, Math.min(1.20, num(args["metro-station-scale"], 0))),
+  // 【R603-Q5-M29】metro 几何/灯光参数化：默认值必须与 Q4 现值完全一致（不传时 VMF 逐字节相同，由 golden 校验）。
+  metroHallHalfW: Math.max(8, Math.min(40, num(args["metro-hall-half-w"], 20))),          // 站厅半宽（米，再乘 scale×stationScale）
+  metroHallHalfD: Math.max(6, Math.min(30, num(args["metro-hall-half-d"], 14))),          // 站厅半深（米，再乘 scale×stationScale）
+  metroTunnelHalfW: Math.max(80, Math.min(240, num(args["metro-tunnel-half-w"], 120))),   // 隧道/轨行带半宽（u）
+  metroPlatformRise: Math.max(24, Math.min(96, num(args["metro-platform-rise"], 44))),    // 月台抬高（u）
+  metroCeilingZ: Math.max(240, Math.min(520, num(args["metro-ceiling-z"], 300))),         // 普通站厅吊顶相对 zF 的高度（u）
+  metroShaftHalfW: Math.max(88, Math.min(180, num(args["metro-shaft-half-w"], 96))),      // 枢纽电梯井内半宽（u）
+  metroRibStep: Math.max(200, Math.min(1600, num(args["metro-rib-step"], 560))),          // 隧道拱肋间距（u）
+  metroRibLayers: Math.max(1, Math.min(8, Math.round(num(args["metro-rib-layers"], 3)))), // 隧道拱肋嵌套层数
+  metroLightProfile: str(args["metro-light-profile"], "standard"),                        // 枢纽主题灯光档：standard=沿用主题色 / warm / cool
   // —— 第12批 P0-2：沿途侧室（壁龛 + 物资 + 感染点）——
   sideRooms: !flag(args["no-side-rooms"], false),
   maxSideRooms: num(args["max-side-rooms"], 8),   // 第23批：降默认值，给地面细节/密封留 t-junction 预算

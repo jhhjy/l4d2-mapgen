@@ -6,7 +6,7 @@ R603 地铁 W1 材质生成器（站厅白瓷砖 / 站台防滑砖 / 吊顶铝�
 产物：
   1) 平铺材质（LightmappedGeneric + 法线贴图，512×512 BGR888）：
      coord2map/metro_wall_tile_a / _b       站厅釉面砖（白 / 米白，300×150mm 错缝）
-     coord2map/metro_platform_floor         站台防滑水磨石砖（深灰暖调）
+     coord2map/metro_platform_floor         站台防滑水磨石砖（中灰暖调，R603-Q5-M15 提亮）
      coord2map/metro_ceiling_panel          吊顶浅灰铝板（分缝 + 拉丝）
      coord2map/metro_tunnel_liner           隧道管片混凝土（分缝 + 螺栓孔）
   2) 自发光件（UnlitGeneric）：
@@ -173,10 +173,12 @@ def make_tile_texture(size, cols, rows, tile_rgb, grout_rgb, stagger=True, seed=
 
 
 def make_terrazzo_texture(size=512, n=4, seed=7):
-    """站台防滑水磨石砖：4×4 深灰暖调砖 + 碎石骨料 + 砖缝，返回 (RGB, 高度)。"""
+    """站台防滑水磨石砖：4×4 中灰暖调砖 + 碎石骨料 + 砖缝，返回 (RGB, 高度)。
+    【R603-Q5-M15】原底色 (82,78,72) 过暗使“低头看地”6 帧均值仅 60~90；
+    提亮到 (128,122,112) 并同步抬高砖缝，保持骨料反差但不再把整组亮度拖到 105 以下。"""
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size, 3), np.float32)
-    img[:, :] = (44, 42, 39)
+    img[:, :] = (72, 68, 62)
     height = np.zeros((size, size), np.float32)
     step = size // n
     gap = 3
@@ -186,7 +188,7 @@ def make_terrazzo_texture(size=512, n=4, seed=7):
             x1, y1 = (c + 1) * step - gap, (r + 1) * step - gap
             # 标量明暗 ±5 + 极弱通道差（±1），防止水磨石砖出现明显粉/绿块
             j = rng.integers(-5, 6)
-            base = np.array((82, 78, 72), np.float32) + np.array([j, j, j], np.float32) + rng.integers(-1, 2, size=3)
+            base = np.array((128, 122, 112), np.float32) + np.array([j, j, j], np.float32) + rng.integers(-1, 2, size=3)
             patch = np.zeros((y1 - y0, x1 - x0, 3), np.float32)
             patch[:, :] = base
             # 细碎骨料颗粒：20×20 网格随机亮点/暗点
@@ -214,7 +216,7 @@ def make_ceiling_texture(size=512, n=4, seed=11):
     # 拉丝底纹：按行白噪声做一维平滑
     lines = rng.normal(0, 1, size=(size, 1)).astype(np.float32)
     lines = np.repeat(lines, size, axis=1)
-    base = np.array((186, 191, 196), np.float32)[None, None, :]
+    base = np.array((198, 202, 207), np.float32)[None, None, :]  # 【R603-Q5-M15】186→198，抬升仰视天花帧的漫反射底色
     img[:, :] = base + lines[:, :, None] * 4.0
     height = np.ones((size, size), np.float32) * 0.72
     step = size // n
@@ -455,13 +457,14 @@ def make_car_body(size=512):
 
 
 def make_car_seat(size=256):
-    """车厢座椅：深蓝人造革，竖向压条 + 细纹。"""
+    """车厢座椅：蓝色人造革，竖向压条 + 细纹。
+    【R603-Q5-M15】提亮蓝椅底色（R48/74/128 起），避免车厢内 4 向被深蓝座椅压黑。"""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     rib = 0.5 + 0.5 * np.cos(xx / size * 2.0 * np.pi * 12.0)
     base = np.zeros((size, size, 3), np.float32)
-    base[:, :, 0] = 28 + 18 * rib
-    base[:, :, 1] = 46 + 24 * rib
-    base[:, :, 2] = 88 + 34 * rib
+    base[:, :, 0] = 48 + 22 * rib
+    base[:, :, 1] = 74 + 30 * rib
+    base[:, :, 2] = 128 + 40 * rib
     rng = np.random.default_rng(43)
     base += rng.normal(0, 2.5, (size, size, 1)).astype(np.float32)
     # 细缝线
@@ -471,10 +474,11 @@ def make_car_seat(size=256):
 
 
 def make_car_floor(size=512):
-    """车厢防滑地板：深炭灰橡胶底 + 菱形防滑凸点 + 磨痕。"""
+    """车厢防滑地板：炭灰橡胶底 + 菱形防滑凸点 + 磨痕。
+    【R603-Q5-M15】底色 46→74，抬升 Q4 车内俯视/平视帧整体亮度。"""
     rng = np.random.default_rng(47)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    base = np.full((size, size, 3), (46.0, 48.0, 50.0), np.float32)
+    base = np.full((size, size, 3), (74.0, 76.0, 80.0), np.float32)
     # 6x6 块地板砖缝
     step = size // 6
     for k in range(0, size, step):

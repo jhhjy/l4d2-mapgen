@@ -15,6 +15,11 @@ import hashlib
 import json
 import os
 import re
+import sys
+
+# 【R603-Q5-M24】复用既有 NAV 二进制解析器，直接读取 area.connect 计算无向图 cycle rank
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nav_parser import parse_nav  # noqa: E402
 
 # 【工具】容错读取 JSON（兼容 UTF-8 BOM）
 def load_json(path, default=None):
@@ -73,6 +78,7 @@ def main():
     ap.add_argument("--stats", required=True)
     ap.add_argument("--gen", required=True)
     ap.add_argument("--nav-polys", required=True)
+    ap.add_argument("--nav", default="", help="原始 .nav 二进制路径（用于计算 M24 无向图 cycle rank）")
     ap.add_argument("--overview", default="")
     ap.add_argument("--map", default="")
     ap.add_argument("--out-json", required=True)
@@ -105,6 +111,47 @@ def main():
             grid.append({"light": kv.get("_light", ""), "intensity": int(parts[-1]) if parts else 0,
                          "distance": int(kv.get("_distance", "0") or 0)})
     grid_bad = [g for g in grid if g["intensity"] > 120 or g["distance"] > 1100]
+    # 【R603-Q5-M28 修正】复核 VMF：施工围挡真实实现是 func_brush（targetname=metro_hoarding_N, solid=0），
+    # Q4 报告“世界笔刷非 func_brush”的表述与源码/VMF 不符，这里直接计数落盘，后续在报告中更正。
+    hoarding_brushes = [kv for kv in entity_kvs(vmf, "func_brush")
+                        if str(kv.get("targetname", "")).startswith("metro_hoarding_")]
+
+    # 【R603-Q5-M24】cycle rank = E − V + 1：取无向图最大连通块（与 nav_polys 主分量一致），
+    #   边来自 area.connect 各方向连接并去重；需同时提供原始 .nav 才计算，未提供则记 null。
+    cycle_rank = None
+    cycle_V = cycle_E = 0
+    if a.nav and os.path.exists(a.nav):
+        raw_nav = parse_nav(a.nav)
+        raw_areas = raw_nav.get("areas", [])
+        ids = {x.get("id") for x in raw_areas}
+        adj = {x.get("id"): set() for x in raw_areas}
+        for x in raw_areas:
+            for lst in (x.get("connect") or {}).values():
+                for nb in lst:
+                    if nb in ids and nb != x.get("id"):
+                        adj[x.get("id")].add(nb)
+                        adj[nb].add(x.get("id"))
+        seen = set()
+        best = []
+        for start in ids:
+            if start in seen:
+                continue
+            stack = [start]
+            seen.add(start)
+            comp = []
+            while stack:
+                u = stack.pop()
+                comp.append(u)
+                for v in adj[u]:
+                    if v not in seen:
+                        seen.add(v)
+                        stack.append(v)
+            if len(comp) > len(best):
+                best = comp
+        cycle_V = len(best)
+        main_set = set(best)
+        cycle_E = sum(len([v for v in adj[u] if v in main_set]) for u in best) // 2
+        cycle_rank = cycle_E - cycle_V + 1
 
     # 【M24 三层 NAV】逐层区域数 + 主分量逐层区域数（comp_rank==1 即最大连通块）
     areas = nav.get("areas", []) or []
@@ -131,6 +178,8 @@ def main():
     checks["M24_three_layers_nav_main"] = ("PASS" if lay_main.get("B2", 0) > 0 and lay_main.get("B1", 0) > 0
                                            and lay_main.get("B3", 0) > 0 and mhub.get("built") == 1 else "FAIL")
     checks["M24_two_stair_flights"] = ("PASS" if mhub.get("flights") == 2 and mhub.get("stairs") == 24 else "FAIL")
+    # 【R603-Q5-M24】补算 cycle rank 并纳入检查（原始 .nav 未提供时记 UNKNOWN，不虚报 PASS）
+    checks["M24_cycle_rank_ge3"] = ("UNKNOWN" if cycle_rank is None else ("PASS" if cycle_rank >= 3 else "FAIL"))
     # M25：电梯静态实体齐备（实机 noclip 另行验证）
     checks["M25_elevator_static"] = ("PASS" if cls_counts["func_elevator"] >= 1 and cls_counts["info_elevator_floor"] == 3
                                      and cls_counts["func_button"] >= 3 and cls_counts["func_door"] >= 2 else "FAIL")
@@ -140,8 +189,9 @@ def main():
                                    and mat_counts["coord2map/metro_car_floor"] > 0
                                    and mhub.get("wreckCar", 0) >= 1 else "FAIL")
     checks["M26_side_alley_locked_doors"] = ("PASS" if mhub.get("sideAlley", 0) >= 1 and mhub.get("lockedDoors", 0) >= 2 else "FAIL")
-    # M28：开放层网格灯全部 ≤120 亮度且 ≤1100 距离（围挡为世界笔刷，VMF 无 func_brush，另行实拍判读）
+    # M28：开放层网格灯全部 ≤120 亮度且 ≤1100 距离；围挡为 func_brush 实体（Q5 复核修正 Q4 报告误述）
     checks["M28_open_grid_lights_dimmed"] = ("PASS" if len(grid) > 0 and len(grid_bad) == 0 else "FAIL")
+    checks["M28_hoarding_func_brush"] = ("PASS" if len(hoarding_brushes) >= 4 else "FAIL")
     # M27：route 四点摘要（三图互异由报告横向对照）
     checks["M27_route_rendered"] = ("PASS" if len(route) == 4 else "FAIL")
     # M31：overview JSON 四站厅/四段路线/两竖井
@@ -161,6 +211,8 @@ def main():
         "hub": mhub,
         "route": route, "route_digest": route_digest,
         "open_grid_lights": {"count": len(grid), "bad": len(grid_bad), "sample": grid[:3]},
+        "hoarding_func_brush": len(hoarding_brushes),
+        "cycle_rank": cycle_rank, "cycle_rank_V": cycle_V, "cycle_rank_E": cycle_E,
         "nav_layers": dict(lay), "nav_layers_main": dict(lay_main),
         "nav_total": total_areas, "nav_main_areas": main_areas,
         "nav_main_ratio": round(main_ratio, 4),
@@ -181,6 +233,8 @@ def main():
                   json.dumps(dict(lay), ensure_ascii=False), json.dumps(dict(lay_main), ensure_ascii=False)),
               "- 开放层顶灯 z=-248：%d 盏（超标 %d）；样例 `%s`" % (
                   len(grid), len(grid_bad), json.dumps(grid[:2], ensure_ascii=False)),
+              "- M28 围挡 func_brush：`%d` 个；M24 主分量无向图：V=%d E=%d cycle_rank=%s" % (
+                  len(hoarding_brushes), cycle_V, cycle_E, cycle_rank),
               "- route 摘要：`%s`；坐标 `%s`" % (route_digest, json.dumps(route, ensure_ascii=False)),
               ""]
     open(a.out_md, "w", encoding="utf-8").write("\n".join(lines))

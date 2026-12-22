@@ -18,7 +18,7 @@
 2. **M24 标高与形态**：采用 B3=-724 / B2=-544 / B1=-364（层间净高 160u，眼高 +64），与实测 `zF=-768` 轨床、月台 -724 对齐；不采用原清单 B1=-312/B3=-768 的旧值（会令层高/吊顶冲突）。不强行做“双岛 120×11m”，改为枢纽站厅 + **EN/WS 两座独立折返梯井**（EN B3→B2 开 B2 板洞；WS B2→B1 开 B1 板洞，各 12 级、共 2 flights/24 steps、4 盏梯井壁灯、护栏 8/12/8 段）+ 中庭/展厅开口；三图 B1/B2/B3 与楼梯均并入 NAV 主分量。
 3. **M25 电梯**：采用三层井道 + `func_elevator`（速度 33）+ 3×`info_elevator_floor` + 厅/轿门 `func_door` + 外呼按钮 `func_button` + 到站铃 `ambient_generic` + 到站灯牌；静态实体与引擎“无非匹配 nav 报错”验证通过。**实机 noclip 完整乘梯三层仍属未进图人工验证项（转 Q5 技术债，不虚报）。**
 4. **M26 缩减**：原清单要求 ≥2 节废车厢、≥2 组锁钥门；主代理裁定按**1 节可进入废车厢（500×130、车身三套自制材质、窗带/顶灯带/蓝椅）+ 1 条侧巷（8 件道具）+ 2 樘装饰锁门**收口，避免为凑数量堆重复体量；侧巷/锁门探针 PASS，但“≥2 节/≥2 组锁钥”如实记为未达原清单，不偷换口径。
-5. **M28 开放层治理**：实际为开放层顶灯网格降亮（z=-248 灯组 90/260，探针 `open_grid_lights count=63 bad=0`）+ 站厅/隧道周边世界笔刷围挡，未用 `func_brush` 实体围挡；效果按暗片/实拍验收，原清单“2.5m func_brush 围挡”记为实现偏差。
+5. **M28 开放层治理**：实际为开放层顶灯网格降亮（z=-248 灯组 90/260，探针 `open_grid_lights count=63 bad=0`）+ 站厅/隧道周边围挡。**【Q5 复核更正】围挡实体确为 `func_brush`，三图各 4 个 `targetname=metro_hoarding_*` 的 brush（Q5 探针 `hoarding_func_brush=4`），Q4 报告原“世界笔刷、未用 func_brush”系探针只数世界笔刷导致的误述；效果按暗片/实拍验收。**
 6. **M29 参数化**：未按原清单一次补齐 8 个 CLI 参数；已落地/使用的是 `--metro-variant`、`--metro-station-scale`、`--metro-seed` 等生成参数（本次三图分别显式传入）；其余内部常量保持默认现值。列 Q5 技术债。
 7. **c2 构图修正**：Q5 机位由 `hx+330*S` 后退到 `hx+240*S`（距电梯白瓷砖墙 ~208u→~300u），理由是原机位 FOV75 下白墙占满画面导致过曝且构图不完整；后退后 Q5_f 过曝 26%→9.57%，同时纳入地面/顶棚/柱列，构图更合理。
 8. **历史 NOT_MET 不改判据**：`visual.family_ok>=5` 仍为 3 类（glass/metal/structure），与 Q2 A 段/基线旧图一致，属旧 probe 历史口径；`nav_gate.json` 的 r494 `comps>8` 严口径在 c1/c2/c3 显示 FAIL（12/12/14 块），硬指标以 `nav.main_ratio>=95%` 为准，均在报告中单列，不放宽阈值、不篡改 JSON。
@@ -118,11 +118,11 @@
 | 项 | 状态 | 说明 / 偏差 |
 |---|---|---|
 | M23 拆模块 | 完成（偏差） | 实际 `tool/lib/metro.mjs` 单入口 `buildMetroNetwork`，非 `metro_station.mjs` 三导出；零行为变化 VMF MD5 一致，commit `f7ee6b4`。 |
-| M24 三层站体 | 完成（偏差） | B3/B2/B1=-724/-544/-364，三图逐层 NAV 均入主分量；原清单 B1=-312/B3=-768、双岛 120×11m 未照搬；**cycle rank≥3 未单独计算**（转 Q5 技术债）。 |
+| M24 三层站体 | 完成（偏差） | B3/B2/B1=-724/-544/-364，三图逐层 NAV 均入主分量；原清单 B1=-312/B3=-768、双岛 120×11m 未照搬；**【Q5 复核】cycle rank 已按 `nav` 无向图实测 c1/c2/c3=1663/1761/1676（≥3 PASS），见 `_r603_q5\q5_probe_cX.json`。** |
 | M25 三层电梯 | 静态/引擎无报错完成 | func_elevator 1、info_elevator_floor 3、func_button 6、func_door 4、三停；console 无 no matching navigation；**实机 noclip 走通三层未做**（转 Q5）。 |
 | M26 废车厢/侧巷/锁钥 | 缩减完成 | wreckCar=1、sideAlley=1、lockedDoors=2、wreckProps=6、sideAlleyProps=8；原 ≥2 节/≥2 组锁钥未达，记偏差。 |
 | M27 差异化 | 完成 | 三图 route_digest 互异（342c970e10bb / 055c7c0cf7bf / 8315720f76ad）；metro-only seed 守卫；24 门禁全 PASS。 |
-| M28 开放层治理 | 完成（偏差） | open_grid_lights 63 盏全 90/260、bad=0；围挡为世界笔刷未用 func_brush；暗片 0、实拍站厅外无亮堂仓库。 |
+| M28 开放层治理 | 完成（偏差） | open_grid_lights 63 盏全 90/260、bad=0；**【Q5 复核】围挡为 `func_brush` 4 个（`metro_hoarding_*`），原“世界笔刷”误述已更正**；暗片 0、实拍站厅外无亮堂仓库。 |
 | M29 CLI 参数化 | 部分 | 已用 `--metro-variant/--metro-station-scale/--metro-seed`；清单其余 8 参数未全补；VMF 默认值保持，列 Q5。 |
 | M30 专项探针 | 完成 | `tool/r603_metro_probe.py`（A 段）+ 本轮 `tool/r603_metro_q4_probe.py`，三图 all PASS。 |
 | M31 overview | 完成 | `tool/r603_metro_overview.py` 三图输出 `halls=4 shafts=2 route=4`，PNG/JSON 落盘。 |
@@ -143,10 +143,10 @@
 ## 9. 已知偏差 / 剩余技术债（转入 Q5，不虚报）
 
 1. M23 文件名/导出与清单不一致（已在 1.2 说明，功能与零行为变化证据完整）。
-2. M24 原双岛 120×11m、B1=-312/B3=-768 旧标高未照搬；**cycle rank≥3 未计算**。
+2. M24 原双岛 120×11m、B1=-312/B3=-768 旧标高未照搬；**cycle rank≥3 已在 Q5 实测通过（c1/c2/c3=1663/1761/1676）**。
 3. M25 只做静态实体/NAV 无报错验证，**未进图实机 noclip 逐层乘梯**（P11 ≥6 张电梯序列实拍也未做）。
 4. M26 仅 1 节废车厢 + 1 条侧巷 + 2 樘装饰锁门（原 ≥2 节/≥2 组锁钥未达）。
-5. M28 围挡为世界笔刷非 func_brush；M29 其余 CLI 参数未全参数化。
+5. **Q5 复核更正**：M28 围挡实为 `func_brush`×4（非世界笔刷）；M29 的 9 个 metro 参数已在 Q5 全部补齐并过三图 VMF golden 校验。
 6. Q2 遗留 M15 亮度 102.65–104.15 低于 checklist 105–135 下限仍列 Q5。
 7. 观感余项：白瓷砖局部高光、随机行李/纸箱堆、部分道具与安全屋红砖墙入镜、Q4 车内视角较局促等转 Q5 二轮视觉；216 全量实拍仍归 Q6，未用 key36 冒充。
 
