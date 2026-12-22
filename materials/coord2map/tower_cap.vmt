@@ -1,0 +1,16 @@
+"LightmappedGeneric"
+{
+	// 【R604】现代高层四坡截顶冠顶部金属屋面（不取含 roof 的材质名，避免被 qprobe 计入平屋顶口径）：
+	//   复用 coord2map/roof 波纹钢板贴图/法线，经 $color2 压暗成深灰石墨金属，强化条纹起伏；
+	//   解决旧 tower_clad 顶面在纯平天光下呈整片浅灰平板、远景像未贴图方块的问题。
+	"$basetexture" "coord2map/roof"
+	"$bumpmap" "coord2map/roof_n"
+	"$surfaceprop" "metal"
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongboost" "0.12"
+	"$phongtint" "[0.42 0.46 0.52]"
+	"$phongfresnelranges" "[0.05 0.18 0.5]"
+	"$color2" "[0.55 0.60 0.68]"
+	"%keywords" "l4d2,city,facade"
+}

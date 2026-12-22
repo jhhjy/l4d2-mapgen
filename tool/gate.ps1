@@ -152,7 +152,9 @@ $qtop3 = 0.0; if ($v) { for ($i=0; $i -lt [Math]::Min(3, $v.top10.Count); $i++) 
   # （旧键 near_walkable_faces_nz_gt_0.7 在起伏地形上恒定 101 面，已证失真）
   $flatProp = if ($q) { $q.roof.PSObject.Properties['roof_flat_ratio'] } else { $null }
   $flat = if ($flatProp) { [double]$flatProp.Value } else { -1.0 }
-  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) $(if($flatProp -ne $null){"{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2}else{"qprobe 未安装/未产出（原在 D:\L4D2_Work\_r526\qprobe，工作盘临时目录已不在）：屋顶平证本轮不自称达标"})
+  # 【R604 显示 Bug 修复】原 [Math]::Max(0,$flat) 第一参是 int 0，PS 会选择 int 重载把 0.3587 截成 0，
+  #   导致实际 35.87% 的 NOT_MET 却显示“0.00%”造成误判；改为 0.0 强制 double 重载，阈值/判定逻辑不变。
+  Add-Result "roof.flat_ratio<=5%" $(if($flatProp -eq $null){"UNKNOWN"}elseif($flat -le 0.05){"PASS"}else{"NOT_MET"}) $(if($flatProp -ne $null){"{0:P2} / {1} 张可走面 / {2:N0} u²" -f [Math]::Max(0.0,$flat),$q.roof.roof_faces_in_buildings_walkable,$q.roof.roof_faces_in_buildings_area_u2}else{"qprobe 未安装/未产出（原在 D:\L4D2_Work\_r526\qprobe，工作盘临时目录已不在）：屋顶平证本轮不自称达标"})
   # 门净宽：以生成器 .gen.stats.json 的 doorClearWidth 为权威；qprobe 有结果才做交叉校验
   $sidecar = $Vmf -replace '\.vmf$', '.gen.stats.json'
   $auth = $null; $scDoorN = "?"

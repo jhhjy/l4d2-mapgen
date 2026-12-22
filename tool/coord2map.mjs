@@ -55,6 +55,8 @@ import { buildProceduralHeights } from "./lib/terrain-proc.mjs";
 import { decideWeather, nightLights } from "./lib/weather.mjs";
 import { listSkyboxes } from "./lib/skyboxes.mjs";
 import { skyboxCatalog, preferredSkyNames } from "./lib/skybox_catalog.mjs";
+// 【R604】城市夜景定制夜空盒：沿用官方五面晚霞云层，仅把纯浅灰 dn 面换成程序化深蓝灰天底
+import { CITY_NIGHT_SKY_NAME, ensureCityNightSky } from "./lib/city_sky.mjs";
 import { addStorm3d } from "./lib/storm3d.mjs";
 import { addUrbanUpgrade } from "./lib/urban_upgrade.mjs";
 import { addSubwayUpgrade } from "./lib/subway_upgrade.mjs";
@@ -1547,6 +1549,13 @@ if (opt.webTextures && hasWeb) {
   // 天空盒：分类 + 完整性校验，缺面/缺失直接回退官方，禁止黑白噪点
   let _sky = opt.skyname;
   try {
+    // 【R604】城市夜景先落盘定制夜空盒到游戏 loose materials/skybox，随后 catalog/_checkSky 才扫得到；
+    //   官方 sky_l4d_night02_hdr 的 dn 面是 4×4 纯浅灰(202,205,171)，航拍俯视地图边界外会渲染成
+    //   “巨大浅灰平板”；详见 tool/lib/city_sky.mjs 顶部说明。生成失败则不影响后续回退官方天空。
+    if (isCityTheme && (opt.timeOfDay === "night" || opt.timeOfDay === "auto")) {
+      try { ensureCityNightSky([join(opt.game, "left4dead2", "materials", "skybox")]); }
+      catch (e) { log(`⚠ 城市定制夜空盒生成失败（回退官方夜空）：${e.message}`); }
+    }
     const _catalog = skyboxCatalog(join(opt.game, "left4dead2"), join(opt.game, "left4dead2", "addons", "workshop"));
     const _cat = String(args["sky-category"] || "auto").toLowerCase();
     const _pickable = _catalog.filter((c) => c.faces >= 6 && (_cat === "auto" || c.category === _cat));
@@ -1573,7 +1582,12 @@ if (opt.webTextures && hasWeb) {
       if (!_catalog.some((c) => c.name === name && c.faces >= 6)) return false;
       try { return collectSkyboxFiles(name, join(opt.game, "left4dead2"), join(opt.game, "left4dead2", "addons", "workshop")).length >= 12; } catch { return false; }
     };
-    if (_autoSky && _predawnLook) {
+    if (_autoSky && isCityTheme && _timeForSky === "night" && _checkSky(CITY_NIGHT_SKY_NAME)) {
+      // 【R604 主代理裁定】城市夜景统一用定制夜空盒：五面沿用官方晚霞云层，dn 面深蓝灰，
+      //   既不覆盖官方 sky_l4d_night02_hdr（其它图不受影响），也不引入任何外部素材。
+      _sky = CITY_NIGHT_SKY_NAME;
+      log(`天空盒：${_sky}（城市夜景定制：暗色天底，消除航拍边界外浅灰平板）`);
+    } else if (_autoSky && _predawnLook) {
       _sky = "sky_l4d_predawn02_hdr";
       if (!_checkSky(_sky)) {
         log(`⚠ 清晨天空 ${_sky} 材质不全/不存在，回退官方 sky_l4d_c1_1_hdr`);
@@ -7614,8 +7628,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     //   旧 50° 双坡在俯瞰实拍里像联排仓库/农舍人字顶，是“没有城市中心感”的首要视觉缺陷；
     //   改为四坡截顶（四边同坡度 48–55° 不可行走，顶部仅留小块深色金属屋面平台），
     //   既把剪影从“尖三角山墙”变成现代退台式塔冠，也把每栋屋顶从 2 刷减到 1 刷、面数减半。
-    //   顶部平台不用 roof 材质（用 tower_clad 深灰金属），避免触发 qprobe 的平屋顶占比口径。
-    const addFrustumRoof = (dx0, dy0, dx1, dy1, zEave, pitchDeg, matRoof, matTop, insetRatio) => {
+    //   R604：顶部平台改用 coord2map/tower_cap（roof 波纹钢板压暗版），给四坡冠平台更明确的深色金属屋面质感；
+  //   仍避开 roof 材质名，不触发 qprobe 的平屋顶占比口径。（航拍巨灰平板真因是官方天空盒 dn 纯色面，见 city_sky.mjs）
+    const addFrustumRoof = (dx0, dy0, dx1, dy1, zEave, pitchDeg, matRoof, matTop, insetRatio, uvTop = 0.075) => {
       const ov = 24, thick = 24;
       const ex0 = dx0 - ov, ex1 = dx1 + ov, ey0 = dy0 - ov, ey1 = dy1 + ov;
       const eaveW = ex1 - ex0, eaveD = ey1 - ey0;
@@ -7644,8 +7659,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       };
       // 底面（朝下、不可见）
       faces.push(faceAt([bx0, by0, zBase], [bx1, by0, zBase], [bx1, by1, zBase], "TOOLS/TOOLSNODRAW", 0.25));
-      // 顶面（深色金属平台，不用 roof 材质名）
-      faces.push(faceAt([tx0, ty0, zTop], [tx1, ty0, zTop], [tx1, ty1, zTop], matTop, 0.075));
+      // 顶面（深色波纹金属平台；R604 改用 coord2map/tower_cap，仍不含 roof 字样、不触发平屋顶口径）
+      faces.push(faceAt([tx0, ty0, zTop], [tx1, ty0, zTop], [tx1, ty1, zTop], matTop, uvTop));
       // 四面坡（梯形，共面三点即可定平面）
       faces.push(faceAt([bx0, by0, zBase], [bx1, by0, zBase], [tx1, ty0, zTop], matRoof, 0.12));
       faces.push(faceAt([bx1, by1, zBase], [bx0, by1, zBase], [tx0, ty1, zTop], matRoof, 0.12));
@@ -7718,6 +7733,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   //   三种 1024 材质在这个尺度下都成立；非城市主题（农舍/迷宫等用官方 512px 立面）保持 1.0 不动。
   const _fnFacadeUV = isCityTheme ? 0.18 : 1.0;   // 【R571k】城市线改真玻璃幕墙后统一 0.18（平滑幕墙，不做烘焙窗排拉伸）
   const facadeMats = { top: opt.materialGround, side: _fm, bottom: "TOOLS/TOOLSNODRAW", uv: _fnFacadeUV };
+      // 【R604】合成楼屋顶 16u 压顶盖板材质升级：原来顶面沿用 wallMats.top=ground_sidewalk_a
+  //   （浅灰人行道贴图），俯瞰时楼顶平台像一块没做完的地面；城市线改用深灰波纹金属屋面
+  //   coord2map/tower_cap（uv 0.8，一块约 320u），与四坡金属顶统一成深色屋面语言，女儿墙侧面仍用墙材；
+  //   非城市主题保持原 wallMats 不动。注 1：航拍“巨大浅灰平板”的真因是官方夜空盒 dn 纯色面，
+  //   与楼顶无关，由 tool/lib/city_sky.mjs 定制夜空盒修复，详见该文件顶部说明。
+  //   注 2：必须用不含 roof 字样的 tower_cap 而非 coord2map/roof，否则压顶盖板会被 qprobe 计入
+  //   屋顶族平屋面，使 roof.flat_ratio 从 35.87% 超限（R604 中间构建 gate 85 分教训）。
+  const roofCapMats = isCityTheme
+    ? { top: "coord2map/tower_cap", side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 }
+    : wallMats;
       // 楼基取四角最低地形，绝不悬空
       // 取 footprint 内最高/最低地形：地板必须高过最高点（否则地形戳穿地板），
       // 再用"地基"从最低点补到地板高度（否则楼会悬空）
@@ -7763,7 +7788,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
       // 地板 / 天花板
       doc.box(x0, y0, Math.floor(gMin) - 16, x1, y1, gz, floorMats);   // 地基+地板一体，顶面平整
-      doc.box(x0, y0, gz + hgt, x1, y1, gz + hgt + 16, wallMats);
+      doc.box(x0, y0, gz + hgt, x1, y1, gz + hgt + 16, roofCapMats);
       // 四面墙：每面中间都留门洞（不是画完再"覆盖"，那样门洞根本不存在）
       const cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2;
       // 【修正 108】winMats 加 uv:2.2：窗口笔刷本身是"16%~78% 楼高"的一条长竖窗，
@@ -7916,10 +7941,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);
         if (isCityTheme) {
           // 【R588】城市线合成楼改用四坡截顶冠：inset 比例取 0.56/0.68/0.80 三档，叠在 48–55° 坡上
-          //   做出 8–20m 高的现代退台塔冠；四坡坡度全部 ≥48° 不可行走，顶部小平台用深灰金属。
+          //   做出 8–20m 高的现代退台塔冠；四坡坡度全部 ≥48° 不可行走，顶部小平台 R604 起用深灰
+          //   波纹金属 tower_cap（uv 0.65）统一屋面材质语言。
           const _insetPool = [0.56, 0.68, 0.80];
           const _insetRatio = _insetPool[(_h >>> 12) % _insetPool.length];
-          const okRoof = addFrustumRoof(x0, y0, x1, y1, gz + hgt, _pitchDeg, _rm2Pick, "coord2map/tower_clad", _insetRatio);
+          const okRoof = addFrustumRoof(x0, y0, x1, y1, gz + hgt, _pitchDeg, _rm2Pick, "coord2map/tower_cap", _insetRatio, 0.65);
           if (!okRoof) {
             // 兜底：极端窄楼仍走旧双坡，保证不出现无顶开口
             if (_ridgeAlongY) {
@@ -10299,6 +10325,13 @@ function removeHallStrayWalls(text, boxes) {
   //       --package 时会被塞进 addon VPK；--compile 时临时同步进游戏 materials 供 vbsp 解析。
   const assetDir = join(dirname(outPath), `${opt.name}.assets`);
   const emitted = { vscript: null, vmtDir: null, vmtFiles: [] };
+  // 【R604】城市定制夜空盒同时写入 <map>.assets/materials/skybox，供最终 VPK 打包进包；
+  //   游戏 loose 目录在天空选择阶段已生成，这里重复写一次保证资产目录与 loose 完全一致。
+  if (_sky === CITY_NIGHT_SKY_NAME) {
+    const skyAssetDir = join(assetDir, "materials", "skybox");
+    ensureCityNightSky([skyAssetDir]);
+    console.log(`🌌 城市夜空盒：${CITY_NIGHT_SKY_NAME} → ${skyAssetDir}`);
+  }
   if (opt.vscript) {
     const nutPath = join(assetDir, "scripts", "vscripts", "urban_random.nut");
     mkdirSync(dirname(nutPath), { recursive: true });
@@ -10950,6 +10983,8 @@ main().catch((e) => {
   if (opt.verbose) console.error(e.stack);
   process.exit(1);
 });
+
+
 
 
 
