@@ -588,6 +588,7 @@ export function buildCityTower(doc, ctx) {
     const layout = layoutForFloor(doc, {
       fl, addBox, addDetail, addProp, addEntity, wallXWithDoor, wallYWithDoor,
       wx, wy, wz, H, C, W, DW, r, rng, MAT,
+      lobbyGateStyle: ctx.lobbyGateStyle, // 【R603-Q5】门厅门墙式样透传（c3 plain 兼容刷子上限）
     });
 
     // 层顶灯光：每层 4 盏顶灯（四象限 ±400,±400），覆盖外围房间与环廊；
@@ -762,19 +763,30 @@ function layoutForFloor(doc, ctx) {
     // 【R603-Q5】南门厅门墙由“整块巨幅木饰面”改成“深灰铝板底 + 双面竖向胡桃木格栅”：
     //   旧版两翼各 124×136u 的整张木纹平板在近景像三合板隔断，比例笨重；
     //   改为深色金属框底 + 细木格栅（宽 8u / 间距 20u），既与核心筒木格栅语言统一，也保留中央 192u 净宽与 120u 净高。
-    const gateWing = (x0, x1) => {
-      addDetail(x0, -752, dz, x1, -740, dz + 136, cladM);
-      for (let x = x0 + 6; x + 8 <= x1 - 4; x += 20) {
-        addDetail(x, -754, dz + 6, x + 8, -752, dz + 128, woodM);
-        addDetail(x, -740, dz + 6, x + 8, -738, dz + 128, woodM);
-      }
-    };
-    gateWing(-220, -gateHalf);
-    gateWing(gateHalf, 220);
-    addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, cladM); // 深灰门楣（底 120u 净高）
-    addDetail(-52, -754, dz + 123, 52, -752, dz + 133, steelM);            // 门楣外侧拉丝钢标识板
-    addDetail(-52, -740, dz + 123, 52, -738, dz + 133, steelM);            // 门楣内侧拉丝钢标识板
-    addDetail(-200, -756, dz + 34, -116, -754, dz + 104, steelM);          // 左翼外侧拉丝钢导视牌（贴木格栅外）
+    const gatePlain = ctx && ctx.lobbyGateStyle === "plain";
+    if (gatePlain) {
+      // 【R603-Q5 兼容分支】c3 旧基线已用 8187/8192 刷，再加木格栅 26 刷会触发 vbsp
+      //   nummapbrushes==MAX_MAP_BRUSHES 崩溃；显式传 --lobby-gate-style plain 时回退旧 4 刷木饰面，
+      //   保留中性暖光/门墙洗墙/玻璃/外机等其他 Q5 改动，待后续合并旧刷子后再统一样式。
+      addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, woodM);          // 左翼墙
+      addDetail(gateHalf, -752, dz, 220, -740, dz + 136, woodM);            // 右翼墙
+      addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, woodM); // 门楣（底 120u 净高）
+      addDetail(-200, -754, dz + 28, -116, -752, dz + 108, steelM);         // 左翼拉丝钢标识板（不挡通行）
+    } else {
+      const gateWing = (x0, x1) => {
+        addDetail(x0, -752, dz, x1, -740, dz + 136, cladM);
+        for (let x = x0 + 6; x + 8 <= x1 - 4; x += 20) {
+          addDetail(x, -754, dz + 6, x + 8, -752, dz + 128, woodM);
+          addDetail(x, -740, dz + 6, x + 8, -738, dz + 128, woodM);
+        }
+      };
+      gateWing(-220, -gateHalf);
+      gateWing(gateHalf, 220);
+      addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, cladM); // 深灰门楣（底 120u 净高）
+      addDetail(-52, -754, dz + 123, 52, -752, dz + 133, steelM);            // 门楣外侧拉丝钢标识板
+      addDetail(-52, -740, dz + 123, 52, -738, dz + 133, steelM);            // 门楣内侧拉丝钢标识板
+      addDetail(-200, -756, dz + 34, -116, -754, dz + 104, steelM);          // 左翼外侧拉丝钢导视牌（贴木格栅外）
+    }
     for (const x of [-216, -102, 102, 216]) addDetail(x - 6, -756, dz, x + 6, -740, dz + 140, { top: MAT.frameAlu, side: MAT.frameAlu, bottom: "TOOLS/TOOLSNODRAW" });
     // ⑤ 接待台（R598 移位并降为真实台面高度）：原 328u 宽高架横梁正好压在入口中轴 z72–76u（头部净空），
     //   现整体移到门洞东侧 x300..620，顶面 z42–46u（约 1.1m），两条 16u 钢腿落地；中轴 x±96 净空零遮挡。

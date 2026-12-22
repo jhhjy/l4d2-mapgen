@@ -337,6 +337,9 @@ const opt = {
   // 【R603-e3】配楼裙房檐口洗墙灯“未缩放亮度”（仍会再乘 night-light-scale）：
   //   默认 480（×0.20 后最终 96）供 c1/c2；c3 实测仰拍 mean 39.2 差 0.8，c3 脚本显式传 720（最终 144）微调，不改全局判据。
   washLight: num(args["wash-light"], 480),
+  // 【R603-Q5】城市 T1 塔南门厅门墙式样：默认 grille（深灰铝板+双面胡桃木格栅）；
+  //   plain 回退旧版整块木饰面翼墙（4 刷），仅当该图贴近 MAX_MAP_BRUSHES=8192 上限时使用（c3 8187+26 会溢出）。
+  lobbyGateStyle: str(args["lobby-gate-style"], "grille") === "plain" ? "plain" : "grille",
   nightNeonGain: num(args["night-neon-gain"], 1.35), // 城市夜景：高饱和彩色霓虹点光的亮度倍率（不跟随 night-light-scale 压暗）
   genMaterials: !flag(args["no-gen-materials"], false), // 优先使用自动生成的贴图（若已生成）
   webTextures: flag(args["web-textures"], false),   // 默认关：联网照片贴图需先装进游戏，否则 Hammer 里是红黑格   // 优先使用联网抓取的真实照片贴图（web/*）
@@ -8265,7 +8268,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       //   旧值 H+4 比门前人行道低 34u → 72u 门洞下半被抬高的人行道带/路肩土坡挡住（b8 south_door 实拍）。
       //   改取 H+40 = 铺装顶 +2（避免与人行道面共面 z-fighting）；基座外圈由 city_tower 补 160u 缓坡裙边落到地形。
       const _tgz = Math.round(H(_tx, _ty)) + 40;
-      buildCityTower(doc, { cx: _tx, cy: _ty, gz: _tgz, rng, stats });
+      buildCityTower(doc, { cx: _tx, cy: _ty, gz: _tgz, rng, stats, lobbyGateStyle: opt.lobbyGateStyle });
       obstacles.push([_tx - 800, _ty - 800, _tx + 800, _ty + 800]);
       stats.cityTowerPlaced = { x: _tx, y: _ty, gz: _tgz };
       log(`T1 观景塔：中心 (${_tx}, ${_ty})，地面 ${_tgz}`);

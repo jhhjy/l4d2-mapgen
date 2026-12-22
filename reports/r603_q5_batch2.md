@@ -1,16 +1,16 @@
-# R603-Q5 批次 2：metro 视觉二轮 + M25 实机乘梯 + M26 评估 + city c1 二轮视觉收口报告
+# R603-Q5 批次 2：metro 视觉二轮 + M25 实机乘梯 + M26 评估 + city c1/c2/c3 二轮视觉收口报告
 
 - 日期：2026-12-22（本机 Windows，LAPTOP-U7V51QTV；环境 `client:582478:3446342790182602`；本地提交不 push）
-- 范围：Q5 剩余项中的 metro 二轮视觉（长椅/行李纸箱堆/白瓷砖高光）、M25 实机三层电梯验证、M26 第二车厢/第二组锁钥门评估、city c1 F8/大堂/店面板/空调盒二轮视觉重编与 54 机位实拍，以及 `env_cubemap` 排期记录
+- 范围：Q5 剩余项中的 metro 二轮视觉（长椅/行李纸箱堆/白瓷砖高光）、M25 实机三层电梯验证、M26 第二车厢/第二组锁钥门评估、city c1/c2/c3 F8/大堂/店面板/空调盒二轮视觉重编与 54 机位实拍，以及 `env_cubemap` 排期记录
 - 结论：
   - **metro c1/c2/c3 已完成新版生成 → 编译 → NAV 复用校验 → 36 机位实拍 → 24 项门禁 + Q5 探针**：三图 `QUALITY_SCORE=100/100`（22 PASS + 1 历史 `visual.family_ok` NOT_MET + 1 INFO，0 UNKNOWN/MISMATCH），Q5 探针 10/10 PASS；组均亮度 109.16 / 109.57 / 106.14（105–135 达标），过曝 worst 12.96% / 9.81% / 16.74%，暗片 0/36。
   - **M25 实机三层乘梯验证 PASS**：`m25_result.json` `pass=true`、`pass_probe=true`、`shots_ok=7`、`console_bad=[]`、`residual_process=[]`；电梯 `b3→b2→b1→b2→b3` 四段位移均 180.0u 匹配，7 张实拍全部成功。**诚实标注**：`b3/b2/b1_panel` 三张“面板照”实际拍到轿厢东侧混凝土内壁，按钮面板未在画面中明显成像；乘梯与楼层切换结论由候梯厅外景 + 三门开启动画 + POS 位移曲线共同证明，不冒称按钮特写。
   - **M26 评估完成、未实施**：主代理裁定 Q5 不硬塞第二废车厢/假钥匙门，详细冲突与后续方案见独立报告 `reports/r603_m26_eval.md`；M26 原验收仍欠 1 节车厢与 2 组真实锁钥，已在报告与队列中如实保留。
-  - **city c1 已完成新版生成 → 编译 → NAV 复用校验 → 最终 `$color` shop_glass VMT 下 54 机位重拍 → 门禁 + drawings/probe**：`gate_r603c.json` `QUALITY_SCORE=100/100`（23 PASS + 1 历史 fog NOT_MET + 1 INFO，0 UNKNOWN/MISMATCH），drawings 25/25，city probe 15/16（仅历史 P10 FAIL）；city c2/c3 **本轮未重编重拍**，Q5 保持 `IN_PROGRESS` 进入下一批。
+  - **city c1/c2/c3 均已完整走通新版生成 → 编译 → NAV 复用校验 → 54 机位实拍 → 门禁 + drawings/probe**：三图 `gate_r603c.json` 均 `QUALITY_SCORE=100/100`（23 PASS + 1 历史 fog NOT_MET + 1 INFO，0 UNKNOWN/MISMATCH），drawings 25/25，city probe 15/16（仅历史 P10 FAIL）；NAV 主连通 97.54% / 97.68% / 97.14%，过曝 worst 1.79% / 1.48% / 2.62%，暗片 0/54。c3 因旧基线刷数 8187/8192 逼近 vbsp `MAX_MAP_BRUSHES` 上限，按主代理裁定加 `--lobby-gate-style plain` 回退门厅门墙旧 4 刷木饰面，刷数回到 8187 后编译通过；其余 Q5 改动三图同源生效。
   - **`env_cubemap`/`buildcubemaps` 未实施**：按 `_r602_study\r602_city_night_plan.md` 第 ⑧ 节记录为独立 spike，原因与验收条件见本报告第 6 节。
 - 区分：
   - 用户要求：只在本机 Windows 执行、本地提交不 push、所有代码带中文注释、质量优先、不设时间/额度上限、技术分歧由主代理直接裁定。
-  - 主代理裁定：① metro 白瓷砖通过降反照率与降 phong 收高光，不靠降灯牺牲 M15 亮度；② M25 接受 7 张实拍 + 位移数值为验证闭环，面板照局限如实披露；③ M26 本轮只评估不硬塞；④ city c1 用最终 `$color` VMT 全量重拍，c2/c3 排下一批；⑤ `env_cubemap` 留独立 R602c spike。
+  - 主代理裁定：① metro 白瓷砖通过降反照率与降 phong 收高光，不靠降灯牺牲 M15 亮度；② M25 接受 7 张实拍 + 位移数值为验证闭环，面板照局限如实披露；③ M26 本轮只评估不硬塞；④ city c1 用最终 `$color` VMT 全量重拍，c2/c3 同链路补齐；⑤ c3 受 8192 刷子上限约束，显式 `--lobby-gate-style plain` 回退门墙旧 4 刷以保住其余 Q5 改动并过编译，c1/c2 保持默认 grille 不变；⑥ `env_cubemap` 留独立 R602c spike。
   - 子代理建议：无（本轮未调用子代理）。
 
 ## 1. metro 二轮视觉（Q5 ⑦，已落地 metro 三图）
@@ -58,7 +58,7 @@
 - 现状：M26 原验收要求可进入 ≥2 节废车厢、≥1 条 alternate path、≥2 组锁钥；当前为 1 节废车厢（`hx-700..-200 × hy+215..+345`，两门中心 `hx-562/-256`）+ 1 条 B1 南侧巷 + 2 樘装饰锁门（无拾取/开锁脚本）。
 - 主代理裁定：Q5 不硬塞第二车厢与假钥匙门。原因：南侧沿墙仅 199u 深，会与第二组梯洞 `stairWSHole=[hx-506,hy-352,hx-260,hy-148]` 和护栏冲突；西侧车位会与北车体角重叠并挡 B3 西墙站名灯箱；真实钥匙门需新增拾取逻辑、门配对、碰撞/NAV 调整与重拍，收益低于回归面。M26 验收欠账保持为 1 节车厢 + 2 组真锁钥，后续独立批次评估再动。
 
-## 4. city c1 二轮视觉与最终 VMT 重拍
+## 4. city c1/c2/c3 二轮视觉与 54 机位重拍
 
 ### 4.1 代码与材质改动
 
@@ -71,19 +71,47 @@
 
 ### 4.2 c1 构建、NAV、实拍与门禁
 
-- 构建链路：`run_gen_r601.ps1`（seed 2002 保留 c1 参数）→ `run_compile_r601.ps1`（vbsp 第 6 次重试成功，vvis/vrad `-both` 完成，日志无 Error/FATAL/leaked）→ `run_nav_make_r601.ps1`（`navharness_run.log` `POST_BSP_BYTES=42549580 dict_in_bsp=True POST_NAV_BSP_SIZE=41055220 NAVHARNESS_OK=True`）→ `run_patch_nav_r601.ps1`（`NAV_PATCH_OK=1 old=41055220 new=41054972 bytes=15286622`）。
+- 构建链路：`run_gen_r601.ps1`（seed 2001 保留 c1 参数）→ `run_compile_r601.ps1`（vbsp 第 6 次重试成功，vvis/vrad `-both` 完成，日志无 Error/FATAL/leaked）→ `run_nav_make_r601.ps1`（`navharness_run.log` `POST_BSP_BYTES=42549580 dict_in_bsp=True POST_NAV_BSP_SIZE=41055220 NAVHARNESS_OK=True`）→ `run_patch_nav_r601.ps1`（`NAV_PATCH_OK=1 old=41055220 new=41054972 bytes=15286622`）。
 - 产物：VMF **14,326,343 B**；BSP **41,054,972 B**；patched NAV **15,286,622 B**（`gen\patched\city_c1.nav`）；NAV 主连通 **97.54%**（areas=8944 / comps=96 / outside=220，`r494` 严口径 96>8 仍显示 FAIL，正式门禁判据 `nav.main_ratio>=0.95` 为 PASS，与 Q3 基线数值一致）。
-- 实拍：在最终 `$color "[0.45 0.50 0.60]"` shop_glass VMT 下重拍 `shots\key54` 54/54（前缀 `r603d`，判废 0，`RESTORED final city_c1 bsp match=True`）；旧 Q3 54 张前缀 `r603c` 已移至 `shots\archive\r603c_q3\`，避免门禁扫描混入旧图；旧 Q3 `gate_r603c*`/`city_probe_r603c*` 备份为 `*_q3bak.*`。
+- 实拍：在最终 `$color "[0.45 0.50 0.60]"` shop_glass VMT 下重拍 `shots\key54` 54/54（前缀 `r603d`，判废 0，`RESTORED final city_c1 bsp match=True`）；旧 Q3 54 张前缀 `r603c` 先移至 `shots\archive\r603c_q3\` 避免门禁扫描混入旧图，结算后为守图片 500 张上限已将该归档送回收站；旧 Q3 `gate_r603c*`/`city_probe_r603c*` 备份为 `*_q3bak.*`。
 - 门禁（`gate_r603c.json`，生成时间 2026-12-22 20:41:31）：**QUALITY_SCORE=100/100**，25 项中 **23 PASS + 1 历史 `fog.end>=0.55*短边` NOT_MET（0.487）+ 1 INFO，0 UNKNOWN/MISMATCH**。关键项：`mat.dominant=13.95% / top3=39.87% / distinct=53`；`light.vrad_parallel_warns=0`；`light.brush_luma` 零 12.9% / 面均亮 127.6 / 16743 面；`gen.brush_planes_unique dupPlanes=0 solids=8167`（距 8192 上限余量 25，提醒 c2/c3 重编需盯上限）；`vvis.portal=14920`；`shot.overexposed` worst **1.79%**（54 张，整组 mean **78.88**）；`shot.too_dark` 暗片 0/54，最暗 `r603d_shot_r592_c1_u_-2450.0_750.0_560.0_上.png` mean **41.37**；`determinism.golden` match=3 mismatch=0；`drawings.r603` **25/25 PASS**。
 - `r564_city_probe.py`（`city_probe_r603c.json`）：**15 PASS / 1 FAIL**，仅历史 P10 FAIL（`nav=0.9754 gate=100 not_met=1`，因历史 fog NOT_MET 仍然计入）；P10b 主分量 F1–F8 每层 area≥1 已 PASS。
 - 目检（Read 9 张拼板）：`s1 main_street` 店面玻璃已变为冷灰蓝半透面板并保留货架/窗框剪影，空调外机缩小并抬到 5.55–6.65m 不再压橱窗，无白斑噪点；`s3 entry_close` 近景立面干净、外机高位；`s5 neon_hotel` 霓虹可读；`s8 lobby` 南门墙深灰铝板+竖向木格栅与门楣标识层次清晰，地面由土黄转中性灰；`s9 f8_obs` 后向亮度仍偏暗但已明显高于旧版 37.1（约 54 级，可辨天花/家具轮廓，未撞暗片门槛）；`s2/s4/s6/s7` 航拍与立面复核见第 5 节。
-- 证据根：`D:\L4D2_Work\_r603_city_c1\{gen\city_c1.vmf,gen\city_c1.bsp,gen\patched\city_c1.nav,gen\navgen\city_c1.gen.nav,gen\stage_logs\*,gate_r603c.json,drawings_r603.json,city_probe_r603c.json,shots\key54\run_wide.json,shots\archive\r603c_q3\*,preview\key54\s1..s9.jpg,logs\shoot_r603d_final.out,logs\gate_r603c.log,logs\probe_r603c.log,logs\gate_probe.out}\`。
+- 证据根：`D:\L4D2_Work\_r603_city_c1\{gen\city_c1.vmf,gen\city_c1.bsp,gen\patched\city_c1.nav,gen\navgen\city_c1.gen.nav,gen\stage_logs\*,gate_r603c.json,drawings_r603.json,city_probe_r603c.json,shots\key54\run_wide.json,preview\key54\s1..s9.jpg,logs\shoot_r603d_final.out,logs\gate_r603c.log,logs\probe_r603c.log,logs\gate_probe.out}\`。
+
+### 4.3 c2 构建、NAV、实拍与门禁（全链完成）
+
+- 构建链路：`run_gen_r601.ps1`（seed 2002）→ `run_compile_r601.ps1`（vbsp 重试 6 次成功，vvis 9.57s，vrad HDR 非空回退 `-both` 316.13s，总 331.8s）→ `run_nav_make_r601.ps1`（约 5.5min，`navharness_run.log` 记 `POST_BSP_BYTES=39671864 dict_in_bsp=True POST_NAV_BSP_SIZE=38177548 NAVHARNESS_OK=True`，`NAV_COPIED=16601694`）→ `run_patch_nav_r601.ps1`（`NAV_PATCH_OK=1 old=38177548 new=38177304 bytes=16601694`）。
+- 产物：VMF **13,955,827 B**；BSP **38,177,304 B**；patched NAV **16,601,694 B**；NAV 主连通 **97.68%**（areas=8886 / comps=91 / outside=206，`r494` 严口径 FAIL 与历史一致，正式门禁 `nav.main_ratio>=0.95` PASS）。
+- 实拍：`shots\key54` 54/54 判废 0，`RESTORED final city_c2 bsp match=True`；旧 Q3 54 张先归档后按图片 500 张上限送回收站，旧 gate/probe/drawings 备份 `*_q3bak.*`。
+- 门禁（`gate_r603c.json`，生成时间 2026-12-22 21:15:28）：**QUALITY_SCORE=100/100**，25 项 **23 PASS + 1 历史 fog NOT_MET（0.487）+ 1 INFO，0 UNKNOWN/MISMATCH**。关键项：`mat.dominant=13.52% / top3=40.26% / distinct=54`；`light.vrad_parallel_warns=0`；`light.brush_luma` 零 13.5% / 面均亮 126.7 / 15390 面；`gen.brush_planes_unique dupPlanes=0 solids=7964`；`vvis.portal=13055`；`shot.overexposed` worst **1.48%**（`r603d_shot_r599_c2_b_-300.0_150.0_555.0_后.png`）/整组 mean **78.38**；`shot.too_dark` 暗片 0/54，最暗 `r603d_shot_r599_c2_l_3600.0_-400.0_3683.0_左.png` mean **42.08**；drawings 25/25；probe **15/16** 仅历史 P10（`nav=0.9768 gate=100 not_met=1`）。
+- 目检（Read 拼板 `s1/s2/s8/s9` 等）：`s1` 右侧店面冷灰蓝玻璃与高位外机、无白斑；`s2` 广场正常；`s8` 大堂铝板+木格栅、中性灰地面；`s9` F8 后向偏暗但可读（与 c1 类似）。
+- 证据根：`D:\L4D2_Work\_r603_city_c2\{gen\city_c2.vmf,gen\city_c2.bsp,gen\patched\city_c2.nav,gate_r603c.json,drawings_r603.json,city_probe_r603c.json,nav_gate.json,nav_stats.json,nav_polys.json,shots\key54\*,preview\key54\s1..s9.jpg,logs\{q5b_gen.out,q5b_compile.out,q5b_navmake.out,q5b_patch.out,shoot_r603d.out,q5b_gate_probe.out}}\`。
+
+### 4.4 c3 构建、`MAX_MAP_BRUSHES` 阻塞修复、实拍与门禁（全链完成）
+
+- 阻塞事实：旧 Q3 gate 备份 `gate_r603c_q3bak.json` 记 c3 solids=8187；Q5 新增双面木格栅使每图 +26 刷（c1 8141→8167，c2 7938→7964，c3 8187→8213），c3 首次生成后 `brushAudit.solids=8213`，`run_compile_r601.ps1` 的 vbsp 连续 6 次 `0xC0000005`，`gen\stage_logs\vbsp_city_c3.retry5.log` 明确 `Brush 58603: nummapbrushes == MAX_MAP_BRUSHES` / `Texture: coord2map/ground_sidewalk_c`，未产出新 BSP。
+- 修复过程：在 `tool/coord2map.mjs` 新增 `--lobby-gate-style`（默认 `grille`；仅 `plain` 回退旧 4 刷木饰面），在 `tool/lib/city_tower.mjs` 的 `gate wall` 分支按 `ctx.lobbyGateStyle==="plain"` 走旧翼墙/门楣/拉丝钢牌四刷，并把该字段经 `layoutForFloor` ctx 透传（首轮只传 `buildCityTower` 未透传子 ctx，VMF 仍 8213，定位后补齐）。c3 `run_gen_r601.ps1` 追加 `--lobby-gate-style plain` 重建后 `brushAudit.solids=8187/faces=48850/VMF 14,366,583 B`，距 8192 上限余 5 刷。默认 `grille` 路径代码与 c1/c2 编译产物一致，未改动 c1/c2 默认输出。
+- 构建链路：`run_compile_r601.ps1`（vbsp 6 次重试后成功 6.68s，vvis 14.04s，vrad 381.96s，总 402.68s，BSP 中间 42,099,368 B）→ `run_nav_make_r601.ps1`（`NAVHARNESS_OK=True`，`POST_BSP_BYTES=43593408 dict_in_bsp=True POST_NAV_BSP_SIZE=42099368`，`NAV_COPIED=16195436`）→ `run_patch_nav_r601.ps1`（`NAV_PATCH_OK=1 old=42099368 new=42099124 bytes=16195436`）。
+- 产物：VMF **14,366,583 B**；最终 BSP **42,099,124 B**；patched NAV **16,195,436 B**；NAV 主连通 **97.14%**（areas=8993 / comps=95 / outside=257，`r494` 严口径 FAIL 与历史一致，正式门禁 PASS）。
+- 实拍：`shots\key54` 54/54 判废 0，`RESTORED final city_c3 bsp match=True`；旧 Q3 54 张与 `old_shoots` 77 张先归档隔离、随后按图片 500 张上限送回收站，旧 gate/probe/drawings 备份 `*_q3bak.*`；本轮 Q5 工作目录图片结算 395 张（<500）。
+- 门禁（`gate_r603c.json`，生成时间 2026-12-22 21:58:16）：**QUALITY_SCORE=100/100**，25 项 **23 PASS + 1 历史 fog NOT_MET（0.487）+ 1 INFO，0 UNKNOWN/MISMATCH**。关键项：`mat.dominant=13.36% / top3=39.86% / distinct=53`；`light.vrad_parallel_warns=0`；`light.brush_luma` 零 12.5% / 面均亮 127.1 / 16865 面；`gen.brush_planes_unique dupPlanes=0 solids=8187`；`vvis.portal=15267`；`shot.overexposed` worst **2.62%**（`r603d_shot_r599_c3_b_200.0_0.0_563.0_后.png`）/整组 mean **78.54**；`shot.too_dark` 暗片 0/54，最暗 `r603d_shot_r599_c3_u_-2450.0_750.0_560.0_上.png` mean **41.30**；drawings 25/25；probe **15/16** 仅历史 P10（`nav=0.9714 gate=100 not_met=1`）。
+- 目检（Read 拼板 `s1/s2/s4/s6/s8/s9`）：`s1` 主街冷灰蓝店面板、霓虹与高位外机正常；`s2/s4` 广场与西立面（NEON HOTEL / 霓虹酒店）清晰；`s8` 大堂门厅因 plain 回退呈整面暖木饰面翼墙+深灰门框，室内地面中性灰、竖向木条装饰墙与沙发正常；`s9` F8 偏暗但可读；`s6` 俯瞰边缘仍见历史巨浅灰平板。
+- 证据根：`D:\L4D2_Work\_r603_city_c3\{gen\city_c3.vmf,gen\city_c3.bsp,gen\patched\city_c3.nav,gen\stage_logs\*,gate_r603c.json,drawings_r603.json,city_probe_r603c.json,nav_gate.json,nav_stats.json,nav_polys.json,shots\key54\*,preview\key54\s1..s9.jpg,logs\{q5b_gen.out,q5b_compile.out,q5b_navmake.out,q5b_patch.out,shoot_r603d.out,q5b_gate_probe.out},gate_r603c_q3bak.json}\`。
+
+### 4.5 city 三图最终汇总
+
+| 图 | VMF (B) | 最终 BSP (B) | patched NAV (B) | NAV 主连通（areas/comps/outside） | 组均 mean | 最曝 over% | 最暗帧 mean | 暗片 | solids | gate |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| c1 | 14,326,343 | 41,054,972 | 15,286,622 | 97.54%（8944/96/220） | 78.88 | 1.79% | 41.37 | 0/54 | 8167 | 100/100 |
+| c2 | 13,955,827 | 38,177,304 | 16,601,694 | 97.68%（8886/91/206） | 78.38 | 1.48% | 42.08 | 0/54 | 7964 | 100/100 |
+| c3 | 14,366,583 | 42,099,124 | 16,195,436 | 97.14%（8993/95/257） | 78.54 | 2.62% | 41.30 | 0/54 | 8187 | 100/100 |
 
 ## 5. 亮窗三档复核与 city 其余遗留
 
 - 亮窗三档复核对象：c1 新 `r603d` 拼板 `s1 main_street / s4 west_facade / s6 east_aerial / s7 west_aerial`（已 Read）。观察：高层幕墙以冷蓝反光玻璃为主、亮窗呈稀疏条带/零星格，无一整面爆白；裙房店面与酒店入口为局部暖白/霓虹洗亮，与高空冷蓝形成层次；航拍中远塔亮窗密度低于近景灯带，未见大片过曝（全组过曝 worst 1.79%）。复核结论：**亮窗三档仍保持，未发现亮窗退化**。
-- 仍在/未改：棕色空调外机仅缩到 0.68 并抬高 5.55–6.65m，仍是官方 `air_conditioner001` 原模型，未换模型/材质；白斑点店面问题经 `shop_glass` 平滑玻璃替换后在新拼板已不明显（如实表述为“明显改善/基本消失”，不宣称逐像素验证）。F8 后向亮度较旧版 37.1 提升到约 54 级，仍属偏暗但高于暗片门槛 40，是否继续提亮留待下一批评估；航拍 `s6` 边缘仍见一块巨大浅灰平板（历史俯瞰边缘巨平面未修，不属亮窗问题）。
-- city c2/c3：代码/材质同源改动已落库，但三图构建、NAV、54 机位与门禁仅 c1 完成；c2/c3 排下一批相同链路补齐，避免把 c1 结果外推到未重编的 c2/c3。
+- 仍在/未改：棕色空调外机仅缩到 0.68 并抬高 5.55–6.65m，仍是官方 `air_conditioner001` 原模型，未换模型/材质；白斑点店面问题经 `shop_glass` 平滑玻璃替换后在三图新拼板已不明显（如实表述为“明显改善/基本消失”，不宣称逐像素验证）。三图 F8 后向亮度较旧版 37.1 提升到约 54 级，仍属偏暗但高于暗片门槛 40，是否继续提亮/改构图留待下一批评估；c1/c3 航拍仍见一块巨大浅灰平板（历史俯瞰边缘巨平面未修，不属亮窗问题）。
+- city c3 门厅门墙因 8192 刷子硬上限使用 `--lobby-gate-style plain` 回退旧 4 刷木饰面，因此 c3 大堂门墙与 c1/c2 的深灰铝板+木格栅样式不同；这是受引擎上限约束的显式兼容分支，后续若要三图统一格栅需先合并/削减其他刷子再重编 c3（成本高，本轮不强行返工）。
 - 安全屋红砖墙入镜、metro 每站逐一目检：本轮未单独改动/未逐站全量目检，保留在 Q5 未完成项。
 
 ## 6. `env_cubemap` / `buildcubemaps` 排期与未实施原因
@@ -97,18 +125,17 @@
 
 - metro 生成+编译：`D:\L4D2_Work\_r603_q5\run_metro_gen_build.ps1 -Idx 1 -Seed 2011 -Variant 0 -Scale 1.00`（c2=Idx 2/2012/1/1.04，c3=Idx 3/2013/2/1.08）；之后各图 `run_patch_nav.ps1`（复用 Q4 `gen.nav`，几何/碰撞未变）→ `run_shoot.ps1 -Prefix r603q5b_cX -Plan <w>\plan_key36.json -Expect 36` → `gate.ps1 ... -Json <w>\gate_r603m.json` → `python tool\lightprobe\shot_score.py <w>\shots\key36 --json <w>\score_cX.json` → `python tool\r603_metro_q4_probe.py ... --nav <w>\gen\patched\metro_cX.nav --overview <q4>\gen\metro_cX_overview.json`。
 - M25 实机：`python tool\r603_m25_elevator.py`（自动部署 nut/cfg、启动 `sgmb_metro_c1`、走 `M25Think` 时间线、用 `pwsh` 截 7 图、解析 POS 与位移并还原文件）。
-- city c1：`_r603_city_c1\run_gen_r601.ps1` → `run_compile_r601.ps1` → `run_nav_make_r601.ps1` → `run_patch_nav_r601.ps1` → `run_shoot_r601.ps1 -Prefix r603d` → `run_gate_probe_r601.ps1`。
+- city c1/c2/c3：均按 `_r603_city_cX\run_gen_r601.ps1` → `run_compile_r601.ps1` → `run_nav_make_r601.ps1` → `run_patch_nav_r601.ps1` → `run_shoot_r601.ps1 -Prefix r603d` → `run_gate_probe_r601.ps1` 复现；c3 的 `run_gen_r601.ps1` 额外带 `--lobby-gate-style plain`。
 - 材质：`python tool\make_r567_shopglass.py`（shop_glass 同步 repo/game）；`python tool\make_r603_metro_materials.py`（metro 21 材质同步 repo/game）。
 
 ## 8. 未完成项（Q5 继续保持 IN_PROGRESS）
 
-1. city c2/c3 新版生成 → 编译 → NAV → 54 机位实拍 → gate/drawings/probe 全链未补。
-2. city F8 后向仍偏暗（c1 新版约 54 级），是否继续提亮/改构图待下批评估；棕色空调盒仍为原模型。
-3. metro 安全屋红砖墙入镜未单独改动；行李角/长椅仅 key36 部分站点入镜，未逐站逐一目检。
-4. M26 原验收仍欠第二废车厢与第二组真实锁钥（本轮评估完成、未实施）。
-5. `env_cubemap`/`buildcubemaps` 独立 spike 未实施（已完成可行性/排期记录）。
-6. Q6 规定的 216 全量实拍未做。
+1. city 三图全链已补齐；剩余视觉欠账为 F8 后向偏暗、棕色空调盒原模型、历史航拍巨灰平板、c3 门墙 plain 与 c1/c2 grille 样式不统一。
+2. metro 安全屋红砖墙入镜未单独改动；行李角/长椅仅 key36 部分站点入镜，未逐站逐一目检。
+3. M26 原验收仍欠第二废车厢与第二组真实锁钥（本轮评估完成、未实施）。
+4. `env_cubemap`/`buildcubemaps` 独立 spike 未实施（已完成可行性/排期记录）。
+5. Q6 规定的 216 全量实拍未做。
 
 ## 9. 信心指数
 
-- **8.8/10**：metro 三图、M25、city c1 的 JSON/实拍/门禁数字均由本轮亲自读取核对；扣分项为 M25 面板照视觉局限、city c2/c3 未重编、M26/env_cubemap 未实施，均已在文中如实披露、不冒称完成。
+- **9.0/10**：metro 三图、M25、city c1/c2/c3 的 JSON/实拍/门禁数字均由本轮亲自读取核对；扣分项为 M25 面板照视觉局限、c3 门墙样式兼容回退、M26/env_cubemap/Q6 未实施，均已在文中如实披露、不冒称完成。
