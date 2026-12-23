@@ -505,9 +505,12 @@ $LevelExtraArgs = @{
     # 【R619】田类三关用"椭圆/3:2 宽幅"——110m 探针实测才放得下 88×77m 大田；椭圆保留 3 片田且只削四角（覆盖率 79.3%）
     # （旧 75m 方形实测 fields=0；L/工字 42%~60% 臂宽装不下大田，因此不用蒙版窄臂形状）
     'wheat' = @{
-        1 = @('--farm-crop-mode', 'wheat', '--map-shape', 'oval')
-        2 = @('--farm-crop-mode', 'paddy', '--map-shape', 'oval')
-        3 = @('--farm-crop-mode', 'wheat', '--map-shape', 'wide')
+        # 【R619 修正】轮廓规划后短轴变窄：椭圆半径 110m、宽幅短半轴仅 73m；88×77m 大田在整田净空
+        # 校验下装不进椭圆农舍环带或宽幅短轴，故椭圆关用 69×62m（half=6）、宽幅关用 49×43m（half=4），
+        # 宽幅对角路线下仅 half=4 能稳定放下两片不同作物大田；既保证每关有完整大田，又不压土路、不被农舍切碎。
+        1 = @('--farm-crop-mode', 'wheat', '--map-shape', 'oval', '--farm-field-half', '6')
+        2 = @('--farm-crop-mode', 'paddy', '--map-shape', 'oval', '--farm-field-half', '6')
+        3 = @('--farm-crop-mode', 'wheat', '--map-shape', 'wide', '--farm-field-half', '4')
     }
 }
 
@@ -869,7 +872,10 @@ if ($Type -eq 'maze') {
         }
 
         $argv = @(
-            'coord2map.mjs',
+            # 【R619】用脚本绝对路径，并把工作目录设为仓库根（见下方 Push-Location $Work）：
+            # coord2map 内部资产路径按 resolve("tool",...) 以仓库根为基准；旧版在 tool 目录启动
+            # 会拼成 tool\tool\make_r618_farm_assets.py，导致田类作物资产自动生成失败。
+            (Join-Path $Tool 'coord2map.mjs'),
             '--center', $L.Center,
             '--radius', "$Radius",
             '--name', $L.Name,
@@ -894,7 +900,7 @@ if ($Type -eq 'maze') {
         if ($Install) { $argv += '--install-addon' }
 
         $start = Get-Date
-        Push-Location $Tool
+        Push-Location $Work
         try {
             $nodeRes = Invoke-Native -Exe $Node -Argv $argv
             $code = $nodeRes.Code

@@ -1093,10 +1093,44 @@ if (opt.webTextures && hasWeb) {
     // 【海岛修正】地形实际只铺到 TRECT（约 ±3220），而路线端点用的是地图半宽（约 ±4330）。
     // 之前的 10% 边距算出来是 ±3464，已经越过 0.95 岛缘（约 ±3059），终点安全屋落在海里。
     // 19% 边距 => 端点约 ±2685，约岛缘的 0.83；灯塔再压在 0.84 岛缘，二者只差几十 units。
-    // 【R619】oval 轮廓四角削圆，端点比方形路线更靠内（18%）；其它蒙版形状仍用 4% 对角端点。
-    const _routeMargin = opt.island ? 0.255 : (_shapeName === "oval" ? 0.18 : 0.04);
-    const startP = [-halfX + spanX * _routeMargin, -halfY + spanY * _routeMargin];
-    const endP = [halfX - spanX * _routeMargin, halfY - spanY * _routeMargin];
+    // 【R619】轮廓蒙版下端点/广场必须整体落在蒙版内，否则安全屋或起始广场会被边界墙/地形裁掉。
+    // 判断用 3×3 采样覆盖整个广场方块（中心 + 四角 + 四边中点），比只判中心点更严格。
+    const _plazaMaskOk = (px, py) => {
+      if (!SHAPE_MASK_RECTS) return true;
+      const ph = plaza / 2;
+      for (const ox of [-ph, 0, ph]) {
+        for (const oy of [-ph, 0, ph]) {
+          if (!pointInShapeRects(SHAPE_MASK_RECTS, px + ox, py + oy)) return false;
+        }
+      }
+      return true;
+    };
+    // 【R619 修正】oval 的旧"西南↔东北对角端点"在四角削圆后必然越界（对角点归一化半径 1.16 > 1）。
+    // 改为沿椭圆长轴（东西向）取 ±72% 半宽，若起终广场外接方块仍碰到椭圆边缘则逐步内收，保证整块广场在轮廓内。
+    // 其余蒙版（l/l2/i/h）仍走对角端点，并按 3×3 采样自动向中心收拢到广场完全落入轮廓。
+    const _routeMargin = opt.island ? 0.255 : 0.04;
+    let startP, endP;
+    if (SHAPE_MASK_RECTS && _shapeName === "oval") {
+      let frac = 0.72;
+      startP = [-halfX * frac, 0];
+      endP = [halfX * frac, 0];
+      while (frac > 0.18 && (!_plazaMaskOk(startP[0], startP[1]) || !_plazaMaskOk(endP[0], endP[1]))) {
+        frac -= 0.02;
+        startP = [-halfX * frac, 0];
+        endP = [halfX * frac, 0];
+      }
+    } else {
+      startP = [-halfX + spanX * _routeMargin, -halfY + spanY * _routeMargin];
+      endP = [halfX - spanX * _routeMargin, halfY - spanY * _routeMargin];
+      if (SHAPE_MASK_RECTS) {
+        let shrink = 1;
+        while (shrink > 0.25 && (!_plazaMaskOk(startP[0], startP[1]) || !_plazaMaskOk(endP[0], endP[1]))) {
+          shrink *= 0.94;
+          startP = [startP[0] * shrink, startP[1] * shrink];
+          endP = [endP[0] * shrink, endP[1] * shrink];
+        }
+      }
+    }
     log(`路线端点：起点 (${(startP[0] / UNITS_PER_METER).toFixed(0)}m, ${(startP[1] / UNITS_PER_METER).toFixed(0)}m)`
       + ` → 终点 (${(endP[0] / UNITS_PER_METER).toFixed(0)}m, ${(endP[1] / UNITS_PER_METER).toFixed(0)}m)，`
       + `直线距离 ${(Math.hypot(endP[0] - startP[0], endP[1] - startP[1]) / UNITS_PER_METER).toFixed(0)} m`);
@@ -1136,7 +1170,7 @@ if (opt.webTextures && hasWeb) {
           const cands = [jitter0, -jitter0, jitter0 * 0.5, -jitter0 * 0.5, 0];
           for (const cand of cands) {
             const px = bx + (nx / nlen) * cand, py = by + (ny / nlen) * cand;
-            if (pointInShapeRects(SHAPE_MASK_RECTS, px, py)) { jitter = cand; break; }
+            if (_plazaMaskOk(px, py)) { jitter = cand; break; }
           }
         }
         pts.push([bx + (nx / nlen) * jitter, by + (ny / nlen) * jitter]);
@@ -2513,7 +2547,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 第38批：一楼到二楼的起步梯（之前楼梯只从二层开始，所以"完全上不去"）
           if (f === 1) {
             // 第43批：真实 func_elevator（逆向官方 c1m1_hotel：func_elevator + info_elevator_floor + func_button）
-            if (Math.max(...inner.map(q => q[0])) - Math.min(...inner.map(q => q[0])) >= 512 && Math.max(...inner.map(q => q[1])) - Math.min(...inner.map(q => q[1])) >= 512) {
+            // 【R619】田类（--farm）不生成电梯：农舍为 2~3 层低层建筑，已有楼梯可通行；
+            // 实测电梯井无竖井壁且 R458 固化探针把 world 楼板判为缺失，会产出"摆设电梯"并阻断三关构建。
+            // 按"电梯必须是可实际乘坐功能、不做摆设"的质量原则，农场图只保留楼梯，不放装饰性电梯。
+            if (!opt.farm && Math.max(...inner.map(q => q[0])) - Math.min(...inner.map(q => q[0])) >= 512 && Math.max(...inner.map(q => q[1])) - Math.min(...inner.map(q => q[1])) >= 512) {
               const _eid = stats.elevators || 0;
               const _ecx = holeX1 - 72, _ecy = (holeY0 + holeY1) / 2;
               const _ez0 = bBase + 2;
@@ -8505,6 +8542,148 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         log(`农场地块拼布：${_plot} 块（干草/枯草/裸土/青草轮换）`);
       }
 
+      // ② 甘蔗/高草田块：五块模型拼成 ~63×53m 的田（uniformscale 0.85），随机转 0°/90°。
+      // 选址改在**路段中点**而不是路径点：中点离两侧端点都远，横向偏 60m 后四角仍在
+      // 可玩区内（路径点附近是广场，偏出去就撞到区域边界）。四角逐一校验，避免田角漏到墙外。
+      const _fieldFits = (fx, fy, yaw, hw, hh) => {
+        // 【R619】四角 + 四边中点 + 中心共 9 点校验：椭圆/工字等非凸轮廓下防止田边中段压进被切掉的死角。
+        for (const sx of [-1, 0, 1]) {
+          for (const sy of [-1, 0, 1]) {
+            const dx = sx * hw, dy = sy * hh;
+            const rx = yaw === 90 ? -dy : dx, ry = yaw === 90 ? dx : dy;
+            if (!inRect([fx + rx, fy + ry])) return false;
+          }
+        }
+        return true;
+      };
+      const _fieldSites = [];
+      // 【R619】整片田的净空判定：5×5 网格全部落在轮廓内、离路线中线 ≥roadMinM（不压土路）、
+      // 且田块 AABB 不与农舍/谷仓等已登记障碍物重叠（旧版只测田中心点，会压房压路）。
+      const _fieldZoneFree = (fx, fy, yaw, hw, hh, roadMinM = 13, obsPad = 40) => {
+        const x0 = yaw === 90 ? fx - hh : fx - hw, x1 = yaw === 90 ? fx + hh : fx + hw;
+        const y0 = yaw === 90 ? fy - hw : fy - hh, y1 = yaw === 90 ? fy + hw : fy + hh;
+        for (let i = 0; i <= 4; i++) {
+          for (let j = 0; j <= 4; j++) {
+            const px = x0 + ((x1 - x0) * i) / 4, py = y0 + ((y1 - y0) * j) / 4;
+            if (!inRect([px, py])) return false;
+            if (_distRoute(px, py) < u(roadMinM)) return false;
+          }
+        }
+        for (const [a, b, c, d] of obstacles) {
+          if (!(x1 < a - obsPad || x0 > c + obsPad || y1 < b - obsPad || y0 > d + obsPad)) return false;
+        }
+        return true;
+      };
+      const _siteBox = (fx, fy, yaw, hw, hh) => (yaw === 90
+        ? [fx - hh, fy - hw, fx + hh, fy + hw]
+        : [fx - hw, fy - hh, fx + hw, fy + hh]);
+      const _siteOverlapsAny = (box, pad = 48) => _fieldSites.some((s) => {
+        const hw = s[5] ? u(24.5) : _bigHW, hh = s[5] ? u(19.5) : _bigHH;
+        const ob = _siteBox(s[0], s[1], s[2], hw, hh);
+        return !(box[2] < ob[0] - pad || box[0] > ob[2] + pad || box[3] < ob[1] - pad || box[1] > ob[3] + pad);
+      });
+      let _bigFieldCount = 0;
+      // 【2026-11-24 大田】wheat_patch01 实测是稀疏大三角叶片，俯拍像黄色尖刺，已弃用；
+      // 回到实测最自然的 wheat_field_s01 长条麦丛。田块放大后仍用两层错位：
+      // 整格一层保底，半格错位一层补密度，田面连片但重叠只有两级。
+      // 半宽 8 时一片田约 88×76m；新作物模型单块约 8~9m，行距 190×150u 仍用两层错位铺满。
+      const _bigHalf = opt.farmFieldHalf;
+      const _wStepX = 190, _wStepY = 150;
+      const _bigHW = (2 * _bigHalf * _wStepX + 430) / 2;   // units，含单块模型半宽
+      const _bigHH = (2 * _bigHalf * _wStepY + 630) / 2;   // units，含单块模型半深
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        if (_bigFieldCount >= opt.maxFarmFields) break;
+        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
+        const mx = (ax + bx2) / 2, my = (ay + by2) / 2;
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const nx = -(by2 - ay) / L, ny = (bx2 - ax) / L;   // 路线法线
+        for (const side of [1, -1]) {
+          if (_bigFieldCount >= opt.maxFarmFields) break;
+          // 大田更宽后，中心要再往外让一点，避免田边压到 9m 土路。
+          const off = u(63) + rng() * u(6);
+          const fx = mx + nx * off * side;
+          const fy = my + ny * off * side;
+          const yaw = rng() < 0.5 ? 0 : 90;
+          if (!_fieldFits(fx, fy, yaw, _bigHW, _bigHH)) continue;
+          if (!_fieldZoneFree(fx, fy, yaw, _bigHW, _bigHH, 13, 48)) continue;
+          if (_siteOverlapsAny(_siteBox(fx, fy, yaw, _bigHW, _bigHH))) continue;
+          _fieldSites.push([fx, fy, yaw, side, _bigHalf, false, _cropForSite(_fieldSites.length, false)]);
+          _bigFieldCount++;
+        }
+      }
+      // 【R619 修正】椭圆/宽幅轮廓下，路线中点外扩 63m 的大田常整片越界（实测椭圆旱作田 0 片、宽幅仅剩近景田）。
+      // 改为在轮廓内做候选网格回退搜索：从中心向四周、先上下后左右，逐一验证 9 点落在轮廓内、
+      // 离路线 ≥38m 且不与已有大田/建筑重叠；至少补到 2 片大田，保证田类第一眼仍是成片农田。
+      {
+        const _bigBox = (cx, cy, yaw, hw, hh) => (yaw === 90
+          ? [cx - hh, cy - hw, cx + hh, cy + hw]
+          : [cx - hw, cy - hh, cx + hw, cy + hh]);
+        let _bigCount = _fieldSites.filter((s) => !s[5]).length;
+        const _targetBig = Math.min(3, Math.max(2, opt.maxFarmFields));
+        const _gridX = [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36, 0.48, -0.48];
+        const _gridY = [0.56, -0.56, 0.42, -0.42, 0.68, -0.68, 0.28, -0.28];
+        if (_bigCount < _targetBig) {
+          for (const gy of _gridY) {
+            if (_bigCount >= _targetBig) break;
+            for (const gx of _gridX) {
+              if (_bigCount >= _targetBig) break;
+              for (const yaw of [0, 90]) {
+                const fx = gx * halfX, fy = gy * halfY;
+                if (!_fieldFits(fx, fy, yaw, _bigHW, _bigHH)) continue;
+                if (!_fieldZoneFree(fx, fy, yaw, _bigHW, _bigHH, 13, 48)) continue;
+                const box = _bigBox(fx, fy, yaw, _bigHW, _bigHH);
+                if (_siteOverlapsAny(box, 64)) continue;
+                _fieldSites.push([fx, fy, yaw, fx >= 0 ? 1 : -1, _bigHalf, false, _cropForSite(_bigCount, false)]);
+                _bigCount++; _bigFieldCount++;
+                log(`轮廓内补大田：(${(fx / UNITS_PER_METER).toFixed(0)}m, ${(fy / UNITS_PER_METER).toFixed(0)}m) yaw=${yaw} 第 ${_bigCount} 片`);
+                break;
+              }
+            }
+          }
+        }
+      }
+      // 【修正 121】在 p1/p2 两个必经点前方 85m、右侧 32m 各补一片 6×6 麦田：
+      // 原方案只在路段中点撒大田，玩家走到 p1/p2 抬头只能看到空草地，整张图读不出"麦田"。
+      // 近景田放右侧：p1/p2 左侧都有农舍挡视线，右侧是空场；田块 solid 0，只做视觉不挡路。
+      // 近景田不围栅栏，避免 45×36m 大栅栏比田还抢眼；优先右侧，被建筑/边界拒绝时换左侧。
+      const _addNearField = (baseIdx, cropIdx = 0) => {
+        const [ax, ay] = routePts[baseIdx];
+        const [bx2, by2] = routePts[baseIdx + 1] || routePts[baseIdx];
+        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
+        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
+        // 【R619】近景田沿路前后 ±30~85m、左右 34~42m 多档试位；路侧净距要 ≥13+19.5≈33m 才不压土路，
+        // 同时尝试朝路线中心和朝终点两个方向（椭圆/宽幅端点附近广场外圈才装得下近景田）。
+        for (const [alongM, latM] of [[85, 38], [70, 38], [60, 36], [50, 36], [40, 36], [70, 40], [85, 42], [50, 48], [60, 48], [70, 48], [40, 48], [50, 52]]) {
+          let placed = false;
+          for (const dir of [1, -1]) {
+            if (placed) break;
+            for (const side of [-1, 1]) {
+              const fx = ax + ux * u(alongM) * dir + (-uy) * u(latM) * side;
+              const fy = ay + uy * u(alongM) * dir + ux * u(latM) * side;
+              const nhw = u(24.5), nhh = u(19.5);
+              if (!_fieldFits(fx, fy, 0, nhw, nhh)) continue;
+              if (!_fieldZoneFree(fx, fy, 0, nhw, nhh, 13, 32)) continue;
+              if (_siteOverlapsAny(_siteBox(fx, fy, 0, nhw, nhh), 40)) continue;
+              _fieldSites.push([fx, fy, 0, side, 2.5, true, _cropForSite(cropIdx, cropIdx === 0)]);
+              log(`近景麦田：p${baseIdx} 沿路${dir > 0 ? "前" : "后"} ${alongM}m 侧向 ${latM}m @ (${Math.round(fx)},${Math.round(fy)})`);
+              placed = true;
+              break;
+            }
+          }
+          if (placed) break;
+        }
+      };
+      // 【修正 131】wheat76 去掉近景田后 p1 的麦田明显变空；wheat71 带这两片时
+      // BSP 里实际 prop 是 865 个，静态道具并没有丢，所以恢复这两片，回到 wheat71 的密度。
+      _addNearField(1, 0);
+      _addNearField(2, 1);
+      // 【R619】先占位：把大田/近景田 AABB 登记为障碍，后续农舍/谷仓选址自动避让，
+      // 保证田块完整不被房子切碎（此前先建农舍再选田导致椭圆/宽幅轮廓内大田 0 片）。
+      for (const s of _fieldSites) {
+        const hw = s[5] ? u(24.5) : _bigHW, hh = s[5] ? u(19.5) : _bigHH;
+        obstacles.push(_siteBox(s[0], s[1], s[2], hw, hh));
+      }
+
       // ①-0 农舍：沿土路两侧每 ~40m 一栋 2 层小楼（米黄灰泥/红砖/木板轮换），
       // 形成"路两边是院子、院子后面才是田"的农场纵深，而不是一条空路通向麦田。
       for (let i = 0; i + 1 < routePts.length; i++) {
@@ -8642,70 +8821,6 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
       }
 
-      // ② 甘蔗/高草田块：五块模型拼成 ~63×53m 的田（uniformscale 0.85），随机转 0°/90°。
-      // 选址改在**路段中点**而不是路径点：中点离两侧端点都远，横向偏 60m 后四角仍在
-      // 可玩区内（路径点附近是广场，偏出去就撞到区域边界）。四角逐一校验，避免田角漏到墙外。
-      const _fieldFits = (fx, fy, yaw, hw, hh) => {
-        for (const [dx, dy] of [[hw, hh], [-hw, hh], [hw, -hh], [-hw, -hh]]) {
-          const rx = yaw === 90 ? -dy : dx, ry = yaw === 90 ? dx : dy;
-          if (!inRect([fx + rx, fy + ry])) return false;
-        }
-        return true;
-      };
-      const _fieldSites = [];
-      let _bigFieldCount = 0;
-      // 【2026-11-24 大田】wheat_patch01 实测是稀疏大三角叶片，俯拍像黄色尖刺，已弃用；
-      // 回到实测最自然的 wheat_field_s01 长条麦丛。田块放大后仍用两层错位：
-      // 整格一层保底，半格错位一层补密度，田面连片但重叠只有两级。
-      // 半宽 8 时一片田约 88×76m；新作物模型单块约 8~9m，行距 190×150u 仍用两层错位铺满。
-      const _bigHalf = opt.farmFieldHalf;
-      const _wStepX = 190, _wStepY = 150;
-      const _bigHW = (2 * _bigHalf * _wStepX + 430) / 2;   // units，含单块模型半宽
-      const _bigHH = (2 * _bigHalf * _wStepY + 630) / 2;   // units，含单块模型半深
-      for (let i = 0; i + 1 < routePts.length; i++) {
-        if (_bigFieldCount >= opt.maxFarmFields) break;
-        const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
-        const mx = (ax + bx2) / 2, my = (ay + by2) / 2;
-        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
-        const nx = -(by2 - ay) / L, ny = (bx2 - ax) / L;   // 路线法线
-        for (const side of [1, -1]) {
-          if (_bigFieldCount >= opt.maxFarmFields) break;
-          // 大田更宽后，中心要再往外让一点，避免田边压到 9m 土路。
-          const off = u(63) + rng() * u(6);
-          const fx = mx + nx * off * side;
-          const fy = my + ny * off * side;
-          const yaw = rng() < 0.5 ? 0 : 90;
-          if (!_fieldFits(fx, fy, yaw, _bigHW, _bigHH)) continue;
-          if (_distRoute(fx, fy) < u(36)) continue;
-          if (occAt2(fx, fy, 350)) continue;
-          _fieldSites.push([fx, fy, yaw, side, _bigHalf, false, _cropForSite(_fieldSites.length, false)]);
-          _bigFieldCount++;
-        }
-      }
-      // 【修正 121】在 p1/p2 两个必经点前方 85m、右侧 32m 各补一片 6×6 麦田：
-      // 原方案只在路段中点撒大田，玩家走到 p1/p2 抬头只能看到空草地，整张图读不出"麦田"。
-      // 近景田放右侧：p1/p2 左侧都有农舍挡视线，右侧是空场；田块 solid 0，只做视觉不挡路。
-      // 近景田不围栅栏，避免 45×36m 大栅栏比田还抢眼；优先右侧，被建筑/边界拒绝时换左侧。
-      const _addNearField = (baseIdx) => {
-        const [ax, ay] = routePts[baseIdx];
-        const [bx2, by2] = routePts[baseIdx + 1] || routePts[baseIdx];
-        const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
-        const ux = (bx2 - ax) / L, uy = (by2 - ay) / L;
-        for (const side of [-1, 1]) {
-          const fx = ax + ux * u(85) + (-uy) * u(32) * side;
-          const fy = ay + uy * u(85) + ux * u(32) * side;
-          if (!_fieldFits(fx, fy, 0, u(24.5), u(19.5))) continue;
-          if (_distRoute(fx, fy) < u(28)) continue;
-          if (occAt2(fx, fy, 300)) continue;
-          _fieldSites.push([fx, fy, 0, side, 2.5, true, _cropForSite(0, true)]);
-          log(`近景麦田：p${baseIdx} 前方 85m 侧向 32m @ (${Math.round(fx)},${Math.round(fy)})`);
-          break;
-        }
-      };
-      // 【修正 131】wheat76 去掉近景田后 p1 的麦田明显变空；wheat71 带这两片时
-      // BSP 里实际 prop 是 865 个，静态道具并没有丢，所以恢复这两片，回到 wheat71 的密度。
-      _addNearField(1);
-      _addNearField(2);
 
       // 远景田交给上面路段中点的 6 个候选位；端点附近是广场，不再额外塞田。
 
