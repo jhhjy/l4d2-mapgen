@@ -3,7 +3,7 @@
 	"Name"		"wheatcampaign"
 	"Version"	"1"
 	"Author"	"Doubao + DSH"
-	"DisplayTitle"	"锈谷：雷雨麦田"
+	"DisplayTitle"	"锈谷：田类农场"
 	"Description"	"锈谷的雨没有停，公路尽头没有车灯。"
 	"modes"
 	{

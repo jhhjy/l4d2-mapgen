@@ -363,6 +363,9 @@ const opt = {
   maxFarmFields: num(args["max-farm-fields"], 5),         // 远景大田上限；田块更大后 5 片能在路上形成连续麦海
   farmFieldHalf: Math.max(2, Math.min(8, Math.round(num(args["farm-field-half"], 8)))), // 大片麦田半宽（格数），8=约 110×78m
   farmFenceSides: Math.max(0, Math.min(2, Math.round(num(args["farm-fence-sides"], 0)))), // 每片大田保留的围栏边数（0=不围栏，减少视觉阻挡）
+  // 【R618】田类作物方案：auto=按种子奇偶（奇=旱作含金色小麦，偶=水田）；wheat=旱作；paddy=水田。
+  // 硬规则：水田与麦田绝不同图出现（paddy 图全图无任何小麦模型/材质引用）。
+  farmCropMode: str(args["farm-crop-mode"], "auto").toLowerCase(),
   // 长椅回灌：城市路线图额外生成 N 张可见 prop_dynamic 长椅（默认 0，保持旧图不变）。
   // 用 prop_dynamic + solid 0，复刻七图手工长椅的可靠路径；不要再写静态 prop lump。
   extraBenches: Math.max(0, num(args["extra-benches"], 0)),
@@ -8354,7 +8357,33 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 目标：站在土路上能一眼读出"收割季的农场"，而不是低层城市。
     // ============================================================
     if (opt.farm) {
-      prog(92, "麦田/农场场景");
+      prog(92, "田类/农场场景");
+      // 【R618】若本机尚未生成田类作物模型/材质，先自动跑可复现资产脚本（首次约 30s，之后秒级跳过）。
+      try {
+        const _needFarmAssets = ["wheat", "rice", "corn", "rapeseed", "sugarcane"]
+          .some((k) => !existsSync(resolve("tool", "generated", "farm", "models", "props_foliage", `coord2map_${k}_s01.mdl`)));
+        if (_needFarmAssets) runPythonWithSrctools(resolve("tool", "make_r618_farm_assets.py"), ["--game", opt.game]);
+      } catch (e) { log(`⚠ 田类资产自动生成失败（将使用已有文件）：${e.message}`); }
+      // 【R618】田类作物定义：全部使用自研透明面片模型（金色小麦/水稻/玉米/油菜/甘蔗），
+      // 模型与材质由 tool/make_r618_farm_assets.py 生成，打包时随 <map>.assets 进 VPK。
+      const _seedForCrop = Math.abs(Number(opt.seed ?? 0) || 0);
+      const _modeRaw = String(opt.farmCropMode || "auto").toLowerCase();
+      const _isPaddyMap = _modeRaw === "paddy" || (_modeRaw === "auto" && _seedForCrop > 0 && _seedForCrop % 2 === 0);
+      const _FARM_CROPS = {
+        wheat: { mdl: "models/props_foliage/coord2map_wheat_s01.mdl", label: "金色小麦" },
+        rice: { mdl: "models/props_foliage/coord2map_rice_s01.mdl", label: "水稻" },
+        corn: { mdl: "models/props_foliage/coord2map_corn_s01.mdl", label: "玉米" },
+        rapeseed: { mdl: "models/props_foliage/coord2map_rapeseed_s01.mdl", label: "油菜" },
+        sugarcane: { mdl: "models/props_foliage/coord2map_sugarcane_s01.mdl", label: "甘蔗" },
+      };
+      // 旱作图主作物为金色小麦（第一片与近景田固定小麦），后续田块按种子轮作玉米/油菜/甘蔗形成色带；
+      // 水田图全图 100% 水稻，避免任何一块麦田与水田同图。
+      const _dryAlt = (_seedForCrop % 10) === 3 ? ["rapeseed", "corn", "sugarcane"] : ["corn", "rapeseed", "sugarcane"];
+      const _dryRotation = ["wheat", ..._dryAlt, "wheat", ..._dryAlt];
+      const _primaryCrop = _isPaddyMap ? _FARM_CROPS.rice : _FARM_CROPS.wheat;
+      const _cropForSite = (idx, near) => _isPaddyMap ? "rice" : (near ? "wheat" : _dryRotation[idx % _dryRotation.length]);
+      stats.farmCropMode = _isPaddyMap ? "paddy" : "dry";
+      stats.farmCropCounts = {};
       // 【修正 119a】uv 0.5 时一张 256 贴图只铺 2m，16 条竖板被压成 12cm 宽的细纹，
       // 远处 mip 一平均就剩一块橙色平板。放到 2.0（约 8m 一循环）后板宽约 0.5m，
       // 远看仍有竖向板缝，近看能读出木板的明暗差。
@@ -8558,9 +8587,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【2026-11-24 大田】wheat_patch01 实测是稀疏大三角叶片，俯拍像黄色尖刺，已弃用；
       // 回到实测最自然的 wheat_field_s01 长条麦丛。田块放大后仍用两层错位：
       // 整格一层保底，半格错位一层补密度，田面连片但重叠只有两级。
-      // 半宽 7 时一片田约 96×78m；行距 240×150u。
+      // 半宽 8 时一片田约 88×76m；新作物模型单块约 8~9m，行距 190×150u 仍用两层错位铺满。
       const _bigHalf = opt.farmFieldHalf;
-      const _wStepX = 240, _wStepY = 150;
+      const _wStepX = 190, _wStepY = 150;
       const _bigHW = (2 * _bigHalf * _wStepX + 430) / 2;   // units，含单块模型半宽
       const _bigHH = (2 * _bigHalf * _wStepY + 630) / 2;   // units，含单块模型半深
       for (let i = 0; i + 1 < routePts.length; i++) {
@@ -8579,7 +8608,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (!_fieldFits(fx, fy, yaw, _bigHW, _bigHH)) continue;
           if (_distRoute(fx, fy) < u(36)) continue;
           if (occAt2(fx, fy, 350)) continue;
-          _fieldSites.push([fx, fy, yaw, side, _bigHalf]);
+          _fieldSites.push([fx, fy, yaw, side, _bigHalf, false, _cropForSite(_fieldSites.length, false)]);
           _bigFieldCount++;
         }
       }
@@ -8598,7 +8627,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (!_fieldFits(fx, fy, 0, u(24.5), u(19.5))) continue;
           if (_distRoute(fx, fy) < u(28)) continue;
           if (occAt2(fx, fy, 300)) continue;
-          _fieldSites.push([fx, fy, 0, side, 2.5, true]);
+          _fieldSites.push([fx, fy, 0, side, 2.5, true, _cropForSite(0, true)]);
           log(`近景麦田：p${baseIdx} 前方 85m 侧向 32m @ (${Math.round(fx)},${Math.round(fy)})`);
           break;
         }
@@ -8610,53 +8639,97 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
       // 远景田交给上面路段中点的 6 个候选位；端点附近是广场，不再额外塞田。
 
-      for (const [fx, fy, yaw, side, half = opt.farmFieldHalf, near = false] of _fieldSites) {
+      for (const [fx, fy, yaw, side, half = opt.farmFieldHalf, near = false, crop = _isPaddyMap ? "rice" : "wheat"] of _fieldSites) {
+        // 本片田的作物配置（金色小麦/水稻/玉米/油菜/甘蔗）
+        const _cropCfg = _FARM_CROPS[crop] || _FARM_CROPS.wheat;
         // 记录麦田净空区：树/灌木发射时跳过，别让乔木把整片麦浪切成碎块。
         const _zoneHW = near ? u(24.5) : _bigHW;
         const _zoneHH = near ? u(19.5) : _bigHH;
         farmClearZones.push({ x: fx, y: fy, r: Math.hypot(_zoneHW, _zoneHH) + u(3) });
-        // 【修正 118】田里改成 12 块自建"麦田块"（每块 18×18m，内含 6×6 丛交叉麦秆）。
-        // 旧的 5 块 cane_field 换皮只是把厚叶片染黄，几何还是像龙舌兰；
-        // 新模型是真的交叉面片 + 麦穗 alpha 贴图，远看才是一片麦浪。
-        // 【修正 118f】回到 cane 模型自建副本（材质已验证能换），但把它压到 0.25 倍：
-        // 原始田块高 218 units（5.5m），模型几何缩到 0.3 后约 1.6m，正好是麦子高度；
-        // 单块模型约 11×16m，每片田 6×6 块 + 三层错位拼成 ~45×36m。
-        for (let gx = -half; gx <= half; gx++) {
-          for (let gy = -half; gy <= half; gy++) {
-            // 【修正 119d】模型几何缩到 0.3 后单丛约 11×16m，旧行距 380×240 会露出大片空地。
-            // 【2026-11-24】再收紧到 240×150，并用 4 层错位（0/半格/四分之一/四分之三）填缝，
-            // 单丛之间不再露出草皮，远看才连成一片金黄。
-            const ox = gx * _wStepX, oy = gy * _wStepY;
-            const cx2 = fx + (yaw === 90 ? -oy : ox);
-            const cy2 = fy + (yaw === 90 ? ox : oy);
-            if (!inRect([cx2, cy2])) continue;
-            for (const [dx2, dy2] of [
-              [0, 0],
-              [_wStepX / 2, _wStepY / 2],
-            ]) {
-              // 【2026-11-24 大田】field_s01 是细长麦丛，必须两层错位才能铺满；
-              // 旧版 4 层是黑色星芒的主要来源，现在只保留两层。
-              const px2 = cx2 + (yaw === 90 ? -dy2 : dx2);
-              const py2 = cy2 + (yaw === 90 ? dx2 : dy2);
-              if (!inRect([px2, py2])) continue;
-              doc.entity("prop_static", {
-                model: "models/props_foliage/wheat_field_s01.mdl",
-                origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
-                // 【2026-11-24】同一片田统一朝向，只留 ±3° 微差；旧版 ±12° 会把麦浪切成
-                // 一块块方向不同的“补丁”，远看反而破碎。
-                angles: `0 ${r2(yaw + (rng() < 0.5 ? 0 : 180) + (rng() - 0.5) * 6)} 0`, solid: "0", skin: "0", disableshadows: "1",
-                // field_s01 几何已在 MDL 内缩到约 1.6m 高，vbsp 忽略这里的 uniformscale。
-                uniformscale: "1.0",
-                targetname: "farm_field",
-              });
+        if (crop === "rice") {
+          // 【R618 梯形水田】每片水田做 3 级阶梯台地：田埂笔刷抬高 + 水面薄片 + 水稻丛。
+          // 全部用 func_brush solid=0，只做视觉，不制造孤立 NAV 岛、不挡玩家。
+          const halfX = yaw === 90 ? _zoneHH : _zoneHW;
+          const halfY = yaw === 90 ? _zoneHW : _zoneHH;
+          let _zMin = Infinity, _zMax = -Infinity;
+          for (let ix = -2; ix <= 2; ix++) {
+            for (let iy = -2; iy <= 2; iy++) {
+              const zz = H(fx + (ix / 2) * halfX, fy + (iy / 2) * halfY);
+              if (zz < _zMin) _zMin = zz;
+              if (zz > _zMax) _zMax = zz;
             }
           }
+          const _tiers = 3;
+          let _riceClumps = 0;
+          for (let ti = 0; ti < _tiers; ti++) {
+            const shrink = 1 - ti * 0.24;   // 外到内 100% / 76% / 52%，形成梯级台地
+            const x0 = r2(fx - halfX * shrink), x1 = r2(fx + halfX * shrink);
+            const y0 = r2(fy - halfY * shrink), y1 = r2(fy + halfY * shrink);
+            const zTop = Math.round(_zMax + 10 + ti * 20);
+            const zBot = ti === 0 ? Math.round(_zMin - 18) : Math.round(_zMax + 10 + (ti - 1) * 20);
+            // 田埂/湿泥台体（不透明，读得出三级梯台轮廓）
+            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_levee" },
+              [x0, y0, zBot, x1, y1, zTop], "coord2map/paddy_levee");
+            // 台面湿泥薄层 + 浅水面（水面再抬高 2u，避免与泥面共面闪烁）
+            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_mud" },
+              [x0 + 8, y0 + 8, zTop, x1 - 8, y1 - 8, zTop + 1.5], "coord2map/paddy_mud");
+            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_water" },
+              [x0 + 18, y0 + 18, zTop + 1.5, x1 - 18, y1 - 18, zTop + 3], "coord2map/paddy_water");
+            // 水面上按 150u 间距铺水稻丛，只落在本梯台内部
+            const rx0 = x0 + 46, rx1 = x1 - 46, ry0 = y0 + 46, ry1 = y1 - 46;
+            const nx = Math.max(1, Math.floor((rx1 - rx0) / 150)), ny = Math.max(1, Math.floor((ry1 - ry0) / 150));
+            for (let ix = 0; ix <= nx; ix++) {
+              for (let iy = 0; iy <= ny; iy++) {
+                const px2 = rx0 + ((rx1 - rx0) * ix) / nx + (rng() - 0.5) * 30;
+                const py2 = ry0 + ((ry1 - ry0) * iy) / ny + (rng() - 0.5) * 30;
+                if (!inRect([px2, py2])) continue;
+                doc.entity("prop_static", {
+                  model: _cropCfg.mdl,
+                  origin: `${r2(px2)} ${r2(py2)} ${r2(zTop + 3.2)}`,
+                  angles: `0 ${r2((rng() - 0.5) * 10)} 0`,
+                  solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+                  targetname: "farm_paddy_rice",
+                });
+                _riceClumps++;
+              }
+            }
+          }
+          stats.farmCropCounts.rice = (stats.farmCropCounts.rice || 0) + _riceClumps;
+          stats.farmPaddyFields = (stats.farmPaddyFields || 0) + 1;
+          stats.farmPaddyTiers = (stats.farmPaddyTiers || 0) + _tiers;
+        } else {
+          // 旱作田：按本片作物配置铺透明面片模型（金色小麦/玉米/油菜/甘蔗），两层错位保密度。
+          for (let gx = -half; gx <= half; gx++) {
+            for (let gy = -half; gy <= half; gy++) {
+              const ox = gx * _wStepX, oy = gy * _wStepY;
+              const cx2 = fx + (yaw === 90 ? -oy : ox);
+              const cy2 = fy + (yaw === 90 ? ox : oy);
+              if (!inRect([cx2, cy2])) continue;
+              for (const [dx2, dy2] of [
+                [0, 0],
+                [_wStepX / 2, _wStepY / 2],
+              ]) {
+                const px2 = cx2 + (yaw === 90 ? -dy2 : dx2);
+                const py2 = cy2 + (yaw === 90 ? dx2 : dy2);
+                if (!inRect([px2, py2])) continue;
+                doc.entity("prop_static", {
+                  model: _cropCfg.mdl,
+                  origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
+                  angles: `0 ${r2(yaw + (rng() < 0.5 ? 0 : 180) + (rng() - 0.5) * 6)} 0`,
+                  solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
+                  targetname: "farm_field_crop",
+                });
+                stats.farmCropCounts[crop] = (stats.farmCropCounts[crop] || 0) + 1;
+              }
+            }
+          }
+          if (crop === "wheat") stats.farmWheatFields = (stats.farmWheatFields || 0) + 1;
         }
         // 【2026-11-24】田边围栏减量：旧版四边全围，108 段栅栏比麦田还抢眼。
         // 现在默认只围“离路线最远的一条边”，并在两端各做 3 段短回折；
         // 近路一侧完全敞开，玩家视线能直接穿进麦田，围栏数量约降到原来的 1/3。
         // 需要更完整围栏时用 --farm-fence-sides 2，完全不围用 --farm-fence-sides 0。
-        if (half >= 2.5 && !near && opt.farmFenceSides > 0) {
+        if (crop !== "rice" && half >= 2.5 && !near && opt.farmFenceSides > 0) {
           const halfX = yaw === 90 ? _bigHH : _bigHW;
           const halfY = yaw === 90 ? _bigHW : _bigHH;
           const step = u(5.2);
@@ -8751,7 +8824,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
         // 【2026-11-24 其他作物】麦田外缘加干草垛：金黄麦海外围出现圆柱/方垛，
         // 远看能读出“收割过的农场”，也打破纯麦田的单一色块。solid 0，不挡路。
-        if (half >= 2.5 && !near) {
+        if (crop !== "rice" && half >= 2.5 && !near) {
           const halfX = yaw === 90 ? _bigHH : _bigHW;
           const halfY = yaw === 90 ? _bigHW : _bigHH;
           const _hayModels = [
@@ -8815,7 +8888,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               if (_distRoute(px2, py2) < u(7)) continue;
               if (occAt2(px2, py2, 120)) continue;
               doc.entity("prop_static", {
-                model: "models/props_foliage/wheat_field_s01.mdl",
+                model: _primaryCrop.mdl,
                 origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
                 angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + (side > 0 ? 90 : -90) + (rng() - 0.5) * 16)} 0`,
                 solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
@@ -8851,7 +8924,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             if (_distRoute(px2, py2) < u(10)) continue;
             if (occAt2(px2, py2, 120)) continue;
             doc.entity("prop_static", {
-              model: "models/props_foliage/wheat_field_s01.mdl",
+              model: _primaryCrop.mdl,
               origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
               angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + 90 + (rng() - 0.5) * 6)} 0`,
               solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
@@ -8880,7 +8953,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (_distRoute(px2, py2) < u(10)) continue;
           if (occAt2(px2, py2, 140)) continue;
           doc.entity("prop_static", {
-            model: "models/props_foliage/wheat_field_s01.mdl",
+            model: _primaryCrop.mdl,
             origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
             angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) + 90 + (rng() - 0.5) * 6)} 0`,
             solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
@@ -8908,7 +8981,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (_distRoute(px2, py2) < u(10)) continue;
           if (occAt2(px2, py2, 140)) continue;
           doc.entity("prop_static", {
-            model: "models/props_foliage/wheat_field_s01.mdl",
+            model: _primaryCrop.mdl,
             origin: `${r2(px2)} ${r2(py2)} ${r2(H(px2, py2))}`,
             angles: `0 ${r2(Math.round(Math.atan2(uy, ux) * 180 / Math.PI) - 90 + (rng() - 0.5) * 6)} 0`,
             solid: "0", skin: "0", disableshadows: "1", uniformscale: "1.0",
@@ -8988,8 +9061,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
         log(`麦田净化：剔除田内乔木 ${_cutTree} 棵 / 灌木 ${_cutBush} 株`);
       }
-      stats.farm = { barns: _barn, houses: _house, silos: _silo, fields: _field, bales: _bale, fences: _fence };
-      log(`农场：农舍 ${_house} / 谷仓 ${_barn} / 筒仓 ${_silo} / 大田 ${_field} 片（每片 ${opt.farmFieldHalf * 2 + 1}×${opt.farmFieldHalf * 2 + 1} 位点×2 层，约 ${((_bigHW * 2) / UNITS_PER_METER).toFixed(0)}×${((_bigHH * 2) / UNITS_PER_METER).toFixed(0)}m）/ 干草捆 ${_bale} / 栅栏 ${_fence} 段 / 轮作作物 ${stats.farmCropCane || 0} 簇 / 车辙 ${stats.farmRuts || 0} 条 / 路缘草 ${stats.farmWeeds || 0} 丛`);
+      stats.farm = {
+        barns: _barn, houses: _house, silos: _silo, fields: _field, bales: _bale, fences: _fence,
+        // 【R618】田类方案与作物计数（供报告与自动门禁核验“水田/麦田互斥”）
+        cropMode: stats.farmCropMode || "dry",
+        cropCounts: stats.farmCropCounts || {},
+        paddyFields: stats.farmPaddyFields || 0,
+        paddyTiers: stats.farmPaddyTiers || 0,
+        wheatFields: stats.farmWheatFields || 0,
+        paddyWheatCoexist: Boolean((stats.farmPaddyFields || 0) > 0 && (stats.farmWheatFields || 0) > 0),
+      };
+      log(`田类[${stats.farmCropMode === "paddy" ? "水田" : "旱作"}]：农舍 ${_house} / 谷仓 ${_barn} / 筒仓 ${_silo} / 大田 ${_field} 片（约 ${((_bigHW * 2) / UNITS_PER_METER).toFixed(0)}×${((_bigHH * 2) / UNITS_PER_METER).toFixed(0)}m）/ 水田级数 ${stats.farmPaddyTiers || 0} / 作物 ${JSON.stringify(stats.farmCropCounts || {})} / 干草捆 ${_bale} / 栅栏 ${_fence} 段 / 车辙 ${stats.farmRuts || 0} 条 / 路缘草 ${stats.farmWeeds || 0} 丛`);
     }
 
     // 通道里的掩体：低墙，逼玩家贴边打
@@ -10312,6 +10394,7 @@ function removeHallStrayWalls(text, boxes) {
             railSegs: stats.metroHubRailSegs || 0,
           },
         } : null,
+        farm: stats.farm || null,                      // 【R618】田类方案/作物计数/水田级数/互斥校验
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
@@ -10401,6 +10484,45 @@ function removeHallStrayWalls(text, boxes) {
       copyFileSync(_acVmtSrc, _acVmtDst);
     }
     if (_copiedProp) console.log(`🏢 城市道具/饰面材质与派生模型：${_copiedProp} 个 → ${join(assetDir, "materials")}`);
+  }
+  // 【R618】田类自包含资产：5 种作物模型 + 5 套作物材质 + 4 套农田/水田地面材质，
+  // 随每张田类地图 <map>.assets 进 VPK，并同步到游戏 loose；即使目标机器没跑过资产脚本也能显示。
+  if (opt.farm) {
+    let _farmCopied = 0;
+    const _farmMatSrcs = [
+      [resolve("tool", "generated", "materials", "coord2map"), join("materials", "coord2map"),
+        join(opt.game, "left4dead2", "materials", "coord2map")],
+      [resolve("tool", "generated", "materials", "models", "props_foliage"), join("materials", "models", "props_foliage"),
+        join(opt.game, "left4dead2", "materials", "models", "props_foliage")],
+    ];
+    for (const [srcDir, assetRel, gameDir] of _farmMatSrcs) {
+      if (!existsSync(srcDir)) continue;
+      for (const fn of readdirSync(srcDir)) {
+        if (!/\.(vmt|vtf)$/i.test(fn)) continue;
+        if (!/^(coord2map_|farm_soil|paddy_)/i.test(fn)) continue;
+        const safeName = fn.toLowerCase();
+        const dstAsset = join(assetDir, assetRel, safeName);
+        mkdirSync(dirname(dstAsset), { recursive: true });
+        copyFileSync(join(srcDir, fn), dstAsset);
+        mkdirSync(gameDir, { recursive: true });
+        copyFileSync(join(srcDir, fn), join(gameDir, safeName));
+        _farmCopied++;
+      }
+    }
+    const _farmMdlSrc = resolve("tool", "generated", "farm", "models", "props_foliage");
+    const _farmMdlAsset = join(assetDir, "models", "props_foliage");
+    const _farmMdlGame = join(opt.game, "left4dead2", "models", "props_foliage");
+    if (existsSync(_farmMdlSrc)) {
+      mkdirSync(_farmMdlAsset, { recursive: true });
+      mkdirSync(_farmMdlGame, { recursive: true });
+      for (const fn of readdirSync(_farmMdlSrc)) {
+        if (!/^coord2map_(wheat|rice|corn|rapeseed|sugarcane)_s01\.(mdl|vvd|dx90\.vtx)$/i.test(fn)) continue;
+        copyFileSync(join(_farmMdlSrc, fn), join(_farmMdlAsset, fn));
+        copyFileSync(join(_farmMdlSrc, fn), join(_farmMdlGame, fn));
+        _farmCopied++;
+      }
+    }
+    console.log(`🌾 田类作物模型/材质：${_farmCopied} 个 → ${join(assetDir, "materials")} + ${join(assetDir, "models")}`);
   }
   if (opt.vscript) {
     const nutPath = join(assetDir, "scripts", "vscripts", "urban_random.nut");

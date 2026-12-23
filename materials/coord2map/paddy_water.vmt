@@ -1,0 +1,12 @@
+LightmappedGeneric
+{
+	"$basetexture" "coord2map/paddy_water"
+	"$bumpmap" "coord2map/paddy_water_normal"
+	"$surfaceprop" "water"
+	"$phong" "1"
+	"$phongexponent" "96"
+	"$phongboost" "0.55"
+	"$phongtint" "[0.72 0.88 0.84]"
+	"$phongfresnelranges" "[0.05 0.25 0.60]"
+	"%keywords" "l4d2,farm,paddy,water"
+}

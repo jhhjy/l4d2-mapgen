@@ -1,0 +1,11 @@
+LightmappedGeneric
+{
+	"$basetexture" "coord2map/farm_soil"
+	"$bumpmap" "coord2map/farm_soil_normal"
+	"$surfaceprop" "dirt"
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongboost" "0.08"
+	"$phongtint" "[0.62 0.50 0.38]"
+	"%keywords" "l4d2,farm,soil"
+}

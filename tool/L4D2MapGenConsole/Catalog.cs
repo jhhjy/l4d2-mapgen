@@ -61,7 +61,7 @@ namespace L4D2MapGenConsole
         public static readonly IReadOnlyList<MapType> Types = new List<MapType>
         {
             new MapType("island",   "海岛（island）",  new[] { "all15_island_c1",   "all15_island_c2",   "all15_island_c3"   }),
-            new MapType("wheat",    "麦田（wheat）",    new[] { "all15_wheat_c1",    "all15_wheat_c2",    "all15_wheat_c3"    }),
+            new MapType("wheat",    "田类（wheat）",    new[] { "all15_wheat_c1",    "all15_wheat_c2",    "all15_wheat_c3"    }),
             new MapType("maze",     "迷宫（maze）",     new[] { "all15_maze_c1",     "all15_maze_c2",     "all15_maze_c3"     }),
             new MapType("highrise", "高楼（highrise）", new[] { "all15_highrise_c1", "all15_highrise_c2", "all15_highrise_c3" }),
             new MapType("metro",   "地铁（metro）",    new[] { "all15_metro_c1",    "all15_metro_c2",    "all15_metro_c3"    }),

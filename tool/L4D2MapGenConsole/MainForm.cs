@@ -483,7 +483,7 @@ namespace L4D2MapGenConsole
             page.Controls.Add(RowLabel("主题（影响 --metro/--island/--farm/--maze 开关）：", 12, ref y));
             _cmbR563Theme.DropDownStyle = ComboBoxStyle.DropDownList;
             _cmbR563Theme.Items.Clear();
-            _cmbR563Theme.Items.AddRange(new object[] { "城市 city", "地铁 metro", "海岛 island", "麦田 farm", "迷宫 maze" });
+            _cmbR563Theme.Items.AddRange(new object[] { "城市 city", "地铁 metro", "海岛 island", "田类 farm", "迷宫 maze" });
             _cmbR563Theme.SelectedIndex = 0;
             page.Controls.Add(FullRow(_cmbR563Theme, ref y));
 

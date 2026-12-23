@@ -1,0 +1,11 @@
+LightmappedGeneric
+{
+	"$basetexture" "coord2map/paddy_levee"
+	"$bumpmap" "coord2map/paddy_levee_normal"
+	"$surfaceprop" "grass"
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongboost" "0.06"
+	"$phongtint" "[0.50 0.56 0.38]"
+	"%keywords" "l4d2,farm,paddy,levee"
+}

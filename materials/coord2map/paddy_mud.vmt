@@ -1,0 +1,11 @@
+LightmappedGeneric
+{
+	"$basetexture" "coord2map/paddy_mud"
+	"$bumpmap" "coord2map/paddy_mud_normal"
+	"$surfaceprop" "dirt"
+	"$phong" "1"
+	"$phongexponent" "28"
+	"$phongboost" "0.16"
+	"$phongtint" "[0.56 0.58 0.48]"
+	"%keywords" "l4d2,farm,paddy"
+}
