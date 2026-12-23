@@ -21,6 +21,8 @@
 /tool/maps/
 /tool/maze_vmf/
 /tool/.cache/
+# 生成器从 tool 工作目录运行时可能写出嵌套缓存路径 tool/tool/.cache，同样不入库
+/tool/tool/
 # planner 的生成产物（4 个 .vmf 是构建输出，不是源）
 /tool/planner/out/
 # tool 内的压缩包、临时网页与二进制贴图，不入库
@@ -88,7 +90,8 @@ desktop.ini
 # 顶层新增的版本与路径指针必须入库
 !/TOOL_VERSION
 !/paths.json
-# ===== 九、C# 桌面控制台（Console/）=====
-# 只收源码、编译脚本与说明；bin/ 下的 exe 是本地构建产物（*.exe 也会被上面的通配拦掉）
-!/Console/
-/Console/bin/
+# ===== 九、C# 桌面控制台（tool/L4D2MapGenConsole/）=====
+# 控制台位于已放行的 /tool/ 下，bin/obj 由其目录内 .gitignore 忽略；
+# 旧的根目录 Console/ 已在 R615 移除，不再放行。
+/tool/L4D2MapGenConsole/bin/
+/tool/L4D2MapGenConsole/obj/

@@ -1,185 +1,159 @@
 # L4D2 随机地图生成器（Left 4 Dead 2 程序化战役地图）
 
-把现实坐标/随机地形变成可玩的 L4D2 三关战役：一条命令生成 VMF → 编译 BSP → 生成 NAV →
-打包 VPK → 装进游戏。仓库同时维护 15 张战役图（五类 × 三关）作为回归样本。
+把现实坐标 / 随机地形 / 程序化大陆变成可玩的 L4D2 三关战役：
+**生成 VMF → 编译 BSP → 生成 NAV → 打包 VPK → 装进游戏**。
 
-当前形态：**命令行 + 桌面控制台**（`地图生成器.exe` 是本地构建产物，不入库）。最终目标是把
-生成器做成可开源的桌面控制台，源码放 GitHub，不提供便携包；所有代码带中文注释。
+仓库以六类程序化地图（6 类 × 3 关 = 18 张固定图名回归样本）为主线；
+当前精修重点为 **city（高楼 `highrise`）三图** 与 **metro（地铁）三图**。
+最终交付形态是 GitHub 源码仓库 + C# 桌面控制台，不做便携包；所有代码带中文注释。
 
-## 目录结构（只列入库部分）
+## 目录结构（只列当前入库部分）
 
 ```
 tool/
-  coord2map.mjs              主生成器：OSM/随机地形 → VMF（最大单文件，约 574 KB）
-  lib/                       生成器模块：地形、城市升级、地铁、VMF 清理等
-  make_maze_alone.py         迷宫三关专用生成器（Python）
-  build_type_campaign.ps1    单类三关战役构建器（VMF → vbsp → vvis -fast → vrad -fast -both → 可选 NAV）
-  build_all_15maps.ps1       五类 15 图统一入口（循环调用上一行，汇总 JSON）
-  build_campaign.ps1         单图构建器（vvis + 正式档 vrad）
-  fix_lighting_both.ps1      光照重烘器（vbsp → vvis -fast → vrad -fast -both，强制校验 lightmap）
-  nav_generate_map.ps1       进游戏跑 nav_generate 生成 .nav（键控 F7，需前台窗口）
-  pack_campaign_vpk.ps1      只读 staging 打包战役 VPK（不重编译，避免把 NAV 作废）
-  audit_15maps.mjs           15 图三方一致性审计（工程 ↔ 游戏 ↔ VPK 包内）
-  r88_lock.ps1               双会话并发锁（Claim / Beat / Release / Status）
-  planner/                   早期关卡规划器（含 out/ 生成产物，已在 .gitignore 排除）
-missions/                    战役入口（island / wheat / maze / metro / skyscraper 五份 .txt）
-materials/                   自定义材质定义（.vmt 入库；.vtf 贴图因体积与版权不入库）
+  coord2map.mjs              主生成器：OSM / 随机地形 / 程序化地形 → VMF
+  lib/                       生成器模块：地理、地形、天气、城市中心、地铁、VMF、VPK 等
+  make_maze_alone.py         迷宫类生成器（Python）
+  make_bridge_alone.py       桥类生成器（Python）
+  gen_cruise.mjs             邮轮实验类生成器
+  gen_skyisle.mjs            天空岛实验类生成器
+  build_type_campaign.ps1    单类三关战役构建器（VMF → vbsp → vvis → vrad → 可选 NAV）
+  build_all_15maps.ps1       批量入口（默认五类；显式 -Types 加 bridge 为六类 18 图）
+  build_stage_compile.ps1    分阶段编译 / 缓存 / 重试工具
+  pack_campaign_vpk.ps1      通用战役 VPK 打包
+  r614_pack_city_campaign.ps1  城市三关战役 VPK 打包（含每图 .assets 与逐字节校验）
+  gate.ps1                   离线静态门禁（NAV / 材质 / 曝光 / 门 / 屋顶等）
+  chain_first_map.ps1        单图编译 → 静态门禁 → 实拍全链
+  audit_15maps.mjs           工程 / 游戏 / VPK 三方一致性审计
+  capture-game.ps1           桌面抓屏（禁止游戏内 screenshot 污染 Steam 截图目录）
+  recycle_delete.ps1         回收站删除封装
+  L4D2MapGenConsole/         现役 C# 桌面控制台（net8 / net48 双编译路线）
+  lib/ blender/ lightprobe/  生成器模块、Blender 资产工具、光照探针
+  prefabs/ vscripts/         预制结构文本与地图 VScript
+missions/                    五份战役入口文本（island / wheat / maze / metro / skyscraper）
+materials/                   自定义材质定义（.vmt 入库；.vtf 贴图按规则不入库）
+golden/                      小 / 中 / 大三档验收夹具
+rust/vrad_proto/             vrad 研究原型（仅源码与说明）
+reports/                     当前有效报告（R600–R614）、设计文档与设计图纸
+docs/                        当前路线图、参数对照表、第三方工具说明
 ```
+
+> R615 仓库收敛：已从当前树移出 R1xx–R5xx 一次性探针、旧报告、旧 `Console/` 与重复文档，
+> 只保留现役入口闭包、当前控制台源码、R600–R614 证据与现行设计文档；历史文件仍可从
+> git 历史（R615 之前的提交）取回。当前入库文件数从 2,772 降到 347（不含本报告）。
 
 ## 构建前置
 
 1. Left 4 Dead 2 正版客户端 + SDK 工具（`vbsp.exe` / `vvis.exe` / `vrad.exe` / `vpk.exe`）。
-2. Node.js 22（`.mjs` 工具链）、PowerShell 7（构建脚本）、Python 3（迷宫生成器）。
+2. Node.js 22（`.mjs` 工具链）、PowerShell 7（构建脚本）、Python 3（迷宫 / 桥类生成器）。
 3. 约定路径：游戏根 `D:\SteamLibrary\steamapps\common\Left 4 Dead 2`；重型临时目录
    `D:\L4D2_Work`（staging / 备份 / 截图，全部不入库）。
 
-## 第三方工具（仅开发期使用，不入库）
+## 六类地图与回归样本
 
-**HammeRR**（Rust + wgpu + 内置 MCP 的 Source 地图编辑器）在本仓库里只承担一个角色：
-**不启动游戏、不编译，直接把 VMF 按世界坐标渲染成图**，用于改完地形/道具后快速看形状与贴图。
-它替代不了 vbsp/vvis/vrad，也替代不了雾与光照的最终验收。
+| 类型 `-Type` | 类别 | 说明 | 稳定图名示例 |
+|---|---|---|---|
+| `island` | 海岛 | 热带植被 + 沙滩 + 山脊 + 灯塔叙事 | `all15_island_c1/c2/c3` |
+| `wheat` | 麦田农场 | 阔叶树 + 谷仓 + 麦田 | `all15_wheat_c1/c2/c3` |
+| `maze` | 迷宫仓库 | 室内 / 洞穴 / 机关主题 | `all15_maze_c1/c2/c3` |
+| `highrise` | 高楼 / 城市中心 | 玻璃幕墙、裙房、霓虹街景、可乘电梯；精修成品图名 `city_c1/c2/c3` | 默认批量名 `all15_highrise_cN` |
+| `metro` | 地铁 | 三层枢纽、站厅、月台、隧道、废车厢 | `all15_metro_c1/c2/c3` |
+| `bridge` | 大桥（R517 第 6 类） | 引桥桥头堡 / 主跨桥塔 / 断桥撤离 | `all15_bridge_c1/c2/c3` |
+
+脚本的 `ValidateSet` 还保留 `cruise`（邮轮）与 `skyisle`（天空岛）两个实验类型，不作为默认批量成员。
+`build_all_15maps.ps1` 默认 `Types` 仍是原五类，桥类需显式追加：
+`-Types island,wheat,maze,highrise,metro,bridge`。
+
+`missions/` 当前保留五份战役入口文本；城市精修战役的安装包由
+`tool/r614_pack_city_campaign.ps1` 生成，模板在包内 `README_INSTALL.txt`。
+
+## 从零构建复现
+
+克隆仓库后，在**仓库根**执行（示例输出到工程外）：
 
 ```powershell
-pwsh tool/r505_hammerr_shots.ps1  -Vmf <map.vmf> -ShotsJson <shots.json> -OutDir <dir>  # 出图
-pwsh tool/r505_hammerr_checks.ps1 -Vmf <map.vmf> -OutDir <dir>                          # 编译前体检
+# 1) 单类三关只出 VMF（快速验证工具链）
+pwsh -File tool\build_type_campaign.ps1 -Type highrise -Name mycity -OutDir D:\L4D2_Work\mycity -NoCompile
+
+# 2) 单类三关完整链（生成 → 编译 → NAV → 打包）
+pwsh -File tool\build_type_campaign.ps1 -Type metro -Name mymetro -OutDir D:\L4D2_Work\mymetro -Compile -Package -NavGenerate
+
+# 3) 六类 18 图批量链（默认五类，bridge 需显式写入 -Types）
+pwsh -File tool\build_all_15maps.ps1 -Types island,wheat,maze,highrise,metro,bridge -Tag mybuild
 ```
 
-安装步骤、三个必踩的前置（命令行开文档无效 / VMF id 重复 / 材质在 VPK）、能力边界与取舍，
-见 `docs/third_party/hammerr.md`。编辑器二进制与抽取出的材质内容包全部留在
-`D:\L4D2_Work\_hammerr\`，仓库只收录封装脚本与文档。
+> 随机布局下若触发 R458 电梯门面自检失败（`--door-side +x` 侧无可站立地面），严格模式会停下并报错；
+> 试验批次可在单类脚本显式加 `-ElevatorFixLenient` 放行，但该图必须人工复核（G-06），
+> 正式批不建议带病放行。
 
-## 桌面控制台（C# 单文件）
-
-### Console/ —— 十五图批跑控制台（R563 终态版）
-
-`Console\L4D2MapGenConsole.cs`（WinForms 单文件、全中文注释、零第三方依赖，详见 `Console/README.md`）：
-
-- 列出 15 张图（5 主题 × 3 关），**种子 / 类型 / 尺寸(m)** 三列可直接改；
-- 两个一键入口：「生成 → 编译 → 静态门禁」（用表格参数，约 1 分钟）与「生成 → 编译 → nav → 36 实拍 → gate_full」（全链，约 13 分钟）；
-- 表格实时显示每图 gate_full 分数、nav.main_ratio、36 帧均值、状态与最近完成时间（读 `gate_full.json` / `nav_stats.json` / `shots_b1_score.json` / `batch_status.jsonl`）；
-- 日志窗口实时滚动子进程输出；「打开产物目录」/「查看最新日志」；
-- 单实例纪律：同一时刻只跑一个任务，起 nav / 实拍前自动等 left4dead2 退出（与 `tool\batch15.ps1` 同口径）。
+常用单图 / 打包命令：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File Console\build.ps1
-# → Console\bin\L4D2MapGenConsole.exe（bin/ 与 *.exe 不入库）
-```
-
-命令行批跑入口：`powershell -File tool\batch15.ps1 -Root D:\L4D2_Work\_r563_final [-Only 7]`（15 图放量就是它跑出来的）；
-打包与总账：`python tool\r563_pack_manifest.py --root D:\L4D2_Work\_r563_final --out D:\L4D2_Work\_r563_pack`。
-
-### tool\MapGenApp.cs —— 早期版
-
-`tool\MapGenApp.cs` 是 WinForms 版控制台，单文件编译，不需要解决方案工程：
-
-```powershell
-# 用 .NET Framework 自带的 csc，产物落在工程根
-csc /nologo /target:winexe /codepage:65001 /out:地图生成器-demo.exe /win32icon:tool\app.ico tool\MapGenApp.cs /r:System.Windows.Forms.dll /r:System.Drawing.dll
-```
-
-可执行文件是本地构建产物，不入库；入库的只有 `.cs` 源码与 `tool\app.ico`。界面标题栏的版本号
-优先读 `VERSION.json`，文件缺失才回退到脚本内置串。
-
-## 从零构建复现（一条龙）
-
-克隆仓库后，在**工程根**依次执行：
-
-```powershell
-# 0) 自检：五类三关全部能出 VMF（不编译，约 20 秒，用来确认工具链就位）
-pwsh -File tool\build_all_15maps.ps1 -NoCompile -Tag selfcheck
-
-# 1) 全量 15 图：生成 → 编译 → NAV → 打包（五类各三关，约 70–90 分钟）
-pwsh -File tool\build_all_15maps.ps1 -Tag mybuild
-
-# 2) 一致性审计：工程源 ↔ 游戏目录 ↔ VPK 包内，三方比对
-node tool\audit_15maps.mjs
-
-# 产物建在工程之外时（-OutDir 指到别处），用 --src 追加源目录，可写多次
-node tool\audit_15maps.mjs --src D:\L4D2_Work\myisland
-```
-
-产物与报告：
-
-| 产物 | 位置 |
-|---|---|
-| VMF / BSP / NAV / VPK | `D:\L4D2_Work\ALL15_gen\<type>\` |
-| 每类三关报告 | `reports\r148_campaign_all15_<type>_<Tag>.json` |
-| 汇总（五类的 Exit / 耗时 / BSP·NAV·VPK 体积） | `reports\all15_<Tag>.json` |
-| 审计总表 | `reports\inventory_15maps_<时间戳>.json` / `.md` |
-
-单类调试（比全量快，改图时用这个）：
-
-```powershell
-# 只出一类三关，指定输出目录
-pwsh -File tool\build_type_campaign.ps1 -Type island -Name myisland -OutDir D:\L4D2_Work\myisland -Compile -Package -NavGenerate
-
-# 只出 VMF（不编译，秒级）
-pwsh -File tool\build_type_campaign.ps1 -Type metro -Name mymetro -OutDir D:\L4D2_Work\mymetro
+# 单图编译 → 静态门禁（不起游戏）
+pwsh -File tool\chain_first_map.ps1 -Vmf <map.vmf> -OutDir <dir>\work -Name <map> -SkipShots
 
 # 已有 BSP 只打包（避免重编译把 NAV 作废）
 pwsh -File tool\pack_campaign_vpk.ps1 -Type island -Base island -SourceDir D:\L4D2_Work\myisland\maps\campaign
 
-# 装进游戏 addons（-Force 表示覆盖同名包）
-pwsh -File tool\pack_campaign_vpk.ps1 -Type island -Base island -SourceDir <绝对路径> -Install -Force
+# 城市三关精修战役包（默认读取 D:\L4D2_Work\_r613_functional_fix）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\r614_pack_city_campaign.ps1
+
+# 三方一致性审计
+node tool\audit_15maps.mjs
 ```
 
-进游戏验证：
+当前 city 精修成品与战役包证据见 `reports/r614_city_campaign_vpk.md`
+（`city_r613_campaign.vpk` 252,227,405 B、105 条目全部逐字节校验通过）。
+
+## 桌面控制台（C#，现役源码）
+
+现役控制台位于 `tool\L4D2MapGenConsole\`，源码全中文注释、零第三方依赖，
+负责「选类型 / 填参数 / 启动进程 / 显示进度日志 / 停止进程树」，不改地图生成脚本。
+六类 × 三关 = 18 图目录见 `Catalog.cs`；详细说明见 `tool\L4D2MapGenConsole\README.md`。
 
 ```powershell
-# 直进指定图（跳过菜单，-condebug 输出 console.log）
-"D:\SteamLibrary\steamapps\common\Left 4 Dead 2\left4dead2.exe" -novid -console -condebug +map island_c1
+# 路线 A：.NET 8 SDK 可用时（net8.0-windows）
+cd tool\L4D2MapGenConsole
+dotnet build -c Release
+
+# 路线 B：无 SDK 时用 .NET Framework 4.8 自带 csc.exe 直编（本机已验证）
+cd tool\L4D2MapGenConsole
+cmd /c build_net48.cmd
+# → bin\net48\L4D2MapGenConsole.exe
+
+# 无界面自检（类型/参数/脚本路径探测输出 JSON，退出码 0）
+.\bin\net48\L4D2MapGenConsole.exe --selftest D:\L4D2_Work\console_selftest.json
 ```
 
-> NAV 说明：`.nav` 只能靠游戏自带的 `nav_generate` 在引擎内烘焙，无法离线生成。所以
-> `-NavGenerate` 会启动一次游戏、用键控触发 F7、读 `console.log` 判定完成，单关约 3.5–4 分钟，
-> 三关 10–12 分钟——这是全链里**最固定的一段成本**，五类都一样。脚本运行期间会把 addons 里
-> 的 11 个正式 VPK 临时改名为 `*.vpk.navhold`（避免旧 NAV 干扰），结束后自动还原；若你看到
-> 遗留的 `.navhold` 后缀，说明上一次被中断，去掉后缀即可（下次运行也会自愈）。
+根目录的 `地图生成器.bat` / `生成地图.bat` 是 PowerShell 版入口 `tool\mapgen-gui.ps1` 的启动器；
+两者均只启动本地脚本，不打包源码副本。
 
-## 五类三关（15 张回归样本）
+## 第三方工具（仅开发期使用，不入库）
 
-| 类型 | 关卡 | 说明 |
-|---|---|---|
-| island | island_c1/c2/c3 | 海岛，热带植被 + 沙滩 + 山脊 |
-| wheat | wheat_c1/c2/c3 | 麦田农场，阔叶树 + 谷仓 |
-| maze | maze_alone(=c1)/c2/c3 | 迷宫仓库，室内为主 |
-| metro | metro_c1/c2/c3 | 地下地铁，143–186 盏灯，主玩法在 z<0 |
-| skyscraper | skyscraper_c1/c2/c3 | 城市高楼街道 |
+**HammeRR** 在本仓库只承担「不启动游戏、不编译，直接把 VMF 按世界坐标渲染成图」的预览角色，
+替代不了 vbsp/vvis/vrad 与雾 / 光照的最终验收。安装前置、能力边界见
+`docs/third_party/hammerr.md`。
+
+## 当前状态与未完成项
+
+- 已完成：city 三图 R601–R614 收口（玻璃幕墙、夜景天空、材质分级、环境反射烘焙、
+  可乘电梯与闸门功能、战役 VPK 重打）；metro 三图 R603–R609 收口（三层枢纽、废车厢、
+  安全屋净化、灯光与 NAV 连通性）。
+- 进行中（Q5）：metro M26 第二废车厢 / 真锁钥门独立方案、city `TruckPath01` 缺失小修、
+  metro 视觉遗留项。
+- 待办（Q6）：city 三图每图 216 张全量实拍、总回归、公开仓库最终隐私复扫。
+- 详细路线与验收口径见 `docs/roadmap.md`；最新报告索引见 `reports/`。
 
 ## 已知限制（如实记录）
 
-- 烘焙口径（R397 定稿）：`vbsp → vvis -fast → vrad -fast -both` 就是本项目定义的**正式档**，
-  不是降级档；15 张成品里 13 张按此烘焙，maze_c2 提档 `-final`。`-final` 与 `-fast -both` 的
-  差异只在 luxel 取值（室内图约 +10% 亮度），体积与覆盖面不变，耗时 +50%~130%。是否对室内/
-  地下图全量提档仍待定。
-- `build_type_campaign.ps1` 的编译段为 `vbsp → vvis -fast → vrad -fast -both`：能出可用
-  lightmap，但 `-fast` 档在室内/地下图会有偏暗的出生室（metro_c3 实测近乎全黑），需要更好
-  光照时用 `fix_lighting_both.ps1` 单图重烘或提档 `-final`。
-- `nav_generate_map.ps1` 依赖前台窗口与键控（F7），锁屏或前台被抢时不可用。
-- 生成器以 L4D2 官方素材为基础，不含任何第三方地图素材；`.vtf` 贴图与 `.bsp/.vpk` 产物不入库。
-- VPK 内不含 `resource/`（stringtable），引擎会在控制台提示
-  `missing stringtable dictionary, don't ship this way!!!`；官方既有成品包同样如此，实测不影响
-  加载与游玩，归为已知噪声。
-
-## 常见坑（踩过的，给后来者）
-
-- **参数含空格路径必须自己加引号**：`Start-Process -ArgumentList` 不会替你转义，`D:\Left 4 Dead 2\` 会被拆成多个参数。
-- **不要用 `Get-Content -Tail` 盯引擎持续写入的 `console.log`**：会挂死，改用 `FileStream` 按字节读增量。
-- **`vpk.exe x` 不自动建目录**：抽取前先 `mkdir maps`。
-- **PowerShell 正则数不了 VMF 实体**：`entity\s*\{[^{}]*\}` 无法处理嵌套，用 srctools 或专用解析器。
-- **`0xFEEDFACE` 判断 BSP 魔数**：PowerShell 里是负 Int32，要用 4277009102 比较。
-- **VBSP lump 表**：offset 从 8 起、每项 16 字节，按 16 步长读。
-
-## 仓库范围（R466–R470 收敛）
-
-公开库只收**入口可达闭包 + 现行 R300 以后工具 + 文档**，跟踪文件约 1,400 个；工作区里 44.9 GB 的
-中途产物（maps / reports / references）与历史探针脚本留在本地，不入库。
-
-- R466–R468 把 R1xx / R2xx / `_*` 三类共 **1,515 个**历史探针脚本**只从 git 索引移出**（`git rm --cached`），
-  本地文件一个未删；规则写在 `.gitignore` 的三节里。
-- 因此：克隆仓库后，若在旧文档里看到对 `tool/r1xx_*.py`、`tool/r2xx_*.py`、`tool/_*.py` 的引用，
-  会指向**仓库中不存在**的路径——这是预期行为，那些脚本只用于当时的本地验证。
-- 需要重跑历史探针时，从本地工作区副本取，或向作者索取。
+- NAV 只能靠游戏内 `nav_generate` 烘焙；`-NavGenerate` 依赖前台窗口与键控，
+  锁屏或前台被抢占时不可用。当前精修链使用独立 NAV harness 注入 / 补丁流程，见各轮报告。
+- 生成器含程序化随机抽签；个别随机布局会触发 R458 电梯门面自检失败，严格模式直接停止，
+  属于既有已知限制（G-06），不是清理引入的问题。
+- 生成器以 L4D2 官方素材为基础，不含第三方地图素材；`.vtf` 贴图与 `.bsp/.nav/.vpk`
+  产物不入库，克隆后需按脚本重新生成或从发布包获取。
+- 仓库只保留当前有效文档与 R600–R614 报告；旧报告 / 旧探针已移出当前树，
+  引用了旧路径的历史文字只在 git 历史中有效。
 
 ## 许可证
 
