@@ -117,7 +117,10 @@ export function buildMetroNetwork(ctx) {
         const _eL = Math.hypot(_edx, _edy) || 1;
         const _er = [_ep[0] + (_edx / _eL) * 320, _ep[1] + (_edy / _eL) * 320];
         for (const [_name, _rc] of [["start", _sr], ["end", _er]]) {
-          _shelterRects.push({ name: _name, x0: _rc[0] - 200, y0: _rc[1] - 200, x1: _rc[0] + 200, y1: _rc[1] + 200 });
+          // 外框 ±200 供列车/长椅等大件净空；内净空 ±182 = 200 − 墙厚16 − 2（与 coord2map.mjs carveRoomInterior 完全一致），
+          // R607 用来判断墙挂站名灯箱是否哪怕擦进房间内净空，避免切割后残留 2u 蓝条在安全屋顶缘入镜。
+          _shelterRects.push({ name: _name, x0: _rc[0] - 200, y0: _rc[1] - 200, x1: _rc[0] + 200, y1: _rc[1] + 200,
+            ix0: _rc[0] - 182, iy0: _rc[1] - 182, ix1: _rc[0] + 182, iy1: _rc[1] + 182 });
         }
         stats.metroShelterRooms = _shelterRects.length;
       }
@@ -665,19 +668,24 @@ export function buildMetroNetwork(ctx) {
                 stats.metroBenches = (stats.metroBenches || 0) + 1;
               }
             }
-            // 【R603-Q5 候车区行李角】在长椅之间的候车带靠墙一侧摆一组撤离线索：
-            //   一大件行李堆 + 两只航空箱 + 两只纸箱（全部 prop_dynamic solid=0 纯视觉，不挡 NAV/不参与碰撞）。
-            //   位置固定在相邻两张长椅的间隙（x=hx+_spacing/2）、长椅后侧 y=_benchOff+55，避开安全栏与过道。
+            // 【R603-Q5 候车区行李角 + R607 瘦身】原版用官方 luggage_pile1.mdl（包围盒 188×158×120u，十几件行李堆成一坨）
+            //   在 3m 外候车视角像“悬空垃圾山”（见 R606 c2 H3_01_f 证据），且 disableshadows=1 无落影。
+            //   R607 改为 5 件单件行李（1.7~2.5m 尺度）自然散放成一组撤离遗留物：2 只立式箱 luggage1 + 3 只倒放箱
+            //   luggage2/3/4 + 2 只纸箱；z 偏移按 MDL 头部 hull_min.z 校底（luggage1=0 / luggage2=2 / luggage3=3 /
+            //   luggage4=1 / box01=2 / box04=13），统一开阴影（disableshadows=0）；仍 prop_dynamic solid=0 不挡 NAV。
+            //   位置固定在相邻两张长椅的间隙（x=hx+_spacing/2，间距 620u 留 480u 空档）、长椅后侧 y=_benchOff+55。
             const _clX = hx + _spacing * 0.5;
             const _clY = hy + ((_hallIdx % 2 === 0) ? 1 : -1) * Math.min(HD - 115, _benchOff + 55);
             const _clFloor = zF + _PH;
             const _clProps = [
               // [模型, dx, dy, dz（模型底面到站台面的贴合偏移）, yaw 基准, 缩放]
-              ["models/props_unique/airport/luggage_pile1.mdl", 0, 0, 3, 205, 0.85],
-              ["models/props_unique/airport/luggage1.mdl", 96, -18, 0, 150, 0.92],
-              ["models/props_unique/airport/luggage3.mdl", -94, 26, 3, 70, 1.0],
-              ["models/props/cs_office/cardboard_box01.mdl", 64, 58, 2, 25, 1.0],
-              ["models/props_junk/cardboard_box04.mdl", -46, -62, 14, 320, 1.0],
+              ["models/props_unique/airport/luggage1.mdl", -86, 8, 0, 25, 0.95],
+              ["models/props_unique/airport/luggage1.mdl", -50, -24, 0, 160, 0.85],
+              ["models/props_unique/airport/luggage2.mdl", -10, 20, 2, 115, 0.95],
+              ["models/props_unique/airport/luggage3.mdl", 44, -8, 3, 75, 1.0],
+              ["models/props_unique/airport/luggage4.mdl", 84, 26, 1, 320, 1.0],
+              ["models/props/cs_office/cardboard_box01.mdl", 18, -42, 2, 25, 0.85],
+              ["models/props_junk/cardboard_box04.mdl", 92, -24, 13, 320, 0.9],
             ];
             for (let _ci = 0; _ci < _clProps.length; _ci++) {
               const [mdl, dx, dy, dz, yaw0, sc] = _clProps[_ci];
@@ -688,7 +696,7 @@ export function buildMetroNetwork(ctx) {
                 origin: `${r2(_clX + dx)} ${r2(_clY + dy)} ${r2(_clFloor + dz)}`,
                 angles: `0 ${yaw0 + _yawJit} 0`,
                 solid: "0", skin: "0", modelscale: String(sc),
-                disableshadows: "1", targetname: "metro_wait_luggage",
+                disableshadows: "0", targetname: "metro_wait_luggage",
               });
               stats.metroWaitLuggage = (stats.metroWaitLuggage || 0) + 1;
             }
@@ -718,10 +726,12 @@ export function buildMetroNetwork(ctx) {
           // 全部落在月台面上（zF+96），靠轨道内侧到墙之间随机分布，两个厅各 10 件。
           {
             const _junk = [
-              "models/props_unique/airport/luggage_pile1.mdl",
+              // 【R607】移除 188×158×120u 的 luggage_pile1 巨堆（视觉像垃圾山且与站厅尺度不符），
+              //   改由 luggage1/2/3/4 单件行李组成随机散落撤离物；仍 8 种类型保持抽样分布不变。
               "models/props_unique/airport/luggage1.mdl",
               "models/props_unique/airport/luggage2.mdl",
               "models/props_unique/airport/luggage3.mdl",
+              "models/props_unique/airport/luggage4.mdl",
               "models/props_fortifications/orange_cone001_reference.mdl",
               "models/props/de_prodigy/wood_pallet_01.mdl",
               "models/props_junk/plasticcrate01a.mdl",
@@ -761,7 +771,8 @@ export function buildMetroNetwork(ctx) {
                 origin: `${r2(px)} ${r2(py)} ${r2(zF + _PH)}`,
                 angles: `0 ${Math.round(rng() * 360)} 0`,
                 solid: _jdyn ? "0" : (isPhysicsOnly(_jm) ? "6" : "2"), skin: "0",
-                disableshadows: "1", targetname: "station_junk",
+                // 【R607】站厅随机杂物统一开阴影（原 disableshadows=1 让单件行李/纸箱无落影，像贴图浮在地面）
+                disableshadows: "0", targetname: "station_junk",
               });
             }
           }
@@ -875,9 +886,21 @@ export function buildMetroNetwork(ctx) {
           {
             // 【R603-W1-M14】站名牌改可读站名灯箱（蓝底白字中英站名，1..4 站对应 Metro 线路四站）。
             const _nm = { top: "metal/metalwall003a", side: _snMat, bottom: "metal/metalwall003a" };
-            // 站名牌：南北墙各一块 760×16×120，挂在闸机上方；补两根吊杆避免浮空
+            // 站名牌：南北墙各一块 760×16×120，挂在闸机上方；补两根吊杆避免浮空。
+            // 【R607 安全屋蓝条修复】终点安全屋中心=末站中心沿 route 末段外推 320u，北墙站名牌（y=hy+HD-222、
+            //   x=hx±380）在 c1/c3 恰好擦进安全屋室内净空 ±182：coord2map carveRoomInterior 会把穿入空气盒的
+            //   部分切掉，却留下板顶 2u 残边从安全屋吊顶下沿露蓝条（R606 c1/c3 H3_03 实拍已见，c2 北牌与净空错开 9.5u 未中）。
+            //   这里用内净空矩形 ±182 + 2u 容差判断，命中则整组跳过该侧牌面/两根吊杆/补光灯，避免任何残片入镜。
+            let _nameBoards = 0;
             for (const _sy3 of [-1, 1]) {
               const _wy = hy + _sy3 * (HD - 222);
+              const _nameBoardHitShelter = _shelterRects.some((r) =>
+                hx + 380 > r.ix0 - 2 && hx - 380 < r.ix1 + 2 &&
+                _wy + 8 > r.iy0 - 2 && _wy - 8 < r.iy1 + 2);
+              if (_nameBoardHitShelter) {
+                stats.metroNameBoardSkippedForShelter = (stats.metroNameBoardSkippedForShelter || 0) + 1;
+                continue;
+              }
               doc.box(hx - 380, _wy - 8, zF + 300 - 160, hx + 380, _wy + 8, zF + 300 - 40, _nm);
               for (const _rx of [-300, 300]) {
                 doc.box(hx + _rx - 4, _wy - 4, zF + 260, hx + _rx + 4, _wy + 4, _ceilZ, mMet);
@@ -886,6 +909,7 @@ export function buildMetroNetwork(ctx) {
                 origin: `${r2(hx)} ${r2(hy + _sy3 * (HD - 320))} ${r2(zF + 300 - 90)}`,
                 _light: "230 240 255 110", _distance: "420",
               });
+              _nameBoards++;
             }
             // 吊顶风管：沿两侧月台上方各一条 36×36 的镀锌风管（metal_corrugated03a）
             const _duct = { top: "metal/metal_corrugated03a", side: "metal/metal_corrugated03a", bottom: "metal/metal_corrugated03a" };
@@ -908,7 +932,7 @@ export function buildMetroNetwork(ctx) {
                 _posterN++;
               }
             }
-            stats.metroNameBoards = 2; stats.metroDucts = 2; stats.metroPosters = _posterN;
+            stats.metroNameBoards = _nameBoards; stats.metroDucts = 2; stats.metroPosters = _posterN;
           }
           // 【修正 82】站厅"生活物件"：售货机 2 台 + 电话亭 1 座 + 站区图牌 1 块。
           // 实拍 metro43_b 里站厅还是"墙 + 柱 + 灯"，缺的是人撤离后留下的日常设备。
@@ -1854,13 +1878,15 @@ function buildMetroHub(c) {
       ["prop_dynamic", "models/props_unique/airport/luggage1.mdl", wx0 + 100, wy0 + 70, cf, 25],
       ["prop_dynamic", "models/props_unique/airport/luggage2.mdl", wx0 + 245, wy0 + 64, cf, 140],
       ["prop_dynamic", "models/props_unique/airport/luggage3.mdl", wx0 + 418, wy0 + 58, cf, 200],
-      ["prop_dynamic", "models/props_unique/airport/luggage_pile1.mdl", wx0 + 54, wy1 - 70, cf, 90],
+      // 【R607】车厢内 120u 高的 luggage_pile1 巨堆换为单件立式箱 luggage4（34×22u），避免顶到车顶且观感更像遗落行李
+      ["prop_dynamic", "models/props_unique/airport/luggage4.mdl", wx0 + 54, wy1 - 66, cf, 90],
       ["prop_dynamic", "models/props_junk/plasticcrate01a.mdl", wx0 + 360, wy1 - 64, cf, 35],
     ];
     for (const [cls, model, px, py, pz, yaw] of carProps) {
       doc.entity(cls, {
         model, origin: `${r2(px)} ${r2(py)} ${r2(pz)}`, angles: `0 ${yaw} 0`,
-        solid: "0", skin: "0", disableshadows: "1", targetname: "metro_wreck_car_prop",
+        // 【R607】车厢内行李/塑料箱开阴影，避免消影后像浮在座椅上
+        solid: "0", skin: "0", disableshadows: "0", targetname: "metro_wreck_car_prop",
       });
     }
     doc.entity("weapon_first_aid_kit_spawn", {
@@ -1910,12 +1936,15 @@ function buildMetroHub(c) {
       ["models/props_junk/plasticcrate01a.mdl", rx0 + 165, ry0 + 55, 20],
       ["models/props_urban/highway_barrel001.mdl", rx0 + 240, ry0 + 52, 0],
       ["models/props_urban/highway_barrel001.mdl", rx0 + 285, ry0 + 66, 40],
-      ["models/props_unique/airport/luggage_pile1.mdl", rx0 + 330, ry0 + 48, 120],
+      // 【R607】侧巷进深仅 120u，原 luggage_pile1（158u 深）必然穿墙；换两只单件行李（luggage1 立式 + luggage4 倒放）
+      ["models/props_unique/airport/luggage1.mdl", rx0 + 330, ry0 + 46, 120],
+      ["models/props_unique/airport/luggage4.mdl", rx0 + 296, ry0 + 70, 55],
     ];
     for (const [model, px, py, yaw] of alley) {
       doc.entity("prop_dynamic", {
         model, origin: `${r2(px)} ${r2(py)} ${r2(z1 + 2)}`, angles: `0 ${yaw} 0`,
-        solid: "0", skin: "0", disableshadows: "1", targetname: "metro_side_alley_prop",
+        // 【R607】侧巷道具开阴影（原全部 disableshadows=1 无落影）
+        solid: "0", skin: "0", disableshadows: "0", targetname: "metro_side_alley_prop",
       });
     }
     doc.entity("weapon_pain_pills_spawn", {
