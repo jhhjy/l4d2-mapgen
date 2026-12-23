@@ -505,6 +505,8 @@ try {
     # 逐行 exec cfg（nav_clear_selected_set → nav_add_to_selected_set_by_id×N → nav_delete →
     # nav_analyze → nav_save），再 nav_load 回读断言区数下降。
     # 死坑：N 条 add-by_id 塞单条 bind 会被命令缓冲截断成 Unknown command 碎片，必须逐行 cfg exec。
+    # 【R619】给可能在 Pass2 跳过块里未赋值的变量一个显式空值，避免 StrictMode 下后续读取未初始化变量报错
+    $orphanGenCfg = $null
     if ($SkipOrphan) {
         "ORPHAN_SKIPPED=1(-SkipOrphan)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } elseif ($NavPass -eq 2 -and -not $OrphanIdsFile) {
