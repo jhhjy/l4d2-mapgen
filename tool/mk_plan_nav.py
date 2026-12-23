@@ -21,8 +21,15 @@ import math
 import os
 import sys
 
-sys.path.insert(0, r"D:\L4D2_Work\_r526\navtool")
-import navtool  # noqa: E402  复用已验证的 .nav 解析器
+# 优先复用旧的 navtool；R616 清理掉 _r526 后自动回退到仓库自带的 nav_parser，
+# 两者返回的区域字段都含 nw/se，pick_stations 无需区分来源。
+try:
+    sys.path.insert(0, r"D:\L4D2_Work\_r526\navtool")
+    import navtool  # noqa: E402
+except ImportError:
+    navtool = None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from nav_parser import parse_nav as _parse_nav_repo  # noqa: E402
 
 
 def area_center(a):
@@ -36,7 +43,12 @@ def area_center(a):
 
 
 def pick_stations(nav_path, n=6, min_size=120.0):
-    header, areas, _nbytes = navtool.parse_nav(nav_path)
+    if navtool is not None:
+        header, areas, _nbytes = navtool.parse_nav(nav_path)
+    else:
+        # 仓库解析器返回字典：header/areas/bytes，适配成旧三元组接口。
+        _nav = _parse_nav_repo(nav_path)
+        header, areas, _nbytes = _nav["header"], _nav["areas"], _nav["bytes"]
     pts = []
     for a in areas:
         x, y, z, w, h = area_center(a)

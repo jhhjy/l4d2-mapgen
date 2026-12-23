@@ -671,8 +671,11 @@ def _build_smd(crop: str, cfg: dict) -> str:
                 p2 = (p1[0], p1[1], h)
                 p3 = (p0[0], p0[1], h)
                 # 面朝法线（$nocull 1 双面可见，方向只影响受光微差）
-                for tri in ([(p0, u0, v1), (p1, u1, v1), (p2, u1, v0)],
-                            [(p0, u0, v1), (p2, u1, v0), (p3, u0, v0)]):
+                # 【R619-M1 实拍修正】引擎对 SMD 的 V 轴按“0=贴图底边”采样：
+                # 原先地面配 v1、顶端配 v0 导致整株上下颠倒（油菜花冠埋到地面、绿叶盖顶；
+                # 水稻只见绿叶不见稻穗）。改为地面 v0、顶端 v1，花冠/麦穗才在顶部。
+                for tri in ([(p0, u0, v0), (p1, u1, v0), (p2, u1, v1)],
+                            [(p0, u0, v0), (p2, u1, v1), (p3, u0, v1)]):
                     lines.append(mat)
                     for p, u, v in tri:
                         lines.append("0 %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f" %
@@ -766,8 +769,9 @@ def main() -> int:
     Image.alpha_composite(bg, wheat_img).convert("RGB").resize((768, 768), Image.LANCZOS).save(
         GEN_PREVIEW / "atlas_wheat_golden_preview.jpg", quality=92)
     wheat_cfg = CROPS["wheat"]
-    # 小麦用较亮的暖金色染色（旧版 VMT 为 [0.46 0.42 0.31] 把麦穗压成深褐）
-    wheat_vmt = crop_vmt(wheat_cfg, "1.08 1.00 0.84")
+    # 小麦用暖金色染色，但不再超 1.0：R619-M1 实拍在晨光下整片过曝（俯拍 36% 像素任一道>250），
+# 降到 0.88 档仍比旧版 [0.46 0.42 0.31] 亮近一倍，保留金色同时压住高光溢出。
+    wheat_vmt = crop_vmt(wheat_cfg, "0.88 0.82 0.68")
     for d in (REPO_MAT_CROPS, GEN_MAT_CROPS, game_mat_crops):
         (d / f"{wheat_cfg['mat']}.vmt").write_text(wheat_vmt, encoding="utf-8")
     wheat_vtf = GEN_MAT_CROPS / f"{wheat_cfg['mat']}.vtf"
@@ -781,7 +785,8 @@ def main() -> int:
     crop_colors = {
         "rice": "1.00 1.00 0.96",
         "corn": "1.00 1.00 0.96",
-        "rapeseed": "1.00 0.98 0.90",
+        # 油菜花冠修正朝上后高光明显溢出（俯拍 45% 像素任一道>250），降染色到 0.82 档压住过曝
+        "rapeseed": "0.82 0.78 0.64",
         "sugarcane": "1.00 1.00 0.96",
     }
     for crop in ("rice", "corn", "rapeseed", "sugarcane"):

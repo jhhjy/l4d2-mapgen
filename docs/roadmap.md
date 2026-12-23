@@ -103,6 +103,7 @@
 
 - **R619 第一阶段（已完成探针）**：新增 `tool/lib/map_shape.mjs` 与 `--map-shape auto|square|wide|tall|l|l2|i|h|oval`；高楼 c1/c2/c3=椭圆/哑铃/宽幅，田类 c1/c2/c3=椭圆/工字/椭圆（c2 覆盖率 85.98%、c3 改用可编译且材质 27 种的椭圆，见下），地铁=宽/高幅，海岛 auto→3:2 宽幅；蒙版轮廓统一走 `inRegion`/地形/边界墙，统计写 `.gen.stats.json` 的 `mapShape`。
 - **【R619-M1 用户指令·材质升级提前为最高优先】**：六类精修均须先做材质盘点/升级再改几何与光照；田类先落地：c3 从崩溃的 wide 切换 oval 恢复 4 片田/2 农舍/1 谷仓与 27 种材质，四套地表/水面材质默认分辨率 512→1024 并重生成；后续按 `reports/r617_refinement_plan_all_types.md` 的 M-P0→M-P2 顺序推进城市/海岛/地铁/迷宫/桥类材质。
+- **【R619-M2 材质实拍复验与修正】**：田类三关各 12 张作物重点机位实拍（`_r619_shoot\c{1,2,3}\run_material_v2.json`）。实测发现并修复 5 种作物 SMD UV 上下颠倒（油菜花冠埋地、水稻只见叶不见穗），修正小麦/油菜 VMT 染色过亮导致的高光溢出；复拍 36 张全部 ok，三关带实拍门禁 `shot.overexposed/shot.too_dark` 转 PASS、质量分均 100（20 PASS/2 NOT_MET/1 UNKNOWN/1 INFO；vvis 日志与农场材质家族/屋顶形式仍待收口）。详见 `reports/r619_m2_material_ingame_validation.md`。
 - **R620**：地铁地下壳改沿站厅+隧道的 L/T 非矩形。
 - **R621**：迷宫网格增加 L/十字/回字轮廓蒙版。
 - **R622**：桥类两岸背景块收窄，测量桥轴/包围盒占比。

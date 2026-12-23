@@ -4,7 +4,7 @@ include "materials/models/props_foliage/tree_include_small.vmt"
 insert
 {
 	"$baseTexture" "models/props_foliage/coord2map_rapeseedfield"
-	"$color2" "[1.00 0.98 0.90]"
+	"$color2" "[0.82 0.78 0.64]"
 	"$alphatest" "1"
 	"$nocull" "1"
 	"$model" "1"

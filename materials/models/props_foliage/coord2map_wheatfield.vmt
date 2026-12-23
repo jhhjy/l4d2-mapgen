@@ -4,7 +4,7 @@ include "materials/models/props_foliage/tree_include_small.vmt"
 insert
 {
 	"$baseTexture" "models/props_foliage/coord2map_wheatfield"
-	"$color2" "[1.08 1.00 0.84]"
+	"$color2" "[0.88 0.82 0.68]"
 	"$alphatest" "1"
 	"$nocull" "1"
 	"$model" "1"
