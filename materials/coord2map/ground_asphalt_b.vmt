@@ -1,12 +1,14 @@
 "LightmappedGeneric"
 {
+	// 【R619-M4】城市地面材质升级：1024 反照率 + 切线法线，补 phong/fresnel 柔和高光
+	// 暂不写 $envmap：未重编 vbsp 的 BSP 会忽略并刷警告，湿夜反射放到重编批次
 	"$basetexture" "coord2map/ground_asphalt_b"
 	"$bumpmap" "coord2map/ground_asphalt_b_n"
 	"$surfaceprop" "asphalt"
 	"$phong" "1"
-	"$phongexponent" "9"
-	"$phongboost" "0.05"
-	"$phongtint" "[0.5 0.5 0.52]"
-	"$phongfresnelranges" "[0.06 0.25 0.6]"
+	"$phongexponent" "20"
+	"$phongboost" "0.1"
+	"$phongtint" "[0.5 0.51 0.54]"
+	"$phongfresnelranges" "[0.06 0.25 0.62]"
 	"%keywords" "l4d2,city,ground"
 }
