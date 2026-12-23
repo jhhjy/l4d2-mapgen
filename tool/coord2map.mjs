@@ -8651,6 +8651,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 近景田放右侧：p1/p2 左侧都有农舍挡视线，右侧是空场；田块 solid 0，只做视觉不挡路。
       // 近景田不围栅栏，避免 45×36m 大栅栏比田还抢眼；优先右侧，被建筑/边界拒绝时换左侧。
       const _addNearField = (baseIdx, cropIdx = 0) => {
+        if (!routePts[baseIdx]) return false;   // 路线点不足时安全跳过，避免补田探针越界
         const [ax, ay] = routePts[baseIdx];
         const [bx2, by2] = routePts[baseIdx + 1] || routePts[baseIdx];
         const L = Math.hypot(bx2 - ax, by2 - ay) || 1;
@@ -8674,13 +8675,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               break;
             }
           }
-          if (placed) break;
+          if (placed) return true;
         }
+        return false;
       };
       // 【修正 131】wheat76 去掉近景田后 p1 的麦田明显变空；wheat71 带这两片时
       // BSP 里实际 prop 是 865 个，静态道具并没有丢，所以恢复这两片，回到 wheat71 的密度。
       _addNearField(1, 0);
       _addNearField(2, 1);
+      // 【R619-M3】用户要求田类增加玉米/油菜/甘蔗等作物；此前 _dryRotation 的 idx2 甘蔗
+      // 因轮廓内大田最多 2 片+近景 2 片而从未被用到。旱作图额外补一片近景田并指定 idx=2（甘蔗），
+      // 依次在 p2/p1 附近找不压路、不越界、不叠田的落点；水田图跳过，保持全图纯水稻互斥。
+      if (!_isPaddyMap) {
+        const _sugOk = _addNearField(2, 3) || _addNearField(1, 3) || _addNearField(0, 3);
+        log(`旱作甘蔗补田：${_sugOk ? "已落地" : "轮廓内无合适落点（后续批次再调）"}`);
+      }
       // 【R619】先占位：把大田/近景田 AABB 登记为障碍，后续农舍/谷仓选址自动避让，
       // 保证田块完整不被房子切碎（此前先建农舍再选田导致椭圆/宽幅轮廓内大田 0 片）。
       for (const s of _fieldSites) {

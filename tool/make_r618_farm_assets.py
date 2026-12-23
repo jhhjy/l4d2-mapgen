@@ -49,41 +49,51 @@ GEN_MODELS = REPO / "tool" / "generated" / "farm" / "models" / "props_foliage"
 GEN_PREVIEW = REPO / "tool" / "generated" / "farm" / "preview"
 
 # 5 种作物：模型名、材质名、图集尺寸/网格、模型排布参数、摇摆参数
+# 【R619-M3】实拍全分辨率目检发现旧参数（6×6 格×4 交叉面、麦高 138u）过密过高，
+# 4 层交叉面把透明底完全叠死，画面读成“金色木板墙”，不像麦穗。改为 3×3 格×2 交叉面，
+# 卡片宽/株高按真实作物比例收敛：既保留 190×150u 种植间距下的满铺感，又让单株轮廓可见。
 CROPS = {
     "wheat": {
         "label": "金色小麦",
         "model": "coord2map_wheat_s01",
         "mat": "coord2map_wheatfield",
-        "grid": 6, "step": 54.0, "planes": 4,
-        "card_w": 70.0, "height": 138.0, "sway_h": 120, "sway_r": 36, "sway_s": 0.24,
+        # 【R619-M3】源图集 wheat_atlas_base.png 实际是 2×2 个 512 格，旧代码按 4×4 切格
+        # 把每丛麦子从中间劈成两块直角边，导致实拍呈金色木板墙；改按真实 2×2 图集取样。
+        "atlas_grid": 2,
+        # 【R619-M3 三调】4×4 已摆脱木板墙，但成排株丛间仍露出条状裸土；加密到 5×5、
+# 步距 56u（单格仍保留真实麦穗透明轮廓），让成熟麦田冠层连成金色麦浪。
+        "grid": 5, "step": 56.0, "planes": 2,
+        "card_w": 50.0, "height": 88.0, "sway_h": 96, "sway_r": 24, "sway_s": 0.24,
     },
     "rice": {
         "label": "水稻",
         "model": "coord2map_rice_s01",
         "mat": "coord2map_ricefield",
-        "grid": 5, "step": 58.0, "planes": 3,
-        "card_w": 68.0, "height": 86.0, "sway_h": 82, "sway_r": 28, "sway_s": 0.20,
+        # 【R619-M3 二调】4×4 水田稻丛间露水面过多、像插秧空行；增到 5×5 步距 60u，
+        # 保持丛间水光可见同时让稻株冠层达到成田密度。
+        "grid": 5, "step": 60.0, "planes": 2,
+        "card_w": 48.0, "height": 68.0, "sway_h": 72, "sway_r": 22, "sway_s": 0.20,
     },
     "corn": {
         "label": "玉米",
         "model": "coord2map_corn_s01",
         "mat": "coord2map_cornfield",
-        "grid": 4, "step": 92.0, "planes": 3,
-        "card_w": 108.0, "height": 172.0, "sway_h": 150, "sway_r": 42, "sway_s": 0.16,
+        "grid": 3, "step": 96.0, "planes": 2,
+        "card_w": 78.0, "height": 120.0, "sway_h": 120, "sway_r": 32, "sway_s": 0.16,
     },
     "rapeseed": {
         "label": "油菜",
         "model": "coord2map_rapeseed_s01",
         "mat": "coord2map_rapeseedfield",
-        "grid": 5, "step": 60.0, "planes": 3,
-        "card_w": 78.0, "height": 114.0, "sway_h": 100, "sway_r": 34, "sway_s": 0.22,
+        "grid": 3, "step": 92.0, "planes": 2,
+        "card_w": 58.0, "height": 78.0, "sway_h": 82, "sway_r": 26, "sway_s": 0.22,
     },
     "sugarcane": {
         "label": "甘蔗",
         "model": "coord2map_sugarcane_s01",
         "mat": "coord2map_sugarcanefield",
-        "grid": 4, "step": 88.0, "planes": 3,
-        "card_w": 104.0, "height": 164.0, "sway_h": 145, "sway_r": 40, "sway_s": 0.18,
+        "grid": 3, "step": 94.0, "planes": 2,
+        "card_w": 84.0, "height": 134.0, "sway_h": 138, "sway_r": 34, "sway_s": 0.18,
     },
 }
 MODEL_EXTS = ("mdl", "vvd", "dx90.vtx")  # 静态作物无碰撞，studiomdl 不产 .phy
@@ -647,6 +657,10 @@ def _build_smd(crop: str, cfg: dict) -> str:
     cw = cfg["card_w"]
     ch = cfg["height"]
     mat = cfg["mat"]
+    # 【R619-M3】图集真实格数按作物配置（小麦源图是 2×2，其余程序化图集是 4×4）；
+    # 旧代码写死 4×4 会把 2×2 小麦图集切错位，产生不透明直角卡片。
+    ag = int(cfg.get("atlas_grid", 4))
+    cell_mod = ag * ag
     rng = random.Random(618 + sum(ord(c) for c in crop))
     lines = ["version 1", "nodes", '0 "root" -1', "end", "skeleton", "time 0",
              "0 0 0 0 0 0 0", "end", "triangles"]
@@ -655,11 +669,11 @@ def _build_smd(crop: str, cfg: dict) -> str:
         for gx in range(n):
             cx = (gx - half) * step + rng.uniform(-8.0, 8.0)
             cy = (gy - half) * step + rng.uniform(-8.0, 8.0)
-            cell = (gy * n + gx) % 16
-            u0 = (cell % 4) / 4.0 + 0.004
-            u1 = (cell % 4 + 1) / 4.0 - 0.004
-            v0 = (cell // 4) / 4.0 + 0.004
-            v1 = (cell // 4 + 1) / 4.0 - 0.004
+            cell = (gy * n + gx) % cell_mod
+            u0 = (cell % ag) / float(ag) + 0.004
+            u1 = (cell % ag + 1) / float(ag) - 0.004
+            v0 = (cell // ag) / float(ag) + 0.004
+            v1 = (cell // ag + 1) / float(ag) - 0.004
             h = ch * rng.uniform(0.88, 1.08)
             w = cw * rng.uniform(0.92, 1.08)
             for pi in range(planes):
