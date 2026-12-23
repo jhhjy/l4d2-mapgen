@@ -449,8 +449,8 @@ def _normal_from_height(height: np.ndarray, strength: float) -> Image.Image:
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
 
 
-def make_farm_soil(size: int = 512):
-    """翻耕旱地土：深褐土垄沟 + 细碎土块，适合玉米/油菜/甘蔗田块。"""
+def make_farm_soil(size: int = 1024):
+    """翻耕旱地土：深褐土垄沟 + 碎土块；【R619-M1 材质优先】默认 512→1024 提升近景细节。"""
     u, v = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     # 横向垄沟：周期整数波数，叠加轻微蛇形弯曲
     furrow = np.sin(2 * math.pi * (7 * v + 0.16 * np.sin(2 * math.pi * 2 * u) + 0.07 * np.sin(2 * math.pi * 4 * u)))
@@ -470,8 +470,8 @@ def make_farm_soil(size: int = 512):
     return albedo, normal
 
 
-def make_paddy_mud(size: int = 512):
-    """水田湿泥：深青褐湿泥 + 苔绿斑块 + 细裂纹，适合田埂/水底/台阶侧壁。"""
+def make_paddy_mud(size: int = 1024):
+    """水田湿泥：深青褐湿泥 + 苔绿斑块 + 细裂纹；【R619-M1】默认 512→1024。"""
     u, v = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     coarse = _periodic_noise(size, 61821, comps=14, fmax=6)
     fine = _periodic_noise(size, 61822, comps=20, fmax=20)
@@ -500,8 +500,8 @@ def make_paddy_mud(size: int = 512):
     return albedo, normal
 
 
-def make_paddy_levee(size: int = 512):
-    """草埂：黄绿草皮 + 露土，适合水田四周田埂与台阶顶缘。"""
+def make_paddy_levee(size: int = 1024):
+    """草埂：黄绿草皮 + 露土；【R619-M1】默认 512→1024。"""
     u, v = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     coarse = _periodic_noise(size, 61831, comps=14, fmax=6)
     fine = _periodic_noise(size, 61832, comps=24, fmax=26)
@@ -521,8 +521,8 @@ def make_paddy_levee(size: int = 512):
     return albedo, normal
 
 
-def make_paddy_water(size: int = 512):
-    """水田浅水：青绿浑浊水面 + 天空反光波纹 + 法线，VMT 用 LightmappedGeneric+Phong 避免黑水。"""
+def make_paddy_water(size: int = 1024):
+    """水田浅水：青绿浑浊水面 + 天空反光波纹 + 法线；【R619-M1】默认 512→1024。"""
     u, v = np.mgrid[0:size, 0:size].astype(np.float32) / float(size)
     coarse = _periodic_noise(size, 61841, comps=12, fmax=5)
     ripple = np.sin(2 * math.pi * (5 * v + 0.45 * np.sin(2 * math.pi * 2 * u) + 0.25 * coarse))

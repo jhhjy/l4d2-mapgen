@@ -502,15 +502,18 @@ $LevelExtraArgs = @{
         1 = @('--tone-min', '0.72')
     }
     # 【R618】田类三关：麦田与水田严格互斥（c1/c3 旱作金色小麦+轮作作物，c2 梯形水田）。
-    # 【R619】田类三关用"椭圆/3:2 宽幅"——110m 探针实测才放得下 88×77m 大田；椭圆保留 3 片田且只削四角（覆盖率 79.3%）
-    # （旧 75m 方形实测 fields=0；L/工字 42%~60% 臂宽装不下大田，因此不用蒙版窄臂形状）
+    # 【R619】田类三关用非方形轮廓——110m 探针实测才放得下 69×62m 以上大田（旧 75m 方形 fields=0）。
+    # 【R619-M1 实测修正】
+    #   1) c3 由 wide 改回 oval：同种子下 wide 会触发 vbsp 0xC0000005（1343 solids 时 ProcessBlock_Thread 后崩溃，
+    #      分组剔除农舍/谷仓/田埂薄板仍复现）；square/oval/tall/h/l/i 同参均 vbsp exit 0，oval c3 实测
+    #      fields=4 houses=2 barns=1、材质 27 种（旧备份仅 13 种），既避开崩溃又补齐农场建筑材质；
+    #   2) c2 由 oval 改 i（工字）：同参实跑 coverage 79.3%→85.98%、paddyFields 3/9 级、rice 1018→1301，
+    #      且与 c1/c3 的 oval 形成轮廓差异，不以方形兜底。
     'wheat' = @{
-        # 【R619 修正】轮廓规划后短轴变窄：椭圆半径 110m、宽幅短半轴仅 73m；88×77m 大田在整田净空
-        # 校验下装不进椭圆农舍环带或宽幅短轴，故椭圆关用 69×62m（half=6）、宽幅关用 49×43m（half=4），
-        # 宽幅对角路线下仅 half=4 能稳定放下两片不同作物大田；既保证每关有完整大田，又不压土路、不被农舍切碎。
+        # 轮廓规划后短轴变窄，旱作关保留 half=6 大田（69×62m），椭圆只削四角；水田关用 i 形保留三条带田块。
         1 = @('--farm-crop-mode', 'wheat', '--map-shape', 'oval', '--farm-field-half', '6')
-        2 = @('--farm-crop-mode', 'paddy', '--map-shape', 'oval', '--farm-field-half', '6')
-        3 = @('--farm-crop-mode', 'wheat', '--map-shape', 'wide', '--farm-field-half', '4')
+        2 = @('--farm-crop-mode', 'paddy', '--map-shape', 'i', '--farm-field-half', '6')
+        3 = @('--farm-crop-mode', 'wheat', '--map-shape', 'oval', '--farm-field-half', '4')
     }
 }
 
