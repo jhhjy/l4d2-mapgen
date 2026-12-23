@@ -3,7 +3,7 @@
 // 目标（用户 2026-12-19 反馈“没有一点城市中心的感觉”）：
 //   ① 以 T1 地标塔为中心，在半径 1.6–3.6km 级（Source units）空地布置 4–6 栋 33–67m 高层，
 //      每栋三段式：裙房（streetwall）+ 主塔（退台）+ 塔冠/机房，材质用游戏自带玻璃幕墙/写字楼立面
-//      （coord2map/window_glass、buildings/composite003/005/007、facade_concrete），与塔楼一起形成中心区天际线；
+//      （coord2map/window_glass、coord2map/city_comp3/5/7（R611 派生，基贴图来自官方 composite003/005/007）、facade_concrete），与塔楼一起形成中心区天际线；
 //   ② 塔基人行道环布置行道树/路灯/长椅/花箱（prop_static，solid=0 不干扰 NAV），形成有人气的街道界面。
 //
 // 约束：
@@ -13,9 +13,9 @@
 
 const MAT_GLASS = "coord2map/window_glass";          // 自研深色玻璃幕墙（5×8 窗，uv 0.25）
 const MAT_CONC = "coord2map/facade_concrete";        // 自研浅灰写字楼（4×6 窗，uv 0.25）
-const MAT_COMP3 = "buildings/composite003";          // 官方写字楼幕墙 A（uv 1.0）
-const MAT_COMP5 = "buildings/composite005";          // 官方写字楼幕墙 B（uv 1.0）
-const MAT_COMP7 = "buildings/composite007";          // 官方深色玻璃幕墙（uv 1.0）
+const MAT_COMP3 = "coord2map/city_comp3";            // 【R611】官方 composite003 派生幕墙 A（窗格蒙版反射，避免混凝土带噪点；uv 1.0）
+const MAT_COMP5 = "coord2map/city_comp5";            // 【R611】官方 composite005 派生幕墙 B（窗格蒙版反射；uv 1.0）
+const MAT_COMP7 = "coord2map/city_comp7";            // 【R611】官方 composite007 派生深色玻璃幕墙（窗格蒙版反射；uv 1.0）
 const MAT_ALU = "coord2map/frame_alu";
 const MAT_ROOF = "coord2map/metal_panel";
 const MAT_PODIUM = "coord2map/shopfront";

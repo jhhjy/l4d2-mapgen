@@ -1,13 +1,15 @@
 "LightmappedGeneric"
 {
+	// 【R611】门厅/裙房金属包边：环境反射 6~7%，高光指数 18→48
 	"$basetexture" "coord2map/shopfront"
 	"$bumpmap" "coord2map/shopfront_n"
 	"$surfaceprop" "metal"
 	"$phong" "1"
-	"$phongexponent" "18"
-	"$phongboost" "0.15"
+	"$phongexponent" "48"
+	"$phongboost" "0.08"
 	"$phongtint" "[0.46 0.48 0.5]"
 	"$phongfresnelranges" "[0.05 0.2 0.5]"
 	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.06 0.06 0.07]"
 	"%keywords" "l4d2,city,facade"
 }

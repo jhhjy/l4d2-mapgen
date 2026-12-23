@@ -1,0 +1,11 @@
+"LightmappedGeneric"
+{
+	// 【R611】官方 buildings/composite003 写字楼幕墙的派生材质：
+	//   保留官方基贴图；用反相 alpha 蒙版（白=窗格、黑=墙面）作 $envmapmask，只让窗玻璃反射城市，
+	//   避免官方 "$basealphaenvmapmask 1" 把混凝土层间带整片映出 128px HDR cubemap 砂砾噪点。
+	"$baseTexture" "buildings/composite003"
+	"$envmap" "env_cubemap"
+	"$envmapmask" "coord2map/city_comp3_mask"
+	"$envmaptint" "[0.30 0.34 0.40]"
+	"%keywords" "l4d2,city,facade"
+}

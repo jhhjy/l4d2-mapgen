@@ -1,14 +1,15 @@
 "LightmappedGeneric"
 {
+	// 【R611】石板灰金属屋面：环境反射 0.4→0.06~0.08，高光指数 10→40
 	"$basetexture" "coord2map/tower_clad"
 	"$bumpmap" "coord2map/tower_clad_n"
 	"$surfaceprop" "metal"
 	"$phong" "1"
-	"$phongexponent" "10"
-	"$phongboost" "0.1"
+	"$phongexponent" "40"
+	"$phongboost" "0.08"
 	"$phongtint" "[0.40 0.45 0.52]"
 	"$phongfresnelranges" "[0.05 0.18 0.55]"
 	"$envmap" "env_cubemap"
-	"$envmaptint" "[0.4 0.45 0.5]"
+	"$envmaptint" "[0.06 0.07 0.08]"
 	"%keywords" "l4d2,city,roof"
 }

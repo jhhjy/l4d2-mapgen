@@ -1,13 +1,15 @@
 "LightmappedGeneric"
 {
+	// 【R611】铝框收口条：环境反射 8~10%，高光指数 30→64
 	"$basetexture" "coord2map/frame_alu"
 	"$bumpmap" "coord2map/frame_alu_n"
 	"$surfaceprop" "metal"
 	"$phong" "1"
-	"$phongexponent" "30"
-	"$phongboost" "0.22"
+	"$phongexponent" "64"
+	"$phongboost" "0.12"
 	"$phongtint" "[0.5 0.52 0.55]"
 	"$phongfresnelranges" "[0.05 0.2 0.5]"
 	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.08 0.09 0.10]"
 	"%keywords" "l4d2,city,facade"
 }

@@ -1,14 +1,16 @@
 "LightmappedGeneric"
 {
 	// 【R571k】城市线坡屋顶三变体之三：石墨偏暖金属板（复用 tower_clad 贴图，高光略暖，和冷炭灰/石板灰形成屋面层次）
+	// 【R611】环境反射 5~6%，高光指数 22→48，避免 128px HDR cubemap 噪点
 	"$basetexture" "coord2map/tower_clad"
 	"$bumpmap" "coord2map/tower_clad_n"
 	"$surfaceprop" "metal"
 	"$phong" "1"
-	"$phongexponent" "22"
-	"$phongboost" "0.18"
+	"$phongexponent" "48"
+	"$phongboost" "0.10"
 	"$phongtint" "[0.55 0.48 0.40]"
 	"$phongfresnelranges" "[0.05 0.2 0.5]"
 	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.05 0.05 0.06]"
 	"%keywords" "l4d2,city,roof"
 }

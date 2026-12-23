@@ -1,13 +1,15 @@
 "LightmappedGeneric"
 {
+	// 【R611】金属墙板：环境反射 6~8%，高光指数 24→56
 	"$basetexture" "coord2map/metal_panel"
 	"$bumpmap" "coord2map/metal_panel_n"
 	"$surfaceprop" "metal"
 	"$phong" "1"
-	"$phongexponent" "24"
-	"$phongboost" "0.18"
+	"$phongexponent" "56"
+	"$phongboost" "0.10"
 	"$phongtint" "[0.55 0.57 0.6]"
 	"$phongfresnelranges" "[0.05 0.2 0.5]"
 	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.06 0.07 0.08]"
 	"%keywords" "l4d2,city,facade"
 }

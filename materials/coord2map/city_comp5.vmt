@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	// 【R611】官方 buildings/composite005 写字楼幕墙的派生材质：窗格蒙版反射（同 city_comp3，详见该 VMT）
+	"$baseTexture" "buildings/composite005"
+	"$envmap" "env_cubemap"
+	"$envmapmask" "coord2map/city_comp5_mask"
+	"$envmaptint" "[0.30 0.34 0.40]"
+	"%keywords" "l4d2,city,facade"
+}

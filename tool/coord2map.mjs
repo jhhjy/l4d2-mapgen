@@ -10354,6 +10354,21 @@ function removeHallStrayWalls(text, boxes) {
       ["materials/coord2map/walnut_fluted.vtf", "materials/coord2map/walnut_fluted.vtf"],
       ["materials/coord2map/walnut_fluted_normal.vtf", "materials/coord2map/walnut_fluted_normal.vtf"],
       ["materials/models/coord2map/ac_outdoor_clean001.vmt", "materials/models/coord2map/ac_outdoor_clean001.vmt"],
+      // 【R611】城市反射分级：7 个改过 $envmaptint/$phongexponent 的 coord2map 哑光立面 VMT，
+      //   以及官方 composite003/005/007 的派生幕墙 VMT + 窗格蒙版 VTF，全部随地图 assets 进 VPK。
+      ["materials/coord2map/tower_clad.vmt", "materials/coord2map/tower_clad.vmt"],
+      ["materials/coord2map/frame_alu.vmt", "materials/coord2map/frame_alu.vmt"],
+      ["materials/coord2map/metal_panel.vmt", "materials/coord2map/metal_panel.vmt"],
+      ["materials/coord2map/shopfront.vmt", "materials/coord2map/shopfront.vmt"],
+      ["materials/coord2map/metal_roof_charcoal.vmt", "materials/coord2map/metal_roof_charcoal.vmt"],
+      ["materials/coord2map/metal_roof_slate.vmt", "materials/coord2map/metal_roof_slate.vmt"],
+      ["materials/coord2map/metal_roof_graphite.vmt", "materials/coord2map/metal_roof_graphite.vmt"],
+      ["materials/coord2map/city_comp3.vmt", "materials/coord2map/city_comp3.vmt"],
+      ["materials/coord2map/city_comp5.vmt", "materials/coord2map/city_comp5.vmt"],
+      ["materials/coord2map/city_comp7.vmt", "materials/coord2map/city_comp7.vmt"],
+      ["materials/coord2map/city_comp3_mask.vtf", "materials/coord2map/city_comp3_mask.vtf"],
+      ["materials/coord2map/city_comp5_mask.vtf", "materials/coord2map/city_comp5_mask.vtf"],
+      ["materials/coord2map/city_comp7_mask.vtf", "materials/coord2map/city_comp7_mask.vtf"],
     ];
     let _copiedProp = 0;
     for (const [rel, dstRel] of cityPropAssets) {
@@ -10612,6 +10627,21 @@ function removeHallStrayWalls(text, boxes) {
   const webMatsSrc = resolve("tool", "generated", "materials", "web");
   const matsDst = join(gameDir, "materials", "coord2map");
   let matsTemp = false;
+  // 【R611】派生幕墙的窗格反射蒙版 VTF 受 .gitignore 规则不入库；首次在城市图环境生成时自动重建，
+  //   否则新克隆仓库只有 VMT 没有 mask，vbsp 能过但游戏内反射蒙版缺失/红黑格。
+  if (isCityTheme) {
+    const repoMatsRoot = resolve("materials", "coord2map");
+    const r611Masks = ["city_comp3_mask.vtf", "city_comp5_mask.vtf", "city_comp7_mask.vtf"];
+    const missingMask = r611Masks.filter((f) => !existsSync(join(repoMatsRoot, f)));
+    if (missingMask.length) {
+      try {
+        runPythonWithSrctools(resolve("tool", "make_r611_comp_masks.py"), ["--game", opt.game, "--only-repo"]);
+        log(`已自动生成 R611 幕墙蒙版：${missingMask.join(", ")}`);
+      } catch (e) {
+        log(`⚠ R611 幕墙蒙版自动生成失败（先手工跑 python tool/make_r611_comp_masks.py）：${e.message}`);
+      }
+    }
+  }
   if (existsSync(genMatsSrc)) {
     // 生成材质必须存在游戏 materials 目录里，vbsp 与 Hammer++ 才能找到；
     // 这里做增量同步（保留，不删除 —— 否则 Hammer++ 里自定义贴图会变缺失）。
@@ -10830,6 +10860,13 @@ function removeHallStrayWalls(text, boxes) {
     if (missing.length) {
       log(`⚠ 有 ${missing.length} 个自定义材质没装进游戏（Hammer 里会显示红黑格）：${missing.join(", ")}`);
       log("   → 点 GUI 的「装材质到游戏」，或把 tool/generated/materials/ 下的目录复制到 left4dead2/materials/");
+    }
+    // 【R611】派生幕墙依赖的窗格蒙版 VTF 一并自检（VTF 缺失时 vbsp 不报错、进游戏才缺反射/花屏）
+    if (isCityTheme) {
+      const r611Need = ["city_comp3.vmt", "city_comp5.vmt", "city_comp7.vmt",
+        "city_comp3_mask.vtf", "city_comp5_mask.vtf", "city_comp7_mask.vtf"];
+      const miss611 = r611Need.filter((f) => !existsSync(join(gameDir, "materials", "coord2map", f)));
+      if (miss611.length) log(`⚠ R611 派生幕墙材质/蒙版缺失（游戏 loose）：${miss611.join(", ")}；请先运行 python tool/make_r611_comp_masks.py`);
     }
   }
   // 14) 打包成 addon .vpk（地图 + 材质 一体，放进 addons 就能玩）
