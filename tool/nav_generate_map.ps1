@@ -507,6 +507,12 @@ try {
     # 死坑：N 条 add-by_id 塞单条 bind 会被命令缓冲截断成 Unknown command 碎片，必须逐行 cfg exec。
     if ($SkipOrphan) {
         "ORPHAN_SKIPPED=1(-SkipOrphan)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    } elseif ($NavPass -eq 2 -and -not $OrphanIdsFile) {
+        # 【R619 修复】第二遍只做 BSP 重写后的几何对齐：nav_generate 是异步命令，旧自动流程把
+        # exec orphan_clean.cfg 直接跟在 nav_generate;nav_save 同一 bind 后，清理 cfg 会在生成尚未完成时
+        # 就清空 NAV 并 nav_save 成 42B 空头（实测 after=0 被落盘防呆拒绝，害得每次第二遍必失败）。
+        # 第二遍不再自动清理孤立区，只保留 nav_generate;nav_save，保证工程 BSP/NAV 哈希一致。
+        "ORPHAN_SKIPPED_PASS2=1(align_only)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } elseif ($OrphanIdsFile -and (Test-Path -LiteralPath $OrphanIdsFile)) {
         # 外部给定 id 清单 cfg（旧行为，保留）
         $cleanName = 'orphan_clean.cfg'
