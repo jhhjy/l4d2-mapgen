@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M5】清水混凝土预制挂板：4×4 板 + 倒角拼缝 + 对拉螺栓孔 + 竖向雨痕（周期无缝）
 	"$basetexture" "coord2map/facade_concrete"
 	"$bumpmap" "coord2map/facade_concrete_n"
 	"$surfaceprop" "concrete"

@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M5】真透明玻璃幕墙：RGBA8888+8bit alpha；周期无缝深蓝灰底 + 细颗粒微纹理 + 竖向细水痕（零大尺度图案，高层平铺不重复）
 	"$basetexture" "coord2map/curtain_glass"
 	"$surfaceprop" "glass"
 	"$translucent" "1"

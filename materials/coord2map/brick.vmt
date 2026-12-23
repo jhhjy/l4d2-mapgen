@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M5】红褐烧结砖：7×20 周期错缝砌筑 + 随机窑变色砖 + 凹灰缝 + 水渍/泛碱（周期无缝）
 	"$basetexture" "coord2map/brick"
 	"$bumpmap" "coord2map/brick_n"
 	"$surfaceprop" "brick"

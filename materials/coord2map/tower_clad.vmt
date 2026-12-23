@@ -1,6 +1,6 @@
 "LightmappedGeneric"
 {
-	// 【R611】哑光建筑铝板：环境反射降到 6~9%，高光指数 26→48，避免整面映成暖橙并起砂砾噪点
+	// 【R619-M5】深炭灰阳极氧化铝幕墙板：2×2 大板 + 倒角缝 + 竖向细拉丝（周期无缝）
 	"$basetexture" "coord2map/tower_clad"
 	"$bumpmap" "coord2map/tower_clad_n"
 	"$surfaceprop" "metal"

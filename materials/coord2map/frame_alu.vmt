@@ -1,6 +1,6 @@
 "LightmappedGeneric"
 {
-	// 【R611】铝框收口条：环境反射 8~10%，高光指数 30→64
+	// 【R619-M5】深灰喷砂阳极氧化铝框：细砂纹 + 竖向挤压细线 + 极轻划痕（周期无缝）
 	"$basetexture" "coord2map/frame_alu"
 	"$bumpmap" "coord2map/frame_alu_n"
 	"$surfaceprop" "metal"

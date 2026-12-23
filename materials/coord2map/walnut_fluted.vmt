@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M5】1024 胡桃木竖向 32 道圆棱格栅：逐道板色差 + 年轮木纹 + 细棕眼（周期无缝）
 	"$basetexture" "coord2map/walnut_fluted"
 	"$bumpmap" "coord2map/walnut_fluted_normal"
 	"$surfaceprop" "wood"

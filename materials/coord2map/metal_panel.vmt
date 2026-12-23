@@ -1,6 +1,6 @@
 "LightmappedGeneric"
 {
-	// 【R611】金属墙板：环境反射 6~8%，高光指数 24→56
+	// 【R619-M5】拉丝铝复合板：2×2 大板 + 竖向拉丝 + 倒角缝/暗藏铆钉（周期无缝）
 	"$basetexture" "coord2map/metal_panel"
 	"$bumpmap" "coord2map/metal_panel_n"
 	"$surfaceprop" "metal"
