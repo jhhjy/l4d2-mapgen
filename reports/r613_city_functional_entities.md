@@ -85,6 +85,7 @@
 
 - 游戏目录 `left4dead2\maps` 下 `city_cN.*`、`sgmb_city_cN.*`、`cfg\r613_*.cfg`、`console.log` 已全部 Move-Item 至 `D:\L4D2_Work\_r613_functional_fix\game_cleanup_archive\`（共 15 个文件），游戏目录残留 0。
 - Steam `left4dead2\screenshots` 文件数 **0**（全程桌面 `CopyFromScreen`，未使用游戏内 `screenshot`）。
+- 图片上限整理：R613 活动证据 378 张（c1 174 / c2 102 / c3 102）+ `_r608_metro_c1` 72 张 = **450 ≤ 500**；旧诊断/旧轮图片（c1 `func_test`、`archive_func_full_pre_lockfix`、R611 Test B、R609 c3、R608 c2 共 197 张）以 `Move-Item` 移入 `D:\L4D2_Work\_archive_pre_r613\`，未永久删除。
 - 本地提交：`R613: city三图电梯/闸门刷子实体修复与全链验收(门禁100,功能实测三图通过)`；仅 `git add tool/lib/city_tower.mjs reports/r613_city_functional_entities.md`，未 push。
 
 ## 7. 信心指数
