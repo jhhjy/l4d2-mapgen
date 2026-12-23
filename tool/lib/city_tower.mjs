@@ -726,7 +726,6 @@ function layoutForFloor(doc, ctx) {
     //   南门厅接待背景墙（胡桃木+拉丝钢标识板）、暖光洗墙灯与更多绿植/候客座椅，提升城市中心首层质感。
     sig.push("open:reception+bench+plant+lobby-fitout");
     const cladM = { top: MAT.wallAlt, side: MAT.towerClad, bottom: "TOOLS/TOOLSNODRAW", uv: 0.05 };
-    const woodM = { top: MAT.wallAlt, side: MAT.doorWood, bottom: "TOOLS/TOOLSNODRAW", uv: 0.05 };
     const steelM = { top: MAT.wallAlt, side: MAT.wallAlt, bottom: "TOOLS/TOOLSNODRAW", uv: 0.075 };
     const coreFace = C + W / 2;            // 368：核心筒外皮
     const dz = z0;                          // 相对塔基 z=0
@@ -752,10 +751,12 @@ function layoutForFloor(doc, ctx) {
     addDetail(-660, 544, dz + 280, 660, 548, dz + 283, coveM);         // 北灯槽
     addDetail(-548, -330, dz + 280, -544, 330, dz + 283, coveM);       // 西灯槽
     addDetail(544, -330, dz + 280, 548, 330, dz + 283, coveM);         // 东灯槽
-    // ② 核心筒南面门洞两侧木格栅（竖向胡桃木条，宽 10u 间距 28u，留门洞 ±44）
-    for (const [a, b] of [[-300, -80], [80, 300]]) {
-      for (let x = a; x <= b; x += 28) addDetail(x - 5, -coreFace - 9, dz + 8, x + 5, -coreFace - 8, dz + 240, woodM);
-    }
+    // ② 核心筒南面门洞两侧木格栅：R613 把原 16 根独立木条（16 刷）合并为 2 块整幅胡桃木格栅饰面
+    //    （与南门厅门墙同材质 coord2map/walnut_fluted + 同 UV），竖棱节奏不变，省下 14 刷用于补齐
+    //    电梯/闸门等真实可交互 brush 实体，避免 c3 逼近 MAX_MAP_BRUSHES。
+    const gateFlutedM = { top: MAT.wallAlt, side: "coord2map/walnut_fluted", bottom: "TOOLS/TOOLSNODRAW", uv: 0.242 };
+    addDetail(-300, -coreFace - 9, dz + 8, -80, -coreFace - 8, dz + 240, gateFlutedM);
+    addDetail(80, -coreFace - 9, dz + 8, 300, -coreFace - 8, dz + 240, gateFlutedM);
     // ③ 门洞上方深灰门楣（z 248–288 跨门洞，不挡通行）：钢梁 + 中间拉丝钢标识板
     addDetail(-72, -coreFace - 12, dz + 248, 72, -coreFace, dz + 288, cladM);
     addDetail(-52, -coreFace - 14, dz + 256, 52, -coreFace - 12, dz + 282, steelM);
@@ -771,7 +772,6 @@ function layoutForFloor(doc, ctx) {
     //   现改为 4 刷整板贴自建 `coord2map/walnut_fluted`（512px/32 道半圆棱 + 法线贴图，
     //   uv=0.242 时 512*0.242≈124u 刚好铺满一扇翼墙，每道棱≈3.9u）；c1/c2 各少 26 把刷子，
     //   c3 保持 8187 把不变，三图走同一条代码路径（--lobby-gate-style 仅保留兼容解析，不再分叉）。
-    const gateFlutedM = { top: MAT.wallAlt, side: "coord2map/walnut_fluted", bottom: "TOOLS/TOOLSNODRAW", uv: 0.242 };
     addDetail(-220, -752, dz, -gateHalf, -740, dz + 136, gateFlutedM);          // 左翼胡桃木格栅饰面
     addDetail(gateHalf, -752, dz, 220, -740, dz + 136, gateFlutedM);            // 右翼胡桃木格栅饰面
     addDetail(-gateHalf, -752, dz + 120, gateHalf, -740, dz + 136, gateFlutedM); // 门楣（底 120u 净高）
@@ -964,10 +964,10 @@ function layoutForFloor(doc, ctx) {
     // —— 3 间玻璃会议室：3 张木面会议桌（func_detail 台面+桌腿）+ 8/6/6 把办公椅 ——
     const meetingTable = (cx, cy, len, wid, seats) => {
       const x0 = cx - wid / 2, x1 = cx + wid / 2, y0 = cy - len / 2, y1 = cy + len / 2;
-      addDetail(x0, y0, z0 + 24, x1, y1, z0 + 30, woodMats);          // 台面 6u 厚（0.15m），面高 30u（0.76m）
-      for (const ly of [y0 + 14, y1 - 14]) {                          // 两条 8u 厚金属桌腿
-        addDetail(cx - wid / 2 + 10, ly - 4, z0, cx + wid / 2 - 10, ly + 4, z0 + 24, ALU_DETAIL);
-      }
+      addDetail(x0, y0, z0 + 24, x1, y1, z0 + 30, woodMats);          // 台面 6u 厚（0.09m，面高 0.76m）
+      // R613 刷子瘦身：3 张会议桌原各 2 条端桌腿（共 6 刷）合并为 1 条中央金属桌脚（共 3 刷），
+      // 现代会议桌常见中置底脚造型，且为电梯/闸门功能 brush 腾出 3 刷预算。
+      addDetail(cx - wid / 2 + 10, cy - 4, z0, cx + wid / 2 - 10, cy + 4, z0 + 24, ALU_DETAIL);
       // 长边两侧各 len>150 ? 3 : 2 把，两端各 1 把；chair_office 面向桌内
       const side = seats >= 8 ? 3 : 2;
       const ys = side === 3 ? [cy - 58, cy, cy + 58] : [cy - 40, cy + 40];
@@ -1363,8 +1363,13 @@ function buildElevator(doc, ctx) {
     [ecx + doorW / 2, ecy + cabHalf - 16, z0, ecx + cabHalf, ecy + cabHalf, z0 + cabH],  // 北壁·门洞东侧立柱
     [ecx - cabHalf, ecy + cabHalf - 16, z0 + doorH, ecx + cabHalf, ecy + cabHalf, z0 + cabH], // 北壁·门洞以上横段
     [ecx - cabHalf, ecy - cabHalf, z0 + cabH, ecx + cabHalf, ecy + cabHalf, z0 + cabH + 16], // 顶板
-    [ecx - cabHalf, ecy - cabHalf, z0 - 3, ecx + cabHalf, ecy + cabHalf, z0 - 0.5],       // 碰撞垫 1
-    [ecx - cabHalf - 32, ecy - cabHalf - 32, z0 - 3, ecx + cabHalf + 32, ecy + cabHalf + 32, z0 - 0.5], // 碰撞垫 2
+    // R613 刷子瘦身：去掉与地板完全同足迹的「碰撞垫 1」，仅保留外扩 32u 的 256×256 碰撞垫 2（覆盖更大、防跌落仍有效）
+    // 【R613 实测修复·定案】引擎会给 Brush 碰撞包围盒四周外扩 1u（见 doors.cpp 对 OBBSize 减 2 的注释），
+    //   厅门与碰撞垫两侧都会外扩。实测仅压低谷门 Z 仍顶死（电梯停 3F 时 ent_fire Open 无效，开回 1F 即可），
+    //   说明厅门沿 +X 滑入墙侧时始终与横跨厅门平面的垫子相碰。
+    //   现把碰撞垫朝候梯厅方向的前沿从 +32u 收到 +5u（世界 y=1301），离厅门 y0=1306 留 5u 原始净空
+    //   （两侧各外扩 1u 后仍有 3u），其余三边保持外扩 32u 防跌落，Z 仍保持楼面下 4u 双保险。
+    [ecx - cabHalf - 32, ecy - cabHalf - 32, z0 - 7, ecx + cabHalf + 32, ecy + cabHalf + 5, z0 - 4], // 碰撞垫
     // 【R564-B1】轿厢内可辨识构件：随 func_elevator 实体一同升降，避免停在井道留下悬空件。
     // 西/东壁扶手横杆（4u 截面，位于厢内可行走高度 z0+42~46，不占门洞 x∈[-28,28]）
     [ecx - 92, ecy - 70, z0 + 42, ecx - 88, ecy + 70, z0 + 46],
@@ -1412,23 +1417,40 @@ function buildElevator(doc, ctx) {
     ];
     addEntity("info_elevator_floor", {
       targetname: s.floorName,
-      origin: `${wx(ecx)} ${wy(ecy)} ${wz(s.z + 16)}`,
+      // 【R613 实测修复】旧值 wz(s.z + 16) 会让电梯 origin 停在楼面上方 16u：
+      //   ① 轿厢地板高于候梯厅楼面 16u，形成台阶；
+      //   ② 轿厢底部外扩 32u 的碰撞垫（相对电梯 z-3..z-0.5）随轿厢升起后
+      //      正好横穿厅门底部 3u，导致到层时 OnReachedFloor 的 halldoor Open 被顶住无法滑开
+      //      （轿门因 parentname 跟随且不碰撞父实体，所以仍能打开）。
+      //   改为与楼面标高一致的 wz(s.z) 后，电梯停靠零台阶，碰撞垫落在厅门门槛以下，
+      //   且 f1/roof 两端的 origin 分别与 bottom/top 重合，能正确触发 OnReachedBottom/OnReachedTop。
+      origin: `${wx(ecx)} ${wy(ecy)} ${wz(s.z)}`,
     }, floorOut);
   });
 
   // 厅外按钮（北面候梯厅 y∈[120,360]，贴门侧）+ 带 brush 的厅门 func_door
   stops.forEach((s, i) => {
-    const btnX = doorW / 2 + 16, btnY = shaft + 30;
-    addEntity("func_button", {
+    // 【R613 功能修复】旧版 addEntity 只生成点实体、没有 solid，编译后 model=None 且 origin 在 y=1350 悬空；
+    //   现改为带 1 块实心刷的 brushEntityMulti：贴北墙外皮 local y=120..126（world y=1320..1326）、
+    //   门洞右侧 local x=38..50、离地 z+42..62，发光琥珀按钮面朝候梯厅，确实可看可按。
+    const btnX0 = doorW / 2 + 10, btnX1 = doorW / 2 + 22;
+    const btnY0 = shaft, btnY1 = shaft + 6;
+    const btnZ0 = s.z + 42, btnZ1 = s.z + 62;
+    doc.brushEntityMulti("func_button", {
       targetname: `${en}_hallbtn_${s.floorName}`,
-      parentname: "",
-      origin: `${wx(btnX)} ${wy(btnY)} ${wz(s.z + 40)}`,
-      wait: "1", speed: "5", lip: "0", spawnflags: "1024",
-      StartDisabled: i === 0 ? "1" : "0", // 1F 呼梯按钮先禁用，闸1 合闸后 Enable
-    }, [
+      origin: `${wx((btnX0 + btnX1) / 2)} ${wy((btnY0 + btnY1) / 2)} ${wz((btnZ0 + btnZ1) / 2)}`,
+      wait: "1", speed: "5", lip: "0",
+      // 【R613 实测修复】旧版写 StartDisabled=1 并让 relay 发 Enable，但反编译 buttons.cpp 证实
+      //   func_button(CBaseButton) 既无 StartDisabled 键也无 Enable/Disable 输入（那是 momentary_rot_button）；
+      //   改为使用引擎真实支持的 SF_BUTTON_LOCKED=2048 初始锁定（1025+2048=3073），闸1 relay 发 Unlock 解锁。
+      spawnflags: i === 0 ? "3073" : "1025", // Don't move + Use Activates + 1F 初始 Locked
+      sounds: "32",       // clickbeep，给玩家按下反馈
+      locked_sound: "10", // 闸1 前按 1F 呼梯按钮播放锁定提示音
+    }, [[wx(btnX0), wy(btnY0), wz(btnZ0), wx(btnX1), wy(btnY1), wz(btnZ1)]],
+      "coord2map/neon_tube_amber", [
       // 呼梯/选层；到层开门与响铃由 info_floor.OnReachedFloor / 电梯 OnReachedTop·Bottom 触发
       ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
-    ]);
+    ], 0.08);
     // 厅门：单扇 56 宽 × 12 厚 × 72 高 brush，闭合正好盖住北墙门洞；到层由到达输出 Open，wait 后自动关
     // 【R590】brush 几何必须写世界坐标（wx/wy/wz），否则门会堆在世界原点 (0,110,z) 而非 T1 电梯厅。
     const doorPanel = [
@@ -1449,17 +1471,25 @@ function buildElevator(doc, ctx) {
     });
   });
 
-  // 厢内按钮（parentname=电梯），选层直达，origin 落在厢内可行走面上方
-  stops.forEach((s) => {
-    addEntity("func_button", {
-      targetname: `${en}_cabbtn_${s.floorName}`,
-      parentname: en,
-      origin: `${wx(0)} ${wy(-60)} ${wz(z0 + 64)}`,
-      wait: "1", speed: "5", lip: "0", spawnflags: "1024",
-    }, [
-      ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
-    ]);
-  });
+  // 厢内按钮（parentname=电梯）：R613 改为 6 个带实心刷的 func_button，2 列 × 3 排贴在
+    // 南壁按钮面板外表面（面板 local y[-84,-80]，按钮凸出到 y[-80,-77]），不再 6 个全叠在 (-1200,1140) 空中。
+    // local 网格：x 两列 [-30,-23] / [-21,-14]；z 三排 +38..43 / +45..50 / +52..57（自下而上 f1/f3 → f4/f6 → f8/roof）。
+    stops.forEach((s, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx0 = -30 + col * 9, bx1 = bx0 + 7;
+      const bz0 = z0 + 38 + row * 7, bz1 = bz0 + 5;
+      const by0 = ecy - 80, by1 = ecy - 77;
+      doc.brushEntityMulti("func_button", {
+        targetname: `${en}_cabbtn_${s.floorName}`,
+        parentname: en,
+        origin: `${wx((bx0 + bx1) / 2)} ${wy((by0 + by1) / 2)} ${wz((bz0 + bz1) / 2)}`,
+        wait: "1", speed: "5", lip: "0",
+        spawnflags: "1025", sounds: "32", // 静态按钮 + Use 激活 + clickbeep 反馈
+      }, [[wx(bx0), wy(by0), wz(bz0), wx(bx1), wy(by1), wz(bz1)]],
+        "coord2map/neon_tube_amber", [
+        ["OnPressed", en, "MoveToFloor", s.floorName, "0", "-1"],
+      ], 0.08);
+    });
 
   // 轿厢门（随电梯 parent）：北壁开口处单扇 brush
   // 【R590】brush 几何同样写世界坐标，初始位置在轿厢北壁门洞处（与 parent 初始位置一致）
@@ -1488,33 +1518,59 @@ function buildElevator(doc, ctx) {
 }
 
 // —— 闸门：闸1 配电室合闸 → 启用 1F 呼梯；闸2 监控室 → 解锁 6F→7F 防火门 ——
+// 【R613 功能修复】旧版三个 func_button 与防火门全是无 solid 的 addEntity（BSP 中 model=None），
+//   按钮不可见不可按、防火门不阻挡；现全部改为带实心刷的 brushEntityMulti，并贴核心筒完成面安装。
 function buildGates(doc, ctx) {
   const { wx, wy, wz, addEntity, addBox, r } = ctx;
   const en = "city_tower_elevator";
 
   // 闸1：6F 配电室按钮 → 中继 Enable 1F 呼梯按钮
-  addEntity("func_button", {
+  // 安装位置：F6 核心筒东面拉丝钢饰面（local x=368..376），按钮盒 local x=376..382 凸出 6u；
+  // local y=313..327、z=904..924（离地约 50u），世界坐标朝东环带，确实可见可按。
+  doc.brushEntityMulti("func_button", {
     targetname: "gate1_switch_f6",
-    wait: "1", speed: "5", lip: "0", spawnflags: "1024",
-    origin: `${wx(560)} ${wy(320)} ${wz(864 + 40)}`,
-  }, [["OnPressed", "gate1_relay", "Trigger", "", "0", "-1"]]);
+    origin: `${wx(379)} ${wy(320)} ${wz(864 + 50)}`,
+    wait: "1", speed: "5", lip: "0", spawnflags: "1025", sounds: "14", // 静态发光按钮 + 灯开关音反馈
+  }, [[
+    wx(376), wy(313), wz(864 + 40),
+    wx(382), wy(327), wz(864 + 60),
+  ]], "coord2map/neon_tube_amber", [
+    ["OnPressed", "gate1_relay", "Trigger", "", "0", "-1"],
+  ], 0.08);
   addEntity("logic_relay", { targetname: "gate1_relay" }, [
-    ["OnTrigger", `${en}_hallbtn_f1`, "Enable", "", "0", "-1"],
+    // 【R613 实测修复】CBaseButton 的真实解锁输入为 Unlock（旧 Enable 被引擎忽略）
+    ["OnTrigger", `${en}_hallbtn_f1`, "Unlock", "", "0", "-1"],
   ]);
 
   // 闸2：4F 监控室按钮 → 解锁并打开 6F→7F 防火门
-  addEntity("func_button", {
+  // 安装位置：F4 核心筒西面深炭灰铝板（local x=-376），按钮盒 local x=-382..-376 凸出朝西环带；
+  // local y=-327..-313、z=616..636，世界坐标与 4F 监控室动线一致。
+  doc.brushEntityMulti("func_button", {
     targetname: "gate2_switch_f4",
-    wait: "1", speed: "5", lip: "0", spawnflags: "1024",
-    origin: `${wx(-560)} ${wy(-320)} ${wz(576 + 40)}`,
-  }, [["OnPressed", "gate2_relay", "Trigger", "", "0", "-1"]]);
-  // 6F→7F 防火门（初始关闭/锁定）
-  addEntity("func_door", {
+    origin: `${wx(-379)} ${wy(-320)} ${wz(576 + 50)}`,
+    wait: "1", speed: "5", lip: "0", spawnflags: "1025", sounds: "14",
+  }, [[
+    wx(-382), wy(-327), wz(576 + 40),
+    wx(-376), wy(-313), wz(576 + 60),
+  ]], "coord2map/neon_tube_amber", [
+    ["OnPressed", "gate2_relay", "Trigger", "", "0", "-1"],
+  ], 0.08);
+
+  // 6F→7F 防火门：挂在 F7 南墙 B 梯出口（STAIR_EXIT_FLOORS.F7: side=S, gapX=302），
+  // 洞宽 56（local x 274..330）、墙厚 16（local y -368..-352），门板 56×8×144 满高嵌在洞中；
+  // 初始锁定（spawnflags 2048）并支持 +use 开启（256），闸2 触发 Unlock + Open 后向 -X 滑入长西墙隐藏。
+  doc.brushEntityMulti("func_door", {
     targetname: "gate2_firedoor_f6_f7",
-    origin: `${wx(0)} ${wy(200)} ${wz(1008 + 16)}`,
-    spawnflags: "0", speed: "6", wait: "3", lip: "8",
-    locked: "1",
-  });
+    origin: `${wx(302)} ${wy(-360)} ${wz(1008 + 72)}`,
+    spawnflags: "395520", // 2048 Starts locked + 256 Use Opens + 131072 Block Infected nav + 262144 Block Survivor nav
+    speed: "8", wait: "3", lip: "0", distance: "56",
+    movedir: "0 180 0", // 沿 -X 滑入西侧长墙（+X 仅 30u 墙段会露头 26u）
+    locked_sound: "10", locked_sentence: "4",     // Buzz + Fire Door 锁定提示
+    unlocked_sound: "3", unlocked_sentence: "4",
+  }, [[
+    wx(274), wy(-364), wz(1008),
+    wx(330), wy(-356), wz(1008 + 144),
+  ]], MAT.doorSteel, null, 0.04);
   addEntity("logic_relay", { targetname: "gate2_relay" }, [
     ["OnTrigger", "gate2_firedoor_f6_f7", "Unlock", "", "0", "-1"],
     ["OnTrigger", "gate2_firedoor_f6_f7", "Open", "", "0.2", "-1"],
