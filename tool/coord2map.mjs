@@ -8699,13 +8699,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const t2 = (j + 0.5) / n;
           const px2 = ax + (bx2 - ax) * t2, py2 = ay + (by2 - ay) * t2;
           const side = (i + j) % 2 === 0 ? 1 : -1;
-          const off = u(38) + rng() * u(14);
-          const hx = px2 + (-uy) * off * side, hy = py2 + ux * off * side;
-          if (!inRect([hx, hy])) continue;
-          if (occAt2(hx, hy, 260)) continue;
-          if (Math.hypot(hx - routePts[0][0], hy - routePts[0][1]) < 500) continue;
-          synthHouse(hx, hy, 360 + Math.round(rng() * 3) * 40, 300 + Math.round(rng() * 3) * 40, px2 - hx, py2 - hy);
-          _house++;
+          // 【R619 宽幅关】wide 短轴只有 160m，旧固定 38~52m 退距配合斜向路线常被田块/轮廓挡空（c3 农舍=0）；
+          // 仅 wide 改为由近到远多档退距试位，三个椭圆/宽幅常规关保持旧 RNG 与代码路径完全不变。
+          const _houseOffs = _shapeName === "wide"
+            ? [u(38), u(46), u(32), u(52), u(28)]
+            : [u(38) + rng() * u(14)];
+          for (const off of _houseOffs) {
+            const hx = px2 + (-uy) * off * side, hy = py2 + ux * off * side;
+            if (!inRect([hx, hy])) continue;
+            if (occAt2(hx, hy, 260)) continue;
+            if (Math.hypot(hx - routePts[0][0], hy - routePts[0][1]) < 500) continue;
+            synthHouse(hx, hy, 360 + Math.round(rng() * 3) * 40, 300 + Math.round(rng() * 3) * 40, px2 - hx, py2 - hy);
+            _house++;
+            break;
+          }
         }
       }
 
@@ -8787,11 +8794,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const nx = -dy / L, ny = dx / L;
         for (const side of [1, -1]) {
           if (_barn >= 3) break;
-          const off = u(70);
-          const bx = px + nx * off * side, by = py + ny * off * side;
-          if (!inRect([bx, by])) continue;
-          if (_distRoute(bx, by) < 900) continue;
-          if (occAt2(bx, by, 520)) continue;
+          // 【R619 宽幅关】wide 轮廓短轴仅 160m，旧离路 70m 的谷仓必然落在轮廓外（c3 谷仓=0、材质种类只有 13）；
+          // 仅 wide 由近到远试 48/40/56/32/64m 多档退距并避让田块占位，常规关仍保持 70m 不变。
+          const _barnOffs = _shapeName === "wide" ? [u(48), u(40), u(56), u(32), u(64)] : [u(70)];
+          let bx = 0, by = 0, _barnOK = false;
+          for (const off of _barnOffs) {
+            const tx = px + nx * off * side, ty = py + ny * off * side;
+            if (!inRect([tx, ty])) continue;
+            if (_distRoute(tx, ty) < 900) continue;
+            if (occAt2(tx, ty, 520)) continue;
+            bx = tx; by = ty; _barnOK = true; break;
+          }
+          if (!_barnOK) continue;
           // 门朝路：谷仓在路的哪一侧，就把门开在朝向路的那面墙
           const face = Math.abs(nx) > Math.abs(ny)
             ? (nx * side > 0 ? "W" : "E")
