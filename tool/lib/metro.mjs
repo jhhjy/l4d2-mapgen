@@ -723,8 +723,19 @@ export function buildMetroNetwork(ctx) {
           // 柱高只到吊顶（zF+300），不戳穿天花板。
           // 【R603-Q4】枢纽站柱列改为贯穿 B3→B2→B1 撑到结构顶 zC（原只到 zF+300，会戳进 B2 楼厅 76u）
           const _colTop = _isHub ? zC : _ceilZ;
+          // 【R609 安全屋圆柱清理】coord2map.mjs 的 carveRoomInterior 只切六面轴对齐墙体笔刷，切不到八边形柱（prism）。
+          //   c3 末站西北角柱 (hx−460, hy+HD−170) 的 AABB 落在终点安全屋 H3_03 外框/内净空以内，实拍左右/后向边缘露出
+          //   白瓷砖圆柱边沿（R606/R607/R608 既有）。这里用柱外接八边形 AABB（半径 30·cos22.5°≈27.72）与安全屋
+          //   外框 ±200 相交判定跳过整根柱：c3 末站跳 1 根（剩 5 根），c1/c2 最近柱距外框 13.9u/23.8u 不命中，几何逐字节不变。
+          const _colR = 30 * Math.cos(Math.PI / 8);
+          const _colHitShelter = (cx, cy) => _shelterRects.some((r) =>
+            cx + _colR > r.x0 && cx - _colR < r.x1 && cy + _colR > r.y0 && cy - _colR < r.y1);
           for (const cxOff of [-460, 0, 460]) {
             for (const cyOff of [-(HD - 170), HD - 170]) {
+              if (_colHitShelter(hx + cxOff, hy + cyOff)) {
+                stats.metroColumnSkippedForShelter = (stats.metroColumnSkippedForShelter || 0) + 1;
+                continue;
+              }
               doc.prism(_octPts(hx + cxOff, hy + cyOff, 30), zF + _PH, _colTop, mWall);
             }
           }
