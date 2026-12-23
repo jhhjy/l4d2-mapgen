@@ -1920,6 +1920,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   for (const b of buildQueue) {
     // 笔刷预算：一张图超过 ~4600 笔刷就会顶爆 MAX_MAP_PLANES（城市模式尤其容易）
     if (doc.solids.length > opt.brushBudget) { stats.skipped++; skipWhy.budget++; continue; }
+    // 【R619 田类体量控制】田类不选 OSM 城市楼：一是乡野田类要避免路旁突然立城市高楼毁氛围，
+    // 二是 c2 此前 5 栋重型楼内装把平面推到 32815、t-junction 65640>65536 致 vbsp 失败，c3 也曾抽到
+    // 单栋凸包巨楼刷到 8197>4200。田类房屋由下方专用农舍/谷仓/筒仓生成提供，体量可控且风格统一。
+    if (opt.farm) { stats.skipped++; skipWhy.farmSkip = (skipWhy.farmSkip || 0) + 1; continue; }
     let poly = clipPolyToRect(dedupe(b.ring.map(toU)), RECT); // 先裁到外接矩形
     if (poly.length < 3) { stats.skipped++; skipWhy.clip++; continue; }
     // 非矩形区域：只要建筑重心落在可玩区域内才保留
