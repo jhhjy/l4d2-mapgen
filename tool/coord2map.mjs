@@ -62,6 +62,8 @@ import { addUrbanUpgrade } from "./lib/urban_upgrade.mjs";
 import { addSubwayUpgrade } from "./lib/subway_upgrade.mjs";
 import { addStreetGreenery } from "./lib/street_greenery.mjs";
 import { addMaze } from "./lib/maze.mjs";
+// 【R619 地图形状规划】方形包围盒 → 宽幅/L 形/工字形/椭圆轮廓（矩形并集，复用既有 inRegion 密闭路径）
+import { resolveMapShapeName, aspectHalfExtents, buildShapeMask, pointInShapeRects, coverageOfRects, MASK_SHAPES } from "./lib/map_shape.mjs";
 // 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
 import { buildCityTower } from "./lib/city_tower.mjs";
 // 【R603-M23】metro 地铁构建独立模块（W0–W5 结构/隧道/竖井/三层枢纽）
@@ -284,6 +286,8 @@ const opt = {
   routeWidth: num(args["route-width"], 90),   // 走廊宽度（米）
   routePlaza: num(args["route-plaza"], 55),   // 每个路径点广场边长（米）
   routeShape: str(args["route-shape"], "auto"), // line 折线 / loop 环形 / auto 随机
+  // 【R619】地图形状规划：auto|square|wide|tall|l|l2|i|oval（见 lib/map_shape.mjs；wide/tall 改 bbox 长宽比，其余为轮廓蒙版）
+  mapShape: str(args["map-shape"], "auto"),
   noOsm: !!args["no-osm"],                    // 不依赖 OSM：内容全按路径程序化生成
   // 【修正 114】--farm：麦田/农场图专用。低层农舍 + 红谷仓 + 甘蔗田块 + 筒仓 + 干草捆 + 木栅栏，
   // 关掉城市专属内容（店招/窗户灯带/残车/垃圾桶）。默认关，城市图行为不变。
@@ -1020,9 +1024,29 @@ if (opt.webTextures && hasWeb) {
   const proj = makeProjector(bbox);
   const u = (m) => m * UNITS_PER_METER * opt.scale;
   // 裁剪矩形（以区域中心为原点，单位 units）—— 所有图层都会被裁到这里面
-  const halfX = (u((bbox.maxLon - bbox.minLon) * 111320 * Math.cos((((bbox.minLat + bbox.maxLat) / 2) * Math.PI) / 180)) / 2);
-  const halfY = (u((bbox.maxLat - bbox.minLat) * 110540) / 2);
+  const _origHalfX = (u((bbox.maxLon - bbox.minLon) * 111320 * Math.cos((((bbox.minLat + bbox.maxLat) / 2) * Math.PI) / 180)) / 2);
+  const _origHalfY = (u((bbox.maxLat - bbox.minLat) * 110540) / 2);
+  // 【R619 地图形状规划】先确定轮廓名：海岛/地铁 auto→wide(3:2)，路线图 auto→l(L 形)，其余 square。
+  // 蒙版形状需要"路线型地表图"（route && !cityFull && !island && !metro），不满足时回退 square/wide 并记日志。
+  let _shapeName = resolveMapShapeName(opt.mapShape, opt);
+  if (MASK_SHAPES.has(_shapeName) && (!opt.route || opt.cityFull || opt.island || opt.metro)) {
+    log(`形状规划：${_shapeName} 仅适用于路线型地表图，本图回退为 ${(opt.island || opt.metro) ? "wide" : "square"}`);
+    _shapeName = (opt.island || opt.metro) ? "wide" : "square";
+  }
+  // wide/tall 只缩短轴（保持长轴不变），从源头把 bbox 变成 3:2 长方形，后续路线/区域/墙体/外包壳自动跟随。
+  const _asp = aspectHalfExtents(_shapeName, _origHalfX, _origHalfY);
+  const halfX = _asp.halfX, halfY = _asp.halfY;
   const RECT = [-halfX, -halfY, halfX, halfY];
+  const _origRECT = [-_origHalfX, -_origHalfY, _origHalfX, _origHalfY];
+  // 蒙版轮廓（l/l2/i/oval）的矩形列表；矩形形状为 null
+  const SHAPE_MASK_RECTS = buildShapeMask(_shapeName, RECT);
+  if (_shapeName !== "square" && (Math.abs(halfX - _origHalfX) > 1 || Math.abs(halfY - _origHalfY) > 1)) {
+    log(`形状规划：${_shapeName}，包围盒 ${Math.round((2 * _origHalfX) / UNITS_PER_METER)}×${Math.round((2 * _origHalfY) / UNITS_PER_METER)}m`
+      + ` → ${Math.round((2 * halfX) / UNITS_PER_METER)}×${Math.round((2 * halfY) / UNITS_PER_METER)}m（面积降至请求方形的 ${Math.round((halfX * halfY) / (_origHalfX * _origHalfY) * 100)}%）`);
+  }
+  if (SHAPE_MASK_RECTS) {
+    log(`形状规划：${_shapeName} 蒙版 ${SHAPE_MASK_RECTS.length} 个轴对齐矩形，轮廓覆盖率约 ${Math.round(coverageOfRects(SHAPE_MASK_RECTS, RECT) * 100)}%（相对本图包围盒）`);
+  }
 
   // —— 大地图自动降级（L4D2 的 MAX_MAP_PLANES≈32768 / t-junction 索引有限）——
   // 边长超过约 420 m 时，自动减少楼内细节、栏杆与灌木密度，避免 vbsp 直接报 MAX_MAP_PLANES。
@@ -1069,7 +1093,8 @@ if (opt.webTextures && hasWeb) {
     // 【海岛修正】地形实际只铺到 TRECT（约 ±3220），而路线端点用的是地图半宽（约 ±4330）。
     // 之前的 10% 边距算出来是 ±3464，已经越过 0.95 岛缘（约 ±3059），终点安全屋落在海里。
     // 19% 边距 => 端点约 ±2685，约岛缘的 0.83；灯塔再压在 0.84 岛缘，二者只差几十 units。
-    const _routeMargin = opt.island ? 0.255 : 0.04;
+    // 【R619】oval 轮廓四角削圆，端点比方形路线更靠内（18%）；其它蒙版形状仍用 4% 对角端点。
+    const _routeMargin = opt.island ? 0.255 : (_shapeName === "oval" ? 0.18 : 0.04);
     const startP = [-halfX + spanX * _routeMargin, -halfY + spanY * _routeMargin];
     const endP = [halfX - spanX * _routeMargin, halfY - spanY * _routeMargin];
     log(`路线端点：起点 (${(startP[0] / UNITS_PER_METER).toFixed(0)}m, ${(startP[1] / UNITS_PER_METER).toFixed(0)}m)`
@@ -1079,7 +1104,12 @@ if (opt.webTextures && hasWeb) {
     const nlen = Math.hypot(nx, ny) || 1;
 
     // 线路形状：line(对角折线) / loop(环形，起点终点在同一条环上) / auto(随机)
-    const shape = opt.routeShape === "auto" ? (_shapeRr() < 0.5 ? "line" : "loop") : opt.routeShape;
+    // 【R619】蒙版形状（l/l2/i/oval）按西南→东北对角路线设计；指定 loop 或 auto 抽到 loop 时统一改走 line，
+    // 否则环线会跑到轮廓外被裁断（连通性/换关链会断）。
+    if (SHAPE_MASK_RECTS && opt.routeShape !== "auto" && opt.routeShape !== "line") {
+      log(`形状规划：${_shapeName} 仅支持对角折线，已忽略 --route-shape ${opt.routeShape}，改用 line`);
+    }
+    const shape = SHAPE_MASK_RECTS ? "line" : (opt.routeShape === "auto" ? (_shapeRr() < 0.5 ? "line" : "loop") : opt.routeShape);
     let pts = [];
     let closed = false;
     if (shape === "loop") {
@@ -1098,7 +1128,17 @@ if (opt.webTextures && hasWeb) {
         const t = i / 3;
         const bx = startP[0] + (endP[0] - startP[0]) * t;
         const by = startP[1] + (endP[1] - startP[1]) * t;
-        const jitter = (rr() - 0.5) * Math.min(spanX, spanY) * 0.32;
+        const jitter0 = (rr() - 0.5) * Math.min(spanX, spanY) * 0.32;
+        // 【R619】轮廓蒙版下，路点抖动若会把拐点甩进被切掉的死角，就依次尝试反向/减半/归零，
+        // 保证折线中轴始终落在轮廓内，安全屋与走廊不会孤悬到轮廓外。
+        let jitter = jitter0;
+        if (SHAPE_MASK_RECTS) {
+          const cands = [jitter0, -jitter0, jitter0 * 0.5, -jitter0 * 0.5, 0];
+          for (const cand of cands) {
+            const px = bx + (nx / nlen) * cand, py = by + (ny / nlen) * cand;
+            if (pointInShapeRects(SHAPE_MASK_RECTS, px, py)) { jitter = cand; break; }
+          }
+        }
         pts.push([bx + (nx / nlen) * jitter, by + (ny / nlen) * jitter]);
       }
       pts.push(endP);
@@ -1175,8 +1215,35 @@ if (opt.webTextures && hasWeb) {
       .map(([a, b, c, d]) => [Math.max(RECT[0], a), Math.max(RECT[1], b), Math.min(RECT[2], c), Math.min(RECT[3], d)])
       .filter(([a, b, c, d]) => c > a && d > b);
   }
-  const inRegion = ([x, y]) => REGION.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+  // 【R619】蒙版形状生效时，可玩区=规划轮廓（不再沿用被 cityBand 撑成整块方形的 REGION）；
+// 路线仍作玩法主轴，所有建筑/道路/农田/道具统一经 inRegion 落在轮廓内，死角不再生成任何内容。
+  const SHAPE_ACTIVE = !!SHAPE_MASK_RECTS;
+  const effectiveRegion = SHAPE_ACTIVE ? SHAPE_MASK_RECTS : REGION;
+  const inRegion = ([x, y]) => effectiveRegion.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
   const inRect = inRegion; // 所有"裁剪到生成区域"的判断统一走区域
+  // 形状规划统计：相对"用户请求的方形包围盒"的有效面积比，用来验收"死角确实被砍掉、且余下区域都被利用"
+  {
+    const _cov = coverageOfRects(effectiveRegion, _origRECT);
+    const _uPerM = UNITS_PER_METER * opt.scale;
+    const _reqAreaM2 = (4 * _origHalfX * _origHalfY) / (_uPerM * _uPerM);
+    const _effAreaM2 = _reqAreaM2 * _cov;
+    stats.mapShape = {
+      requested: String(opt.mapShape || "auto"),
+      resolved: _shapeName,
+      maskActive: SHAPE_ACTIVE,
+      maskRects: SHAPE_ACTIVE ? SHAPE_MASK_RECTS.length : 0,
+      coverageVsRequested: Number(_cov.toFixed(4)),
+      requestedAreaM2: Math.round(_reqAreaM2),
+      effectiveAreaM2: Math.round(_effAreaM2),
+      savedPercent: Number(((1 - _cov) * 100).toFixed(1)),
+      halfExtentsU: [Math.round(halfX), Math.round(halfY)],
+    };
+    if (_shapeName !== "square") {
+      log(`形状规划结果：${_shapeName}${SHAPE_ACTIVE ? "(蒙版)" : "(矩形)"}，有效面积 ${stats.mapShape.effectiveAreaM2} m²`
+        + ` / 请求方形 ${stats.mapShape.requestedAreaM2} m² = ${(stats.mapShape.coverageVsRequested * 100).toFixed(1)}%`
+        + `（减少死角 ${stats.mapShape.savedPercent}%）`);
+    }
+  }
   // 大图抽稀：路网笔刷太密会顶爆 MAX_MAP_PLANES，超过 380 m 时隔段生成
   const bigMap = (RECT[2] - RECT[0]) > 380 * UNITS_PER_METER * opt.scale;
   const roadStride = bigMap ? 3 : 1;
@@ -1199,7 +1266,9 @@ if (opt.webTextures && hasWeb) {
   // 路线模式下仍按可玩区域裁剪，外圈由底板 + 保险壳密封。
   // 海岛必须铺满整张 TRECT：海面、灯塔、码头经常在路线走廊外，
   // 只铺 REGION 会让海岸/灯塔悬空；这是海岛与城市路线图最关键的区别。
-  const terrainRegion = (opt.route && !opt.cityFull && !opt.island) ? REGION : [TRECT];
+  // 【R619】蒙版形状直接用地形围绕轮廓铺设（不再依赖 REGION 的方形城市带）；其余图保持原逻辑
+  const terrainRegion = SHAPE_ACTIVE ? SHAPE_MASK_RECTS
+    : ((opt.route && !opt.cityFull && !opt.island) ? REGION : [TRECT]);
   const inTerrainCell = (x0, y0, x1, y1) =>
     terrainRegion.some(([a, b, c, d]) => x1 >= a && x0 <= c && y1 >= b && y0 <= d);
 
@@ -1308,7 +1377,8 @@ if (opt.webTextures && hasWeb) {
       // 仍按 REGION 算会把 231m 的岛误判成一条窄走廊，格子被放宽到 20m，海岸全是方块。
       const areaU = opt.island
         ? Math.max(0, (TRECT[2] - TRECT[0]) * (TRECT[3] - TRECT[1]))
-        : REGION.reduce((s, [a, b, c, d]) => s + Math.max(0, c - a) * Math.max(0, d - b), 0);
+        // 【R619】蒙版形状下按实际可玩轮廓统计面积，避免仍按方形 RECT 放宽地形格数
+        : (SHAPE_ACTIVE ? effectiveRegion : REGION).reduce((s, [a, b, c, d]) => s + Math.max(0, c - a) * Math.max(0, d - b), 0);
       const manualCell = (opt.island ? Math.min(opt.terrainCellM, 5.6) : opt.terrainCellM) * UNITS_PER_METER * opt.scale;
       // 【2026-11-24】海岛/石山要近看山脊与岩壁，9.6m 的楔形网格会露出巨大的三角面。
       // 把海岛地形预算单独提高，格子收到约 4.5m；平原/城市图仍保留原预算，避免无谓膨胀。
@@ -10365,6 +10435,8 @@ function removeHallStrayWalls(text, boxes) {
     try {
       writeFileSync(_side, JSON.stringify({
         name: opt.name, seed: opt.seed, doorClearWidth: stats.doorClearWidth,
+        mapShape: stats.mapShape || null,          // 【R619】形状规划审计：解析名/蒙版/有效面积/相对请求方形覆盖率
+        regionRects: (SHAPE_ACTIVE ? effectiveRegion.length : REGION.length),
         doorCount: stats.doorCount, doorOrigin: stats.doorOrigin, doorAngles: stats.doorAngles,
         doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
         faceTags: stats.faceTags || [],
@@ -10573,7 +10645,8 @@ function removeHallStrayWalls(text, boxes) {
   const previewJson = outPath.replace(/\.vmf$/i, ".json");
   writeFileSync(previewJson, JSON.stringify({
     bounds: { x0: gx0, y0: gy0, x1: gx1, y1: gy1 },
-    region: REGION,                     // 可玩区域（--route 时是非矩形的一组矩形）
+    region: effectiveRegion,            // 【R619】实际可玩/可铺地轮廓（蒙版形状时为规划轮廓的矩形并集）
+    routeRegion: REGION,                // 路线走廊 + 广场（未受蒙版裁剪的原始区域，供调试对照）
     route: routePts,                    // 路线折线（起点→拐点→终点）
     topZ, scale: opt.scale, unitsPerMeter: UNITS_PER_METER, spawn: start,
     vscript: emitted.vscript, neonMaterials: emitted.vmtFiles,

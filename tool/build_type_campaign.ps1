@@ -406,7 +406,7 @@ if ($Base -notmatch '^[A-Za-z0-9_\-]+$') { throw "地图名只能用英文/数�
 $SafeRadius = switch ($Type) {
     'island'   { 110 }
     'highrise' { 110 }
-    'wheat'    { 75 }
+    'wheat'    { 110 }  # 【R619】75m 时大田四角校验全失败（实测 0 片田，见 R619 形状报告）；110m 实测旱作/水田均 2~3 片田且顶点≈2.9 万
     'metro'    { 80 }
     'maze'     { 110 }  # 迷宫不吃 radius，这里只用于中心点偏移
     # 【R517 第 6 类】桥类自带固定坐标系（桥轴 +X、总长 8704/9216/9216 units），
@@ -484,8 +484,15 @@ $TypeArgs = switch ($Type) {
 # 162.9/19.69%→150.2/6.19%）；c3 基线 131.3/4.55% 本就不亮，保持默认不压。
 $LevelExtraArgs = @{
     'metro' = @{
-        1 = @('--tone-min', '0.80')
-        2 = @('--tone-min', '0.80')
+        1 = @('--tone-min', '0.80', '--map-shape', 'wide')   # 【R619】三关先用 3:2 宽幅缩外包方盒，非矩形地下壳留 R620
+        2 = @('--tone-min', '0.80', '--map-shape', 'tall')
+        3 = @('--map-shape', 'wide')
+    }
+    # 【R619】高楼三关：椭圆（削四角）/ 工字形（挖两侧中段）/ 3:2 宽幅；三者都保留中心地标区，不用会切掉中心的 L 形
+    'highrise' = @{
+        1 = @('--map-shape', 'oval')
+        2 = @('--map-shape', 'h')
+        3 = @('--map-shape', 'wide')
     }
     # 【R429 M2-15】island 出生机位过曝（普查 174.1/22.60%）：island 默认下限本就是 0.9。
     # R427 先按 0.70 全量：裁剪达标（7.36%，降 67.4%），但亮度均值 136.5 偏低、同 BSP 四测 130.8–147.7（±8.5）。
@@ -495,10 +502,12 @@ $LevelExtraArgs = @{
         1 = @('--tone-min', '0.72')
     }
     # 【R618】田类三关：麦田与水田严格互斥（c1/c3 旱作金色小麦+轮作作物，c2 梯形水田）。
+    # 【R619】田类三关用"椭圆/3:2 宽幅"——110m 探针实测才放得下 88×77m 大田；椭圆保留 3 片田且只削四角（覆盖率 79.3%）
+    # （旧 75m 方形实测 fields=0；L/工字 42%~60% 臂宽装不下大田，因此不用蒙版窄臂形状）
     'wheat' = @{
-        1 = @('--farm-crop-mode', 'wheat')
-        2 = @('--farm-crop-mode', 'paddy')
-        3 = @('--farm-crop-mode', 'wheat')
+        1 = @('--farm-crop-mode', 'wheat', '--map-shape', 'oval')
+        2 = @('--farm-crop-mode', 'paddy', '--map-shape', 'oval')
+        3 = @('--farm-crop-mode', 'wheat', '--map-shape', 'wide')
     }
 }
 
