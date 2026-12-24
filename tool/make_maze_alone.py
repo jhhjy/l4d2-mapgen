@@ -99,11 +99,16 @@ _THEME_DEFS = {
         "label": "夜城街区",
         "desc": "水泥街区 + 钠灯 + 街景杂物，旧版默认风格",
         "sky": "sky_l4d_night02_hdr",
-        "floor": "concrete/concrete_floor_01",
+        # R621 曝光治理：用 VPK 解码实测基础亮度后换成暗色城市材质，而非继续盲降灯光。
+        # 原 concrete_floor_01（均值 131）与 floor_04（132）几乎同亮，改 concretefloor008a（93）才有明显压暗。
+        "floor": "concrete/concretefloor008a",
         "wall": "concrete/cinderwall02",
-        "wall_w": "concrete/cinderwall03b",
+        # 原 cinderwall03b 均值 193 接近白砖，换 sewer_concretewall02a（73）做深灰侧墙。
+        "wall_w": "concrete/sewer_concretewall02a",
         "wall_e": "concrete/concretewall040a",
-        "support": "metal/metalwall003a",
+        # 原 metalwall003a 均值 163 的米白竖瓦楞板在仰拍时大片发白，换 metalwall035a（88）锈蚀暗钢。
+        "support": "metal/metalwall035a",
+        # prodventa 均值 123 且有几何锈纹，比误换的 metal_corrugated01a（200 近纯米白）更适合做立面点缀。
         "accent": "metal/prodventa",
         "ceiling": None,
         "wall_h": (280, 320, 360, 400, 400, 400),
@@ -118,10 +123,13 @@ _THEME_DEFS = {
         "indoor": 0,
         "cave": 0,
         "prop_set": "city",
-        "light_main": "255 205 145 260",
-        "light_fill": "150 165 200 260",
-        "light_ambient": "150 165 200 260",
-        "light_ambient2": "70 80 105 140",
+        # R621 曝光治理：夜城主题原来 260 亮度环境光叠三盏 500 广场灯，向下机位大面积过曝；
+        # 第一轮降到 170/150/150 后浅色地砖的红通道仍有 29%~67% 像素打满 250，
+        # 第二轮再收敛到约 45%（120/105/100/52），让夜景靠暖灯池和冷补光形成层次。
+        "light_main": "255 205 145 120",
+        "light_fill": "115 140 185 105",
+        "light_ambient": "85 100 135 100",
+        "light_ambient2": "45 55 78 52",
         "sun_pitch": -18,
         "wall_band": 0,
     },
@@ -323,6 +331,129 @@ W = N * CELL  # 世界边长
 X0 = 0        # 世界原点（左下角）
 Y0 = 0
 
+# ============================================================================
+# 【R621 轮廓蒙版】不再让 15×15 网格一律长成正方形：按 MAZE_SHAPE 先筛出有效格，
+# 后续 DFS、回路、广场、房间、寻路、墙体、细节都只在有效格上生成。
+#   l     ：L 形（底边 8 行 + 右侧 8 列，切掉左上 7×7 角，N=15 切掉 21.8%）
+#   cross ：十字形（横竖各 7 格宽带，切掉四角 4×4×4=64 格，切掉 28.4%）
+#   ring  ：回字形（外圈 3 格环带 + 中央 5×5 大厅 + 四个方向 1 格宽连接颈，
+#            切掉环带与核心之间的 48 个角袋，切掉 21.3%）
+#   square：默认值，保持旧版整张方图，旧回归脚本不传 MAZE_SHAPE 时行为不变。
+# 蒙版只决定“哪些格有房间/可走”；外圈背景地面与远处边墙仍是整张安全垫层，
+# 可玩建筑轮廓由有效格与沿轮廓补的封边墙决定，蒙版外不再生成内部房间与装饰。
+# ============================================================================
+_SHAPE_RAW = os.environ.get("MAZE_SHAPE", "square").strip().lower()
+_SHAPE_ALIASES = {
+    "": "square", "square": "square", "rect": "square",
+    "l": "l", "l-shape": "l", "cross": "cross", "plus": "cross",
+    "十字": "cross", "ring": "ring", "回": "ring", "回字": "ring",
+}
+MAZE_SHAPE = _SHAPE_ALIASES.get(_SHAPE_RAW, _SHAPE_RAW)
+_mid0 = N // 2
+ALL_CELLS = {(i, j) for j in range(N) for i in range(N)}
+_USE_RING_PLAZAS = False
+if MAZE_SHAPE == "l" and N >= 11:
+    # L 形：下臂占底部 8/15 行，右臂占右侧 8/15 列；中央 5×5 大厅整体平移
+    # 到两臂交叠区（列 N-arm..N-arm+4），保证大厅、台地与南北中轴都在有效格内。
+    _arm = max(3, int(round(N * 8.0 / 15.0)))
+    ACTIVE_CELLS = {(i, j) for i in range(N) for j in range(N)
+                    if j < _arm or i >= N - _arm}
+    _HALL_I0 = N - _arm
+    _HALL_I1 = min(N - 1, _HALL_I0 + 4)
+    _HALL_J0 = max(0, _mid0 - 2)
+    _HALL_J1 = min(N - 1, _mid0 + 2)
+elif MAZE_SHAPE == "cross" and N >= 11:
+    # 十字形：横竖两条带都取 7 格宽，中央 5×5 大厅完整落在交叉区。
+    _band_half = max(1, int(round((N * 7.0 / 15.0 - 1.0) / 2.0)))
+    ACTIVE_CELLS = {(i, j) for i in range(N) for j in range(N)
+                    if abs(i - _mid0) <= _band_half or abs(j - _mid0) <= _band_half}
+    _HALL_I0 = max(0, _mid0 - 2)
+    _HALL_I1 = min(N - 1, _mid0 + 2)
+    _HALL_J0 = max(0, _mid0 - 2)
+    _HALL_J1 = min(N - 1, _mid0 + 2)
+elif MAZE_SHAPE == "ring" and N >= 11:
+    # 回字形：外圈环带 + 中央 5×5 大厅 + 四条 1 格宽连接颈，中轴整列保持连通。
+    _ring_w = max(2, int(round(N * 3.0 / 15.0)))
+    _hall_core = {(i, j)
+                  for i in range(max(0, _mid0 - 2), min(N - 1, _mid0 + 2) + 1)
+                  for j in range(max(0, _mid0 - 2), min(N - 1, _mid0 + 2) + 1)}
+    _ring_outer = {(i, j) for i in range(N) for j in range(N)
+                   if i < _ring_w or i >= N - _ring_w or j < _ring_w or j >= N - _ring_w}
+    _ring_necks = set()
+    for _j in range(_ring_w, N - _ring_w):
+        for _i in range(_ring_w, N - _ring_w):
+            if _i == _mid0 and (_j < _mid0 - 2 or _j > _mid0 + 2):
+                _ring_necks.add((_i, _j))
+            if _j == _mid0 and (_i < _mid0 - 2 or _i > _mid0 + 2):
+                _ring_necks.add((_i, _j))
+    ACTIVE_CELLS = _ring_outer | _hall_core | _ring_necks
+    _HALL_I0 = max(0, _mid0 - 2)
+    _HALL_I1 = min(N - 1, _mid0 + 2)
+    _HALL_J0 = max(0, _mid0 - 2)
+    _HALL_J1 = min(N - 1, _mid0 + 2)
+    _USE_RING_PLAZAS = True
+else:
+    if MAZE_SHAPE not in ("square", "l", "cross", "ring"):
+        print(f"[warn] 未知 MAZE_SHAPE={_SHAPE_RAW!r}，回落到 square")
+    elif MAZE_SHAPE != "square":
+        print(f"[warn] MAZE_SHAPE={MAZE_SHAPE} 需要 N>=11（当前 N={N}），回落到 square")
+    MAZE_SHAPE = "square"
+    ACTIVE_CELLS = set(ALL_CELLS)
+    _HALL_I0 = max(0, _mid0 - 2)
+    _HALL_I1 = min(N - 1, _mid0 + 2)
+    _HALL_J0 = max(0, _mid0 - 2)
+    _HALL_J1 = min(N - 1, _mid0 + 2)
+
+# 硬校验：出生格、出口格、中央大厅必须全部落在有效格内，否则后续整图逻辑不成立。
+if ((_mid0, 0) not in ACTIVE_CELLS or (_mid0, N - 1) not in ACTIVE_CELLS
+        or any((i, j) not in ACTIVE_CELLS
+               for i in range(_HALL_I0, _HALL_I1 + 1)
+               for j in range(_HALL_J0, _HALL_J1 + 1))):
+    raise RuntimeError(f"MAZE_SHAPE={MAZE_SHAPE} 蒙版不包含出生/出口/中央大厅，拒绝生成")
+
+_SHAPE_LABELS = {"square": "方形", "l": "L形", "cross": "十字形", "ring": "回字形"}
+_total_cells = N * N
+_active_cells = len(ACTIVE_CELLS)
+_removed_cells = _total_cells - _active_cells
+SHAPE_META = {
+    "name": MAZE_SHAPE,
+    "label": _SHAPE_LABELS[MAZE_SHAPE],
+    "gridN": N,
+    "totalCells": _total_cells,
+    "activeCells": _active_cells,
+    "removedCells": _removed_cells,
+    "coveragePercent": round(_active_cells * 100.0 / _total_cells, 2),
+    "removedPercent": round(_removed_cells * 100.0 / _total_cells, 2),
+    "footprintAreaU2": _active_cells * CELL * CELL,
+    "bboxAreaU2": _total_cells * CELL * CELL,
+    "hall": {"i0": _HALL_I0, "i1": _HALL_I1, "j0": _HALL_J0, "j1": _HALL_J1},
+    # rows 用高位在上（j=N-1 在上）的俯视排布，方便报告与人工目检
+    "maskRows": ["".join("#" if (i, j) in ACTIVE_CELLS else "." for i in range(N))
+                 for j in range(N - 1, -1, -1)],
+}
+
+
+def _active_cell_nearest(i, j):
+    """返回离 (i,j) 最近的有效格；固定点位若落在蒙版外则吸附到轮廓内。"""
+    i = max(0, min(N - 1, int(i)))
+    j = max(0, min(N - 1, int(j)))
+    if (i, j) in ACTIVE_CELLS:
+        return (i, j)
+    best = None
+    for ci, cj in ACTIVE_CELLS:
+        key = (abs(ci - i) + abs(cj - j), cj, ci)
+        if best is None or key < best[0]:
+            best = (key, ci, cj)
+    return (best[1], best[2])
+
+
+def _active_point_near(px, py):
+    """把任意世界坐标吸附到最近有效格中心，避免固定补给/道具落到蒙版外。"""
+    i = int((px - X0) // CELL)
+    j = int((py - Y0) // CELL)
+    ci, cj = _active_cell_nearest(i, j)
+    return (X0 + ci * CELL + CELL / 2, Y0 + cj * CELL + CELL / 2)
+
 vmf = VMF()
 vmf.spawn["classname"] = "worldspawn"
 # 主题决定天空盒：夜城/洞窟/机关/地下都用 night02；遗迹用 predawn02 的晨昏光。
@@ -355,15 +486,15 @@ def idx(i, j):
     return j * N + i
 def ekey(a, b):
     return (a, b) if a < b else (b, a)
-stack = [(0, 0)]
-seen.add(idx(0, 0))
+stack = [(_mid0, 0)]
+seen.add(idx(_mid0, 0))
 while stack:
     i, j = stack[-1]
     nbs = []
-    if i > 0 and idx(i - 1, j) not in seen: nbs.append((i - 1, j))
-    if i < N - 1 and idx(i + 1, j) not in seen: nbs.append((i + 1, j))
-    if j > 0 and idx(i, j - 1) not in seen: nbs.append((i, j - 1))
-    if j < N - 1 and idx(i, j + 1) not in seen: nbs.append((i, j + 1))
+    if i > 0 and (i - 1, j) in ACTIVE_CELLS and idx(i - 1, j) not in seen: nbs.append((i - 1, j))
+    if i < N - 1 and (i + 1, j) in ACTIVE_CELLS and idx(i + 1, j) not in seen: nbs.append((i + 1, j))
+    if j > 0 and (i, j - 1) in ACTIVE_CELLS and idx(i, j - 1) not in seen: nbs.append((i, j - 1))
+    if j < N - 1 and (i, j + 1) in ACTIVE_CELLS and idx(i, j + 1) not in seen: nbs.append((i, j + 1))
     if not nbs:
         stack.pop()
         continue
@@ -371,13 +502,19 @@ while stack:
     open_edges.add(ekey(idx(i, j), idx(ni, nj)))
     seen.add(idx(ni, nj))
     stack.append((ni, nj))
+# 蒙版必须整体连通：DFS 必须覆盖每一个有效格，否则直接报错而不是带病出图。
+if len(seen) != len(ACTIVE_CELLS):
+    _miss = sorted(ACTIVE_CELLS - {(v % N, v // N) for v in seen})
+    raise RuntimeError(f"MAZE_SHAPE={MAZE_SHAPE} DFS 未覆盖全部有效格，缺失 {len(_miss)} 个：{_miss[:12]}")
 # 额外回路：洞窟更少（要"坑道感"，但不能断连），机关/地下更多（方便绕开机关）
 LOOP_RATE = float(os.environ.get("MAZE_LOOP", str(TCFG["loop"])))
 for j in range(N):
     for i in range(N):
-        if i < N - 1 and ekey(idx(i, j), idx(i + 1, j)) not in open_edges and random.random() < LOOP_RATE:
+        if (i, j) not in ACTIVE_CELLS:
+            continue
+        if i < N - 1 and (i + 1, j) in ACTIVE_CELLS and ekey(idx(i, j), idx(i + 1, j)) not in open_edges and random.random() < LOOP_RATE:
             open_edges.add(ekey(idx(i, j), idx(i + 1, j)))
-        if j < N - 1 and ekey(idx(i, j), idx(i, j + 1)) not in open_edges and random.random() < LOOP_RATE:
+        if j < N - 1 and (i, j + 1) in ACTIVE_CELLS and ekey(idx(i, j), idx(i, j + 1)) not in open_edges and random.random() < LOOP_RATE:
             open_edges.add(ekey(idx(i, j), idx(i, j + 1)))
 
 # ---- 空间结构：庭院 + 大厅 + 走廊三层，替掉"纯一格宽迷宫" ----
@@ -403,34 +540,46 @@ elif _PROFILE == "ruins":
 else:  # city 保持旧版三处
     _plaza_specs = [(2, 2, 2, 2), (N - 8, 3, 2, 2), (3, N - 8, 2, 2)]
 
-# 统一裁剪到地图内，并按四元组去重；N=11 这种小图不会出现重叠岩室
+# R621：回字形外圈环带只有 3 格宽，旧版 2×2 广场都跨到角袋里，改放到四段环带。
+if _USE_RING_PLAZAS:
+    _plaza_specs = [(4, 1, 2, 2), (N - 6, N - 3, 2, 2),
+                    (1, 5, 2, 2), (N - 3, N - 8, 2, 2)]
+
+# 统一裁剪到地图内，并按四元组去重；再过滤掉任何越出轮廓蒙版的庭院。
 _PLAZAS = []
 for _ri, _rj, _rw, _rh in _plaza_specs:
     _ri = max(1, min(N - 3, _ri))
     _rj = max(1, min(N - 3, _rj))
     _rw = max(2, min(_rw, N - 1 - _ri))
     _rh = max(2, min(_rh, N - 1 - _rj))
+    if not all((_ri + _di, _rj + _dj) in ACTIVE_CELLS
+               for _di in range(_rw) for _dj in range(_rh)):
+        continue
     if (_ri, _rj, _rw, _rh) not in _PLAZAS:
         _PLAZAS.append((_ri, _rj, _rw, _rh))
 
 for _ri, _rj, _rw, _rh in _PLAZAS:
     for _di in range(_rw):
         for _dj in range(_rh):
-            if _ri + _di < N - 1:
+            # R621：广场外沿开放边必须两端都在蒙版内；回字形广场贴近环带内侧时，
+            # 旧写法会把边连到角袋非有效格，导致 route 反推有效格多 4 个并留下无主门洞。
+            if _ri + _di < N - 1 and (_ri + _di + 1, _rj + _dj) in ACTIVE_CELLS:
                 open_edges.add(ekey(idx(_ri + _di, _rj + _dj), idx(_ri + _di + 1, _rj + _dj)))
-            if _rj + _dj < N - 1:
+            if _rj + _dj < N - 1 and (_ri + _di, _rj + _dj + 1) in ACTIVE_CELLS:
                 open_edges.add(ekey(idx(_ri + _di, _rj + _dj), idx(_ri + _di, _rj + _dj + 1)))
     # 洞窟岩室不用删边来"削角"——删边可能切断外部邻居的唯一通路。
     # 圆角感交给后面的实体岩柱/岩壁凸起来做，连通性永远优先。
 
-# 中央大厅：从 3×3 扩到 5×5（1280×1280 单位），是全图唯一的大空间
-for _di in range(-2, 3):
-    for _dj in range(-2, 3):
-        _i, _j = mid + _di, mid + _dj
-        if 0 <= _i < N - 1:
-            open_edges.add(ekey(idx(_i, _j), idx(_i + 1, _j)))
-        if 0 <= _j < N - 1:
-            open_edges.add(ekey(idx(_i, _j), idx(_i, _j + 1)))
+# 中央大厅：5×5（1280×1280 单位），是全图唯一的大空间；R621 起大厅范围按轮廓
+# 蒙版平移/夹取（L 形大厅整体落在两臂交叠区），仍保证 25 格全部有效。
+for _hj in range(_HALL_J0, _HALL_J1 + 1):
+    for _hi in range(_HALL_I0, _HALL_I1 + 1):
+        if (_hi, _hj) not in ACTIVE_CELLS:
+            continue
+        if _hi < _HALL_I1 and (_hi + 1, _hj) in ACTIVE_CELLS:
+            open_edges.add(ekey(idx(_hi, _hj), idx(_hi + 1, _hj)))
+        if _hj < _HALL_J1 and (_hi, _hj + 1) in ACTIVE_CELLS:
+            open_edges.add(ekey(idx(_hi, _hj), idx(_hi, _hj + 1)))
 
 # 街区庭院：随机 N 处 2×2 / 3×2 全打通，避开中央大厅、主线两侧与南北端
 # 用固定种子随机，所以同一份代码 + 同一 N 会稳定生成同一套庭院，方便排查。
@@ -441,12 +590,23 @@ _room_shapes = {"cave": [3, 2], "mechanism": [2, 3], "facility": [2, 3],
                 "ruins": [3, 2, 2]}.get(_PROFILE, [2, 2, 3])
 while len(_room_seeds) < ROOMS_N and _room_try < 600:
     _room_try += 1
-    _ri = random.randint(1, N - 4)
-    _rj = random.randint(3, N - 4)
-    _rw = random.choice(_room_shapes)
-    _rh = random.choice([2, 2])
+    if _USE_RING_PLAZAS:
+        # 回字形只有外圈 3 格环带可放整块庭院：左右环带各取 2 格宽，沿纵向错开。
+        _ri = random.choice([1, N - 3])
+        _rj = random.randint(3, N - 4)
+        _rw = 2
+        _rh = random.choice([2, 2])
+    else:
+        _ri = random.randint(1, N - 4)
+        _rj = random.randint(3, N - 4)
+        _rw = random.choice(_room_shapes)
+        _rh = random.choice([2, 2])
     # 避开中央大厅（mid±3）
     if abs(_ri - mid) <= 3 and abs(_rj - mid) <= 3:
+        continue
+    # R621：庭院矩形必须整块落在轮廓蒙版内，蒙版外一格都不生成房间。
+    if not all((_ri + _di, _rj + _dj) in ACTIVE_CELLS
+               for _di in range(_rw) for _dj in range(_rh)):
         continue
     # 避免两处庭院连成一大片空地
     if any(abs(_ri - _a) < _w + 1 and abs(_rj - _b) < _h + 1 for _a, _b, _w, _h in _room_seeds):
@@ -469,6 +629,12 @@ for j in range(N - 1):
     e = ekey(idx(mid, j), idx(mid, j + 1))
     spine_edges.add(e)
 if os.environ.get("MAZE_SPINE", "0") == "1":
+    open_edges.update(spine_edges)
+if MAZE_SHAPE == "ring":
+    # R621：回字轮廓的核心 5×5 大厅由四条 1 格连接颈接进外环；若不强制打开中央列，
+    # DFS 生成树会把主路拆到外环绕一圈（实测 pathCells=29 且完全绕开大厅，
+    # 导致垂直台地被跳过）。这里只对 ring 打开中央列，让出生→出口最短主路沿中轴
+    # 穿过核心大厅，保持与方形版一致的垂直台地玩法。
     open_edges.update(spine_edges)
 # 可选：只关掉中央列指定的几段（逗号分隔的 j），让主路在大方向上绕行，
 # 但不把整列都拆掉，先避开“整列关门”会触发的启动崩溃。
@@ -644,10 +810,12 @@ def _quest_shape_path(start_cell, goal_cell, avoid_cells):
 #     单级深 32，整段楼梯正好吃掉一格 256；
 #   · 只抬主路经过的那一段，不是全图抬高，所以不会改变其他走廊的 NAV。
 # ============================================================================
+# R621：大厅范围由轮廓蒙版预先算好（普通/十字/回字为正中 5×5，L 形平移进交叠区），
+# 垂直台地的宽度与换列都夹在这组边界里，保证台地/楼梯格全部有效。
 _QUEST_HALL = {
     (_hi, _hj)
-    for _hi in range(max(0, mid - 2), min(N - 1, mid + 2) + 1)
-    for _hj in range(max(0, mid - 2), min(N - 1, mid + 2) + 1)
+    for _hi in range(_HALL_I0, _HALL_I1 + 1)
+    for _hj in range(_HALL_J0, _HALL_J1 + 1)
 }
 
 
@@ -714,7 +882,14 @@ if _QUEST_VERT_ON:
         _vi = _vr[0][0]
         # R431（M3-01）：台面加宽到 3 格（768），起点夹在大厅格子 [mid-2, mid] 内，
         # 既不越过大厅墙，也保证主路所在格始终落在台面上。
-        _vlo_i = max(mid - 2, min(_vi - 1, mid))
+        # R621 回字形修复：回字形大厅只有 5 格宽，3 格楼梯若居中会在大厅两侧各留 1 格
+        # 窄夹缝；nav_generate 会把贴着阶梯与墙的窄条小区域误判为障碍顶候选后销毁，
+        # 而引擎的 DestroyArea 不从空间网格摘除旧指针，随后 CustomAnalysis 命中即崩溃。
+        # 回字形改为贴大厅左墙布置（与 L/十字 的贴墙做法一致），右侧留出 2 格宽通道。
+        if MAZE_SHAPE == "ring":
+            _vlo_i = _HALL_I0
+        else:
+            _vlo_i = max(_HALL_I0, min(_vi - 1, _HALL_I1 - 2))
         _vhi_i = _vlo_i + 2
         _deck_j0, _deck_j1 = _deck_run[0][1], _deck_run[-1][1]
         _vx0, _vx1 = X0 + _vlo_i * CELL, X0 + (_vhi_i + 1) * CELL
@@ -732,7 +907,7 @@ if _QUEST_VERT_ON:
     else:
         _vj = _vr[0][1]
         # R431（M3-01）：横向同样 3 格并夹在大厅内，理由同 y 轴分支。
-        _vlo_j = max(mid - 2, min(_vj - 1, mid))
+        _vlo_j = max(_HALL_J0, min(_vj - 1, _HALL_J1 - 2))
         _vhi_j = _vlo_j + 2
         _deck_i0, _deck_i1 = _deck_run[0][0], _deck_run[-1][0]
         _vy0, _vy1 = Y0 + _vlo_j * CELL, Y0 + (_vhi_j + 1) * CELL
@@ -759,6 +934,7 @@ if _QUEST_VERT_ON:
     for _di in range(max(0, _vi_min - 1), min(N - 1, _vi_max + 2)):
         for _dj in range(max(0, _vj_min - 1), min(N - 1, _vj_max + 2)):
             _QUEST_VERT_AVOID.add((_di, _dj))
+    _QUEST_VERT_AVOID.update(_QUEST_VERT_DECK)   # R621：3 格宽台面整体都算禁区，不只中轴±1
     _QUEST_VERT_BOUNDS = (_vx0, _vy0, _vx1, _vy1, _VDECK_Z)
     print(f"[vert] axis={_QUEST_VERT_AXIS} deckCells={len(_QUEST_VERT_DECK)} "
           f"run={_vr[0]}->{_vr[-1]} stairs={len(_QUEST_VERT_STAIRS)}")
@@ -837,14 +1013,33 @@ while _QUEST_FRONTIER:
 _QUEST_BRANCH_CANDS = []
 for _k in range(N * N):
     _ci, _cj = _k % N, _k // N
-    if (_ci, _cj) in _QUEST_PATH_SET:
+    if (_ci, _cj) not in ACTIVE_CELLS or (_ci, _cj) in _QUEST_PATH_SET:
         continue
     if _cj <= 2 or _cj >= N - 3:
         continue
     if len(_QUEST_ADJ[_k]) != 1 or _QUEST_DIST.get(_k, 0) < 2:
         continue
+    if (_ci, _cj) in _QUEST_VERT_AVOID or (_ci, _cj) in _QUEST_VERT_DECK:
+        continue
     _QUEST_BRANCH_CANDS.append((_QUEST_DIST[_k], _ci, _cj))
 _QUEST_BRANCH_CANDS.sort(reverse=True)
+# R621：高回路率 + 轮廓蒙版后，纯死胡同可能不足 3 个（实测 15×15 城市主题只有 1 个）。
+# 旧逻辑此时会退回固定坐标油桶，固定点落在蒙版外就失效；改为继续从“离主路最远、
+# 不在主路/台地/楼梯/障碍上”的有效格补足，仍保证三桶油必须离开主路去取。
+if len(_QUEST_BRANCH_CANDS) < 3:
+    _seen_branch = {(_ci, _cj) for _d, _ci, _cj in _QUEST_BRANCH_CANDS}
+    _extra_branch = []
+    for _k in range(N * N):
+        _ci, _cj = _k % N, _k // N
+        if (_ci, _cj) not in ACTIVE_CELLS or (_ci, _cj) in _QUEST_PATH_SET:
+            continue
+        if (_ci, _cj) in _seen_branch or (_ci, _cj) in _QUEST_VERT_AVOID or (_ci, _cj) in _QUEST_VERT_DECK:
+            continue
+        if _QUEST_DIST.get(_k, 0) < 2 or len(_QUEST_ADJ[_k]) < 1:
+            continue
+        _extra_branch.append((_QUEST_DIST[_k], _ci, _cj))
+    _extra_branch.sort(reverse=True)
+    _QUEST_BRANCH_CANDS.extend(_extra_branch)
 
 # 贪心选三处，彼此至少隔 4 格，避免三桶油挤在同一片角落。
 _QUEST_GAS_REQ = 3
@@ -1358,13 +1553,17 @@ def _wall_dress(cx, cy, vertical, h, mat):
 
 for j in range(N):
     for i in range(N):
+        if (i, j) not in ACTIVE_CELLS:
+            continue
         cx, cy = X0 + i * CELL, Y0 + j * CELL
-        if i < N - 1 and ekey(idx(i, j), idx(i + 1, j)) not in open_edges:
+        # R621：只给“两端都有效且未打开”的格间边砌内墙；有效格/蒙版外的边界
+        # 由下方的外轮廓封边墙统一补，蒙版外不再生成任何房间隔墙。
+        if i < N - 1 and (i + 1, j) in ACTIVE_CELLS and ekey(idx(i, j), idx(i + 1, j)) not in open_edges:
             _wh = _wall_h(i, j, True)
             _wm = _wall_mat(i)
             _wall_body(cx, cy, True, _wh, _wm)
             _wall_dress(cx, cy, True, _wh, _wm)
-        if j < N - 1 and ekey(idx(i, j), idx(i, j + 1)) not in open_edges:
+        if j < N - 1 and (i, j + 1) in ACTIVE_CELLS and ekey(idx(i, j), idx(i, j + 1)) not in open_edges:
             _wh = _wall_h(i, j, False)
             _wm = _wall_mat(i)
             _wall_body(cx, cy, False, _wh, _wm)
@@ -1391,6 +1590,8 @@ if CEILING_MAT:
             if _j % 3 != 0:
                 continue
             for _i in range(1, N):
+                if (_i, _j) not in ACTIVE_CELLS:
+                    continue
                 _lx = X0 + _i * CELL
                 _ly = Y0 + _j * CELL
                 box((_lx + 40, _ly + 40, H - 14), (_lx + CELL - 40, _ly + CELL - 40, H - 2), ACCENT)
@@ -1404,10 +1605,84 @@ GATE = 110
 gx = X0 + (N // 2) * CELL + (CELL - GATE) // 2
 CX = X0 + W / 2
 CY = Y0 + W / 2
-box((X0, Y0, 0), (gx, Y0 + T, H), WALL)
-box((gx + GATE, Y0, 0), (X0 + W, Y0 + T, H), WALL)
-box((X0, Y0 + W - T, 0), (gx, Y0 + W, H), WALL)
-box((gx + GATE, Y0 + W - T, 0), (X0 + W, Y0 + W, H), WALL)
+
+# ---- R621 轮廓封边墙 ----
+# 旧版南/北外墙照整张方图从 0 铺到 W；现在先取蒙版最底/最顶一行有效格的连续段，
+# 只在这些段上砌墙（门洞仍按 gx..gx+GATE 扣除），再把出生/出口小房间宽度并进去，
+# 避免 L 形出口房间西侧出现墙缝。东西两侧与蒙版内凹边界逐格补 24 厚墙+墙裙。
+def _mask_row_runs(_row_j):
+    """返回某一行的有效格列区间 [(i0, i1), ...]，含首尾。"""
+    _runs = []
+    _start = None
+    for _i in range(N + 1):
+        _on = _i < N and (_i, _row_j) in ACTIVE_CELLS
+        if _on and _start is None:
+            _start = _i
+        elif not _on and _start is not None:
+            _runs.append((_start, _i - 1))
+            _start = None
+    return _runs
+
+
+def _merge_x_intervals(_raw):
+    """合并重叠/相接的世界 x 区间，避免封边墙与房间接口重复叠面。"""
+    _iv = sorted((float(_a), float(_b)) for _a, _b in _raw if _b > _a)
+    if not _iv:
+        return []
+    _out = [_iv[0]]
+    for _a, _b in _iv[1:]:
+        if _a <= _out[-1][1] + 0.5:
+            _out[-1] = (_out[-1][0], max(_out[-1][1], _b))
+        else:
+            _out.append((_a, _b))
+    return _out
+
+
+def _split_gate_x(_xa, _xb):
+    """从一段 x 区间里扣掉南北门洞 [gx, gx+GATE]。"""
+    _seg = []
+    if _xa < gx:
+        _seg.append((_xa, min(_xb, float(gx))))
+    if _xb > gx + GATE:
+        _seg.append((max(_xa, float(gx + GATE)), _xb))
+    return [(_a, _b) for _a, _b in _seg if _b - _a > 0.5]
+
+
+# 南外墙（含入口走廊宽度）与北外墙（含出口房间宽度）分别并入有效段。
+_south_iv = [(X0 + _i0 * CELL, X0 + (_i1 + 1) * CELL) for _i0, _i1 in _mask_row_runs(0)]
+_south_iv.append((gx - 420.0, gx + GATE + 420.0))
+for _xa, _xb in _merge_x_intervals(_south_iv):
+    for _sa, _sb in _split_gate_x(_xa, _xb):
+        box((_sa, Y0, 0), (_sb, Y0 + T, H), WALL)
+_north_iv = [(X0 + _i0 * CELL, X0 + (_i1 + 1) * CELL) for _i0, _i1 in _mask_row_runs(N - 1)]
+_north_iv.append((gx - 220.0, gx + GATE + 220.0))
+for _xa, _xb in _merge_x_intervals(_north_iv):
+    for _sa, _sb in _split_gate_x(_xa, _xb):
+        box((_sa, Y0 + W - T, 0), (_sb, Y0 + W, H), WALL)
+
+# 其余轮廓边界：每个有效格朝“非有效格或图外”的每一面，用与内墙同规格的
+# 墙体/墙裙/压顶封闭；东西外边界也封闭（旧版这里是敞开的，可绕出迷宫外侧）。
+for _j in range(N):
+    for _i in range(N):
+        if (_i, _j) not in ACTIVE_CELLS:
+            continue
+        _cx, _cy = X0 + _i * CELL, Y0 + _j * CELL
+        if _i == 0 or (_i - 1, _j) not in ACTIVE_CELLS:
+            _wh = _wall_h(_i, _j, True); _wm = _wall_mat(_i)
+            _wall_body(_cx - CELL, _cy, True, _wh, _wm)
+            _wall_dress(_cx - CELL, _cy, True, _wh, _wm)
+        if _i == N - 1 or (_i + 1, _j) not in ACTIVE_CELLS:
+            _wh = _wall_h(_i, _j, True); _wm = _wall_mat(_i)
+            _wall_body(_cx, _cy, True, _wh, _wm)
+            _wall_dress(_cx, _cy, True, _wh, _wm)
+        if _j > 0 and (_i, _j - 1) not in ACTIVE_CELLS:
+            _wh = _wall_h(_i, _j, False); _wm = _wall_mat(_i)
+            _wall_body(_cx, _cy - CELL, False, _wh, _wm)
+            _wall_dress(_cx, _cy - CELL, False, _wh, _wm)
+        if _j < N - 1 and (_i, _j + 1) not in ACTIVE_CELLS:
+            _wh = _wall_h(_i, _j, False); _wm = _wall_mat(_i)
+            _wall_body(_cx, _cy, False, _wh, _wm)
+            _wall_dress(_cx, _cy, False, _wh, _wm)
 
 # ---- 跨街梁：在部分走廊上方架一道横梁，做出"过街楼 / 管道桥"的纵深 ----
 # 只在"走廊两侧都是实墙且墙足够高"的开放边上架梁，梁端才落得稳；
@@ -1418,6 +1693,9 @@ _BEAM_COUNT = int(os.environ.get("MAZE_BEAMS", str(TCFG["beams"])))
 _beam_cands = []
 for _j in range(1, N - 1):
     for _i in range(N - 1):
+        if not all(_c in ACTIVE_CELLS for _c in ((_i, _j - 1), (_i, _j), (_i, _j + 1),
+                                                (_i + 1, _j - 1), (_i + 1, _j), (_i + 1, _j + 1))):
+            continue
         if (ekey(idx(_i, _j), idx(_i + 1, _j)) in open_edges
                 and ekey(idx(_i, _j - 1), idx(_i, _j)) not in open_edges
                 and ekey(idx(_i, _j), idx(_i, _j + 1)) not in open_edges
@@ -1430,6 +1708,9 @@ for _j in range(1, N - 1):
             _beam_cands.append(("v", _i, _j))
 for _j in range(N - 1):
     for _i in range(1, N - 1):
+        if not all(_c in ACTIVE_CELLS for _c in ((_i - 1, _j), (_i, _j), (_i + 1, _j),
+                                                (_i - 1, _j + 1), (_i, _j + 1), (_i + 1, _j + 1))):
+            continue
         if (ekey(idx(_i, _j), idx(_i, _j + 1)) in open_edges
                 and ekey(idx(_i - 1, _j), idx(_i, _j)) not in open_edges
                 and ekey(idx(_i + 1, _j), idx(_i, _j)) not in open_edges
@@ -1738,7 +2019,11 @@ for s, (kind, i, j) in enumerate(cands[_SLIDER_START:_SLIDER_START + SLIDER_N]):
     sdoor = Entity(vmf, {"classname": "func_door", "targetname": f"maze_slider_{s}", "origin": f"{org[0]} {org[1]} {org[2]}", "angles": "0 0 0", "speed": "42", "wait": "4", "distance": "170", "spawnflags": "0"}, solids=[panel])
     vmf.add_ent(sdoor)
     timer_s.add_out(Output("OnTimer", sdoor, "Toggle", "", 0))
-    vmf.create_ent("light", origin=f"{org[0]} {org[1]} {H - 50}", _light="255 30 20 420", _distance="700")
+    # R621 曝光治理：山洞岩壁偏暖红，原 420 纯红灯（30/20）叠地刺红灯会把油桶支路整面打红到 43%~53% 过曝；
+    # 洞窟主题收敛为低强度橙红警示灯，其他主题保持原样。
+    _slider_light = "255 90 45 100" if THEME == "cave" else "255 30 20 420"
+    _slider_dist = "460" if THEME == "cave" else "700"
+    vmf.create_ent("light", origin=f"{org[0]} {org[1]} {H - 50}", _light=_slider_light, _distance=_slider_dist)
 
 # 入口安全屋：给出生点一个明确的室内空间，正面开口通向迷宫
 E0X = gx - 420
@@ -2021,9 +2306,9 @@ if QUEST_ON and _QUEST_GASCAN_SPOTS:
     print(f"[quest] gascans={_GASCAN_SPOTS}")
 else:
     _GASCAN_SPOTS = [
-        (CX - CELL * 2.0, Y0 + int(W * 0.82)),   # 出口前偏西，拐个弯就到
-        (CX + CELL * 2.0, Y0 + int(W * 0.70)),   # 出口前偏东，贴着东侧走
-        (CX,              Y0 + int(W * 0.50)),   # 中庭中心，路过顺手拿
+        _active_point_near(CX - CELL * 2.0, Y0 + int(W * 0.82)),   # 出口前偏西，拐个弯就到
+        _active_point_near(CX + CELL * 2.0, Y0 + int(W * 0.70)),   # 出口前偏东，贴着东侧走
+        _active_point_near(CX,              Y0 + int(W * 0.50)),   # 中庭中心，路过顺手拿
     ]
 for _gi, (_gx, _gy) in enumerate(_GASCAN_SPOTS):
     # R516 修复：weapon_gascan 是 CPhysicsProp 派生体，必须显式给 model，
@@ -2031,6 +2316,11 @@ for _gi, (_gx, _gy) in enumerate(_GASCAN_SPOTS):
     # 玩家进迷宫后根本看不到油桶（quest_gascan 玩法直接失效）。
     vmf.create_ent("weapon_gascan", origin=f"{int(_gx)} {int(_gy)} 16", angles="0 0 0",
                    model="models/props_junk/gascan001a.mdl")
+    # R621 曝光治理：机关主题的暗金属墙会吞掉邻格灯光，c3 的远端油桶支路实拍曾整组黑场（mean 8~23）；
+    # 只给机关主题的每个油桶补一盏暖色局部信标，既救回可读性也充当取油目标提示，其他主题不变。
+    if THEME == "mechanism":
+        vmf.create_ent("light", origin=f"{int(_gx)} {int(_gy)} 88",
+                       _light="255 170 95 200", _distance="460")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
                _light="255 245 225 420", _distance="900")
 vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {Y0 + W + 380} 4",
@@ -2165,9 +2455,14 @@ if BOSS_ON:
 # 玩家刚跨进尸潮区，怪直接在脚下生成；挪到 CY+300 后，玩家进门先看到 500 单位外
 # 的怪冲过来，有反应时间，也不会再被卡在自家胶囊体里。
 _manual_zombies = []
+# R621：原落点 CY+300 落在抬高台地（z0..96 实心块）内部；改到中心列第 11 行，
+# 该格在 L / 十字 / 回字里都属于有效格且位于台地与楼梯之外。
+_manual_cell = _active_cell_nearest(mid, min(N - 1, int(round(N * 0.73))))
+_manual_cx = X0 + _manual_cell[0] * CELL + CELL / 2
+_manual_cy = Y0 + _manual_cell[1] * CELL + CELL / 2
 for _zi in range(3):
     _zs = vmf.create_ent("info_zombie_spawn", targetname=f"maze_manual_zombie_{_zi}",
-                               origin=f"{CX + (_zi - 1) * 70} {CY + 300} 4",
+                               origin=f"{_manual_cx + (_zi - 1) * 70} {_manual_cy} 4",
                                angles="0 0 0", population="default")
     if BOSS_ON:
         _panic.add_out(Output("OnStartTouch", _zs, "SpawnZombie", "", 0))
@@ -2176,7 +2471,20 @@ for _zi in range(3):
 # P4-2 中央警报按钮：玩家主动按 E 触发尸潮，用风险换节奏
 # func_button 是 SolidClass，需要 brush；spawnflags 32 = "Use Activates"。
 # 接 OnPressed 到 director.PanicEvent，并同时唤醒三个手动刷怪点。
-_alarm_solid = vmf.make_prism(Vec(CX - 280, CY + 200, 40), Vec(CX - 232, CY + 248, 88), METAL).solid
+# R621：警报按钮从大厅有效格中挑“离东北角最近且不在台地/楼梯禁区”的一格；
+# 旧固定坐标在 L 形蒙版外，且与台地/楼梯体积重叠，按钮会埋进实心地板。
+_alarm_cand = []
+for _ai in range(_HALL_I0, _HALL_I1 + 1):
+    for _aj in range(_HALL_J0, _HALL_J1 + 1):
+        if (_ai, _aj) in ACTIVE_CELLS and (_ai, _aj) not in _QUEST_VERT_AVOID:
+            # 先按离东北角距离，再优先靠东、靠南；保证三形状都有确定落点。
+            _alarm_cand.append((abs(_ai - _HALL_I1) + abs(_aj - _HALL_J0), -_ai, -_aj, _ai, _aj))
+assert _alarm_cand, "大厅内找不到可放警报按钮的非台地格"
+_alarm_ci, _alarm_cj = min(_alarm_cand)[3], min(_alarm_cand)[4]
+_alarm_cx = X0 + _alarm_ci * CELL + CELL / 2
+_alarm_cy = Y0 + _alarm_cj * CELL + CELL / 2
+_alarm_solid = vmf.make_prism(Vec(_alarm_cx - 24, _alarm_cy - 24, 40),
+                              Vec(_alarm_cx + 24, _alarm_cy + 24, 88), METAL).solid
 _alarm = Entity(vmf, {"classname": "func_button", "targetname": "maze_alarm_button",
                       "speed": "5", "lip": "0", "wait": "0", "sounds": "16",
                       "spawnflags": "32"},
@@ -2187,7 +2495,7 @@ for _zs in _manual_zombies:
     _alarm.add_out(Output("OnPressed", _zs, "SpawnZombie", "", 0))
 # 按钮指示灯：常亮红色，标记这个"按下会出事"的位置
 # （注意：light 其实是可切换实体，maze_rhythm_lamp 就在用它做闪烁；这里只是不需要切换）
-vmf.create_ent("light", origin=f"{CX - 256} {CY + 224} 120",
+vmf.create_ent("light", origin=f"{int(_alarm_cx)} {int(_alarm_cy)} 120",
                _light="255 40 25 260", _distance="420")
 
 # P1 观测探针（只读观测，不改玩法）：
@@ -2217,14 +2525,19 @@ if BOSS_ON:
 
     # Tank 与 Witch 分开落位：都放在中央主通道内侧、条带触发点附近，
     # 但横向错开 280，避免两者重叠卡住；落点用一个 info_target 明确标记。
+    # R621：Tank/Witch 落在中心列 2/3 路程附近有效格中心两侧 ±60（格内净宽 232），
+    # 不再固定 CX±140——L 形时左侧 140 会落进蒙版外并贴住封边墙。
+    _boss_cell = _active_cell_nearest(mid, min(N - 1, int(round(N * 2.0 / 3.0))))
+    _boss_cx = X0 + _boss_cell[0] * CELL + CELL / 2
+    _boss_cy = Y0 + _boss_cell[1] * CELL + CELL / 2
     _tank_pos = vmf.create_ent("info_target", targetname="maze_tank_pos",
-                                origin=f"{CX - 140} {_boss_y} 32")
+                                origin=f"{_boss_cx - 60} {_boss_cy} 32")
     _witch_pos = vmf.create_ent("info_target", targetname="maze_witch_pos",
-                                 origin=f"{CX + 140} {_boss_y} 32")
+                                 origin=f"{_boss_cx + 60} {_boss_cy} 32")
     _tank = vmf.create_ent("info_zombie_spawn", targetname="maze_tank_spawn",
-                           origin=f"{CX - 140} {_boss_y} 4", angles="0 0 0", population="tank")
+                           origin=f"{_boss_cx - 60} {_boss_cy} 4", angles="0 0 0", population="tank")
     _witch = vmf.create_ent("info_zombie_spawn", targetname="maze_witch_spawn",
-                            origin=f"{CX + 140} {_boss_y} 4", angles="0 0 0", population="witch")
+                            origin=f"{_boss_cx + 60} {_boss_cy} 4", angles="0 0 0", population="witch")
     _boss.add_out(Output("OnStartTouch", _tank, "SpawnZombie", "", 0))
     _boss.add_out(Output("OnStartTouch", _witch, "SpawnZombie", "", 0))
     _boss.add_out(Output("OnStartTouch", _dir, "PanicEvent", "", 0))
@@ -2420,9 +2733,9 @@ for _dx, _dy in [(-90, -60), (90, -60), (-90, 90), (90, 90)]:
     vmf.create_ent("prop_physics", model="models/props_junk/cardboard_box04.mdl",
                    origin=f"{CX + _dx} {-200 + _dy} 4", angles="0 0 0")
 
-# 更亮的冷白顶灯，避免整张图过暗
-for _z, _x, _y in [(240, CX, CY), (240, CX, CY + 233), (240, CX, CY - 287)]:
-    vmf.create_ent("light", origin=f"{_x} {_y} {_z}", _light="255 255 255 900", _distance="1800")
+# R621 曝光治理：删除这里原来的三盏 900 强度冷白“顶灯”。
+# 它们落在中央台地上方仅 144u（台面 z=96、灯 z=240），向下看台面 62.7% 像素过曝；
+# 中央广场本就有 _PLAZAS 主光和主路补光，不靠这三盏也能保持可读亮度。
 
 # 少量蒸汽/热气管：城市/地下/机关有工业管线，洞窟和遗迹不需要（会出戏）
 if THEME in ("city", "facility", "mechanism"):
@@ -2620,6 +2933,8 @@ for _k in range(_PROP_COUNT):
     _pi, _pj = random.randrange(N), random.randrange(N)
     if _pi in (mid - 1, mid, mid + 1):
         continue
+    if (_pi, _pj) not in ACTIVE_CELLS:   # R621：蒙版外格不摆街道陈设
+        continue
     _px = X0 + _pi * CELL + CELL / 2 + random.choice([-86, 86])
     _py = Y0 + _pj * CELL + CELL / 2 + random.choice([-86, 86])
     _mdl = random.choice(_prop_models)
@@ -2639,9 +2954,11 @@ if THEME in ("city", "ruins"):
     # 无论转向、双面还是抬到墙顶都只剩杆，故整组移除，避免主路出现假杆和悬空杆。
     # 破车等其它陈设继续保留。
     if THEME == "city":
-        for _cx, _cy, _ang in [(X0 + 2 * CELL + CELL / 2, Y0 + 2 * CELL + CELL / 2, 0),
-                               (X0 + 12 * CELL + CELL / 2, Y0 + 3 * CELL + CELL / 2, 90),
-                               (X0 + 3 * CELL + CELL / 2, Y0 + 11 * CELL + CELL / 2, 180)]:
+        _car_list = []
+        for (_wi, _wj), _ang in [((2, 2), 0), ((12, 3), 90), ((3, 11), 180)]:
+            _cai, _caj = _active_cell_nearest(_wi, _wj)
+            _car_list.append((X0 + _cai * CELL + CELL / 2, Y0 + _caj * CELL + CELL / 2, _ang))
+        for _cx, _cy, _ang in _car_list:
             # R214：破车是 solid=6 的大件，转静态后用 80×80×55 夹具体保阻挡。
             vmf.create_ent("prop_static", model="models/props_vehicles/cara_82hatchback_wrecked.mdl",
                            origin=f"{_cx} {_cy} 0", angles=f"0 {_ang} 0")
@@ -2653,6 +2970,8 @@ if THEME in ("city", "ruins"):
 # 主题顶灯：洞窟用低色温矿灯，机关用冷白+少量暖光，地下用荧光白，遗迹用暖黄
 for _zi in range(0, N, 3):
     for _zj in range(0, N, 3):
+        if (_zi, _zj) not in ACTIVE_CELLS:   # R621：蒙版外不挂灯
+            continue
         _zx, _zy = X0 + _zi * CELL + CELL / 2, Y0 + _zj * CELL + CELL / 2
         _grid_col = {
             "city": "220 230 255 300",
@@ -2710,7 +3029,20 @@ _RNG_TRAP = random.Random(SEED ^ 0x7A11)
 # 城市主题默认保持旧版四个固定地刺位，避免把已验收的默认图改漂；
 # 只有显式改 MAZE_TRAPS_N 或换主题时才走随机选点。
 if THEME == "city" and "MAZE_TRAPS_N" not in os.environ and N >= 15:
-    _trap_cells = [(3, 4), (11, 6), (5, 11), (9, 9)]
+    # R621：旧版四个固定地刺格在 L/回字轮廓里可能落到蒙版外，先吸附到最近有效格；
+    # 吸附后若重合或贴台地，再用远端连通格补足，保证地刺数量与旧版一致。
+    _trap_cells = []
+    for _ti, _tj in [(3, 4), (11, 6), (5, 11), (9, 9)]:
+        _tc = _active_cell_nearest(_ti, _tj)
+        if _tc not in _trap_cells and _tc not in _QUEST_VERT_AVOID:
+            _trap_cells.append(_tc)
+    if len(_trap_cells) < TRAP_N:
+        _trap_fill = [(i, j) for (i, j) in _conn_cells
+                      if (i, j) not in _trap_cells and (i, j) not in _QUEST_VERT_AVOID
+                      and 2 <= j <= N - 3 and abs(i - mid) >= 2]
+        _RNG_TRAP_FILL = random.Random(SEED ^ 0x7A12)
+        _RNG_TRAP_FILL.shuffle(_trap_fill)
+        _trap_cells.extend(_trap_fill[:TRAP_N - len(_trap_cells)])
 else:
     _trap_cells = [(i, j) for (i, j) in _conn_cells
                    if 2 <= j <= N - 3 and abs(i - mid) >= 2]
@@ -2734,8 +3066,11 @@ for _hi, (_hi_i, _hi_j) in enumerate(_trap_cells):
     _spike_vis = Entity(vmf, {"classname": "func_brush", "targetname": f"maze_spikes_{_hi}",
                               "solid": "2", "spawnflags": "0"}, solids=_spike_brushes)
     vmf.add_ent(_spike_vis)
+    # R621 曝光治理：洞窟主题地刺灯收敛为 80 亮度橙红，避免与滑墙灯叠加把 BRANCH 机位整面打红。
+    _spike_light = "255 85 40 75" if THEME == "cave" else "255 40 20 220"
+    _spike_dist = "300" if THEME == "cave" else "420"
     vmf.create_ent("light", origin=f"{_hx0 + 75} {_hy0 + 75} 90",
-                   _light="255 40 20 220", _distance="420")
+                   _light=_spike_light, _distance=_spike_dist)
 
 # 机关主题专属：旋转刀盘。放在庭院中心，不在主线；3×3/2×2 庭院有足够绕行空间。
 if THEME == "mechanism" and TRAPS_ON:
@@ -2766,8 +3101,9 @@ for _k in range(10):
 
 # 节奏型高压地刺：3 秒通电 / 3 秒断电，逼玩家读节奏（验收版 MAZE_TRAPS=0 时整段跳过）
 if TRAPS_ON:
-    _rx0 = X0 + 5 * CELL + 40
-    _ry0 = Y0 + 10 * CELL + 40
+    _haz_cell = _active_cell_nearest(5, 10)   # R621：回字/L 形时吸附到轮廓内最近有效格
+    _rx0 = X0 + _haz_cell[0] * CELL + 40
+    _ry0 = Y0 + _haz_cell[1] * CELL + 40
     _rhaz = vmf.make_prism(Vec(_rx0, _ry0, 0), Vec(_rx0 + 160, _ry0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
     _rhaz_ent = Entity(vmf, {"classname": "trigger_hurt", "targetname": "maze_rhythm_hazard",
                              "damage": "10", "damagecap": "100", "damagetype": "32",
@@ -2794,9 +3130,26 @@ if TRAPS_ON:
     _rl_off.add_out(Output("OnTrigger", _rlamp, "TurnOff", "", 0))
 
 # 单向闸门：进入时打开，通过后自动关闭；放在侧路，不影响安全主线
-for _gi, (_gx, _gy) in enumerate([
-        (X0 + 3 * CELL, Y0 + 2 * CELL + CELL / 2),
-        (X0 + 11 * CELL, Y0 + 11 * CELL + CELL / 2)]):
+# R621：旧版两个固定闸位在十字/回字轮廓里落在蒙版外或埋进封边墙；改为从有效格
+# 之间的横向开放边里挑离旧目标最近的 2 条，优先避开主路、台地、楼梯与路障格。
+_gate_open_h = []
+for _gj in range(1, N - 1):
+    for _gi in range(N - 1):
+        if ((_gi, _gj) in ACTIVE_CELLS and (_gi + 1, _gj) in ACTIVE_CELLS
+                and ekey(idx(_gi, _gj), idx(_gi + 1, _gj)) in open_edges):
+            _gate_open_h.append((_gi, _gj))
+_oneway_positions = []
+for _wi, _wj in [(3, 2), (11, 11)]:
+    _pool = [(abs(_gi - _wi) + abs(_gj - _wj), _gj, _gi) for _gi, _gj in _gate_open_h
+             if all((_gi, _gj) not in _bad and (_gi + 1, _gj) not in _bad
+                    for _bad in (_QUEST_VERT_AVOID, _QUEST_PATH_SET, _QUEST_OBSTACLE_CELLS))]
+    if not _pool:
+        _pool = [(abs(_gi - _wi) + abs(_gj - _wj), _gj, _gi) for _gi, _gj in _gate_open_h
+                 if (X0 + (_gi + 1) * CELL, Y0 + _gj * CELL + CELL / 2) not in _oneway_positions]
+    if _pool:
+        _pool.sort()
+        _oneway_positions.append((X0 + (_pool[0][2] + 1) * CELL, Y0 + _pool[0][1] * CELL + CELL / 2))
+for _gi, (_gx, _gy) in enumerate(_oneway_positions):
     _board = vmf.make_prism(Vec(_gx - 12, _gy - 96, 0), Vec(_gx + 12, _gy + 96, H), METAL).solid
     _gdoor = Entity(vmf, {"classname": "func_door", "targetname": f"maze_oneway_{_gi}",
                           "origin": f"{_gx} {_gy} 0", "angles": "0 0 0",
@@ -2840,13 +3193,12 @@ for _bk, (_bi, _bj) in enumerate(_breath_at):
     # 落在抬高平台范围内的喘息点跳过：补给会被平台埋住，玩家看不到
     if _PLAT_Y0 - 32 < _by < _PLAT_Y1 + 32 and abs(_bx - CX) < _PLAT_HALF + 40:
         continue
-    # 暖色顶灯：和主走廊的冷白形成对比，一眼能看出来
+    # 暖色顶灯：和主走廊的冷白形成对比，一眼能看出来。
+    # R621 曝光治理：亮度和地面信标都收敛——原 420 顶灯叠 200 地面灯，正对地面拍摄会
+    # 把浅色地砖打到 250+；去掉地面灯、顶灯降回 260，仍保留暖色识别度。
     # 【11-20 修正 33】同样去掉 targetname（没有任何逻辑控制它，命名只会白占 lightstyle）
     vmf.create_ent("light", origin=f"{_bx} {_by} {H - 36}",
-                   _light="255 210 150 420", _distance="760")
-    # 地面上放一小块暖色信标，玩家从远处能看到地上一圈光
-    vmf.create_ent("light", origin=f"{_bx} {_by} 8",
-                   _light="255 190 120 200", _distance="340")
+                   _light="255 210 150 260", _distance="760")
     # 补给：轮换成药包 / 弹药 / 投掷物，避免每个平台都是同一种
     _bk_kind = _bk % 3
     if _bk_kind == 0:
@@ -3028,8 +3380,10 @@ if DETAIL_ON:
         sides = []
         for i in range(N):
             for j in range(N):
+                if (i, j) not in ACTIVE_CELLS:
+                    continue
                 # 东侧墙：x = (i+1)*CELL；格 (i,j) 与 (i+1,j) 之间
-                if i + 1 < N and ekey(idx(i, j), idx(i + 1, j)) not in open_edges:
+                if i + 1 < N and (i + 1, j) in ACTIVE_CELLS and ekey(idx(i, j), idx(i + 1, j)) not in open_edges:
                     cands = []
                     if _deg.get(idx(i, j), 0) > 0:
                         cands.append((i, j, -1))
@@ -3043,7 +3397,7 @@ if DETAIL_ON:
                             "normal": nrm, "cell": (ci, cj), "i": ci, "j": cj,
                         })
                 # 北侧墙：y = (j+1)*CELL；格 (i,j) 与 (i,j+1) 之间
-                if j + 1 < N and ekey(idx(i, j), idx(i, j + 1)) not in open_edges:
+                if j + 1 < N and (i, j + 1) in ACTIVE_CELLS and ekey(idx(i, j), idx(i, j + 1)) not in open_edges:
                     cands = []
                     if _deg.get(idx(i, j), 0) > 0:
                         cands.append((i, j, -1))
@@ -3297,11 +3651,14 @@ if DETAIL_ON:
     # R215：台板是独立抬高的整块水泥面，不经过上面的随机地面循环，
     # 所以在 96 格台板上单独补 12 个落地贴花，避免台面永远干净得像样板间。
     if THEME == "city" and _QUEST_VERT_ON:
-        _deck_decals = [
-            (2160, 1600), (2360, 1630), (2260, 1720), (2470, 1770),
-            (2200, 1860), (2390, 1900), (2150, 1990), (2450, 2030),
-            (2250, 2110), (2480, 2190), (2110, 2200), (2320, 2250),
+        _dx0, _dy0, _dx1, _dy1, _dz = _QUEST_VERT_BOUNDS
+        _deck_fracs = [
+            (0.16, 0.18), (0.44, 0.20), (0.72, 0.22), (0.28, 0.34),
+            (0.56, 0.36), (0.84, 0.38), (0.18, 0.54), (0.46, 0.56),
+            (0.74, 0.58), (0.26, 0.74), (0.54, 0.76), (0.82, 0.80),
         ]
+        _deck_decals = [(_dx0 + (_dx1 - _dx0) * _fx, _dy0 + (_dy1 - _dy0) * _fy)
+                        for _fx, _fy in _deck_fracs]
         for _dx, _dy in _deck_decals:
             # 台板顶面 z=96，贴花放 z=98 才能吸附到板面而不是下方地面。
             vmf.create_ent("infodecal", texture=_RNG_D.choice(_DETAIL_FLOOR_DECALS[THEME]),
@@ -3361,6 +3718,8 @@ _route = {
     "detail": _DETAIL_STATS,
     "seed": SEED,
     "grid": {"N": N, "CELL": CELL, "W": W, "T": T, "H": H, "X0": X0, "Y0": Y0},
+    # R621：轮廓蒙版事实（有效格数/切掉比例/俯视蒙版/大厅边界），供门禁与报告核验。
+    "mapShape": SHAPE_META,
     # 关卡路径层：主路、三条取油支路、两处半宽路障。走图脚本可据此做“取油回送”状态机。
     "quest": {
         "mode": QUEST_MODE,
@@ -3416,7 +3775,42 @@ _route = {
 }
 with open(OUT / f"{MAP_BASE}.route.json", "w", encoding="utf8") as _f:
     _json.dump(_route, _f, ensure_ascii=False, indent=1)
-print(f"route plan written: maps/{MAP_BASE}.route.json  theme={THEME}({THEME_LABEL}) seed={SEED}")
+# R621：单独写一份轻量 gen.stats.json（不随 VMF 重、方便门禁与脚本直接读）
+_gen_stats = {
+    "map": MAP_BASE,
+    "theme": THEME,
+    "seed": SEED,
+    "mapShape": {
+        **SHAPE_META,
+        "plazas": [list(_p) for _p in _PLAZAS],
+        "rooms": [list(_r) for _r in _room_seeds],
+        "questPathCells": len(_QUEST_PATH),
+        "branchCans": [list(_c) for _c in _QUEST_GASCAN_CELLS],
+        "verticalOn": bool(_QUEST_VERT_ON),
+        "verticalBounds": list(_QUEST_VERT_BOUNDS) if _QUEST_VERT_BOUNDS else None,
+        "deckCells": [list(_c) for _c in _QUEST_VERT_DECK],
+    },
+    "grid": {"N": N, "CELL": CELL, "W": W, "T": T, "H": H, "X0": X0, "Y0": Y0},
+    "cells": {
+        "total": N * N,
+        "active": len(ACTIVE_CELLS),
+        "openEdges": len(open_edges),
+        "plazaCount": len(_PLAZAS),
+        "roomCount": len(_room_seeds),
+    },
+    "quest": {
+        "mode": QUEST_MODE,
+        "gateStyle": _GATE_STYLE,
+        "pathCells": len(_QUEST_PATH),
+        "branchCans": len(_QUEST_GASCAN_CELLS),
+        "obstacles": len(_QUEST_OBSTACLE_CELLS),
+        "verticalOn": bool(_QUEST_VERT_ON),
+    },
+    "detail": _DETAIL_STATS,
+}
+with open(OUT / f"{MAP_BASE}.gen.stats.json", "w", encoding="utf8") as _f:
+    _json.dump(_gen_stats, _f, ensure_ascii=False, indent=1)
+print(f"route plan written: maps/{MAP_BASE}.route.json  theme={THEME}({THEME_LABEL}) seed={SEED} shape={MAZE_SHAPE}({SHAPE_META['label']}) coverage={SHAPE_META['coveragePercent']}%")
 
 # ---- 编译链：vbsp 建几何与实体 → vrad 算光照 ----
 # 故意跳过 vvis。vvis 负责计算可见性（PVS），跑一次要几分钟，

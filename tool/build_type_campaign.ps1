@@ -590,6 +590,8 @@ if ($Type -eq 'maze') {
     $pyPre = @($pyInfo.Pre)
     Write-Host ("  迷宫生成器 Python：{0} {1}" -f $pyExe, ($pyPre -join ' ')) -ForegroundColor DarkGray
     $themes = @('city', 'cave', 'mechanism')
+    # R621：三关轮廓蒙版：c1 L 形、c2 十字形、c3 回字形（生成器 MAZE_SHAPE 环境变量）。
+    $shapes = @('l', 'cross', 'ring')
 
     for ($i = 0; $i -lt $Levels.Count; $i++) {
         $L = $Levels[$i]
@@ -621,11 +623,13 @@ if ($Type -eq 'maze') {
         $oldSeed = $env:MAZE_SEED
         $oldTheme = $env:MAZE_THEME
         $oldCompile = $env:MAZE_COMPILE
+        $oldShape = $env:MAZE_SHAPE
         try {
             # 迷宫生成器固定写到 maps 根目录，所以先输出到 maps，再按需搬到 Out。
             $env:MAZE_OUT = $L.Name
             $env:MAZE_SEED = [string](20261129 + $i * 17)
             $env:MAZE_THEME = $themes[$i]
+            $env:MAZE_SHAPE = $shapes[$i]
             $env:MAZE_COMPILE = '0'
             Push-Location $Work
             try {
@@ -638,14 +642,18 @@ if ($Type -eq 'maze') {
             $env:MAZE_SEED = $oldSeed
             $env:MAZE_THEME = $oldTheme
             $env:MAZE_COMPILE = $oldCompile
+            $env:MAZE_SHAPE = $oldShape
         }
 
         $srcVmf = Join-Path $Work ("maps\{0}.vmf" -f $L.Name)
         $srcRoute = Join-Path $Work ("maps\{0}.route.json" -f $L.Name)
+        $srcStats = Join-Path $Work ("maps\{0}.gen.stats.json" -f $L.Name)
         if (-not (Test-Path -LiteralPath $srcVmf)) { throw "迷宫 VMF 未生成：$srcVmf" }
         if ([IO.Path]::GetFullPath($Out) -ne [IO.Path]::GetFullPath((Join-Path $Work 'maps'))) {
             Move-Item -LiteralPath $srcVmf -Destination $vmf -Force
             if (Test-Path -LiteralPath $srcRoute) { Move-Item -LiteralPath $srcRoute -Destination (Join-Path $Out ($L.Name + '.route.json')) -Force }
+            # R621：轮廓蒙版/格子统计随三关一起落入 Out，供门禁与报告直接读取。
+            if (Test-Path -LiteralPath $srcStats) { Move-Item -LiteralPath $srcStats -Destination (Join-Path $Out ($L.Name + '.gen.stats.json')) -Force }
         }
 
         # 非末关把出口的 credits 改成下一关；这是迷宫生成器当前唯一的换关点。
@@ -653,7 +661,9 @@ if ($Type -eq 'maze') {
             $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
             if ($raw -notmatch 'changelevel credits') { throw "迷宫 VMF 未找到 changelevel credits：$($L.Name)" }
             $raw = $raw -replace 'changelevel credits', ('changelevel ' + $L.Next)
-            Set-Content -LiteralPath $vmf -Value $raw -Encoding utf8 -NoNewline
+            # R621：VMF 必须写 UTF-8 无 BOM（Windows PowerShell 5 的 Set-Content -Encoding utf8 会写 BOM，
+        # 实测 vbsp 遇到 BOM 会卡在 Loading VMF 阶段空转；WriteAllText 在 PS5/PS7 行为一致）。
+        [IO.File]::WriteAllText($vmf, $raw, (New-Object System.Text.UTF8Encoding($false)))
         }
 
         # 【R506 A1】Python 生成的迷宫 VMF 由多段拼接，必须在这里做全局 id 归一（幂等）。
@@ -734,7 +744,9 @@ if ($Type -eq 'maze') {
             $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
             if ($raw -notmatch ('changelevel ' + [regex]::Escape($L.Next))) {
                 $raw = $raw -replace 'changelevel credits', ('changelevel ' + $L.Next)
-                Set-Content -LiteralPath $vmf -Value $raw -Encoding utf8 -NoNewline
+                # R621：VMF 必须写 UTF-8 无 BOM（Windows PowerShell 5 的 Set-Content -Encoding utf8 会写 BOM，
+        # 实测 vbsp 遇到 BOM 会卡在 Loading VMF 阶段空转；WriteAllText 在 PS5/PS7 行为一致）。
+        [IO.File]::WriteAllText($vmf, $raw, (New-Object System.Text.UTF8Encoding($false)))
             }
         }
 

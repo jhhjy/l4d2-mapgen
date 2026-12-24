@@ -1,0 +1,1296 @@
+{
+  "round": "R621",
+  "generated_from": "D:\\L4D2_Work\\_r621_work",
+  "sources": {
+    "geometry": "gen/maze_cN.gen.stats.json",
+    "route": "logs/route_audit_r621.json",
+    "gate": "logs/gate_r621_cN.json",
+    "shots": "shots/maze_cN/key66/run_wide.json"
+  },
+  "maps": {
+    "maze_c1": {
+      "vmf_bytes": 2071223,
+      "bsp_bytes": 15099716,
+      "nav_bytes": 137836,
+      "vmf_sha256": "97228D1C2732F6ED6987581436DC54BBA9EFD0FBF5B4562402D9B4AEE5C17D14",
+      "bsp_sha256": "4DE5EA3DA3160226B87ED4ADEA6CEC06A78245DA824F2E2720489E1573A4F3F8",
+      "nav_sha256": "6B710BB543AD197BE20336F39F5233099A8500B78F1CB120DB57C8A46C0FC81D",
+      "mapShape": {
+        "name": "l",
+        "label": "L形",
+        "gridN": 15,
+        "totalCells": 225,
+        "activeCells": 176,
+        "removedCells": 49,
+        "coveragePercent": 78.22,
+        "removedPercent": 21.78,
+        "footprintAreaU2": 11534336,
+        "bboxAreaU2": 14745600,
+        "hall": {
+          "i0": 7,
+          "i1": 11,
+          "j0": 5,
+          "j1": 9
+        },
+        "maskRows": [
+          ".......########",
+          ".......########",
+          ".......########",
+          ".......########",
+          ".......########",
+          ".......########",
+          ".......########",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############"
+        ],
+        "plazas": [
+          [
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            7,
+            3,
+            2,
+            2
+          ]
+        ],
+        "rooms": [
+          [
+            1,
+            3,
+            2,
+            2
+          ],
+          [
+            10,
+            3,
+            2,
+            2
+          ],
+          [
+            9,
+            11,
+            3,
+            2
+          ],
+          [
+            11,
+            7,
+            2,
+            2
+          ],
+          [
+            4,
+            3,
+            2,
+            2
+          ],
+          [
+            2,
+            6,
+            2,
+            2
+          ]
+        ],
+        "questPathCells": 21,
+        "branchCans": [
+          [
+            2,
+            5
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "verticalOn": true,
+        "verticalBounds": [
+          1792,
+          1536,
+          2560,
+          2304,
+          96
+        ],
+        "deckCells": [
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            9,
+            8
+          ]
+        ]
+      },
+      "cells": {
+        "total": 225,
+        "active": 176,
+        "openEdges": 262,
+        "plazaCount": 2,
+        "roomCount": 6
+      },
+      "quest": {
+        "mode": "delivery",
+        "gateStyle": "fire",
+        "pathCells": 21,
+        "branchCans": 3,
+        "obstacles": 2,
+        "verticalOn": true
+      },
+      "detail": {
+        "enabled": true,
+        "theme": "city",
+        "wallDetails": 28,
+        "floorProps": 2,
+        "wallProps": 18,
+        "ceilingProps": 0,
+        "wallDecals": 17,
+        "floorDecals": 16,
+        "focalProps": 4,
+        "staticProps": 46,
+        "playerClips": 25,
+        "detailSolids": 56
+      },
+      "route_audit": {
+        "shape": "l",
+        "totalCells": 225,
+        "activeCells": 176,
+        "reportedActiveCells": 176,
+        "maskMatchesStats": true,
+        "removedCells": 49,
+        "removedPercent": 21.78,
+        "singleComponent": true,
+        "reachableCells": 176,
+        "spawn": [
+          7,
+          0
+        ],
+        "exit": [
+          7,
+          14
+        ],
+        "pathCells": 21,
+        "pathAllActive": true,
+        "pathContinuousViaOpenEdges": true,
+        "pathStartsAtSpawn": true,
+        "pathEndsAtExit": true,
+        "pureBfsShortestCells": 17,
+        "branchCans": [
+          {
+            "cell": [
+              2,
+              5
+            ],
+            "active": true,
+            "distanceToPath": 6
+          },
+          {
+            "cell": [
+              14,
+              1
+            ],
+            "active": true,
+            "distanceToPath": 10
+          },
+          {
+            "cell": [
+              0,
+              0
+            ],
+            "active": true,
+            "distanceToPath": 10
+          }
+        ],
+        "obstaclesOnPath": [
+          {
+            "cell": [
+              7,
+              3
+            ],
+            "active": true,
+            "onPath": true
+          },
+          {
+            "cell": [
+              7,
+              11
+            ],
+            "active": true,
+            "onPath": true
+          }
+        ],
+        "pass": true
+      },
+      "gate": {
+        "generated": "2026-12-25 03:08:23",
+        "quality_score": 85,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 0,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 21,
+          "pass": 13,
+          "not_met": 4,
+          "unknown": 3,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "40.60% (concrete/concretefloor008a)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "89.04%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "NOT_MET",
+            "数值": "9",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 40.60/89.04 vs qprobe 40.60/89.05",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "4.50% / 242 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.11%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 0 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "无 .gen.stats.json 且 VMF 内无 prop_door_rotating"
+          },
+          {
+            "判据": "fog.*",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "缺 fogend/farz 或 brushAudit.maxCoord（先跑 coord2map 生成 sidecar）"
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "NOT_MET",
+            "数值": "1 类 (structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "NOT_MET",
+            "数值": "ridge=0 slope=0 mat=0",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "0%（0/0 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=444 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 4.3% / 面均亮 120.4 / 7610 面（纯黑 172）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "sidecar 无 brushAudit 字段（旧版生成器产物）"
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=6199 (余量 26569)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=15.08% (r621_maze_c1_shot_PATH_TURN_u_1664.0_640.0_72.0_上.png) / 66 张 / 整组 mean 96.27",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r621_maze_c1_shot_BRANCH_l_697.02_1432.35_72.0_左.png mean=52.40",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "02:51:14",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 66,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 54.2,
+          "mean_max": 185.1,
+          "name_prefix": "r621_maze_c1",
+          "plan_json": "D:\\L4D2_Work\\_r621_work\\plans\\maze_c1_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-25 03:06:45"
+        }
+      }
+    },
+    "maze_c2": {
+      "vmf_bytes": 2826476,
+      "bsp_bytes": 15515568,
+      "nav_bytes": 195433,
+      "vmf_sha256": "0890C1BFD639C2A766DB8483E71A722B0F2E0E70C0CE64BF7D9F878CA1636B57",
+      "bsp_sha256": "60304C7D57A2C723BA1FFADB4DEE8C21479F8A3668C4AAA17591B030851513FF",
+      "nav_sha256": "9AD2824A537B9E073AFAB2EEFD5FB6B60CBA9B47A3A07EE55AFA8E873F2628D6",
+      "mapShape": {
+        "name": "cross",
+        "label": "十字形",
+        "gridN": 15,
+        "totalCells": 225,
+        "activeCells": 161,
+        "removedCells": 64,
+        "coveragePercent": 71.56,
+        "removedPercent": 28.44,
+        "footprintAreaU2": 10551296,
+        "bboxAreaU2": 14745600,
+        "hall": {
+          "i0": 5,
+          "i1": 9,
+          "j0": 5,
+          "j1": 9
+        },
+        "maskRows": [
+          "....#######....",
+          "....#######....",
+          "....#######....",
+          "....#######....",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "###############",
+          "....#######....",
+          "....#######....",
+          "....#######....",
+          "....#######...."
+        ],
+        "plazas": [
+          [
+            6,
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            6,
+            3,
+            3
+          ],
+          [
+            7,
+            7,
+            2,
+            2
+          ]
+        ],
+        "rooms": [
+          [
+            11,
+            6,
+            3,
+            2
+          ],
+          [
+            1,
+            6,
+            2,
+            2
+          ],
+          [
+            9,
+            3,
+            2,
+            2
+          ]
+        ],
+        "questPathCells": 25,
+        "branchCans": [
+          [
+            14,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            0,
+            10
+          ]
+        ],
+        "verticalOn": true,
+        "verticalBounds": [
+          1792,
+          1536,
+          2560,
+          2304,
+          96
+        ],
+        "deckCells": [
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            9,
+            8
+          ]
+        ]
+      },
+      "cells": {
+        "total": 225,
+        "active": 161,
+        "openEdges": 211,
+        "plazaCount": 3,
+        "roomCount": 3
+      },
+      "quest": {
+        "mode": "delivery",
+        "gateStyle": "fireblast",
+        "pathCells": 25,
+        "branchCans": 3,
+        "obstacles": 2,
+        "verticalOn": true
+      },
+      "detail": {
+        "enabled": true,
+        "theme": "cave",
+        "wallDetails": 26,
+        "floorProps": 51,
+        "wallProps": 16,
+        "ceilingProps": 20,
+        "wallDecals": 12,
+        "floorDecals": 4,
+        "focalProps": 6,
+        "staticProps": 0,
+        "playerClips": 0,
+        "detailSolids": 104
+      },
+      "route_audit": {
+        "shape": "cross",
+        "totalCells": 225,
+        "activeCells": 161,
+        "reportedActiveCells": 161,
+        "maskMatchesStats": true,
+        "removedCells": 64,
+        "removedPercent": 28.44,
+        "singleComponent": true,
+        "reachableCells": 161,
+        "spawn": [
+          7,
+          0
+        ],
+        "exit": [
+          7,
+          14
+        ],
+        "pathCells": 25,
+        "pathAllActive": true,
+        "pathContinuousViaOpenEdges": true,
+        "pathStartsAtSpawn": true,
+        "pathEndsAtExit": true,
+        "pureBfsShortestCells": 21,
+        "branchCans": [
+          {
+            "cell": [
+              14,
+              4
+            ],
+            "active": true,
+            "distanceToPath": 10
+          },
+          {
+            "cell": [
+              2,
+              4
+            ],
+            "active": true,
+            "distanceToPath": 10
+          },
+          {
+            "cell": [
+              0,
+              10
+            ],
+            "active": true,
+            "distanceToPath": 8
+          }
+        ],
+        "obstaclesOnPath": [
+          {
+            "cell": [
+              8,
+              3
+            ],
+            "active": true,
+            "onPath": true
+          },
+          {
+            "cell": [
+              8,
+              11
+            ],
+            "active": true,
+            "onPath": true
+          }
+        ],
+        "pass": true
+      },
+      "gate": {
+        "generated": "2026-12-25 04:15:46",
+        "quality_score": 85,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 0,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 21,
+          "pass": 13,
+          "not_met": 4,
+          "unknown": 3,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "43.46% (nature/blendrockcavewall)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "89.66%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "NOT_MET",
+            "数值": "9",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 43.46/89.66 vs qprobe 43.46/89.66",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "1.83% / 333 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.10%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 0 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "无 .gen.stats.json 且 VMF 内无 prop_door_rotating"
+          },
+          {
+            "判据": "fog.*",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "缺 fogend/farz 或 brushAudit.maxCoord（先跑 coord2map 生成 sidecar）"
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "NOT_MET",
+            "数值": "1 类 (structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "NOT_MET",
+            "数值": "ridge=0 slope=0 mat=0",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "0%（0/0 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=633 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 5.1% / 面均亮 107.8 / 9153 面（纯黑 200）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "sidecar 无 brushAudit 字段（旧版生成器产物）"
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=9097 (余量 23671)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=0.80% (r621_maze_c2_shot_DECK_f_2108.0_1916.0_168.0_前.png) / 66 张 / 整组 mean 74.28",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r621_maze_c2_shot_BRANCH_l_3650.0_1152.0_72.0_左.png mean=46.72",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "03:58:53",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 66,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 48.3,
+          "mean_max": 114.8,
+          "name_prefix": "r621_maze_c2",
+          "plan_json": "D:\\L4D2_Work\\_r621_work\\plans\\maze_c2_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-25 04:14:24"
+        }
+      }
+    },
+    "maze_c3": {
+      "vmf_bytes": 4836707,
+      "bsp_bytes": 25297324,
+      "nav_bytes": 108758,
+      "vmf_sha256": "EBD5485687914C60D3E1D0C62BEE233772E91BE97E0BD4CB76CDAD4B42B7D7D8",
+      "bsp_sha256": "F4811B3CC60A77E3C6E9D7C343BD1123AB603E489FDD00952CAC5EABE9F5BE74",
+      "nav_sha256": "D111A94CFC4551DD008B3F8D1A0540D3A945F2FBD5A1758D3156CB0AC1054303",
+      "mapShape": {
+        "name": "ring",
+        "label": "回字形",
+        "gridN": 15,
+        "totalCells": 225,
+        "activeCells": 177,
+        "removedCells": 48,
+        "coveragePercent": 78.67,
+        "removedPercent": 21.33,
+        "footprintAreaU2": 11599872,
+        "bboxAreaU2": 14745600,
+        "hall": {
+          "i0": 5,
+          "i1": 9,
+          "j0": 5,
+          "j1": 9
+        },
+        "maskRows": [
+          "###############",
+          "###############",
+          "###############",
+          "###....#....###",
+          "###....#....###",
+          "###..#####..###",
+          "###..#####..###",
+          "###############",
+          "###..#####..###",
+          "###..#####..###",
+          "###....#....###",
+          "###....#....###",
+          "###############",
+          "###############",
+          "###############"
+        ],
+        "plazas": [
+          [
+            4,
+            1,
+            2,
+            2
+          ],
+          [
+            9,
+            12,
+            2,
+            2
+          ],
+          [
+            1,
+            5,
+            2,
+            2
+          ],
+          [
+            12,
+            7,
+            2,
+            2
+          ]
+        ],
+        "rooms": [
+          [
+            1,
+            5,
+            2,
+            2
+          ],
+          [
+            12,
+            11,
+            2,
+            2
+          ],
+          [
+            12,
+            4,
+            2,
+            2
+          ],
+          [
+            1,
+            9,
+            2,
+            2
+          ],
+          [
+            12,
+            8,
+            2,
+            2
+          ]
+        ],
+        "questPathCells": 19,
+        "branchCans": [
+          [
+            14,
+            3
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "verticalOn": true,
+        "verticalBounds": [
+          1280,
+          1536,
+          2048,
+          2304,
+          96
+        ],
+        "deckCells": [
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            8
+          ]
+        ]
+      },
+      "cells": {
+        "total": 225,
+        "active": 177,
+        "openEdges": 231,
+        "plazaCount": 4,
+        "roomCount": 5
+      },
+      "quest": {
+        "mode": "delivery",
+        "gateStyle": "concrete",
+        "pathCells": 19,
+        "branchCans": 3,
+        "obstacles": 2,
+        "verticalOn": true
+      },
+      "detail": {
+        "enabled": true,
+        "theme": "mechanism",
+        "wallDetails": 32,
+        "floorProps": 30,
+        "wallProps": 18,
+        "ceilingProps": 0,
+        "wallDecals": 21,
+        "floorDecals": 4,
+        "focalProps": 8,
+        "staticProps": 0,
+        "playerClips": 0,
+        "detailSolids": 160
+      },
+      "route_audit": {
+        "shape": "ring",
+        "totalCells": 225,
+        "activeCells": 177,
+        "reportedActiveCells": 177,
+        "maskMatchesStats": true,
+        "removedCells": 48,
+        "removedPercent": 21.33,
+        "singleComponent": true,
+        "reachableCells": 177,
+        "spawn": [
+          7,
+          0
+        ],
+        "exit": [
+          7,
+          14
+        ],
+        "pathCells": 19,
+        "pathAllActive": true,
+        "pathContinuousViaOpenEdges": true,
+        "pathStartsAtSpawn": true,
+        "pathEndsAtExit": true,
+        "pureBfsShortestCells": 15,
+        "branchCans": [
+          {
+            "cell": [
+              14,
+              3
+            ],
+            "active": true,
+            "distanceToPath": 16
+          },
+          {
+            "cell": [
+              10,
+              7
+            ],
+            "active": true,
+            "distanceToPath": 14
+          },
+          {
+            "cell": [
+              0,
+              3
+            ],
+            "active": true,
+            "distanceToPath": 10
+          }
+        ],
+        "obstaclesOnPath": [
+          {
+            "cell": [
+              7,
+              3
+            ],
+            "active": true,
+            "onPath": true
+          },
+          {
+            "cell": [
+              7,
+              11
+            ],
+            "active": true,
+            "onPath": true
+          }
+        ],
+        "pass": true
+      },
+      "gate": {
+        "generated": "2026-12-25 04:30:52",
+        "quality_score": 85,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 0,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 21,
+          "pass": 14,
+          "not_met": 3,
+          "unknown": 3,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "26.31% (metal/metalfloor001a)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "69.23%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "NOT_MET",
+            "数值": "8",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 26.31/69.23 vs qprobe 26.31/69.22",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "5.29% / 681 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.07%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 0 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "无 .gen.stats.json 且 VMF 内无 prop_door_rotating"
+          },
+          {
+            "判据": "fog.*",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "缺 fogend/farz 或 brushAudit.maxCoord（先跑 coord2map 生成 sidecar）"
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "NOT_MET",
+            "数值": "1 类 (structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "NOT_MET",
+            "数值": "ridge=0 slope=0 mat=0",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "0%（0/0 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=464 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 5.8% / 面均亮 113.4 / 15227 面（纯黑 328）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "sidecar 无 brushAudit 字段（旧版生成器产物）"
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=10744 (余量 22024)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=4.88% (r621_maze_c3_shot_HALL_A_r_2176.0_1408.0_72.0_右.png) / 66 张 / 整组 mean 80.3",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r621_maze_c3_shot_PATH_TURN_u_1920.0_384.0_72.0_上.png mean=53.81",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "04:14:32",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 66,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 54.2,
+          "mean_max": 136.6,
+          "name_prefix": "r621_maze_c3",
+          "plan_json": "D:\\L4D2_Work\\_r621_work\\plans\\maze_c3_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-25 04:30:02"
+        }
+      }
+    }
+  }
+}
