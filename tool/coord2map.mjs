@@ -1589,6 +1589,67 @@ if (opt.webTextures && hasWeb) {
     if (Math.abs(base) > 0.5) stats.groundFixes = (stats.groundFixes || 0) + 1;
     return H(x, y) - base;
   };
+  // 【R619-M8b】读取模型包围盒（MDL studiohdr：hull_min 在 104，hull_max 在 116），
+  // 供海岛道具/车辆落地与坡度检查使用；与 _modelBaseZ 共用同一份 pak01_dir 提取结果。
+  const _modelHullCache = new Map();
+  const _modelHull = (mdl) => {
+    if (_modelHullCache.has(mdl)) return _modelHullCache.get(mdl);
+    let info = { min: [0, 0, 0], max: [0, 0, 0] };
+    try {
+      const pak = join(opt.game, 'left4dead2', 'pak01_dir.vpk');
+      const r = extractFile(pak, mdl.replace(/\\/g, '/'));
+      if (r && r.data.length >= 128 && r.data.toString('latin1', 0, 4) === 'IDST') {
+        info = {
+          min: [r.data.readFloatLE(104), r.data.readFloatLE(108), r.data.readFloatLE(112)],
+          max: [r.data.readFloatLE(116), r.data.readFloatLE(120), r.data.readFloatLE(124)],
+        };
+      }
+    } catch {}
+    _modelHullCache.set(mdl, info);
+    return info;
+  };
+  // 估算模型平面足迹（本地 X 为车头/正面方向）；包围盒缺失时按车型/一般道具给出保守尺寸
+  const _modelFootprint = (mdl, scale = 1) => {
+    const h = _modelHull(mdl);
+    const sc = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    let hx0 = Math.min(h.min[0], 0) * sc, hx1 = Math.max(h.max[0], 0) * sc;
+    let hy0 = Math.min(h.min[1], 0) * sc, hy1 = Math.max(h.max[1], 0) * sc;
+    if (!(hx1 - hx0 > 1 && hy1 - hy0 > 1)) {
+      const vehicle = /car|truck|van|pickup|suv|bus|sedan|taxi/i.test(mdl);
+      if (vehicle) { hx0 = -110 * sc; hx1 = 110 * sc; hy0 = -52 * sc; hy1 = 52 * sc; }
+      else { hx0 = -18 * sc; hx1 = 18 * sc; hy0 = -18 * sc; hy1 = 18 * sc; }
+    }
+    return { hx0, hx1, hy0, hy1 };
+  };
+  // 在给定朝向下采样模型足迹四周地面高度，返回是否可落地、纵向俯仰角（度）与高差。
+  // 约定 Source yaw：0° 朝 +X，90° 朝 +Y；pitch 为正 = 车头下压（与引擎 QAngle 一致）。
+  const _islandGroundFit = (mdl, x, y, yawDeg, scale = 1, maxLong = 0.22, maxCross = 0.10) => {
+    const fp = _modelFootprint(mdl, scale);
+    const rad = (Number(yawDeg) || 0) * Math.PI / 180;
+    const cs = Math.cos(rad), sn = Math.sin(rad);
+    const at = (lx, ly) => H(x + lx * cs - ly * sn, y + lx * sn + ly * cs);
+    const z0 = H(x, y);
+    const zF = at(fp.hx1 * 0.92, 0), zR = at(fp.hx0 * 0.92, 0);
+    const zL = at(0, fp.hy1 * 0.85), zRt = at(0, fp.hy0 * 0.85);
+    const runL = Math.max(8, (fp.hx1 - fp.hx0) * 0.92);
+    const runC = Math.max(8, (fp.hy1 - fp.hy0) * 0.85);
+    const dL = Math.abs(zF - zR), dC = Math.abs(zL - zRt);
+    // 【R619-M8b】海平面护栏：四向采样与中心任一点落进海面（默认 40u）以上 6u 带内一律判失败，
+    // 防止海床/礁石旁的低洼平地因“坡度平”被误判可落地，再次出现油罐车浮海。
+    const seaZ = Number.isFinite(opt.islandSeaHeight) ? opt.islandSeaHeight : 40;
+    const minZ = Math.min(z0, zF, zR, zL, zRt);
+    const aboveSea = !opt.island || minZ >= seaZ + 6;
+    return {
+      ok: aboveSea && dL <= runL * maxLong && dC <= runC * maxCross,
+      pitch: Math.atan2(zR - zF, runL) * 180 / Math.PI,
+      center: z0, dL, dC, runL, runC, minZ, aboveSea,
+    };
+  };
+  // 海岛被剔除的悬空/陡坡道具计数（写进统计与报告，便于审计）
+  const _islandSkip = (kind) => {
+    stats.islandPropSkips = stats.islandPropSkips || {};
+    stats.islandPropSkips[kind] = (stats.islandPropSkips[kind] || 0) + 1;
+  };
   const terrainTop = heights ? heights.maxHeightUnits : 0;
   const terrainBottom = -256;
   const toU = ([lat, lon]) => {
@@ -3693,14 +3754,25 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         "models/props_foliage/mall_pot_large01.mdl",
       ];
     const placeProp = (mdl, x, y, yaw) => {
+      // 【R619-M8b】海岛道具先按模型真实足迹检查落地：坡差过大/崖边悬空的直接剔除；
+      // 通过者仍由 groundZ 扣 MDL hull_min.z，保证箱底/轮底贴地而不是插进坡里或浮空。
+      let _fit = null;
+      if (opt.island) {
+        // 【R619-M8b】车类模型（含拖车/巴士/皮卡）纵坡上限收紧到 8°、横坡 4.5°，并写入俯仰角贴合坡面；
+        // 旧版只查坡不写 pitch，平整微坡上的长车身会一端埋地一端翘起。
+        const _isVeh = /props_vehicles|\/.*(car|truck|van|pickup|suv|bus|sedan|taxi|trailer)/i.test(mdl);
+        _fit = _islandGroundFit(mdl, x, y, yaw, 1, _isVeh ? 0.14 : 0.22, _isVeh ? 0.08 : 0.10);
+        if (!_fit.ok) { _islandSkip("placeProp"); return false; }
+      }
       // 【2026-11-24 海岛】brooms/花盆/车辆这些 prop_static 的静态阴影在本机也会投成方块；
       // 海岛统一关阴影，避免草地上出现 4.5m 的黑坑。城市/农场保持原样。
       doc.entity(propEntity(mdl), {
         model: mdl, origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y))}`,
-        angles: `0 ${yaw.toFixed(1)} 0`, skin: "0", solid: "6",
+        angles: `${opt.island && _fit ? _fit.pitch.toFixed(1) : "0"} ${yaw.toFixed(1)} 0`, skin: "0", solid: "6",
         ...(opt.island ? { disableshadows: "1" } : {}),
       });
       stats.props = (stats.props || 0) + 1;
+      return true;
     };
     const blocked = (x, y, pad) => obstacles.some(([x0, y0, x1, y1]) => x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad);
     let streetPlaced = 0;
@@ -3762,12 +3834,24 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             if (shelterSpots.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < u(8))) continue;
             const mdl = diversePick(vehiclePool, vehicleCounts, rng);
             const carYaw = yaw + (sgn > 0 ? 0 : 180) + (rng() - 0.5) * 6;
+            // 【R619-M8b】海岛沿路车辆：按真实轴距/轮距检查纵坡与横坡，超限剔除；
+            // 通过者用 pitch 贴合纵坡、origin 扣车底 hull_min.z，避免车头悬空/整车浮在坡上。
+            const fitV = opt.island ? _islandGroundFit(mdl, x, y, carYaw, 1, 0.24, 0.085) : null;
+            if (fitV && !fitV.ok) { _islandSkip("vehicle"); continue; }
+            const vOrigin = `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y) - (opt.island ? 0.6 : 0))}`;
+            const vAngles = `${fitV ? fitV.pitch.toFixed(1) : "0"} ${carYaw.toFixed(1)} 0`;
             if (!opt.farm && rng() < 0.1) {
               doc.entity("prop_car_alarm", {
-                model: mdl, origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y))}`,
-                angles: `0 ${carYaw.toFixed(1)} 0`, solid: "6",
+                model: mdl, origin: vOrigin,
+                angles: vAngles, solid: "6",
+                ...(opt.island ? { disableshadows: "1" } : {}),
               });
               stats.carAlarms = (stats.carAlarms || 0) + 1;
+            } else if (opt.island) {
+              doc.entity("prop_static", {
+                model: mdl, origin: vOrigin, angles: vAngles, skin: "0", solid: "2", disableshadows: "1",
+              });
+              stats.props = (stats.props || 0) + 1;
             } else {
               placeProp(mdl, x, y, carYaw);
             }
@@ -3821,8 +3905,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 【R601】城市主题自动新增模型按类别白名单收口：只保留适合室外 CBD 街景的七类，
         //   避免内饰/屋顶/墓园/机场/谷仓/管线等被当街景展示；非城市主题仍全量展示以保覆盖率。
         const _CITY_AUTO_CATS = new Set(["street", "urban", "downtown", "signs", "barricades", "debris", "crates"]);
+        // 【R619-M8b】海岛自动展示也按白名单收口：AUTO_ADDITIONS.vehicles 里的 ceda_trailer_closed /
+        // airport_fuel_truck 属于超长车身，经展示位随机撒点会横在草坡/海床且无纵坡俯仰，造成半埋或浮海。
+        const _ISLAND_AUTO_CATS = new Set(["street", "urban", "downtown", "signs", "barricades", "debris", "crates", "junk", "equipment", "industrial", "unique"]);
+        const _autoCats = isCityTheme ? _CITY_AUTO_CATS : (opt.island ? _ISLAND_AUTO_CATS : null);
         const addSet = citySafePool([...new Set(Object.entries(AUTO_ADDITIONS || {})
-          .filter(([cat]) => !isCityTheme || _CITY_AUTO_CATS.has(cat))
+          .filter(([cat]) => !_autoCats || _autoCats.has(cat))
           .flatMap(([, arr]) => arr))]);
         let showcase = 0;
         const showcaseCap = Math.min(24, opt.maxMiscProps);   // 新模型展示也计入噪声预算，最多 24 件
@@ -3918,6 +4006,29 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const _islandSeabedPool = [
       "coord2map/coast_rock", "coord2map/coast_dirt", "coord2map/coast_moss", "coord2map/coast_cliff",
     ];
+    // 【R619-M8b】海岛平地材质：取消 256u 六材质随机硬哈希，改用大尺度连续低频场分区。
+    //   三块草地变体已经调到同一明度带，按平滑场缓慢过渡成大片植被带（无格状边界）；
+    //   火山土/风化岩只在低频场峰值处成片出现，绝不在平地上逐格跳变。
+    const _islandFlatMat = (x, y, avgH) => {
+      // 三个相位不同的连续场，波长 1600~2600u，肉眼看到的是自然过渡的植被带
+      const fA = Math.sin(x / 1750 + 0.7) * 0.55 + Math.cos(y / 1950 - 0.4) * 0.35
+        + Math.sin((x - y) / 2400 + 1.1) * 0.22;
+      const fB = Math.cos(x / 1600 - 1.2) * 0.50 + Math.sin(y / 2100 + 0.9) * 0.40
+        + Math.cos((x + y) / 2700 - 0.6) * 0.22;
+      const fRock = Math.sin(x / 1450 + 2.2) * 0.45 + Math.cos(y / 1650 + 0.3) * 0.45
+        + Math.sin((x + y) / 2300 + 1.7) * 0.30;
+      // 高海拔山脊露岩：低频峰值叠加海拔权重
+      const altBoost = Math.max(0, Math.min(1, (avgH - 300) / 260));
+      if (fRock + altBoost * 0.55 > 0.92) return "coord2map/coast_rock";
+      // 火山土成片出现在低洼/林下带（峰值阈值高，占比可控），避免与草地形成棋盘
+      const fDirt = Math.sin(x / 1250 - 0.9) * 0.48 + Math.cos(y / 1500 + 1.8) * 0.42
+        + Math.cos((x + y) / 2000) * 0.28 - altBoost * 0.35;
+      if (fDirt > 0.72) return "coord2map/coast_dirt";
+      // 草地三变体平滑分区：tone 连续摆动，不产生棋盘格边界
+      if (fA > 0.32) return "coord2map/coast_moss";
+      if (fB < -0.18) return "coord2map/coast_grass_b";
+      return "coord2map/coast_grass";
+    };
     // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射（可走地面由 relief 坡度带承担），
     // 建筑足迹内的承台由建筑段自身地板盒发出，此处只发 reliefCtx 为空的普通图。
     const brushes = reliefCtx ? 0 : (useDisp
@@ -3945,6 +4056,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             } else if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) {
               return _rockSkin.sand;
             }
+            // 【R619-M8b】海岛平地走大尺度连续场分区，取消 256u 硬哈希棋盘格
+            if (_isIslandSkin) return _islandFlatMat(x, y, avgH);
             // 【R528 裁定10-B④】位移地形也要走同一套 256u 分区池，否则整片地形回到单一材质
             // （实测 disp 单材质时 top1=75.39%，把材质多样性一次打回原形）。
             if (Number.isFinite(x) && Number.isFinite(y)) {
@@ -3955,8 +4068,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
               //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
               ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
-              : (_isIslandSkin ? _islandGroundPool
-              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]));
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
               for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -3980,7 +4092,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           },
           // 【R619-M8】alpha 材质名必须与 materialAt 返回的 WVT 同名，否则 buildDisp 不会写顶点 alpha
           alphaMaterial: _isIslandSkin ? "coord2map/coast_terrain" : "coord2map/island_terrain",
-          texScale: 0.55,
+          // 【R619-M8b】海岛贴图尺度从 0.55 提到 0.90：1024 贴图覆盖约 1.1e3u，草叶/花点/裂缝缩小近一半，
+          // 从第一人称视距看是细草而非大图章；其它地形保持 0.55 不动，避免影响已验收种类。
+          texScale: _isIslandSkin ? 0.90 : 0.55,
         })
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
       : heights.build(doc, { top: _terrTop, side: opt.materialYard, lightmap: opt.farm ? 16 : undefined, ..._rockSkin }, {
@@ -3989,6 +4103,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 所以问题在"地形池里放了两个 dirt 变体"(占 1/3 配额) + 取模偏置，
           // 不在院子。这里：池里只留 1 个自然变体，索引改成乘除取整消除 % 偏置。
           topFor: (xa, ya) => {
+            // 【R619-M8b】海岛走大尺度低频分区（与位移面一致），不再 256u 随机换材质
+            if (_isIslandSkin) return _islandFlatMat(xa, ya, H(xa, ya));
             const pool = (isCityTheme
               // 【R566】城市地形池换成自研 1024² 写实地面（基底取自官方照片 + 自绘构造），
               // 池长度仍为 6、仍是同一套 FNV 分区哈希 → 几何与分区完全不变，只换贴图。
@@ -3996,8 +4112,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
               //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
               ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
-              : (_isIslandSkin ? _islandGroundPool
-              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]));
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
             for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -4345,24 +4460,41 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           const _carModel = opt.islandStart === "crash"
             ? "models/props_vehicles/pickup_truck_2004.mdl"
             : "models/props_vehicles/cara_95sedan_wrecked.mdl";
-          doc.entity("prop_static", {
-            model: _carModel,
-            origin: `${r2(_sx)} ${r2(_sy)} ${r2(groundZ(_carModel, _sx, _sy, 1))}`,
-            angles: `0 ${Math.round((_lhYaw + 120) % 360)} 0`, skin: "0",
-          });
-          doc.entity("prop_dynamic", {
-            model: "models/props_junk/gascan001a.mdl",
-            origin: `${r2(_sx + u(3))} ${r2(_sy + u(2))} ${r2(H(_sx + u(3), _sy + u(2)))}`,
-            angles: "0 30 0", skin: "0", solid: "0",
-          });
+          const _carYaw = Math.round((_lhYaw + 120) % 360);
+          const _carFit = _islandGroundFit(_carModel, _sx, _sy, _carYaw, 1, 0.28, 0.10);
+          if (_carFit.ok) {
+            doc.entity("prop_static", {
+              model: _carModel,
+              origin: `${r2(_sx)} ${r2(_sy)} ${r2(groundZ(_carModel, _sx, _sy, 1) - 0.6)}`,
+              angles: `${_carFit.pitch.toFixed(1)} ${_carYaw} 0`, skin: "0", disableshadows: "1",
+            });
+          } else {
+            _islandSkip("startCar");
+          }
+          const _gx0 = _sx + u(3), _gy0 = _sy + u(2);
+          if (_islandGroundFit("models/props_junk/gascan001a.mdl", _gx0, _gy0, 30, 1, 0.22, 0.10).ok) {
+            doc.entity("prop_dynamic", {
+              model: "models/props_junk/gascan001a.mdl",
+              origin: `${r2(_gx0)} ${r2(_gy0)} ${r2(groundZ("models/props_junk/gascan001a.mdl", _gx0, _gy0) - 0.3)}`,
+              angles: "0 30 0", skin: "0", solid: "0",
+            });
+          } else {
+            _islandSkip("startGascan");
+          }
           stats.islandStartProp = opt.islandStart;
           log(`海岛起点剧情：${opt.islandStart === "crash" ? "飞机/车辆残骸" : "车辆抛锚"}（${_carModel}）`);
         } else {
-          doc.entity("prop_static", {
-            model: "models/props_urban/dock_ramp001.mdl",
-            origin: `${r2(_sx)} ${r2(_sy)} ${r2(H(_sx, _sy))}`,
-            angles: `0 ${Math.round((_lhYaw + 180) % 360)} 0`, skin: "0",
-          });
+          const _rampMdl = "models/props_urban/dock_ramp001.mdl";
+          const _rampYaw = Math.round((_lhYaw + 180) % 360);
+          if (_islandGroundFit(_rampMdl, _sx, _sy, _rampYaw, 1, 0.48, 0.22).ok) {
+            doc.entity("prop_static", {
+              model: _rampMdl,
+              origin: `${r2(_sx)} ${r2(_sy)} ${r2(groundZ(_rampMdl, _sx, _sy) - 1.0)}`,
+              angles: `0 ${_rampYaw} 0`, skin: "0", disableshadows: "1",
+            });
+          } else {
+            _islandSkip("dockRamp");
+          }
           stats.islandStartProp = "dock";
           log("海岛起点剧情：船停靠（起点码头 + 跳板）");
         }
@@ -4380,17 +4512,25 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         log(`灯塔发电机：为规避 c3 brush model *4 崩溃，只保留叙事（不生成实体几何）`);
         for (const [ox, oy, yaw] of [[-4, 2, 20], [-2, 4, 70]]) {
           const _cx = _gx + u(ox), _cy = _gy + u(oy);
+          const _canMdl = "models/props_junk/gascan001a.mdl";
+          if (!_islandGroundFit(_canMdl, _cx, _cy, yaw, 1, 0.22, 0.10).ok) { _islandSkip("finaleGascan"); continue; }
           doc.entity("prop_dynamic", {
-            model: "models/props_junk/gascan001a.mdl",
-            origin: `${r2(_cx)} ${r2(_cy)} ${r2(H(_cx, _cy))}`,
+            model: _canMdl,
+            origin: `${r2(_cx)} ${r2(_cy)} ${r2(groundZ(_canMdl, _cx, _cy) - 0.3)}`,
             angles: `0 ${yaw} 0`, skin: "0", solid: "0",
           });
         }
-        doc.entity("prop_static", {
-          model: "models/props/terror/hamradio.mdl",
-          origin: `${r2(_gx - u(10))} ${r2(_gy + u(6))} ${r2(H(_gx - u(10), _gy + u(6)))}`,
-          angles: `0 ${_lhYaw + 90} 0`, skin: "0",
-        });
+        const _radioMdl = "models/props/terror/hamradio.mdl";
+        const _rx = _gx - u(10), _ry = _gy + u(6);
+        if (_islandGroundFit(_radioMdl, _rx, _ry, _lhYaw + 90, 1, 0.22, 0.10).ok) {
+          doc.entity("prop_static", {
+            model: _radioMdl,
+            origin: `${r2(_rx)} ${r2(_ry)} ${r2(groundZ(_radioMdl, _rx, _ry) - 0.3)}`,
+            angles: `0 ${_lhYaw + 90} 0`, skin: "0", disableshadows: "1",
+          });
+        } else {
+          _islandSkip("finaleRadio");
+        }
         stats.islandGenerator = 1;
         log(`海岛终局叙事：发电机 + 2 桶汽油 + 电台（灯塔旁，z≈${Math.round(_gz)}）`);
       }
@@ -7457,7 +7597,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // **平顶盒子**（顶面取四角平均）。斜地上路面这平面会整段沉到草皮底下，
     // 实拍 skyc3m_a_street 整个街区看不到一条沥青，就是这个原因。
     // 段长压到 128（≈半格地形），路面跟着地形走；再抬高到 +20，压住格内高差。
-    const stepLen = 128;
+    // 【R619-M8b】海岛路面切片 128→96u：山道转弯与起伏更密，减少长直楔片在坡顶/弯道露出的折角锯齿；
+    // 其它种类保持 128u 不变（城市/农场已验收口径）。
+    const stepLen = opt.island ? 96 : 128;
     const ROAD_LIFT = 20;
     const roadMats = { top: roadM, side: roadM, bottom: "TOOLS/TOOLSNODRAW" };
     const distToRoute = (x, y) => {
@@ -7576,11 +7718,34 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 四点贴地形必须拆两个三角形，否则成凹笔刷
         const base = Math.min(...corners.map((p) => p.z)) - 24;
         const _roadMats = { top: roadM, side: roadM, bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R619-M8b】海岛：路面贴图尺度从默认 0.25 收到 0.55，避免 1024 沥青/水渍放大成水泥裂缝；
+        // 两侧加 24u 宽的火山灰土路肩楔，把原来裸露的 6u 竖直板边包成自然土坡，封堵黑缝与锯齿。
+        if (opt.island) _roadMats.uv = 0.55;
         // 【修正 139】农场地形/路面统一回 8u/luxel：地图偏小能承受，光照过渡更细腻。
         // （此前怀疑 32 高 lightmap 导致地面全黑，已证实真正原因是 vvis -fast，见 wheat86）
         if (opt.farm) _roadMats.lightmap = 8;
         doc.wedge([corners[0], corners[1], corners[2]], base, _roadMats);
         doc.wedge([corners[0], corners[2], corners[3]], base, _roadMats);
+        if (opt.island) {
+          const _shMats = { top: "coord2map/coast_dirt", side: "coord2map/coast_dirt", bottom: "TOOLS/TOOLSNODRAW", uv: 0.55 };
+          const _shW = 24;
+          const _shoulder = (exA, eyA, exB, eyB, onx, ony) => {
+            const qAx = exA + onx * _shW, qAy = eyA + ony * _shW;
+            const qBx = exB + onx * _shW, qBy = eyB + ony * _shW;
+            const pA = { x: exA, y: eyA, z: H(exA, eyA) + roadLift - 0.4 };
+            const pB = { x: exB, y: eyB, z: H(exB, eyB) + roadLift - 0.4 };
+            // 外沿压入地形下方 1.5u，保证楔体穿过地表不露缝也不与位移面共面闪烁
+            const qA = { x: qAx, y: qAy, z: H(qAx, qAy) - 1.5 };
+            const qB = { x: qBx, y: qBy, z: H(qBx, qBy) - 1.5 };
+            const sbase = Math.min(pA.z, pB.z, qA.z, qB.z) - 8;
+            doc.wedge([pA, pB, qB], sbase, _shMats);
+            doc.wedge([pA, qB, qA], sbase, _shMats);
+            stats.islandRoadShoulders = (stats.islandRoadShoulders || 0) + 2;
+          };
+          // 左缘朝外 = (-uy, ux) 即 (nx, ny)；右缘朝外取反
+          _shoulder(lxA, lyA, lxB, lyB, nx, ny);
+          _shoulder(rxA, ryA, rxB, ryB, -nx, -ny);
+        }
           // 第18批 P-03：路线路面 tiles 注册进 roadCells（与 OSM 路网同一套避让）
         {
           const xsR = corners.map((c) => c.x), ysR = corners.map((c) => c.y);
@@ -9425,16 +9590,43 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         if (!inRegion([px, py])) continue;
         if (occAt2(px, py, 44)) continue;
         const mdl = models[i % models.length];
+        const ayaw = Math.round(yaw + (rng() - 0.5) * spread * 2);
+        // 【R619-M8b】海岛簇件逐件检查地面坡度并按 hull_min.z 落地；
+        // 旧版 origin=H 直接写会让轮胎/木箱/油桶按模型枢轴浮空或半埋（c3 码头轮胎悬空根因）。
+        if (opt.island) {
+          const fit = _islandGroundFit(mdl, px, py, ayaw, 1, 0.22, 0.10);
+          if (!fit.ok) { _islandSkip("cluster"); continue; }
+        }
         doc.entity(propEntity(mdl), {
           model: mdl,
-          origin: `${r2(px)} ${r2(py)} ${r2(H(px, py))}`,
-          angles: `0 ${Math.round(yaw + (rng() - 0.5) * spread * 2)} 0`,
+          origin: `${r2(px)} ${r2(py)} ${r2(opt.island ? groundZ(mdl, px, py) - 0.3 : H(px, py))}`,
+          angles: `0 ${ayaw} 0`,
           solid: isPhysicsOnly(mdl) ? "6" : "2", skin: "0", disableshadows: "1",
           targetname: "street_furniture",
         });
         placed++;
       }
       return placed;
+    };
+    // 【R619-M8b】海岛街边/广场残车统一落地入口：检查坡度、贴合纵坡、扣 hull_min.z，
+    // 对陡坡/断崖/悬挑边直接剔除；返回 true 表示已发射。
+    const _putIslandCar = (mdl, x, y, yaw, kind) => {
+      const fit = _islandGroundFit(mdl, x, y, yaw, 1, 0.24, 0.085);
+      if (!fit.ok) { _islandSkip(kind); return false; }
+      doc.entity("prop_static", {
+        model: mdl,
+        origin: `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y) - 0.6)}`,
+        angles: `${fit.pitch.toFixed(1)} ${yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
+        targetname: "street_furniture",
+      });
+      return true;
+    };
+    // 【R619-M8b】海岛街具落地小工具：fit 失败返回 null 并计数，成功返回扣底后的 origin z。
+    const _islandStreetZ = (mdl, x, y, yaw, kind) => {
+      if (!opt.island) return null;
+      const fit = _islandGroundFit(mdl, x, y, yaw, 1, 0.22, 0.10);
+      if (!fit.ok) { _islandSkip(kind); return null; }
+      return groundZ(mdl, x, y) - 0.3;
     };
 
     // 【修正 114】农场图跳过街具：田边没有路灯/垃圾桶/报箱，改由农场段自己摆干草捆与木栅栏。
@@ -9465,25 +9657,35 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 灯臂朝街心：横向法线 n = (-uy, ux)，side 决定在哪一侧，内指方向 = -n*side。
             // 模型默认朝 +X，所以 yaw = atan2(内指.y, 内指.x)。
             const yaw = Math.round(Math.atan2(-ux * side, uy * side) * 180 / Math.PI);
-            doc.entity("prop_static", {
-              model: "models/props_downtown/street_lamp01.mdl",
-              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
-              angles: `0 ${yaw} 0`, solid: "0", skin: "0", disableshadows: "1", targetname: "street_furniture",
-            });
-            doc.entity("light", {
-              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 258)}`,
-              _light: "255 226 178 240", _distance: "760", _lightHDR: "-1 -1 -1 1",
-            });
-            _lamp++;
+            const lampMdl = "models/props_downtown/street_lamp01.mdl";
+            const zLamp = opt.island ? _islandStreetZ(lampMdl, px2, py2, yaw, "streetLamp") : pz + 26;
+            if (zLamp !== null) {
+              doc.entity("prop_static", {
+                model: lampMdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(zLamp)}`,
+                angles: `0 ${yaw} 0`, solid: "0", skin: "0", disableshadows: "1", targetname: "street_furniture",
+              });
+              doc.entity("light", {
+                origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 258)}`,
+                _light: "255 226 178 240", _distance: "760", _lightHDR: "-1 -1 -1 1",
+              });
+              _lamp++;
+            }
           } else if (pick === 1 && _bin < 40) {
             // 【R311 M2-04】海岛不摆城市垃圾桶：荒岛/渔港没有市政保洁，
             // 改摆渔港油桶（oil_drum001），这是码头上真实的物件。
-            doc.entity("prop_static", {
-              model: opt.island ? "models/props_urban/oil_drum001.mdl" : "models/props_urban/garbage_can002.mdl",
-              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
-              angles: `0 ${Math.round(rng() * 360)} 0`, solid: "2", skin: "0", targetname: "street_furniture",
-            });
-            _bin++;
+            const binMdl = opt.island ? "models/props_urban/oil_drum001.mdl" : "models/props_urban/garbage_can002.mdl";
+            const binYaw = Math.round(rng() * 360);
+            const zBin = opt.island ? _islandStreetZ(binMdl, px2, py2, binYaw, "oilDrum") : pz + 26;
+            if (zBin !== null) {
+              doc.entity("prop_static", {
+                model: binMdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(zBin)}`,
+                angles: `0 ${binYaw} 0`, solid: "2", skin: "0", targetname: "street_furniture",
+                ...(opt.island ? { disableshadows: "1" } : {}),
+              });
+              _bin++;
+            }
           } else if (pick === 2 && _bag < 40) {
             // 【R311 M2-04】海岛不摆建筑工地水泥袋，改木箱（渔获箱/补给箱）。
             // 【R311 修】木箱是 dynamic-only 模型，实体类必须走 propEntity()，
@@ -9495,22 +9697,34 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
                   "models/props/de_prodigy/concretebags2.mdl",
                   "models/props/de_prodigy/concretebags3.mdl",
                 ][_bag % 3];
-            doc.entity(propEntity(bagMdl), {
-              model: bagMdl,
-              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
-              angles: `0 ${Math.round(rng() * 360)} 0`, solid: isPhysicsOnly(bagMdl) ? "6" : "2", skin: "0", targetname: "street_furniture",
-            });
-            _bag++;
+            const bagYaw = Math.round(rng() * 360);
+            const zBag = opt.island ? _islandStreetZ(bagMdl, px2, py2, bagYaw, "crate") : pz + 26;
+            if (zBag !== null) {
+              doc.entity(propEntity(bagMdl), {
+                model: bagMdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(zBag)}`,
+                angles: `0 ${bagYaw} 0`, solid: isPhysicsOnly(bagMdl) ? "6" : "2", skin: "0",
+                targetname: "street_furniture",
+                ...(opt.island ? { disableshadows: "1" } : {}),
+              });
+              _bag++;
+            }
           } else if (pick === 3 && _hyd < 24) {
             // 消防栓：贴路边，朝街心。
             // 【R311 M2-04】海岛没有市政消防管网，改摆废轮胎（渔港/营地常见的堆弃物）。
-            doc.entity("prop_static", {
-              model: opt.island ? "models/props_urban/tire001.mdl" : "models/props_street/firehydrant.mdl",
-              origin: `${r2(px2)} ${r2(py2)} ${r2(pz + 26)}`,
-              angles: `0 ${Math.round(Math.atan2(-ux * side, uy * side) * 180 / Math.PI)} 0`,
-              solid: "2", skin: "0", targetname: "street_furniture",
-            });
-            _hyd++;
+            const hydMdl = opt.island ? "models/props_urban/tire001.mdl" : "models/props_street/firehydrant.mdl";
+            const hydYaw = Math.round(Math.atan2(-ux * side, uy * side) * 180 / Math.PI);
+            const zHyd = opt.island ? _islandStreetZ(hydMdl, px2, py2, hydYaw, "tire") : pz + 26;
+            if (zHyd !== null) {
+              doc.entity("prop_static", {
+                model: hydMdl,
+                origin: `${r2(px2)} ${r2(py2)} ${r2(zHyd)}`,
+                angles: `0 ${hydYaw} 0`,
+                solid: "2", skin: "0", targetname: "street_furniture",
+                ...(opt.island ? { disableshadows: "1" } : {}),
+              });
+              _hyd++;
+            }
           } else if (pick === 4 && _news < 24) {
             // 报刊售卖机（成组模型，自带两三个箱子）
             // 【R311 M2-04】海岛没有报刊亭，改纸箱（补给/漂流物）。
@@ -9609,12 +9823,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (occAt2(cx2, cy2, 96)) continue;
           const pz = H(cx2, cy2);
           const yaw = Math.round(Math.atan2(uy, ux) * 180 / Math.PI + (rng() - 0.5) * 12);
-          doc.entity("prop_static", {
-            model: _carModels[_car % _carModels.length],
-            origin: `${r2(cx2)} ${r2(cy2)} ${r2(pz)}`,
-            angles: `0 ${yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
-            targetname: "street_furniture",
-          });
+          const carMdl = _carModels[_car % _carModels.length];
+          if (opt.island) {
+            if (!_putIslandCar(carMdl, cx2, cy2, yaw, "streetCar")) continue;
+          } else {
+            doc.entity("prop_static", {
+              model: carMdl,
+              origin: `${r2(cx2)} ${r2(cy2)} ${r2(pz)}`,
+              angles: `0 ${yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
+              targetname: "street_furniture",
+            });
+          }
           _car++;
         }
       }
@@ -9646,12 +9865,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 【R315 M2-04】城市广场残车也回到「车道约束」：原实现 rng()*360 让车在广场里横七竖八，
           // 违反「停车必沿车道/边线」的常识。改为沿广场所在路段切线斜列（城市 ±14°，海岛 ±6°）。
           const _yaw = _roadYaw + Math.round((rng() - 0.5) * (opt.island ? 12 : 28));
-          doc.entity("prop_static", {
-            model: _carModels[(i + j) % _carModels.length],
-            origin: `${r2(cx2)} ${r2(cy2)} ${r2(H(cx2, cy2))}`,
-            angles: `0 ${_yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
-            targetname: "street_furniture",
-          });
+          const car2Mdl = _carModels[(i + j) % _carModels.length];
+          if (opt.island) {
+            if (!_putIslandCar(car2Mdl, cx2, cy2, _yaw, "plazaCar")) continue;
+          } else {
+            doc.entity("prop_static", {
+              model: car2Mdl,
+              origin: `${r2(cx2)} ${r2(cy2)} ${r2(H(cx2, cy2))}`,
+              angles: `0 ${_yaw} 0`, solid: "2", skin: "0", disableshadows: "1",
+              targetname: "street_furniture",
+            });
+          }
           _car2++;
         }
       }

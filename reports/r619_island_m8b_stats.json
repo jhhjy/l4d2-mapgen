@@ -1,0 +1,1266 @@
+{
+  "round": "R619-M8b",
+  "generated_at": "2026-12-24 22:12:30",
+  "workspace": "D:\\L4D2_Work\\_r619_island_mat",
+  "materials": {
+    "manifest_generated_at": "2026-12-24 14:22:22",
+    "albedo_vtf": 13,
+    "normal_vtf": 12,
+    "vmt": 14,
+    "expected_files": 39,
+    "missing": 0,
+    "bad": 0,
+    "repo_and_game_loose_match": true,
+    "vtf_gitignored": true,
+    "plain_coast_22_existing_diff": 0,
+    "changed_materials": {
+      "coord2map/coast_grass": {
+        "old_luma_mean": 59.85,
+        "old_p5_p95": [
+          31.15,
+          96.56
+        ],
+        "new_luma_mean": 48.67,
+        "new_p5_p95": [
+          33.68,
+          64.49
+        ],
+        "note": "R619-M8b 海岸向阳草丛：同明度带低对比细草，无白花图章"
+      },
+      "coord2map/coast_moss": {
+        "old_luma_mean": 38.19,
+        "old_p5_p95": [
+          19.78,
+          67.84
+        ],
+        "new_luma_mean": 46.62,
+        "new_p5_p95": [
+          37.19,
+          57.46
+        ],
+        "note": "R619-M8b 湿苔藓：同明度带低对比细苔垫，小湿石收敛"
+      },
+      "coord2map/coast_grass_b": {
+        "old_luma_mean": 32.25,
+        "old_p5_p95": [
+          16.57,
+          60.93
+        ],
+        "new_luma_mean": 46.36,
+        "new_p5_p95": [
+          35.41,
+          61.89
+        ],
+        "note": "R619-M8b 深色蕨苔：同明度带低对比细蕨叶，无大叶图章"
+      }
+    },
+    "all_materials": {
+      "coord2map/coast_grass": {
+        "luma_mean": 48.67,
+        "p5_p95": [
+          33.68,
+          64.49
+        ],
+        "md5_vtf": "C42545F8EF1D16E37E18ADEF0641F5AA",
+        "md5_normal": "D3CAB2A0BF218D0064AC12E664D0AB79"
+      },
+      "coord2map/coast_grass_b": {
+        "luma_mean": 46.36,
+        "p5_p95": [
+          35.41,
+          61.89
+        ],
+        "md5_vtf": "CB527AD4CDBA9AC67989AD1068ECCC30",
+        "md5_normal": "2B4623637BAACC21244A6B0DD28A1D69"
+      },
+      "coord2map/coast_moss": {
+        "luma_mean": 46.62,
+        "p5_p95": [
+          37.19,
+          57.46
+        ],
+        "md5_vtf": "B8237536761857934529AF9DBC9E289B",
+        "md5_normal": "0D892ADFCE9F4A85DE111980215398FC"
+      },
+      "coord2map/coast_dirt": {
+        "luma_mean": 42.65,
+        "p5_p95": [
+          26.04,
+          62.81
+        ],
+        "md5_vtf": "2B887DFBEAADFFAD25DE110C6F7A4386",
+        "md5_normal": "E4968C4D72565904AF810B63F22DA822"
+      },
+      "coord2map/coast_rock": {
+        "luma_mean": 83.61,
+        "p5_p95": [
+          55.99,
+          108.5
+        ],
+        "md5_vtf": "1E5B0E47C8E566F2065165515985C09F",
+        "md5_normal": "7F91F95174713D230C47440AC74A4AA9"
+      },
+      "coord2map/coast_cliff": {
+        "luma_mean": 63.12,
+        "p5_p95": [
+          37.5,
+          87.97
+        ],
+        "md5_vtf": "8F1D3D04AD681F6F2F6288AB0D49FDC1",
+        "md5_normal": "79BFCD4CB66A4F747004A8F50EB1B294"
+      },
+      "coord2map/coast_sand": {
+        "luma_mean": 100.27,
+        "p5_p95": [
+          68.2,
+          138.88
+        ],
+        "md5_vtf": "84612669FF391B0BD9867E84E303592E",
+        "md5_normal": "10A523FA12D03D03B2DD2F7909E4180E"
+      },
+      "coord2map/lighthouse_white": {
+        "luma_mean": 186.7,
+        "p5_p95": [
+          166.45,
+          205.52
+        ],
+        "md5_vtf": "E1845A5FBC5DC446F7DA7CE59ED375D8",
+        "md5_normal": "9F4B4E138962E51BF114C6E3A82701A0"
+      },
+      "coord2map/lighthouse_red": {
+        "luma_mean": 48.97,
+        "p5_p95": [
+          34.89,
+          71.22
+        ],
+        "md5_vtf": "58655B41B580760063421F57048291E1",
+        "md5_normal": "4439A26DB776FBAB59AB3324D09DFB72"
+      },
+      "coord2map/lighthouse_glass": {
+        "luma_mean": 33.91,
+        "p5_p95": [
+          21.86,
+          46.67
+        ],
+        "md5_vtf": "18F7BDEF2F69B3DA2851684D6E811FDA",
+        "md5_normal": "163A3566AE0F4053DBBECE8726AB6E2A"
+      },
+      "coord2map/lighthouse_metal": {
+        "luma_mean": 103.2,
+        "p5_p95": [
+          84.32,
+          127.09
+        ],
+        "md5_vtf": "2FB9C12A9A283AE9278D274AB751E799",
+        "md5_normal": "E05CE72B34EE314A7C7379558A55DC05"
+      },
+      "coord2map/dock_wood": {
+        "luma_mean": 53.94,
+        "p5_p95": [
+          18.26,
+          77.01
+        ],
+        "md5_vtf": "97B76ABFBDA7A00156954DB1D4B72976",
+        "md5_normal": "F6D664C8FEF3964A3030B078FBBA6705"
+      },
+      "coord2map/island_ocean": {
+        "luma_mean": 52.22,
+        "p5_p95": [
+          39.61,
+          65.89
+        ],
+        "md5_vtf": "2243F55A8441E2045821424C02832D72",
+        "md5_normal": null
+      }
+    }
+  },
+  "props": {
+    "c1": {
+      "old_M8": {
+        "prop_static": 301,
+        "prop_physics": 58,
+        "prop_dynamic": 2,
+        "vehicles": 15,
+        "tires": 31,
+        "signs": 6,
+        "crates": 31
+      },
+      "new_M8b": {
+        "prop_static": 215,
+        "prop_physics": 32,
+        "prop_dynamic": 0,
+        "vehicles": 5,
+        "tires": 13,
+        "signs": 2,
+        "crates": 21
+      }
+    },
+    "c2": {
+      "old_M8": {
+        "prop_static": 438,
+        "prop_physics": 61,
+        "prop_dynamic": 2,
+        "vehicles": 21,
+        "tires": 37,
+        "signs": 4,
+        "crates": 33
+      },
+      "new_M8b": {
+        "prop_static": 334,
+        "prop_physics": 27,
+        "prop_dynamic": 0,
+        "vehicles": 6,
+        "tires": 19,
+        "signs": 1,
+        "crates": 15
+      }
+    },
+    "c3": {
+      "old_M8": {
+        "prop_static": 392,
+        "prop_physics": 59,
+        "prop_dynamic": 2,
+        "vehicles": 20,
+        "tires": 37,
+        "signs": 3,
+        "crates": 31
+      },
+      "new_M8b": {
+        "prop_static": 302,
+        "prop_physics": 42,
+        "prop_dynamic": 0,
+        "vehicles": 8,
+        "tires": 22,
+        "signs": 1,
+        "crates": 23
+      }
+    }
+  },
+  "builds": {
+    "c1": {
+      "vmf": {
+        "bytes": 8777910,
+        "sha256": "3442fab21669bae79808c96630e95a83380e8055b2933bcae2395e8c07cf04a2"
+      },
+      "bsp": {
+        "bytes": 22141512,
+        "sha256": "d87ed72f63a0dcb75f8c8a8711d8b0047162d0f7795ad04e6cef5e459fbaa3f8"
+      },
+      "nav": {
+        "bytes": 3149469,
+        "sha256": "b61923e84c75997d9cac0226b2d08d2c67e6ec69b83ecc908dfe1e235a12854a"
+      }
+    },
+    "c2": {
+      "vmf": {
+        "bytes": 9291467,
+        "sha256": "b77df508bb04f0f5d3d41051aa5d49d6b1087bde797af693f8595e9f0341c811"
+      },
+      "bsp": {
+        "bytes": 25067228,
+        "sha256": "f0519ed74c8f6b703b29d6a908e02d666a09e879537621cb972581f53ba075ba"
+      },
+      "nav": {
+        "bytes": 4471942,
+        "sha256": "f7f4f21e791187d0f0df8d18e0ee99bab22aa38d95ebe182a5a5523ca4a43141"
+      }
+    },
+    "c3": {
+      "vmf": {
+        "bytes": 9316904,
+        "sha256": "718a6a61389be6ca6730a115b9772829ce9df360d6f7d5dbf677a03f16dcf807"
+      },
+      "bsp": {
+        "bytes": 24789692,
+        "sha256": "70492aea2b1d484413244f38dc39908fe38cf0e3d9ce8e7b0ade9229e0a861b7"
+      },
+      "nav": {
+        "bytes": 4340208,
+        "sha256": "8426e0f15a3dd6a530c6312f72119235829ea661f010b256121e826dae882568"
+      }
+    }
+  },
+  "static_gates": {
+    "c1": {
+      "quality_score": 85,
+      "counts": {
+        "total": 24,
+        "pass": 21,
+        "not_met": 0,
+        "unknown": 2,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "19.32% (coord2map/coast_dirt)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "44.89%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "25"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=2643 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 21.1% / 面均亮 126.3 / 5270 面（纯黑 134）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=7285 (余量 25483)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2464"
+        },
+        "gen.bbox_in_range": {
+          "status": "PASS",
+          "value": "maxCoord=10,555u / faces=14426"
+        }
+      }
+    },
+    "c2": {
+      "quality_score": 85,
+      "counts": {
+        "total": 24,
+        "pass": 21,
+        "not_met": 0,
+        "unknown": 2,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "17.38% (coord2map/brick)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "47.46%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "26"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=3001 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 21.5% / 面均亮 128.2 / 6722 面（纯黑 164）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=9919 (余量 22849)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2727"
+        },
+        "gen.bbox_in_range": {
+          "status": "PASS",
+          "value": "maxCoord=10,555u / faces=15914"
+        }
+      }
+    },
+    "c3": {
+      "quality_score": 85,
+      "counts": {
+        "total": 24,
+        "pass": 21,
+        "not_met": 0,
+        "unknown": 2,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "20.97% (coord2map/brick)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "48.08%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "24"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=2867 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 19.0% / 面均亮 124.8 / 6387 面（纯黑 163）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=9421 (余量 23347)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2745"
+        },
+        "gen.bbox_in_range": {
+          "status": "PASS",
+          "value": "maxCoord=10,555u / faces=16016"
+        }
+      }
+    }
+  },
+  "final_gates": {
+    "c1": {
+      "generated": "2026-12-24 20:24:14",
+      "quality_score": 100.0,
+      "score_breakdown": {
+        "nav": 25.0,
+        "mat": 20.0,
+        "expo": 15.0,
+        "door": 15.0,
+        "vrad": 10.0,
+        "roof": 15.0
+      },
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "19.32% (coord2map/coast_dirt)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "44.89%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "25"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=2643 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 21.1% / 面均亮 126.3 / 5270 面（纯黑 134）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=7285 (余量 25483)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2464"
+        },
+        "shot.overexposed": {
+          "status": "PASS",
+          "value": "worst=0.42% (island_c1_r619m8b_shot_r619m8b1_f_825.0_750.0_615.8_前.png) / 54 张 / 整组 mean 104.02"
+        },
+        "shot.too_dark": {
+          "status": "PASS",
+          "value": "暗片 0/54 张；最暗 island_c1_r619m8b_shot_r619m8b1_d_2150.0_1625.0_392.6_下.png mean=52.02"
+        },
+        "vbsp.dup_plane": {
+          "status": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        }
+      }
+    },
+    "c2": {
+      "generated": "2026-12-24 21:12:19",
+      "quality_score": 100,
+      "score_breakdown": {
+        "nav": 25,
+        "mat": 20,
+        "expo": 15,
+        "door": 15,
+        "vrad": 10,
+        "roof": 15
+      },
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "17.38% (coord2map/brick)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "47.46%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "26"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=3001 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 21.5% / 面均亮 128.2 / 6722 面（纯黑 164）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=9919 (余量 22849)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2727"
+        },
+        "shot.overexposed": {
+          "status": "PASS",
+          "value": "worst=0.30% (island_c2_r619m8b_shot_r619m8b2_f_-1475.0_1362.5_647.9_前.png) / 54 张 / 整组 mean 107.04"
+        },
+        "shot.too_dark": {
+          "status": "PASS",
+          "value": "暗片 0/54 张；最暗 island_c2_r619m8b_shot_r619m8b2_d_1100.0_-1512.5_573.2_下.png mean=55.79"
+        },
+        "vbsp.dup_plane": {
+          "status": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        }
+      }
+    },
+    "c3": {
+      "generated": "2026-12-24 22:09:52",
+      "quality_score": 100,
+      "score_breakdown": {
+        "nav": 25,
+        "mat": 20,
+        "expo": 15,
+        "door": 15,
+        "vrad": 10,
+        "roof": 15
+      },
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key_results": {
+        "mat.dominant": {
+          "status": "PASS",
+          "value": "20.97% (coord2map/brick)"
+        },
+        "mat.top3": {
+          "status": "PASS",
+          "value": "48.08%"
+        },
+        "mat.distinct": {
+          "status": "PASS",
+          "value": "24"
+        },
+        "visual.family_ok": {
+          "status": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "nav.main_ratio": {
+          "status": "PASS",
+          "value": "areas=2867 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.brush_luma": {
+          "status": "PASS",
+          "value": "零 19.0% / 面均亮 124.8 / 6387 面（纯黑 163）"
+        },
+        "vvis.portal": {
+          "status": "PASS",
+          "value": "numportals=9421 (余量 23347)"
+        },
+        "gen.brush_planes_unique": {
+          "status": "PASS",
+          "value": "dupPlanes=0 / solids=2745"
+        },
+        "shot.overexposed": {
+          "status": "PASS",
+          "value": "worst=0.31% (island_c3_r619m8b_shot_r619m8b3_l_-950.0_1475.0_640.9_左.png) / 54 张 / 整组 mean 102.51"
+        },
+        "shot.too_dark": {
+          "status": "PASS",
+          "value": "暗片 0/54 张；最暗 island_c3_r619m8b_shot_r619m8b3_d_-2962.0_0.0_563.0_下.png mean=48.94"
+        },
+        "vbsp.dup_plane": {
+          "status": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        }
+      }
+    }
+  },
+  "run_wide": {
+    "c1": {
+      "shot_at": "2026-12-24 16:31:55",
+      "total": 54,
+      "ok": 54,
+      "black": 0,
+      "overexposed": 0,
+      "contaminated": 0,
+      "pass": true,
+      "mean_min": 60.6,
+      "mean_max": 161,
+      "overall_mean": 107.4,
+      "tags": {
+        "spawn_shed": {
+          "min": 81.9,
+          "max": 131.3,
+          "dirs": {
+            "前": 106.9,
+            "左": 97.2,
+            "后": 87.5,
+            "右": 104.3,
+            "上": 131.3,
+            "下": 81.9
+          }
+        },
+        "west_cross": {
+          "min": 98.9,
+          "max": 129.7,
+          "dirs": {
+            "前": 100.9,
+            "左": 103.5,
+            "后": 107,
+            "右": 98.9,
+            "上": 129.7,
+            "下": 113.1
+          }
+        },
+        "glass_house": {
+          "min": 80.3,
+          "max": 126.7,
+          "dirs": {
+            "前": 86.4,
+            "左": 120.9,
+            "后": 126.7,
+            "右": 103.4,
+            "上": 94.2,
+            "下": 80.3
+          }
+        },
+        "village_plaza": {
+          "min": 99.4,
+          "max": 149.3,
+          "dirs": {
+            "前": 136.1,
+            "左": 126.3,
+            "后": 115,
+            "右": 99.4,
+            "上": 149.3,
+            "下": 105.4
+          }
+        },
+        "east_dock": {
+          "min": 60.6,
+          "max": 146.5,
+          "dirs": {
+            "前": 105.1,
+            "左": 105.7,
+            "后": 78.7,
+            "右": 78.6,
+            "上": 146.5,
+            "下": 60.6
+          }
+        },
+        "lighthouse": {
+          "min": 79.3,
+          "max": 134.8,
+          "dirs": {
+            "前": 122.7,
+            "左": 105.6,
+            "后": 90.2,
+            "右": 94.7,
+            "上": 134.8,
+            "下": 79.3
+          }
+        },
+        "shoreline": {
+          "min": 80,
+          "max": 161,
+          "dirs": {
+            "前": 118.5,
+            "左": 96.1,
+            "后": 80,
+            "右": 111.4,
+            "上": 161,
+            "下": 107.5
+          }
+        },
+        "high_vista": {
+          "min": 99.8,
+          "max": 134.2,
+          "dirs": {
+            "前": 120.2,
+            "左": 117.6,
+            "后": 100.4,
+            "右": 99.8,
+            "上": 134.2,
+            "下": 116.7
+          }
+        },
+        "far_slope": {
+          "min": 74.1,
+          "max": 126.4,
+          "dirs": {
+            "前": 102.3,
+            "左": 113,
+            "后": 113.9,
+            "右": 98.3,
+            "上": 126.4,
+            "下": 74.1
+          }
+        }
+      }
+    },
+    "c2": {
+      "shot_at": "2026-12-24 21:11:52",
+      "total": 54,
+      "ok": 54,
+      "black": 0,
+      "overexposed": 0,
+      "contaminated": 0,
+      "pass": true,
+      "mean_min": 63.9,
+      "mean_max": 157.5,
+      "overall_mean": 110.69,
+      "tags": {
+        "spawn_shed": {
+          "min": 75.6,
+          "max": 145.4,
+          "dirs": {
+            "前": 124.7,
+            "左": 118.5,
+            "后": 96.4,
+            "右": 75.6,
+            "上": 145.4,
+            "下": 108.1
+          }
+        },
+        "west_cross": {
+          "min": 90.9,
+          "max": 152.8,
+          "dirs": {
+            "前": 112.3,
+            "左": 101.1,
+            "后": 92.3,
+            "右": 90.9,
+            "上": 152.8,
+            "下": 95.1
+          }
+        },
+        "glass_house": {
+          "min": 80.3,
+          "max": 135.9,
+          "dirs": {
+            "前": 108.8,
+            "左": 88.4,
+            "后": 117.7,
+            "右": 121.1,
+            "上": 135.9,
+            "下": 80.3
+          }
+        },
+        "village_plaza": {
+          "min": 101.6,
+          "max": 139.5,
+          "dirs": {
+            "前": 129.9,
+            "左": 124.2,
+            "后": 123.3,
+            "右": 101.6,
+            "上": 139.5,
+            "下": 118.7
+          }
+        },
+        "east_dock": {
+          "min": 99.4,
+          "max": 137.4,
+          "dirs": {
+            "前": 114.5,
+            "左": 114.6,
+            "后": 101.1,
+            "右": 118.4,
+            "上": 137.4,
+            "下": 99.4
+          }
+        },
+        "lighthouse": {
+          "min": 91,
+          "max": 133.2,
+          "dirs": {
+            "前": 111.3,
+            "左": 116.9,
+            "后": 113.5,
+            "右": 125.2,
+            "上": 133.2,
+            "下": 91
+          }
+        },
+        "shoreline": {
+          "min": 70.7,
+          "max": 157.5,
+          "dirs": {
+            "前": 112.1,
+            "左": 91,
+            "后": 78,
+            "右": 105.7,
+            "上": 157.5,
+            "下": 70.7
+          }
+        },
+        "high_vista": {
+          "min": 105.6,
+          "max": 125.8,
+          "dirs": {
+            "前": 124.2,
+            "左": 122.7,
+            "后": 124.5,
+            "右": 110.2,
+            "上": 125.8,
+            "下": 105.6
+          }
+        },
+        "far_slope": {
+          "min": 63.9,
+          "max": 141.1,
+          "dirs": {
+            "前": 96.8,
+            "左": 76.3,
+            "后": 87,
+            "右": 104.8,
+            "上": 141.1,
+            "下": 63.9
+          }
+        }
+      }
+    },
+    "c3": {
+      "shot_at": "2026-12-24 22:06:58",
+      "total": 54,
+      "ok": 54,
+      "black": 0,
+      "overexposed": 0,
+      "contaminated": 0,
+      "pass": true,
+      "mean_min": 50.2,
+      "mean_max": 158,
+      "overall_mean": 104.73,
+      "tags": {
+        "spawn_shed": {
+          "min": 79.5,
+          "max": 142.3,
+          "dirs": {
+            "前": 142.2,
+            "左": 112.3,
+            "后": 79.5,
+            "右": 112.3,
+            "上": 142.3,
+            "下": 134.5
+          }
+        },
+        "west_cross": {
+          "min": 98.7,
+          "max": 145.8,
+          "dirs": {
+            "前": 104.8,
+            "左": 114,
+            "后": 112.3,
+            "右": 100.8,
+            "上": 145.8,
+            "下": 98.7
+          }
+        },
+        "glass_house": {
+          "min": 102.3,
+          "max": 128.4,
+          "dirs": {
+            "前": 109.3,
+            "左": 102.3,
+            "后": 102.3,
+            "右": 105.3,
+            "上": 128.4,
+            "下": 103
+          }
+        },
+        "village_plaza": {
+          "min": 90.4,
+          "max": 126,
+          "dirs": {
+            "前": 113.8,
+            "左": 123.7,
+            "后": 113.1,
+            "右": 90.4,
+            "上": 126,
+            "下": 113.4
+          }
+        },
+        "east_dock": {
+          "min": 55.4,
+          "max": 132.1,
+          "dirs": {
+            "前": 85,
+            "左": 88.3,
+            "后": 88.3,
+            "右": 111.2,
+            "上": 132.1,
+            "下": 55.4
+          }
+        },
+        "lighthouse": {
+          "min": 50.2,
+          "max": 129.1,
+          "dirs": {
+            "前": 92.1,
+            "左": 92.7,
+            "后": 72.7,
+            "右": 105.6,
+            "上": 129.1,
+            "下": 50.2
+          }
+        },
+        "shoreline": {
+          "min": 66.5,
+          "max": 158,
+          "dirs": {
+            "前": 106.7,
+            "左": 67.9,
+            "后": 66.5,
+            "右": 103.1,
+            "上": 158,
+            "下": 74.5
+          }
+        },
+        "high_vista": {
+          "min": 105.9,
+          "max": 120.9,
+          "dirs": {
+            "前": 120.9,
+            "左": 112.8,
+            "后": 112.2,
+            "右": 109.1,
+            "上": 120.3,
+            "下": 105.9
+          }
+        },
+        "far_slope": {
+          "min": 73.9,
+          "max": 137.3,
+          "dirs": {
+            "前": 83.5,
+            "左": 74.1,
+            "后": 73.9,
+            "右": 113.3,
+            "上": 137.3,
+            "下": 82.1
+          }
+        }
+      }
+    }
+  },
+  "plans": {
+    "c1": {
+      "cameras": 54,
+      "stations": {
+        "spawn_shed": {
+          "origin": [
+            -2100.0,
+            -1362.5,
+            346.9
+          ],
+          "front_yaw": -112.9,
+          "front_pitch": -0.0
+        },
+        "west_cross": {
+          "origin": [
+            -562.5,
+            -700.0,
+            550.0
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "glass_house": {
+          "origin": [
+            1162.5,
+            75.0,
+            801.8
+          ],
+          "front_yaw": -109.08,
+          "front_pitch": -17.13
+        },
+        "village_plaza": {
+          "origin": [
+            825.0,
+            750.0,
+            615.8
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "east_dock": {
+          "origin": [
+            2150.0,
+            1625.0,
+            392.6
+          ],
+          "front_yaw": 17.17,
+          "front_pitch": 13.48
+        },
+        "lighthouse": {
+          "origin": [
+            2075.0,
+            1387.5,
+            408.0
+          ],
+          "front_yaw": 75.24,
+          "front_pitch": 8.11
+        },
+        "shoreline": {
+          "origin": [
+            2875.0,
+            -400.0,
+            158.5
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "high_vista": {
+          "origin": [
+            -825.0,
+            387.5,
+            872.5
+          ],
+          "front_yaw": 12.39,
+          "front_pitch": 7.78
+        },
+        "far_slope": {
+          "origin": [
+            -2062.5,
+            0.0,
+            606.5
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        }
+      }
+    },
+    "c2": {
+      "cameras": 54,
+      "stations": {
+        "spawn_shed": {
+          "origin": [
+            2550.0,
+            312.5,
+            357.3
+          ],
+          "front_yaw": -39.04,
+          "front_pitch": -0.0
+        },
+        "west_cross": {
+          "origin": [
+            1500.0,
+            1537.5,
+            471.8
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "glass_house": {
+          "origin": [
+            1175.0,
+            1600.0,
+            648.4
+          ],
+          "front_yaw": -156.21,
+          "front_pitch": -4.48
+        },
+        "village_plaza": {
+          "origin": [
+            -1475.0,
+            1362.5,
+            647.9
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "east_dock": {
+          "origin": [
+            -2587.5,
+            -150.0,
+            618.5
+          ],
+          "front_yaw": -178.2,
+          "front_pitch": 26.0
+        },
+        "lighthouse": {
+          "origin": [
+            -2900.0,
+            200.0,
+            617.2
+          ],
+          "front_yaw": 163.94,
+          "front_pitch": 26.0
+        },
+        "shoreline": {
+          "origin": [
+            2725.0,
+            -875.0,
+            125.1
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "high_vista": {
+          "origin": [
+            -1775.0,
+            1362.5,
+            747.6
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 13.8
+        },
+        "far_slope": {
+          "origin": [
+            1100.0,
+            -1512.5,
+            573.2
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        }
+      }
+    },
+    "c3": {
+      "cameras": 54,
+      "stations": {
+        "spawn_shed": {
+          "origin": [
+            2612.5,
+            87.5,
+            419.6
+          ],
+          "front_yaw": 27.21,
+          "front_pitch": -0.0
+        },
+        "west_cross": {
+          "origin": [
+            1387.5,
+            1575.0,
+            448.7
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "glass_house": {
+          "origin": [
+            -1137.5,
+            1725.0,
+            646.0
+          ],
+          "front_yaw": -86.66,
+          "front_pitch": -10.59
+        },
+        "village_plaza": {
+          "origin": [
+            -950.0,
+            1475.0,
+            640.9
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "east_dock": {
+          "origin": [
+            -2962.0,
+            175.0,
+            566.0
+          ],
+          "front_yaw": -161.94,
+          "front_pitch": 26.0
+        },
+        "lighthouse": {
+          "origin": [
+            -2962.0,
+            0.0,
+            563.0
+          ],
+          "front_yaw": 179.27,
+          "front_pitch": 26.0
+        },
+        "shoreline": {
+          "origin": [
+            2038.0,
+            -1488.0,
+            134.0
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        },
+        "high_vista": {
+          "origin": [
+            -1375.0,
+            1525.0,
+            743.6
+          ],
+          "front_yaw": -6.71,
+          "front_pitch": 10.16
+        },
+        "far_slope": {
+          "origin": [
+            825.0,
+            -1062.5,
+            537.8
+          ],
+          "front_yaw": 0.0,
+          "front_pitch": 4.0
+        }
+      }
+    }
+  },
+  "active_images": {
+    "active_r6_images": 496,
+    "limit": 500,
+    "archived_scout_images": 64,
+    "note": "三轮侦察 24+18+12 张与拼板全部移入 _archive_r619_m8b/c3/scout_rounds（归档不计活动图片）"
+  }
+}

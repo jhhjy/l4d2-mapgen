@@ -221,184 +221,185 @@ def jitter_color(rng: np.random.Generator, base: tuple[float, float, float], amt
 # 1. 海岸草地（两种：向阳草丛 / 深色蕨苔）
 # ---------------------------------------------------------------------------
 def make_coast_grass() -> tuple[Image.Image, Image.Image, dict]:
-    """海岸向阳草丛：橄榄绿底、顺风倒伏的细草叶、枯黄补丁与少量小白花。"""
+    """海岸向阳草丛【R619-M8b】：低对比橄榄绿底 + 细碎短草，去掉大亮点/白花图章，与深蕨苔同明度带。"""
     rng = np.random.default_rng(61901)
     macro = spectral_noise(2.5, 6101)
     mid = spectral_noise(1.9, 6102)
     grain = spectral_noise(1.0, 6103, lowcut=24)
-    patch = smoothstep(0.60, 0.86, spectral_noise(2.9, 6104))
-    base = ramp(0.24 * macro + 0.40 * mid + 0.36 * grain, [
-        (0.00, (0.048, 0.072, 0.026)),
-        (0.28, (0.100, 0.150, 0.048)),
-        (0.52, (0.185, 0.260, 0.082)),
-        (0.74, (0.305, 0.365, 0.135)),
-        (1.00, (0.475, 0.455, 0.225)),
+    patch = smoothstep(0.62, 0.90, spectral_noise(3.1, 6104))
+    base = ramp(0.22 * macro + 0.40 * mid + 0.38 * grain, [
+        (0.00, (0.055, 0.080, 0.038)),
+        (0.30, (0.090, 0.130, 0.052)),
+        (0.55, (0.135, 0.185, 0.072)),
+        (0.78, (0.190, 0.245, 0.100)),
+        (1.00, (0.255, 0.295, 0.135)),
     ])
-    # 枯草斑：把局部底色往麦草黄方向拉，但保留 35% 绿色底，避免像沙尘贴片
-    base = mix_c(base, (0.50, 0.45, 0.24), patch * 0.34)
-    # 底图微颗粒
-    base = multiply(base, 0.86 + 0.28 * grain)
+    # 枯草斑：大幅压低对比，只保留柔和色温变化，避免贴图变成黄绿拼布
+    base = mix_c(base, (0.265, 0.255, 0.140), patch * 0.20)
+    base = multiply(base, 0.90 + 0.20 * grain) * 1.30
 
     ov = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
     hm = Image.new("L", (SIZE, SIZE), 0)
     dh = ImageDraw.Draw(hm)
     palette = [
-        (0.055, 0.090, 0.030), (0.105, 0.160, 0.050), (0.180, 0.260, 0.078),
-        (0.285, 0.355, 0.120), (0.400, 0.420, 0.180), (0.545, 0.500, 0.270),
+        (0.075, 0.110, 0.050), (0.112, 0.158, 0.068), (0.155, 0.210, 0.088),
+        (0.200, 0.260, 0.106), (0.238, 0.295, 0.128), (0.285, 0.325, 0.152),
     ]
-    # 先铺一层深色短草，构成阴影与厚度
-    for _ in range(3800):
+    # 先铺一层深色短草，构成阴影与厚度；尺度缩小到 4~10px，避免平铺后被读成图章
+    for _ in range(4200):
         x = float(rng.uniform(0, SIZE))
         y = float(rng.uniform(0, SIZE))
         ang = float(rng.normal(-0.35, 0.42))
-        ln = float(rng.uniform(7, 17))
+        ln = float(rng.uniform(4, 10))
         dx, dy = math.cos(ang) * ln, math.sin(ang) * ln
-        col = jitter_color(rng, palette[int(rng.integers(0, 3))], 0.035)
-        pts = [(x, y), (x + dx * 0.55 + rng.normal(0, 1.2), y + dy * 0.55), (x + dx, y + dy + rng.normal(0, 1.0))]
-        line_wrap(dr, pts, fmt_rgb(col) + (int(rng.integers(120, 180)),), 2)
-        line_wrap(dh, pts, int(rng.integers(100, 175)), 2)
-    # 再铺向阳草叶：更长、更亮、2-3px 宽，形成可见的叶束层次
-    for _ in range(5200):
+        col = jitter_color(rng, palette[int(rng.integers(0, 3))], 0.018)
+        pts = [(x, y), (x + dx * 0.55 + rng.normal(0, 0.7), y + dy * 0.55), (x + dx, y + dy + rng.normal(0, 0.6))]
+        line_wrap(dr, pts, fmt_rgb(col) + (int(rng.integers(95, 140)),), 1)
+        line_wrap(dh, pts, int(rng.integers(100, 160)), 1)
+    # 再铺向阳草叶：短而细（5~15px），只留低对比明暗变化，不再用高亮长叶抢占视觉
+    for _ in range(5600):
         x = float(rng.uniform(0, SIZE))
         y = float(rng.uniform(0, SIZE))
         ang = float(rng.normal(-0.42, 0.58))
-        ln = float(rng.uniform(11, 31))
-        bend = float(rng.normal(0.0, 3.0))
+        ln = float(rng.uniform(5, 15))
+        bend = float(rng.normal(0.0, 1.4))
         dx, dy = math.cos(ang) * ln, math.sin(ang) * ln
-        col = jitter_color(rng, palette[int(rng.integers(2, 6))], 0.05)
+        col = jitter_color(rng, palette[int(rng.integers(1, 6))], 0.022)
         pts = [
             (x, y),
             (x + dx * 0.36 + bend, y + dy * 0.36 - abs(bend) * 0.2),
             (x + dx * 0.72 - bend * 0.5, y + dy * 0.72),
             (x + dx, y + dy),
         ]
-        line_wrap(dr, pts, fmt_rgb(col) + (int(rng.integers(145, 220)),), 3 if rng.random() < 0.35 else 2)
-        line_wrap(dh, pts, int(rng.integers(140, 235)), 2)
-    # 少量白花/黄花点，增加“活着的岛”但不抢面积
-    for _ in range(150):
+        line_wrap(dr, pts, fmt_rgb(col) + (int(rng.integers(110, 165)),), 2 if rng.random() < 0.18 else 1)
+        line_wrap(dh, pts, int(rng.integers(130, 200)), 1)
+    # 极少量细碎草籽/枯斑：1px 级、低对比、数量收敛，彻底消除“白点平铺”感
+    for _ in range(140):
         cx, cy = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
-        col = (0.86, 0.84, 0.68, 220) if rng.random() < 0.7 else (0.86, 0.70, 0.25, 220)
-        ellipse_wrap(dr, cx, cy, float(rng.uniform(1.2, 2.4)), float(rng.uniform(1.2, 2.2)), col)
-        ellipse_wrap(dh, cx, cy, 2.0, 2.0, 210)
+        col = (0.235, 0.250, 0.150, 150) if rng.random() < 0.75 else (0.285, 0.255, 0.145, 140)
+        r = float(rng.uniform(0.7, 1.3))
+        ellipse_wrap(dr, cx, cy, r, r * float(rng.uniform(0.7, 1.1)), col)
+        ellipse_wrap(dh, cx, cy, 1.2, 1.2, 170)
 
     img = alpha_over(base, ov)
-    h = 0.50 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.65) + 0.28 * mid + 0.22 * grain
-    h += 0.18 * macro
-    normal = normal_from_height(h, 3.6)
-    return to_img(img), normal, {"family": "terrain", "note": "海岸向阳草丛：橄榄绿+枯草斑+白花点"}
+    h = 0.42 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.55) + 0.32 * mid + 0.26 * grain
+    h += 0.14 * macro
+    normal = normal_from_height(h, 3.0)
+    return to_img(img), normal, {"family": "terrain", "note": "R619-M8b 海岸向阳草丛：同明度带低对比细草，无白花图章"}
 
 
 def make_coast_grass_b() -> tuple[Image.Image, Image.Image, dict]:
-    """深色蕨苔：湿凉深绿底、阔叶蕨丛与褐色落叶，跟向阳草形成明暗/叶形区分。"""
+    """深色蕨苔【R619-M8b】：抬亮到与向阳草同明度带，蕨叶缩到 5~11px 低对比细纹，不再出现大叶片图章。"""
     rng = np.random.default_rng(61902)
     macro = spectral_noise(2.7, 6201)
     mid = spectral_noise(2.0, 6202)
     grain = spectral_noise(1.1, 6203, lowcut=22)
-    soil = smoothstep(0.55, 0.86, spectral_noise(2.6, 6204))
-    base = ramp(0.52 * macro + 0.33 * mid + 0.15 * grain, [
-        (0.00, (0.025, 0.050, 0.032)),
-        (0.34, (0.048, 0.095, 0.048)),
-        (0.60, (0.085, 0.160, 0.070)),
-        (0.82, (0.150, 0.235, 0.098)),
-        (1.00, (0.230, 0.300, 0.120)),
+    soil = smoothstep(0.58, 0.90, spectral_noise(2.8, 6204))
+    base = ramp(0.46 * macro + 0.36 * mid + 0.18 * grain, [
+        (0.00, (0.048, 0.080, 0.045)),
+        (0.34, (0.072, 0.118, 0.060)),
+        (0.60, (0.102, 0.160, 0.078)),
+        (0.82, (0.138, 0.205, 0.098)),
+        (1.00, (0.180, 0.250, 0.120)),
     ])
-    base = mix_c(base, (0.145, 0.115, 0.075), soil * 0.38)
-    base = multiply(base, 0.88 + 0.24 * grain)
+    base = mix_c(base, (0.150, 0.135, 0.088), soil * 0.24)
+    base = multiply(base, 0.90 + 0.20 * grain) * 1.58
 
     ov = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
     hm = Image.new("L", (SIZE, SIZE), 0)
     dh = ImageDraw.Draw(hm)
-    # 底层细茎/暗叶
-    for _ in range(1800):
+    # 底层细茎/暗叶：缩到 4~11px、低透明度
+    for _ in range(2400):
         x, y = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
         ang = float(rng.uniform(-math.pi, math.pi))
-        ln = float(rng.uniform(8, 22))
-        col = jitter_color(rng, (0.065, 0.115, 0.055), 0.025)
+        ln = float(rng.uniform(4, 11))
+        col = jitter_color(rng, (0.098, 0.150, 0.082), 0.016)
         pts = [(x, y), (x + math.cos(ang) * ln, y + math.sin(ang) * ln)]
-        line_wrap(dr, pts, fmt_rgb(col) + (120,), 1)
-        line_wrap(dh, pts, 150, 2)
-    # 阔叶蕨：先画偏移暗影，再画亮叶与主脉
-    leaf_cols = [(0.095, 0.185, 0.075), (0.130, 0.230, 0.090), (0.180, 0.285, 0.110), (0.235, 0.320, 0.130)]
-    for _ in range(1300):
+        line_wrap(dr, pts, fmt_rgb(col) + (85,), 1)
+        line_wrap(dh, pts, 130, 1)
+    # 阔叶蕨：改成小而密的低对比细叶（rx 4.5~10.5 / ry 1.4~3.0），删掉大阴影块
+    leaf_cols = [(0.115, 0.180, 0.098), (0.140, 0.212, 0.112), (0.165, 0.245, 0.128), (0.192, 0.278, 0.145)]
+    for _ in range(1900):
         cx, cy = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
         ang = float(rng.normal(-0.45, 0.9))
-        rx = float(rng.uniform(9, 25))
-        ry = float(rng.uniform(2.8, 6.5))
-        # 暗影
-        poly_wrap(dr, [(x + 1.6, y + 2.0) for x, y in rot_ellipse_pts(cx, cy, rx, ry, ang, 8)], (8, 20, 10, 120))
-        col = jitter_color(rng, leaf_cols[int(rng.integers(0, len(leaf_cols)))], 0.035)
-        poly_wrap(dr, rot_ellipse_pts(cx, cy, rx, ry, ang, 10), fmt_rgb(col) + (int(rng.integers(150, 210)),))
-        # 主脉
-        mx, my = cx + math.cos(ang) * rx * 0.9, cy + math.sin(ang) * rx * 0.9
-        line_wrap(dr, [(cx - math.cos(ang) * rx * 0.85, cy - math.sin(ang) * rx * 0.85), (mx, my)],
-                  (int(col[0] * 255 * 1.35), int(col[1] * 255 * 1.3), int(col[2] * 255 * 1.2), 150), 1)
-        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), int(rng.integers(150, 225)))
-    # 落叶层：细长褐色/赭色叶片，提醒这是林地而不是草坪
-    litter = [(0.32, 0.23, 0.13), (0.40, 0.30, 0.16), (0.26, 0.20, 0.12), (0.46, 0.36, 0.20)]
-    for _ in range(700):
+        rx = float(rng.uniform(4.5, 10.5))
+        ry = float(rng.uniform(1.4, 3.0))
+        # 暗影：只偏移 0.6px、低透明度，避免形成贴纸描边
+        poly_wrap(dr, [(x + 0.6, y + 0.8) for x, y in rot_ellipse_pts(cx, cy, rx, ry, ang, 8)], (12, 24, 14, 70))
+        col = jitter_color(rng, leaf_cols[int(rng.integers(0, len(leaf_cols)))], 0.016)
+        poly_wrap(dr, rot_ellipse_pts(cx, cy, rx, ry, ang, 10), fmt_rgb(col) + (int(rng.integers(110, 155)),))
+        # 主脉压到极细低对比
+        mx, my = cx + math.cos(ang) * rx * 0.8, cy + math.sin(ang) * rx * 0.8
+        line_wrap(dr, [(cx - math.cos(ang) * rx * 0.75, cy - math.sin(ang) * rx * 0.75), (mx, my)],
+                  (int(col[0] * 255 * 1.16), int(col[1] * 255 * 1.14), int(col[2] * 255 * 1.10), 105), 1)
+        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), int(rng.integers(130, 190)))
+    # 落叶层：细短赭叶，数量减半、更小更淡，避免褐色条状图章
+    litter = [(0.215, 0.186, 0.116), (0.248, 0.208, 0.126), (0.190, 0.168, 0.110), (0.270, 0.224, 0.136)]
+    for _ in range(420):
         cx, cy = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
         ang = float(rng.uniform(-math.pi, math.pi))
-        rx, ry = float(rng.uniform(5, 15)), float(rng.uniform(1.5, 4))
-        col = jitter_color(rng, litter[int(rng.integers(0, 4))], 0.03)
-        poly_wrap(dr, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), fmt_rgb(col) + (int(rng.integers(130, 200)),))
-        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), 130)
+        rx, ry = float(rng.uniform(3, 8)), float(rng.uniform(1.0, 2.2))
+        col = jitter_color(rng, litter[int(rng.integers(0, 4))], 0.014)
+        poly_wrap(dr, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), fmt_rgb(col) + (int(rng.integers(95, 140)),))
+        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 8), 120)
 
     img = alpha_over(base, ov)
-    h = 0.55 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.9) + 0.27 * mid + 0.18 * grain
-    normal = normal_from_height(h, 4.2)
-    return to_img(img), normal, {"family": "terrain", "note": "深色蕨苔：阔叶蕨+落叶+湿土"}
+    h = 0.45 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.65) + 0.32 * mid + 0.23 * grain
+    normal = normal_from_height(h, 3.4)
+    return to_img(img), normal, {"family": "terrain", "note": "R619-M8b 深色蕨苔：同明度带低对比细蕨叶，无大叶图章"}
 
 
 def make_coast_moss() -> tuple[Image.Image, Image.Image, dict]:
-    """湿苔藓地：黄绿苔垫团块、暗色水渍凹坑、零散灰白小卵石。"""
+    """湿苔藓地【R619-M8b】：提亮并收紧与草地明度差，苔垫缩小到 1.6~4.2px、低对比，湿石缩为少量细碎灰绿点。"""
     rng = np.random.default_rng(61903)
     macro = spectral_noise(2.7, 6301)
     clump = spectral_noise(2.1, 6302, lowcut=3)
     fine = spectral_noise(1.6, 6303, lowcut=14)
     grain = spectral_noise(1.0, 6304, lowcut=28)
-    wet = smoothstep(0.56, 0.88, spectral_noise(2.5, 6305))
-    base = ramp(0.50 * macro + 0.35 * clump + 0.15 * fine, [
-        (0.00, (0.035, 0.055, 0.025)),
-        (0.30, (0.090, 0.135, 0.040)),
-        (0.55, (0.165, 0.225, 0.060)),
-        (0.78, (0.260, 0.315, 0.085)),
-        (1.00, (0.380, 0.410, 0.140)),
+    wet = smoothstep(0.62, 0.92, spectral_noise(3.0, 6305))
+    base = ramp(0.44 * macro + 0.38 * clump + 0.18 * fine, [
+        (0.00, (0.060, 0.088, 0.045)),
+        (0.30, (0.088, 0.128, 0.058)),
+        (0.55, (0.118, 0.168, 0.070)),
+        (0.78, (0.152, 0.208, 0.086)),
+        (1.00, (0.192, 0.252, 0.112)),
     ])
-    base = mix_c(base, (0.030, 0.042, 0.028), wet * 0.55)
-    base = multiply(base, 0.82 + 0.36 * grain)
+    base = mix_c(base, (0.060, 0.078, 0.052), wet * 0.26)
+    base = multiply(base, 0.88 + 0.24 * grain) * 1.56
     ov = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
     hm = Image.new("L", (SIZE, SIZE), 0)
     dh = ImageDraw.Draw(hm)
-    # 苔垫小团：亮顶+暗根
-    for _ in range(2600):
+    # 苔垫小团：缩到 1.6~4.2px，降低亮顶/暗根对比，平铺后不再呈颗粒图章
+    for _ in range(3200):
         cx, cy = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
-        r = float(rng.uniform(2.4, 8.5))
+        r = float(rng.uniform(1.6, 4.2))
         t = int(rng.integers(0, 3))
-        col = [(0.16, 0.24, 0.06), (0.24, 0.32, 0.08), (0.34, 0.39, 0.12)][t]
-        col = jitter_color(rng, col, 0.03)
-        ellipse_wrap(dr, cx + r * 0.22, cy + r * 0.28, r, r * 0.72, (12, 22, 8, 130))
-        ellipse_wrap(dr, cx, cy, r, r * 0.68, fmt_rgb(col) + (165,))
-        # 顶侧受光小点
-        ellipse_wrap(dr, cx - r * 0.25, cy - r * 0.25, r * 0.35, r * 0.22, (min(255, int(col[0] * 310)), min(255, int(col[1] * 300)), int(col[2] * 270), 130))
-        ellipse_wrap(dh, cx, cy, r, r * 0.72, int(rng.integers(150, 225)))
-    # 零星湿石
-    for _ in range(85):
+        col = [(0.132, 0.188, 0.078), (0.160, 0.224, 0.090), (0.194, 0.260, 0.104)][t]
+        col = jitter_color(rng, col, 0.014)
+        ellipse_wrap(dr, cx + r * 0.16, cy + r * 0.20, r, r * 0.72, (26, 38, 22, 80))
+        ellipse_wrap(dr, cx, cy, r, r * 0.68, fmt_rgb(col) + (120,))
+        ellipse_wrap(dr, cx - r * 0.22, cy - r * 0.22, r * 0.34, r * 0.22,
+                     (min(255, int(col[0] * 255 * 1.16)), min(255, int(col[1] * 255 * 1.15)), int(col[2] * 255 * 1.10), 90))
+        ellipse_wrap(dh, cx, cy, r, r * 0.72, int(rng.integers(130, 190)))
+    # 零星湿石：数量 85→26，尺寸 2~6px，灰绿色低对比，去掉白色鹅卵石感
+    for _ in range(26):
         cx, cy = float(rng.uniform(0, SIZE)), float(rng.uniform(0, SIZE))
-        rx, ry = float(rng.uniform(4, 13)), float(rng.uniform(3, 9))
+        rx, ry = float(rng.uniform(2.0, 5.5)), float(rng.uniform(1.5, 4.0))
         ang = float(rng.uniform(-math.pi, math.pi))
-        g = float(rng.uniform(0.32, 0.56))
-        col = (g, g * 0.98, g * 0.92, 230)
-        poly_wrap(dr, rot_ellipse_pts(cx + 1.5, cy + 2.0, rx, ry, ang, 10), (8, 14, 8, 160))
+        g = float(rng.uniform(0.32, 0.46))
+        col = (g * 0.98, g * 1.02, g * 0.88, 195)
+        poly_wrap(dr, rot_ellipse_pts(cx + 0.7, cy + 0.9, rx, ry, ang, 8), (16, 24, 16, 110))
         poly_wrap(dr, rot_ellipse_pts(cx, cy, rx, ry, ang, 10), fmt_rgb(col[:3]) + (col[3],))
-        poly_wrap(dr, rot_ellipse_pts(cx - rx * 0.15, cy - ry * 0.22, rx * 0.45, ry * 0.35, ang, 8), (min(255, int(g * 310)), min(255, int(g * 310)), min(255, int(g * 300)), 120))
-        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 10), 235)
+        poly_wrap(dr, rot_ellipse_pts(cx - rx * 0.14, cy - ry * 0.20, rx * 0.42, ry * 0.32, ang, 8),
+                  (min(255, int(g * 288)), min(255, int(g * 290)), int(g * 264), 95))
+        poly_wrap(dh, rot_ellipse_pts(cx, cy, rx, ry, ang, 10), 200)
     img = alpha_over(base, ov)
-    h = 0.45 * clump + 0.42 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.8) + 0.13 * grain
-    normal = normal_from_height(h, 4.8)
-    return to_img(img), normal, {"family": "terrain", "note": "湿苔藓：苔垫团块+水渍凹坑+湿石"}
+    h = 0.42 * clump + 0.42 * blur_wrap(np.asarray(hm, np.float32) / 255.0, 0.65) + 0.16 * grain
+    normal = normal_from_height(h, 3.6)
+    return to_img(img), normal, {"family": "terrain", "note": "R619-M8b 湿苔藓：同明度带低对比细苔垫，小湿石收敛"}
 
 
 # ---------------------------------------------------------------------------
