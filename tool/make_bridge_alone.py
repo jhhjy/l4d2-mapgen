@@ -42,7 +42,10 @@ DECK_MAT = "concrete/concrete_floor_01"      # 桥面（统一）
 PARAPET_MAT = "concrete/concretewall040a"    # 护栏/桥墩/承台
 BEAM_MAT = "metal/bridge_beam01a"            # 钢梁/缆索/塔身钢构
 GRATE_MAT = "metal/metalgrate004a"           # 检修通道格栅
-HAZARD_MAT = "maze_ascent/hazard_stripe"     # 断口警戒条（ascent 里已验证）
+# 【R622 实拍修复】旧值 maze_ascent/hazard_stripe 在游戏与 VPK 中均不存在，断口警戒条整块
+# 显示为洋红/黑缺材质棋盘格（c3 GAP_W/GAP_E/MID 实拍已证）。改用仓库自绘并已随 loose 安装的
+# coord2map/hazard_stripe（tool/generated/materials 下有 VMT/VTF，cruise 已在用）。
+HAZARD_MAT = "coord2map/hazard_stripe"       # 断口/尸潮点黄黑警戒条（自绘材质）
 SKY_MAT = "Tools/toolsskybox"
 TRIGGER_MAT = "TOOLS/TOOLSTRIGGER"
 NODRAW_MAT = "tools/toolsnodraw"
@@ -59,6 +62,17 @@ PARAPET_H = 43          # 护栏高（1.10m，JTG D81 SS 级）
 RAIL_H = 47
 DECK_W = DECK_NET_W + 2 * PARAPET_T   # 含护栏占位的桥面总宽
 GORGE = -640            # 沟底（桥下 16 m，桥墩从这里起）
+# 【R622 桥类轮廓】旧版用一张 9984×3332 的整块混凝土台板封底，远看是空无一物的方形机坪；
+# 新版只保留服务桥景的“T 形峡谷歌”：中段为沿桥轴等宽的窄河床，两端桥头外扩成 T 形岸台。
+BANK_MARGIN = 576       # 岸台在桥面两侧各外扩 576u（含护栏总宽 1684）
+CANYON_MARGIN = 464     # 中段河床在桥面两侧各外扩 464u（宽 1460）
+T_EXT = 448             # 两端 T 形岸台沿桥轴各外伸 448u
+WALL_T = 16             # R622 密封外壳厚度（原 40/60，收紧后世界包围盒同步缩窄）
+BASE_Z = GORGE - 16     # 密封底板顶面；河床/岸台实体都从这里向上长，保证不悬空不漏气
+SHELL_Z0 = GORGE - 128  # 世界最底
+SHELL_CEIL = 1400       # 天空壳内顶（高塔 780/804 仍在其下）
+LAND_MAT = "concrete/concrete_floor_04"     # 河床/岸台顶面（继承旧沟底已验证材质）
+CLIFF_MAT = "concrete/cinderwall02"         # 岸台/河岸崖壁（R621 已验证存在的暗色砖墙，与桥体混凝土区分）
 MAINT_W = 30            # 检修通道净宽
 JOINT_W = 9             # 伸缩缝
 # 【A12】官方 bridge_rail 重复节距中位 256u、高栏段 128u 一件 → 护栏按 256 分段
@@ -345,25 +359,167 @@ class Builder:
             self.box((x + 40, y - 24, z + 96), (x + 200, y + 120, z + 120), CONTAINER_MAT)
 
     def sandbags(self, x, y):
-        """沙袋墙：贴地一排，读成桥头堡的防御工事。"""
+        """沙袋垛墙：贴地一排 4 垛，断面做成 56° 斜顶的防冲垛（斜面不可生成 NAV）。
+        原 48×156 平顶在 nav_generate 里会被判成 1~4 个 z=56 的孤立小岛；改成沿 X
+        从 56u 斜降到 2u（宽 36u，坡度 56°）后俯视仍是一道矮墙，视觉读作斜面沙袋垛，
+        不再产生悬空 NAV 岛，也不改变桥面主路连通。"""
         for i in range(4):
-            self.box((x, y + i * 40, 0), (x + 48, y + i * 40 + 36, 56), PARAPET_MAT)
+            self.sloped_slab_x(x, x + 36, y + i * 40, y + i * 40 + 36, 56, 2, 2, PARAPET_MAT)
 
-    # ---------- 世界封壳 ----------
+    # ---------- 世界封壳（R622：紧贴 T 形岸台，不再用 3332u 宽的方形密封盒）----------
     def shell(self, total):
-        """天空壳：开放空中的桥必须有封闭外壳，否则 vbsp 报 leak。"""
-        x1 = total + 640
-        self.box((-640, -1400, GORGE - 128), (x1, DECK_W + 1400, GORGE - 64), NODRAW_MAT)
+        """天空壳：仅作防漏密封，内壁紧贴 T 形岸台外缘（16u），不再贡献任何可见背景地块。"""
+        x0, x1 = -T_EXT, total + T_EXT
+        y0, y1 = -BANK_MARGIN, DECK_W + BANK_MARGIN
+        t = WALL_T
+        # 密封底板：nodraw 不可见；顶面 BASE_Z 同时是河床/岸台实体的落地承托面
+        self.box((x0 - t, y0 - t, SHELL_Z0), (x1 + t, y1 + t, BASE_Z), NODRAW_MAT)
         for lo, hi in (
-            ((-640, -1400, GORGE - 64), (-580, DECK_W + 1400, 1400)),
-            ((x1 - 60, -1400, GORGE - 64), (x1, DECK_W + 1400, 1400)),
-            ((-640, -1400, GORGE - 64), (x1, -1360, 1400)),
-            ((-640, DECK_W + 1360, GORGE - 64), (x1, DECK_W + 1400, 1400)),
-            ((-640, -1400, 1400), (x1, DECK_W + 1400, 1460)),
+            ((x0 - t, y0 - t, BASE_Z), (x0, y1 + t, SHELL_CEIL)),          # 西天空墙
+            ((x1, y0 - t, BASE_Z), (x1 + t, y1 + t, SHELL_CEIL)),          # 东天空墙
+            ((x0 - t, y0 - t, BASE_Z), (x1 + t, y0, SHELL_CEIL)),          # 南天空墙
+            ((x0 - t, y1, BASE_Z), (x1 + t, y1 + t, SHELL_CEIL)),          # 北天空墙
+            ((x0 - t, y0 - t, SHELL_CEIL), (x1 + t, y1 + t, SHELL_CEIL + t)),  # 天顶
         ):
             self.box(lo, hi, SKY_MAT)
-        # 沟底：桥墩落地处的地面（同时封底）
-        self.box((-640, -1400, GORGE - 64), (x1, DECK_W + 1400, GORGE), "concrete/concrete_floor_04")
+
+    # ---------- R622 两岸地形：窄河床 + 两端 T 形岸台 ----------
+    def bank_terrace(self, x0, x1, y0, y1, top_z):
+        """一块从密封底板长到 top_z 的实心岸台：下段崖壁（CLIFF_MAT）+ 16u 顶面（LAND_MAT）。
+        实心体而非悬浮薄板，保证桥头地面、桥台与崖壁连续，不露底板空洞。"""
+        th = 16
+        self.box((x0, y0, BASE_Z), (x1, y1, top_z - th), CLIFF_MAT)      # 实心崖体（落地）
+        self.box((x0, y0, top_z - th), (x1, y1, top_z), LAND_MAT)        # 16u 地表面层
+
+    def landscape(self, total, start_x1, end_x0, start_top):
+        """R622：用 T 形岸台 + 窄河床取代整张方形台板。
+        - start_x0..start_x1：起点岸台（全宽 1684），顶面 start_top（c1=-96 / c2=-32 / c3=-96）
+        - end_x0..end_x1：终点岸台（全宽 1684），顶面 -DECK_TH=-32，与桥面板底平接
+        - 中间 start_x1..end_x0：沿桥轴等宽河床（宽 1460），顶面 GORGE=-640，桥墩落在河床上
+        三者轴对齐密拼，无重叠、无空隙；所有可见地块都直接服务桥景。
+        """
+        ys0, ys1 = -BANK_MARGIN, DECK_W + BANK_MARGIN
+        yr0, yr1 = -CANYON_MARGIN, DECK_W + CANYON_MARGIN
+        sx0, ex1 = -T_EXT, total + T_EXT
+        assert sx0 < start_x1 < end_x0 < ex1, f"R622 岸台/河床 x 区间非法: {sx0},{start_x1},{end_x0},{ex1}"
+        # 起点岸台：c1/c3 为带安全屋/出生点的平顶广场；c2 出生在桥面，起点岸台改由
+        # sloped_start_bank_c2() 做陡坡护坡（不生成走不到的露台 NAV）。
+        if self.lvl != 2:
+            self.bank_terrace(sx0, start_x1, ys0, ys1, start_top)
+        # 终点岸台统一由 sloped_end_bank() 生成（桥台核心+陡坡+浅滩脚，俯视仍是完整 T 形）。
+        # 中段窄河床：16u 薄层直接落在 nodraw 密封底板上
+        self.box((start_x1, yr0, BASE_Z), (end_x0, yr1, GORGE), LAND_MAT)
+        # 设计足迹实测（与 probe_bridge.py 从 VMF 复算的结果互相校验）
+        wt, wc = ys1 - ys0, yr1 - yr0
+        start_len, end_len, river_len = start_x1 - sx0, ex1 - end_x0, end_x0 - start_x1
+        union = wt * (start_len + end_len) + wc * river_len
+        bbox_xy = wt * (ex1 - sx0)
+        world_bbox = (ex1 - sx0 + 2 * WALL_T) * (wt + 2 * WALL_T)
+        base_bbox = (total + 1280) * (DECK_W + 2800)   # 旧方形外壳世界宽度：x±640 / y±1400
+        self.landscape_stats = {
+            "kind": "t_canyon_v1",
+            "bankWidth": wt, "canyonWidth": wc, "totalLength": ex1 - sx0,
+            "startBank": {"x0": sx0, "x1": start_x1, "len": start_len, "topZ": start_top},
+            "endBank": {"x0": end_x0, "x1": ex1, "len": end_len, "topZ": -DECK_TH},
+            "river": {"x0": start_x1, "x1": end_x0, "len": river_len, "topZ": GORGE},
+            "effectiveUnionArea": union,
+            "visibleBboxArea": bbox_xy,
+            "effectiveFillOfVisibleBbox": round(union / bbox_xy, 5),
+            "worldBboxArea": world_bbox,
+            "effectiveFillOfWorldBbox": round(union / world_bbox, 5),
+            "baselineBboxArea": base_bbox,
+            "bboxAreaReductionPct": round((1 - bbox_xy / base_bbox) * 100, 2),
+            "worldBboxAreaReductionPct": round((1 - world_bbox / base_bbox) * 100, 2),
+        }
+
+    # ---------- R622 NAV 收边：岸边改陡坡护坡，不生成平行孤岛 ----------
+    def sloped_slab_x(self, x0, x1, y0, y1, z0, z1, th, mat):
+        """沿 X 方向任意升/降的实心斜板（顶面 x0→z0, x1→z1，底部=min(z)-th）。
+        R622 发现旧 slant_top() 遇下坡(z1<z0)绕向会翻成负体积，vbsp 报
+        "Brush N: bounds out of range" 把 Z 顶撑到 65536；这里改用八角顶点 +
+        _face 外法线校正，上坡/下坡都闭合，供断口斜板、岸台尾坡和斜顶沙袋垛使用。"""
+        zlo = min(z0, z1) - th
+        b00, b10 = Vec(x0, y0, zlo), Vec(x1, y0, zlo)
+        b11, b01 = Vec(x1, y1, zlo), Vec(x0, y1, zlo)
+        t00, t10 = Vec(x0, y0, z0), Vec(x1, y0, z1)
+        t11, t01 = Vec(x1, y1, z1), Vec(x0, y1, z0)
+        sides = [
+            self._face(b00, b10, b11, Vec(0, 0, -1), mat),
+            self._face(t00, t10, t11, Vec(0, 0, 1), mat),
+            self._face(b00, t00, t10, Vec(0, -1, 0), mat),
+            self._face(b01, t01, t11, Vec(0, 1, 0), mat),
+            self._face(b00, t00, t01, Vec(-1, 0, 0), mat),
+            self._face(b10, t10, t11, Vec(1, 0, 0), mat),
+        ]
+        self.vmf.add_brush(Solid(self.vmf, -1, sides))
+        self.brush_log.append({"n": self.brush_count + 1, "kind": "sloped_slab_x",
+                               "x": [x0, x1], "y": [y0, y1], "z": [z0, z1], "th": th})
+        self.brush_count += 1
+
+    def slant_top_y(self, x0, x1, y0, y1, z0, z1, th, mat):
+        """沿 Y 方向的斜顶实体（与 slant_top 正交）：顶面在 y0 为 z0、y1 为 z1，
+        底部为 min(z0,z1)-th。用八角顶点+外法线校正，避免绕向翻转导致负体积。
+        R622 岸台外翼用它做 54° 护坡，坡度大于可行走 45°，nav_generate 不会在
+        岸台露台生成走不到的孤岛，同时俯视轮廓仍是完整 T 形。"""
+        zlo = min(z0, z1) - th
+        b00, b10 = Vec(x0, y0, zlo), Vec(x1, y0, zlo)
+        b11, b01 = Vec(x1, y1, zlo), Vec(x0, y1, zlo)
+        t00, t10 = Vec(x0, y0, z0), Vec(x1, y0, z0)
+        t11, t01 = Vec(x1, y1, z1), Vec(x0, y1, z1)
+        sides = [
+            self._face(b00, b10, b11, Vec(0, 0, -1), mat),     # 底面
+            self._face(t00, t10, t01, Vec(0, 0, 1), mat),      # 斜顶面
+            self._face(b00, t00, t10, Vec(0, -1, 0), mat),     # y0 端面
+            self._face(b01, t01, t11, Vec(0, 1, 0), mat),      # y1 端面
+            self._face(b00, t00, t01, Vec(-1, 0, 0), mat),     # x0 端面
+            self._face(b10, t10, t11, Vec(1, 0, 0), mat),      # x1 端面
+        ]
+        self.vmf.add_brush(Solid(self.vmf, -1, sides))
+        self.brush_log.append({"n": self.brush_count + 1, "kind": "slant_top_y",
+                               "x": [x0, x1], "y": [y0, y1], "z": [z0, z1], "th": th})
+        self.brush_count += 1
+
+    def sloped_end_bank(self, total, end_x0):
+        """终点 T 形岸台：桥尾之外露出的露台不再做可走平顶，而是「桥台核心 + 54° 护坡 + 河床浅滩脚」。
+        俯视覆盖仍是 [end_x0,total+448]×[-576,1108] 的完整 T 形（与旧岸台同轮廓、同面积），
+        但山墙/翼缘全部改成 >45° 斜面，nav_generate 只在桥面与出口门生成 NAV，
+        从根上消除 c1/c2 那种 33~36 区的 z=-32 岸台孤岛。"""
+        ex1 = total + T_EXT
+        ys0, ys1 = -BANK_MARGIN, DECK_W + BANK_MARGIN
+        ztop = -DECK_TH
+        slope_foot = GORGE                      # -640，与河床/浅滩顶面齐平
+        # 桥面板正下方的实体桥台（顶面被桥面板完全盖住，不形成 NAV 平面）
+        self.box((end_x0, 0, BASE_Z), (total, DECK_W, ztop - 16), CLIFF_MAT)
+        self.box((end_x0, 0, ztop - 16), (total, DECK_W, ztop), LAND_MAT)
+        # 南/北翼：从桥面侧墙向外 432u 陡降到河床线（落差 608u，倾角约 54.6°），
+        # 外侧再留 144u 河床浅滩脚（顶面 GORGE），把 T 的横向宽度凑满 1684u。
+        self.slant_top_y(end_x0, ex1, -432, 0, slope_foot, ztop, 16, LAND_MAT)
+        self.box((end_x0, ys0, BASE_Z), (ex1, -432, slope_foot), LAND_MAT)
+        self.slant_top_y(end_x0, ex1, DECK_W, DECK_W + 432, ztop, slope_foot, 16, LAND_MAT)
+        self.box((end_x0, DECK_W + 432, BASE_Z), (ex1, ys1, slope_foot), LAND_MAT)
+        # 桥尾以东：320u 陡降（落差 608u，约 62°）+ 128u 浅滩脚，俯视填满东端横梁。
+        self.sloped_slab_x(total, total + 320, 0, DECK_W, ztop, slope_foot, 16, LAND_MAT)
+        self.box((total + 320, 0, BASE_Z), (ex1, DECK_W, slope_foot), LAND_MAT)
+
+    def sloped_start_bank_c2(self):
+        """c2 起点 T 形岸台：桥头以西做 62° 陡坡 + 浅滩脚，桥面两翼做 54.6° 护坡。
+        c2 出生点在桥面 z=0，桥台只为锚固桥面；原 -32 平顶会生成大片走不到的 NAV，
+        改陡坡后只保留桥面板下的实体核心，俯视 T 形轮廓与总面积保持不变。"""
+        sx0, sx1 = -T_EXT, 448
+        ys0, ys1 = -BANK_MARGIN, DECK_W + BANK_MARGIN
+        ztop = -DECK_TH
+        foot = GORGE
+        # 桥面板正下方核心（x=0..448, 桥面全宽）
+        self.box((0, 0, BASE_Z), (sx1, DECK_W, ztop - 16), CLIFF_MAT)
+        self.box((0, 0, ztop - 16), (sx1, DECK_W, ztop), LAND_MAT)
+        # 西端：-320..0 陡坡（落差 608/320≈62°），-448..-320 浅滩脚（全岸台宽，含两翼角部）
+        self.sloped_slab_x(-320, 0, ys0, ys1, foot, ztop, 16, LAND_MAT)
+        self.box((sx0, ys0, BASE_Z), (-320, ys1, foot), LAND_MAT)
+        # 南北两翼：0..448 陡坡 + 外侧浅滩脚
+        self.slant_top_y(0, sx1, -432, 0, foot, ztop, 16, LAND_MAT)
+        self.box((0, ys0, BASE_Z), (sx1, -432, foot), LAND_MAT)
+        self.slant_top_y(0, sx1, DECK_W, DECK_W + 432, ztop, foot, 16, LAND_MAT)
+        self.box((0, DECK_W + 432, BASE_Z), (sx1, ys1, foot), LAND_MAT)
 
     # ---------- 光照与天气 ----------
     def lighting(self, sun_pitch=35, fog=(900, 7000), fogcolor="180 190 200", wind=False):
@@ -504,12 +660,29 @@ def build(level: int, seed: int, style=None) -> Builder:
     total = cfg["total"]
     style = style or cfg["style"]
     b.shell(total)
+    # 【R622】先铺两岸 T 形岸台 + 中段窄河床；参数即三关“两岸背景块”的最终轮廓：
+    #   c1 起点岸台止于引桥起点 x=640，终点岸台从 total-512 起（避开 8064 桥墩）；
+    #   c2 两端各 896u 长桥头锚碇岸台（顶面=桥面板底 -32），主跨中间不再有整块地板；
+    #   c3 起点岸台盖到坡道顶（含引桥下覆土），终点岸台从 total-640 起。
+    if level == 1:
+        end_x0 = total - 512
+        b.landscape(total, 640, end_x0, cfg["ground"])
+        b.sloped_end_bank(total, end_x0)
+    elif level == 2:
+        end_x0 = total - 448
+        b.landscape(total, 448, end_x0, -DECK_TH)
+        b.sloped_end_bank(total, end_x0)
+        b.sloped_start_bank_c2()
+    else:
+        end_x0 = total - 640
+        b.landscape(total, 384 + cfg["ramp_len"], end_x0, cfg["ground"])
+        b.sloped_end_bank(total, end_x0)
 
     if level == 1:
         # ---- c1 引桥 + 桥头堡 ----
         ground = cfg["ground"]
-        # 起点地面平台（安全屋地面）
-        b.box((-320, -160, ground - 32), (640, DECK_W + 160, ground), DECK_MAT)
+        # 【R622】起点平台并入 landscape() 的起点 T 形岸台（原 -320..640×-160..692 薄板删除，
+        # 由全宽 1684 的实心岸台承托安全屋与出生点；出生点坐标/安全屋墙体保持原样）
         # 起点安全屋：三面墙 + 顶，读数就是"安全屋"，不是露天盒子
         for lo, hi in (((-320, -160, ground), (-288, DECK_W + 160, ground + 200)),
                        ((-320, -160, ground), (640, -128, ground + 200)),
@@ -528,6 +701,10 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.deck(deck_x0, total, 0, 0)
         b.parapet(deck_x0, total, 0, 0)
         for x in range(deck_x0 + 256, total, 512):
+            # 【R622】终点 T 形岸台范围内不再插桩：x=8576 桥墩原本埋在岸台土体内，
+            # 会与实心崖体叠刷；改由岸台直接承托桥头，最后保留的桥墩 8064 紧邻岸台外缘。
+            if x >= total - 512:
+                continue
             b.pier(x)
         # 桥头堡硬仗场地：掩体带 + crescendo（第一场硬仗）
         ax0, ax1 = cfg["arena_x"]
@@ -554,9 +731,8 @@ def build(level: int, seed: int, style=None) -> Builder:
         # ---- c2 主跨：斜拉/悬索 + 检修通道 + 侧风 ----
         b.deck(0, total, 0, 0)
         b.parapet(0, total, 0, 0)
-        # 主跨两端各有一段引桥支撑（避免"整张图浮在空里"的观感）
-        for x in range(0, 512, 256):
-            b.box((x, 40, GORGE), (x + 64, DECK_W - 40, -DECK_TH), PARAPET_MAT)
+        # 【R622】原两端各 512u 的短支墩（x=0/256）已删除：起点/终点 T 形岸台从密封底板上
+        # 实心长到桥面板底 -32，直接充当锚碇桥台，比插在土里的短桩更真实且无重叠刷。
         t1, t2 = cfg["towers"]
         h = cfg["tower_h"]
         b.tower(t1, h)
@@ -594,7 +770,8 @@ def build(level: int, seed: int, style=None) -> Builder:
     else:
         # ---- c3 断桥：缺口跳点 + 残骸 + 撤离 ----
         ground = cfg["ground"]
-        b.box((-320, -160, ground - 32), (384, DECK_W + 160, ground), DECK_MAT)
+        # 【R622】起点平台并入 landscape() 的起点 T 形岸台：全宽 1684、从底板实心长到
+        # ground=-96，并一直铺到坡道顶 x=1152 下方，坡道不再是搁在空中的斜板。
         b.deck(384, 384 + cfg["ramp_len"], ground, 0)
         b.parapet(384, 384 + cfg["ramp_len"], ground, 0)
         deck_x0 = 384 + cfg["ramp_len"]
@@ -606,17 +783,16 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.box((gap1, 0, -DECK_TH), (gap1 + 24, DECK_W, 0), PARAPET_MAT)
         b.box((gap0 - 96, 0, 0), (gap0, DECK_W, 8), HAZARD_MAT)
         b.box((gap1, 0, 0), (gap1 + 96, DECK_W, 8), HAZARD_MAT)
-        # 残骸：断口内阶梯状塌落块 + 外露钢筋，读成"断桥"而不是"跳台"。
-        # R517 踩坑：这里最早是一块下坡斜板（slant_top，z -140→-260），vbsp 报
-        # "Brush 86: bounds out of range"；塌落混凝土本来就该是阶梯状碎块，改阶梯更真实。
-        xg = gap0 + 16
-        zz = -40
-        while xg < gap1 - 32:
-            seg = min(96, gap1 - 32 - xg)
-            ylo = 0
-            b.box((xg, ylo, zz - 80), (xg + seg, DECK_W, zz), PARAPET_MAT)
-            xg += seg + 8
-            zz -= 46
+        # 残骸：断口内两块下坠的塌落斜板 + 外露钢筋，读成"断桥"而不是"跳台"。
+        # 【R622】旧做法是阶梯状水平块，nav_generate 会在每级平台生成 13/4/3/3 区的
+        # 孤立碎块（z=-40/-86），且断口仍把主图切成两半。现在改为两块 >45° 的斜板，
+        # 俯视仍铺满断口、侧看是塌下去的桥面残骸，但不产生可行走 NAV 平面；
+        # 真正的连通由北侧残留工字钢（下方 b.box）承担。
+        # 【R622 实拍纠偏】洋红/黑棋盘格真因是断口两条 HAZARD_MAT 引用了游戏不存在的
+        # maze_ascent/hazard_stripe（现已改 coord2map/hazard_stripe）；斜板材质本就正常，
+        # 保持原 PARAPET_MAT，不再误改 LAND_MAT。
+        b.sloped_slab_x(gap0 + 8, gap0 + 104, 0, DECK_W, -24, -130, 24, PARAPET_MAT)
+        b.sloped_slab_x(gap0 + 112, gap1 - 8, 0, DECK_W, -90, -220, 24, PARAPET_MAT)
         # R517 踩坑（第二次）：这里原先是 b.bar() 造的陡斜细杆（24u 内降 40–100u，
         # 倾角 59°–76°，截面只有 6×6）。vbsp 对它报 "no visible sides on brush"，
         # 退化笔刷把 worldmodel 包围盒算成 ±99999，进图直接
@@ -626,6 +802,11 @@ def build(level: int, seed: int, style=None) -> Builder:
             yy = 60 + i * 130
             b.box((gap0 + 8, yy, -26), (gap0 + 72, yy + 10, -14), BEAM_MAT)      # 上层筋，朝缺口内伸出
             b.box((gap0 + 8, yy + 14, -56), (gap0 + 60, yy + 24, -44), BEAM_MAT)  # 下层筋，错开 64u
+        # 【R622 NAV 连通】断口 + 断口两端 24u 混凝土断头合计约 272u，nav_generate 不会自动
+        # 生成跨缺口连接，导致前半段（岸台+坡道+桥面）与后半段各成孤岛（实测 61 vs 139 区）。
+        # 在断口北侧内缘补一根 48u 宽残留工字钢，顶面与桥面 z=0 平齐、两端正好抵住断口立面：
+        # 视觉上是塌落后的幸存钢梁，玩法上主缺口 224u 仍可跳，同时给 bot/玩家一条贴边窄道。
+        b.box((gap0, 462, -16), (gap1, 510, 0), BEAM_MAT)
         # 断口后的桥面 + 桥墩（缺口两端各有一根落地墩，视觉上支撑断口边缘）
         b.deck(gap1, total, 0, 0)
         b.parapet(gap1, total, 0, 0)
@@ -698,6 +879,15 @@ def main():
     # 笔刷台账：vbsp 若报 "Brush N: bounds out of range"，直接查这张表就能定位是哪个构件
     (out / f"{args.name}.brushes.json").write_text(
         json.dumps(b.brush_log, ensure_ascii=False, indent=1), encoding="utf8")
+    # 【R622】轮廓侧车统计：设计值由 landscape() 直接给出，最终报告还会用 probe_bridge.py 从 VMF 复算
+    stats = {
+        "round": "R622", "level": args.level, "seed": seed, "style": b.cfg["style"],
+        "total": b.cfg["total"], "brushCount": b.brush_count,
+        "landscape": b.landscape_stats,
+        "navSlopeNote": "R622: exposed bank wings use >45deg slopes; sandbag tops use slanted wedges; c3 gap debris uses slanted slabs + residual steel beam connector",
+        "materials": {"deck": DECK_MAT, "parapet": PARAPET_MAT, "landTop": LAND_MAT, "cliff": CLIFF_MAT},
+    }
+    (out / f"{args.name}.gen.stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf8")
 
     print(f"OK level={args.level} style={b.cfg['style']} brushes={b.brush_count} "
           f"ents={len(b.vmf.entities)} -> {vmf_path} ({vmf_path.stat().st_size} B)")

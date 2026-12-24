@@ -765,7 +765,9 @@ if ($Type -eq 'maze') {
             $extentTool = Join-Path $Tool 'r517_bsp_extent_check.py'
             if (Test-Path -LiteralPath $extentTool) {
                 $extRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($extentTool, $bsp)) -Capture
-                $extOut = ($extRes.Out | Out-String)
+                # 【R622 修复】Invoke-Native 返回字段是 Lines 而不是 Out；旧写法恒为空串，
+                # 导致桥类即使 EXTENT_CHECK 通过也会被误判“世界包围盒闸门未通过”。
+                $extOut = ($extRes.Lines | Out-String)
                 Write-Host ("  " + ($extOut.Trim() -replace "`r`n", "`r`n  ")) -ForegroundColor DarkGray
                 if ($extRes.Code -ne 0 -or $extOut -notmatch 'EXTENT_CHECK consistent=True') {
                     throw "世界包围盒闸门未通过：$bsp（vbsp 可能算出 ±99999，进图会 Host_EndGame）"
@@ -775,7 +777,8 @@ if ($Type -eq 'maze') {
             $entTool = Join-Path $Tool 'bsp_ent_model_audit.py'
             if (Test-Path -LiteralPath $entTool) {
                 $entRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($entTool, $bsp)) -Capture
-                $entOut = ($entRes.Out | Out-String)
+                # 【R622 修复】同上：统一读取 Invoke-Native 的 Lines 捕获结果。
+                $entOut = ($entRes.Lines | Out-String)
                 if ($entOut -match 'missing_model=(\d+)') {
                     $miss = [int]$Matches[1]
                     if ($miss -gt 0) { throw "实体模型审计未通过：$bsp（missing_model=$miss）" }
