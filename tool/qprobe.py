@@ -219,8 +219,10 @@ def is_visible(mat):
 
 
 def is_liquid(mat):
+    """水面/海面不计入材质占比分母（仍计入材质种类）。
+    【R619-M8】补充自研 coord2map/island_ocean 命名，与 mat.mjs 的 isLiquid 保持同一正则口径。"""
     s = mat.lower()
-    return s.startswith("water/") or re.search(r"(^|/)ocean[_-]", s) is not None or re.search(r"(^|/)water[_-]", s) is not None
+    return s.startswith("water/") or re.search(r"(^|/)(island[_-])?ocean([_-]|$)", s) is not None or re.search(r"(^|/)water[_-]", s) is not None
 
 
 def main():

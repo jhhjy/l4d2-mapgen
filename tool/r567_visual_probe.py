@@ -2,8 +2,10 @@
 # R567-b11 视觉家族 / 屋顶形态探针（仓库内实现，替代已丢失的 D:\L4D2_Work\_r526\pending\_visual_probe.py）
 # 用途：gate.ps1 的 B① 材质家族覆盖 + B② 屋顶形态两项判据；纯只读解析 VMF，不改图。
 # 实现说明：只用 Python 标准库（re/math/json），不依赖 srctools/PIL —— 因为 gate.ps1 调的是 PATH 上的
-#   `python`（本机实测为 3.13，无 srctools；装了 srctools 的 3.12 不在 PATH）。VMF 中每个 side 块是
-#   扁平 key/value（无嵌套花括号），逐块 regex 取 material 与 plane 三点即可算法线。
+#   `python`（本机实测为 3.13，无 srctools；装了 srctools 的 3.12 不在 PATH）。
+#   【R619-M8 修正】旧版用 `side\s*\{([^{}]*)\}` 只认扁平 side，凡带嵌套 `dispinfo { ... }` 的位移地形面
+#   全部被正则跳过，海岛 1218 块真实地形（coast_*）在家族/材质统计里等于不存在。现改为按花括号配平
+#   逐个切出完整 side 块（含 dispinfo 子块），material 与 plane 键都在 side 顶层，照常提取。
 #   B① 家族：按材质名关键字把实际用于面的材质归入 6 个家族（同一家族 ≥2 个不同材质变体才算 ok），
 #       ok_count >= 5 判 PASS（阈值在 gate.ps1 $THRESH.family_min，未改）。
 #       家族表（R567-b11 口径，写死可复核）：
@@ -32,18 +34,41 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 # 家族名 -> 匹配材质名（小写）的正则；一个材质可归多个家族（如实统计变体种类）
 FAMILY_RULES = {
-    "glass": re.compile(r"window_|glass/|shop_glass"),
-    "metal": re.compile(r"metal_panel|frame_alu|door_steel|/roof$|metal_roof|shopfront"),
-    "ground": re.compile(r"ground_"),
+    # 【R619-M8】lighthouse_glass 为自研 1024² 真灯室玻璃，归入 glass 家族第二变体
+    "glass": re.compile(r"window_|glass/|shop_glass|lighthouse_glass"),
+    # 【R619-M8】lighthouse_metal 为镀锌钢（平台/塔帽/栏杆），归入 metal 家族
+    "metal": re.compile(r"metal_panel|frame_alu|door_steel|/roof$|metal_roof|shopfront|lighthouse_metal"),
+    # 【R619-M8】coast_* 为自研海岛地表/海床/悬崖材质；ground 家族补齐海岛地表命名
+    "ground": re.compile(r"ground_|^coord2map/coast_"),
     "facade": re.compile(r"facade_|tower_facade|brick|wall_interior|tile/urban_tilewall|tile/yellow"),
     "interior": re.compile(r"wall_interior|ceiling_tile|floor_terrazzo|door_steel|metal_panel|frame_alu"),
-    "structure": re.compile(r"^concrete/|^metal/|roof|^wood/|farm_rut"),
+    # 【R619-M8】dock_wood 为自研海岛栈桥/安全屋木板，归入 structure 家族（与官方 /wood/ 同类）
+    "structure": re.compile(r"^concrete/|^metal/|roof|^wood/|farm_rut|dock_wood"),
 }
 ROOF_RX = re.compile(r"roof|shingle")
-SIDE_RX = re.compile(r"side\s*\{([^{}]*)\}", re.S)          # 单个 side 块（VMF 中 side 内无嵌套块）
+SIDE_OPEN_RX = re.compile(r"(?<![\w])side\s*\{")               # side 块起点（后接配平扫描，兼容 dispinfo 嵌套）
 PLANE_RX = re.compile(r'"plane"\s+"([^"]+)"')
 MAT_RX = re.compile(r'"material"\s+"([^"]+)"')
 PT_RX = re.compile(r"\(\s*([-0-9.eE]+)\s+([-0-9.eE]+)\s+([-0-9.eE]+)\s*\)")
+
+
+def iter_side_blocks(text: str):
+    """逐个产出完整的 side 块内部文本；按花括号配平，保留嵌套的 dispinfo 子块。"""
+    for m in SIDE_OPEN_RX.finditer(text):
+        start = m.end() - 1                 # 指向 side 的 '{'
+        depth = 0
+        i = start
+        n = len(text)
+        while i < n:
+            ch = text[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    yield text[start + 1:i]
+                    break
+            i += 1
 
 
 def side_normal(plane_str: str):
@@ -70,7 +95,7 @@ def main() -> int:
 
     used = collections.Counter()          # 非 TOOLS 材质 → 面数
     roof_faces = []                       # (材质, 方位角°, 坡度°)
-    for block in SIDE_RX.findall(text):
+    for block in iter_side_blocks(text):
         mm = MAT_RX.search(block)
         if not mm:
             continue

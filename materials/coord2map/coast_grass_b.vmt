@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/coast_grass_b"
+	"$bumpmap" "coord2map/coast_grass_b_n"
+	"$surfaceprop" "grass"
+	"%keywords" "l4d2"
+}

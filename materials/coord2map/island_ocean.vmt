@@ -1,0 +1,10 @@
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/island_ocean"
+	"$color" "[1 1 1]"
+	"$surfaceprop" "water"
+	"$vertexcolor" "1"
+	"$vertexalpha" "1"
+	"$basetexturetransform" "center .5 .5 scale 0.14 0.14 rotate 0 translate 0 0"
+	"%keywords" "l4d2"
+}

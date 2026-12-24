@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/dock_wood"
+	"$bumpmap" "coord2map/dock_wood_n"
+	"$surfaceprop" "wood"
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongboost" "0.4"
+	"$phongtint" "[0.76 0.72 0.64]"
+	"$phongfresnelranges" "[0.10 0.30 0.8]"
+	"%keywords" "l4d2"
+}

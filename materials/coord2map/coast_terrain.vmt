@@ -1,0 +1,9 @@
+"WorldVertexTransition"
+{
+	"$basetexture" "coord2map/coast_grass"
+	"$basetexture2" "coord2map/coast_cliff"
+	"$bumpmap" "coord2map/coast_grass_n"
+	"$bumpmap2" "coord2map/coast_cliff_n"
+	"$surfaceprop" "grass"
+	"%keywords" "l4d2"
+}

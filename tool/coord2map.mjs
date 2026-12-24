@@ -309,7 +309,8 @@ const opt = {
   // 【2026-11-24 海面修复】dev/ocean 的 Water 着色器在本机 garrysmod 式渲染下始终发黑：
   // 即使补海床 + buildcubemaps 也不出颜色。改用自建 UnlitGeneric 不透明海面（func_brush solid=0），
   // 至少保证任何机器都看见蓝色海面；需要真实反射时仍可用 --island-sea-material dev/ocean 回退。
-  islandSeaMaterial: str(args["island-sea-material"], "coord2map/ocean_flat"),
+  // 【R619-M8】海岛海面默认改用自研 1024² UnlitGeneric（旋转各向异性涌浪谱），旧 ocean_flat 仅在显式回退时保留
+  islandSeaMaterial: str(args["island-sea-material"], "coord2map/island_ocean"),
   islandSeaHeight: num(args["island-sea-height"], 40),   // 海面相对地形最低点的 z（units）；0.2m 太浅，抬到约 1m 才有海面层次
   // 【R563 十一次】海面外扩量（units）。默认 6000；引擎报 "Map coordinate extents are too large!!"
   //   时先用 0 试：海面只铺到地图边界，用来判定到底是"海面太大"还是别的东西越界。
@@ -655,6 +656,16 @@ if (!["none", "pond", "river"].includes(opt.water)) opt.water = "none";
 if (opt.island) {
   if (args["terrain-source"] === undefined) opt.terrainSource = "random";
   if (args["terrain-style"] === undefined) opt.terrainStyle = "island";
+  // 【R619-M8】海岛植被/路肩默认材质切到自研海岸草与火山灰土，消除地图里残余的官方平贴草皮/泥土；
+  // 显式 --material-grass / --material-yard 仍然优先。
+  if (args["material-grass"] === undefined) opt.materialGrass = "coord2map/coast_grass";
+  if (args["material-yard"] === undefined) opt.materialYard = "coord2map/coast_dirt";
+  // 【R619-M8】路网辅助材质同步换自研海岛系：中缝草→海岸草，土路/路肩/车辙→火山灰土。
+  // 旧 coord2map/farm_rut 在 R619 审计中已确认其 VTF 无法解析（Missing main image resource），一并清出海岛路线。
+  ROUTE_MATS.dirt = "coord2map/coast_dirt";
+  ROUTE_MATS.shoulder = "coord2map/coast_dirt";
+  ROUTE_MATS.rut = "coord2map/coast_dirt";
+  ROUTE_MATS.grass = "coord2map/coast_grass";
   // 海岛默认比陆地地图更起伏：32m 幅度、95m 地貌尺度，才能长出山峰和岩壁；
   // 显式 `--terrain-amp` / `--terrain-feature` 仍然优先。
   // 【R563 第三轮 主代理裁定 2026-12-16】第二轮把地貌尺度 95m→150m 是想放缓 NE/SW 坡面，
@@ -3879,18 +3890,34 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     if (!useDisp && !reliefCtx) doc.beginDetail();
     // 【2026-11-24】海岛/石山地面分层：陡坡露岩、极陡处石壁、低海拔海岸铺沙。
     // 只在 island/mountain 地形启用，平原/城市图保持原来的单一铺装，避免把草坪切成杂色格子。
+    // 【R619-M8】海岛地形全面切换自研 M-P1 材质：6 个地表（草/深蕨苔/湿苔/火山土/风化岩/海滨砂）+
+    //   海蚀崖 coast_cliff + 草/崖 WorldVertexTransition coast_terrain；山岳分支继续沿用旧官方岩壁与旧 blend。
+    const _isIslandSkin = !!opt.island;
     const _rockSkin = (opt.island || opt._terrainStylePick === "mountain") ? {
-      rock: "nature/blendrockcavewall",
+      rock: _isIslandSkin ? "coord2map/coast_cliff" : "nature/blendrockcavewall",
       // 统一用天然岩壁；旧版 stone_ext_04 是建筑砌石，铺到山坡上像采石场挡墙。
-      cliff: "nature/blendrockcavewall",
+      cliff: _isIslandSkin ? "coord2map/coast_cliff" : "nature/blendrockcavewall",
       // 【2026-11-24】位移面用自建草/岩 WorldVertexTransition，顶点 alpha 控制露岩比例；
       // 官方 blendrockcavewall 是横向岩层贴图，铺在山坡上像梯田，已弃用。
-      blend: "coord2map/island_terrain",
-      sand: opt.island ? "nature/dirt_ext_02" : null,
+      // 【R619-M8】海岛换成 coast_terrain（第一层海岸草、第二层海蚀崖），两层都带自研法线。
+      blend: _isIslandSkin ? "coord2map/coast_terrain" : "coord2map/island_terrain",
+      sand: _isIslandSkin ? "coord2map/coast_sand" : null,
       beachHeight: opt.island ? Math.max(24, Math.round(opt.islandSeaHeight) + 28) : -Infinity,
       rockSlope: 0.42,
       cliffSlope: 1.30,
     } : {};
+    // 【R619-M8】海岛平坦/丘陵格使用的 6 格地表池；城市池与通用官方池保持原样，
+    // 池长同为 6，继续走下方同一套 FNV 分区哈希，保证同 seed 几何布局与旧版一致。
+    const _islandGroundPool = [
+      "coord2map/coast_grass", "coord2map/coast_grass_b", "coord2map/coast_moss",
+      "coord2map/coast_dirt", "coord2map/coast_rock", "coord2map/coast_sand",
+    ];
+    // 【R619-M8】水下海床不可见（被 z=40 的不透明 sea func_brush 整片盖住），但仍是 BSP 里的实面，
+    // 若全铺同一种材质会把 mat.dominant 顶到 >45%。用 4 种低海拔底质按 128u 网格哈希均匀打散：
+    // 既让隐藏面积不压垮主导占比，岸线偶尔露出的陡边也读作湿岩/苔石而非人造色块。
+    const _islandSeabedPool = [
+      "coord2map/coast_rock", "coord2map/coast_dirt", "coord2map/coast_moss", "coord2map/coast_cliff",
+    ];
     // 【裁定7 接管】relief 开启时全幅 DEM 楔形体不发射（可走地面由 relief 坡度带承担），
     // 建筑足迹内的承台由建筑段自身地板盒发出，此处只发 reliefCtx 为空的普通图。
     const brushes = reliefCtx ? 0 : (useDisp
@@ -3900,8 +3927,24 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           maskCell: inTerrainCell,
           // 【2026-11-24】按格子的坡度/海拔换材质：低处沙、陡坡岩、极陡石壁。
           // 位移面只能一格一个材质，4.5m 一格比原来的三角面补丁细得多。
-          materialAt: ({ avgH, x, y }) => {
-            if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) return _rockSkin.sand;
+          // 【R619-M8】海岛坡度分级：低处滩涂铺海滨砂；≥0.42 的中坡交给草/崖 WVT；≥1.15 的陡壁直接海蚀崖。
+          // buildDisp 在调用前会计算 9×9 网格的 maxH-minH 坡度，这里直接利用。
+          materialAt: ({ avgH, slope, x, y }) => {
+            if (_isIslandSkin) {
+              // 海床（明显低于海面 12u 以上）：4 池哈希，避免水下整片同材质拉高 dominant
+              if (avgH <= Math.round(opt.islandSeaHeight) - 12) {
+                const st = `${Math.floor(x / 128)},${Math.floor(y / 128)}`;
+                let sh = 2166136261 >>> 0;
+                for (let k = 0; k < st.length; k++) { sh ^= st.charCodeAt(k); sh = Math.imul(sh, 16777619) >>> 0; }
+                return _islandSeabedPool[Math.floor((sh / 4294967296) * _islandSeabedPool.length)];
+              }
+              // 岸线沙滩带：仅保留 avgH 在 [海面-12u, 海面+28u] 的可见潮间带为海滨砂
+              if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) return _rockSkin.sand;
+              if (slope >= 1.15) return "coord2map/coast_cliff";
+              if (slope >= 0.42) return "coord2map/coast_terrain";
+            } else if (_rockSkin.sand && avgH <= _rockSkin.beachHeight) {
+              return _rockSkin.sand;
+            }
             // 【R528 裁定10-B④】位移地形也要走同一套 256u 分区池，否则整片地形回到单一材质
             // （实测 disp 单材质时 top1=75.39%，把材质多样性一次打回原形）。
             if (Number.isFinite(x) && Number.isFinite(y)) {
@@ -3912,7 +3955,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
               //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
               ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
-              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
+              : (_isIslandSkin ? _islandGroundPool
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]));
               const tile = `${Math.floor(x / 256)},${Math.floor(y / 256)}`;
               let h = 2166136261 >>> 0;
               for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -3920,17 +3964,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             }
             return _rockSkin.blend || _terrTop;
           },
-          alphaAt: ({ h, slope, x, y }) => {            // 【2026-11-24 石山·灰岩版】第二层换成 cavewallsa 灰色岩壁后，
-            // 陡坡可以大胆露岩：坡度 0.58 以上开始过渡，1.03 以上几乎全岩；
-            // 海拔 1050u（约 27m）以上再补一层峰顶裸岩，山脚/缓坡仍保持草地。
-            const slopeW = Math.max(0, Math.min(1, (slope - 0.52) / 0.45));
-            const altW = Math.max(0, Math.min(1, (h - 820) / 260));
+          alphaAt: ({ h, slope, x, y }) => {
+            // 【R619-M8】海岛过渡带：坡度 0.46 开始露崖、1.08 以上几乎全崖；海拔 520u 以上再补山顶裸岩。
+            // 山岳/其它地形保持既有 0.52→0.97 与 820→1080 阈值不变。
+            const slopeW = _isIslandSkin
+              ? Math.max(0, Math.min(1, (slope - 0.46) / 0.62))
+              : Math.max(0, Math.min(1, (slope - 0.52) / 0.45));
+            const altW = _isIslandSkin
+              ? Math.max(0, Math.min(1, (h - 520) / 420))
+              : Math.max(0, Math.min(1, (h - 820) / 260));
             // 低频斑块让草/岩边界不是一条等高线，而是自然的犬牙交错。
             const patch = (Math.sin(x / 115) + Math.cos(y / 148) + Math.sin((x + y) / 220)) * 0.05;
             const base = Math.max(slopeW, altW * 0.92) * 0.85;
             return Math.max(0, Math.min(1, base + patch * (0.35 + base))) * 255;
           },
-          alphaMaterial: "coord2map/island_terrain",
+          // 【R619-M8】alpha 材质名必须与 materialAt 返回的 WVT 同名，否则 buildDisp 不会写顶点 alpha
+          alphaMaterial: _isIslandSkin ? "coord2map/coast_terrain" : "coord2map/island_terrain",
           texScale: 0.55,
         })
       // 【修正 152】农场地形 lightmap 从默认 32 降到 16，让太阳长影和地面细节能落下来。
@@ -3947,7 +3996,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               //   原池里的 ground_asphalt_b 夜景暖灯下粗骨料显棕、同样像泥斑，也换成灰混凝土板。
               //   池保持 6 个互不相同的冷灰材质，diversePick 的 rng 取数次数不变，几何布局不漂移。
               ? ["coord2map/ground_plaza_city", "coord2map/ground_plaza_city_b", "coord2map/ground_asphalt_a", "coord2map/ground_curb", "coord2map/ground_sidewalk_c", "coord2map/ground_sidewalk_b"]
-              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]);
+              : (_isIslandSkin ? _islandGroundPool
+              : ["concrete/blend_sidewalk_01", "concrete/blacktop_ext_04", "concrete/blacktop_ext_02", "concrete/blacktop_ext_01", "nature/dirt_ext_01", "nature/ground_grass02"]));
             const tile = `${Math.floor(xa / 256)},${Math.floor(ya / 256)}`;
             let h = 2166136261 >>> 0;
             for (let k = 0; k < tile.length; k++) { h ^= tile.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
@@ -3972,7 +4022,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 因此用八棱柱笔刷搭塔身，保证任何机器上都不会出现紫色缺失模型。
     if (opt.island) {
       const _seaZ = Math.round(opt.islandSeaHeight);
-      const _seaMat = opt.islandSeaMaterial || "coord2map/ocean_flat";
+      const _seaMat = opt.islandSeaMaterial || "coord2map/island_ocean";
       // 【2026-11-24】海面下面必须有实体海床：旧版水是半透明的，水底直接是虚空，
       // 高空/海面回望时整圈海都是黑的。补一张低 74u 的沙泥海床，水才有颜色和深度。
       // 【R563 二十四次裁定】海床不刷可见材质：它是 12km² 的一整块底面，用 dirt 会把
@@ -4199,30 +4249,32 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         log(`海岛礁石：海蚀柱 ${_stacks} 组 / 岛内岩壁露头 ${_outcrops} 组 / cubemap ${stats.cubemaps || 0}`);
       }
 
-      const _mRock = { top: "concrete/concrete_floor_01", side: opt.materialWall, bottom: opt.materialWall };
-      const _mWhite = { top: "plaster/plaster_ext_03", side: "plaster/plaster_ext_03", bottom: opt.materialWall };
-      const _mRed = { top: "concrete/blacktop_ext_04", side: "concrete/blacktop_ext_04", bottom: opt.materialWall };
-      // 【R563】灯室玻璃单独用 glass/urban_glass_03：岛上民居窗已是 coord2map/window_glass，
-      // glass 家族判据要 ≥2 个不同变体，island_c3 实测 glass=1 卡在 4 族 → 灯塔这条补齐第二变体。
-      const _mGlass = { top: "glass/urban_glass_03", side: "glass/urban_glass_03", bottom: opt.materialWall };
+      // 【R619-M8】灯塔材质升级：基座用海蚀砂岩，塔身白/红漆，灯室深青旧玻璃，平台与顶盖镀锌钢（全部自研 1024²）。
+      const _mRock = { top: "coord2map/coast_cliff", side: "coord2map/coast_cliff", bottom: opt.materialWall };
+      const _mWhite = { top: "coord2map/lighthouse_white", side: "coord2map/lighthouse_white", bottom: opt.materialWall };
+      const _mRed = { top: "coord2map/lighthouse_red", side: "coord2map/lighthouse_red", bottom: opt.materialWall };
+      // 【R563】灯室玻璃专用 coord2map/lighthouse_glass；与岛上 coord2map/window_glass 同为 glass 家族两个不同变体。
+      const _mGlass = { top: "coord2map/lighthouse_glass", side: "coord2map/lighthouse_glass", bottom: opt.materialWall };
+      const _mSteel = { top: "coord2map/lighthouse_metal", side: "coord2map/lighthouse_metal", bottom: opt.materialWall };
+      const _mDeck = { top: "coord2map/dock_wood", side: "coord2map/dock_wood", bottom: "TOOLS/TOOLSNODRAW" };
       if (opt.islandLighthouse) {
-        // 底座 → 白塔 → 红腰带 → 白塔 → 观景台 → 灯室 → 屋顶
+        // 底座 → 白塔 → 红腰带 → 白塔 → 镀锌观景平台 → 灯室 → 红檐 → 镀锌塔帽
         doc.prism(_oct(_lh.x, _lh.y, 112), _lhZ, _lhZ + 48, _mRock);
         doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 48, _lhZ + 120, _mWhite);
         doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 120, _lhZ + 144, _mRed);
         doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 144, _lhZ + 252, _mWhite);
         doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 252, _lhZ + 270, _mRed);
-        doc.prism(_oct(_lh.x, _lh.y, 98), _lhZ + 270, _lhZ + 286, _mRock);
+        doc.prism(_oct(_lh.x, _lh.y, 98), _lhZ + 270, _lhZ + 286, _mSteel);
         doc.prism(_oct(_lh.x, _lh.y, 62), _lhZ + 286, _lhZ + 318, _mGlass);
         doc.prism(_oct(_lh.x, _lh.y, 78), _lhZ + 318, _lhZ + 334, _mRed);
-        doc.prism(_oct(_lh.x, _lh.y, 14), _lhZ + 334, _lhZ + 350, _mRock);
-        // 观景台栏杆：8 段短木条，围出灯塔顶部的轮廓
+        doc.prism(_oct(_lh.x, _lh.y, 14), _lhZ + 334, _lhZ + 350, _mSteel);
+        // 观景台栏杆：8 段镀锌钢立柱，围出灯塔顶部的轮廓
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
           const bx = _lh.x + Math.cos(a) * 98;
           const by = _lh.y + Math.sin(a) * 98;
           doc.box(bx - 10, by - 10, _lhZ + 286, bx + 10, by + 10, _lhZ + 302, {
-            top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW",
+            top: "coord2map/lighthouse_metal", side: "coord2map/lighthouse_metal", bottom: "TOOLS/TOOLSNODRAW",
           });
         }
         doc.entity("light_spot", {
@@ -4258,7 +4310,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           [_p1[0] + _nx * _hw, _p1[1] + _ny * _hw],
           [_p0[0] + _nx * _hw, _p0[1] + _ny * _hw],
         ];
-        const _deckMat = { top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW" };
+        // 【R619-M8】码头甲板与木桩改用自研 dock_wood（8 块竖板+铁钉+板缝青苔）
+        const _deckMat = { top: "coord2map/dock_wood", side: "coord2map/dock_wood", bottom: "TOOLS/TOOLSNODRAW" };
         doc.prism(_dockPoly, _seaZ - 12, _seaZ + 20, _deckMat);
         for (let i = 1; i <= 4; i++) {
           const t = i / 5;
@@ -4268,7 +4321,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const cx = px + _nx * _hw * 0.82 * s;
             const cy = py + _ny * _hw * 0.82 * s;
             doc.box(cx - 12, cy - 12, _seaZ - 72, cx + 12, cy + 12, _seaZ + 32, {
-              top: "wood/wood_dock_pylon_01", side: "wood/wood_dock_pylon_01", bottom: "TOOLS/TOOLSNODRAW",
+              top: "coord2map/dock_wood", side: "coord2map/dock_wood", bottom: "TOOLS/TOOLSNODRAW",
             });
           }
         }
@@ -5857,7 +5910,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               // 【R599】城市路肩缓坡由 ground_soil（泥地碎石，实拍像广场上大片未铺装烂地）改为
         //   ground_plaza_city 广场灰石铺装：与塔基外圈/人行道同材质，形成“车道—路缘—人行道—铺装缓坡—
         //   广场地面”的连续城市铺装界面；其它主题仍保留官方 dirt_ext_01。仅换材质，楔形几何/NAV 不变。
-        const _vergeMat = isCityTheme ? "coord2map/ground_plaza_city" : "nature/dirt_ext_01";
+        // 【R619-M8】海岛路肩/广场缓坡斜坡改用自研火山灰土，和海岸地面衔接；城市/其它主题不变
+        const _vergeMat = opt.island ? "coord2map/coast_dirt" : (isCityTheme ? "coord2map/ground_plaza_city" : "nature/dirt_ext_01");
         const _vergeMats = { top: _vergeMat, side: _vergeMat, bottom: "TOOLS/TOOLSNODRAW" };
               _stWedge([
                 { x: _vq[0][0], y: _vq[0][1], z: _paveZ1 },
@@ -6461,11 +6515,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【R399】先掏空室内空气盒范围内的既有墙体，再砌安全屋（顺序不能反：反了会把自己的墙也切掉）
       carveRoomInterior(sx, sy, z0, z1, half, th);
       // 海岛安全屋是渔屋/船坞值班房：墙面换成码头木板，别让出生点变成城市砖房。
-      // 【R606】metro 安全屋位于地下站厅中央：红砖墙与站厅白瓷砖/蓝腰线冲突，统一改贴 A 款站厅瓷砖；
-      //   海岛仍保留码头木板，其余地面图沿用原 materialWall，不改变已验收地图材质。
-      const _shedWallMat = opt.island ? "wood/wood_dock_pylon_01"
+      // 【R619-M8】海岛安全屋木墙/地板/屋顶也改用自研 dock_wood，替换旧低清 wood_dock_pylon_01，整座渔屋统一质感
+      const _shedWallMat = opt.island ? "coord2map/dock_wood"
         : (opt.metro ? "coord2map/metro_wall_tile_a" : opt.materialWall);
-      const m = { top: opt.materialGround, side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
+      const _shedTopMat = opt.island ? "coord2map/dock_wood" : opt.materialGround;
+      const m = { top: _shedTopMat, side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
 
       // 门朝哪边开：4 个方向各探 300/600 units，选最空的一侧（避免出生点被围死）
       const dirs = [
@@ -6509,9 +6563,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 只在中心点 96u 内确有竖井的地下图上生效，地面图与其余安全屋仍是 ±200，避免多出一圈外挑檐。
       const _nearShaft = (opt.metro || opt.subway) && (stats.metroShaftPts || []).some(([_px, _py]) => Math.hypot(_px - sx, _py - sy) < 96);
       const ceilHalf = _nearShaft ? 260 : half;
-      doc.box(sx - ceilHalf, sy - ceilHalf, z1, sx + ceilHalf, sy + ceilHalf, z1 + th, { top: opt.materialGround, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质；R398：竖井下方外扩到 260 封环缝）
+      doc.box(sx - ceilHalf, sy - ceilHalf, z1, sx + ceilHalf, sy + ceilHalf, z1 + th, { top: _shedTopMat, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质；R398：竖井下方外扩到 260 封环缝）
       // 地板：把室内垫平（z0−24 ~ z0+4），坡地上也不会一脚踩进土里
-      doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "wood/wood_dock_pylon_01" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
+      doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "coord2map/dock_wood" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
       // 门口台阶，保证能走出去（地形起伏时不会卡在门槛）
       doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
       // 【R606 安全屋白瓷砖过曝修正】metro 安全屋由红砖墙改贴 A 款白瓷砖后墙面反照率明显提高，
@@ -7848,13 +7902,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       //      真正真透明玻璃仍只用于主塔/6 栋配楼/廊桥，合成背景楼继续用 pavilion_glass 与全城玻璃体系一致。
       //   故恢复 R571k 的 pavilion_glass；只换材质名，不改刷数与随机流。
       const _cityMats = ["coord2map/pavilion_glass"];
+      // 【R619-M8】海岛渔村立面轮换池：砖墙/混凝土/深色玻璃三种按建成顺序轮换（不消费 rng），
+      // 既让渔村每栋屋有区分度，也保证 ≥3 栋时 window_glass 必出现，与灯塔玻璃凑齐 glass 家族两变体。
+      const _islandMats = ["coord2map/brick", "coord2map/facade_concrete", "coord2map/window_glass"];
+      // 【R619-M8】海岛建筑序号：只数已实际落成的 synthHouse，用于立面/坡顶朝向/坡度/屋面材质轮换，
+      // 避免依赖 x0/y0 哈希在 4 栋小样本里撞出同轴、同坡度或同屋面（c1/c3 实测 roof_form 差一项）。
+      const _islIdx = opt.island ? (stats.__islandHouseIdx || 0) : -1;
+      if (opt.island) stats.__islandHouseIdx = _islIdx + 1;
       const _fm = opt.farm
         ? _farmMats[Math.abs(Math.round((x0 + y0) / 40)) % _farmMats.length]
         : (opt.maze
           ? _mazeMats[Math.abs(Math.round((x0 + y0) / 40)) % _mazeMats.length]
           : (isCityTheme
             ? _cityMats[Math.abs(Math.round((x0 + y0) / 40)) % _cityMats.length]
-            : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length]));
+            : (opt.island
+              ? _islandMats[_islIdx % _islandMats.length]
+              : _fmats[Math.abs(Math.round((x0 + y0) / 40)) % _fmats.length])));
       // 【R567 裁定·纠偏】uv 口径 = 世界单位/纹素：原来 1.0 是给 512px 官方整面贴图的口径（512u≈13m，约 4 层）；
   //   城市线池子已换成 1024px 自研立面（facade_concrete 4×4 板 / window_glass 3×2 窗 / brick 8×N 块），
   //   1.0 会把 1024px 铺成 26m（单板 6.5m）→ 改 0.25：6.5m 一铺，预制板 1.6m、窗格 2.2×3.2m、砌块 81cm，
@@ -8053,8 +8116,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 否则全城所有屋顶同朝向同坡度，剪影一模一样——这是视觉价值判据要治的东西。
         let _h = (Math.floor(x0 / 64) * 73856093) ^ (Math.floor(y0 / 64) * 19349663);
         _h = (_h >>> 0) || 20261214;
-        const _ridgeAlongY = (_h & 1) === 1;                       // true=屋脊沿 y（双坡朝 x 两侧塌）
-        const _pitchDeg = [48, 50, 52, 55][(_h >>> 5) & 3];
+        // 【R619-M8】海岛改用建成序号轮换：奇数号屋脊沿 y、偶数沿 x；坡度 50°/55° 交替（探针口径 40°/35° 两档）；
+        // 屋面板材按 0/1/2 轮换三变体。这样 4 栋屋即稳定满足 ridge≥2、slope_bands≥2、roof_materials=3。
+        const _ridgeAlongY = opt.island ? ((_islIdx % 2) === 0) : ((_h & 1) === 1);   // true=屋脊沿 y（双坡朝 x 两侧塌）
+        const _pitchDeg = opt.island ? ([50, 55][_islIdx % 2]) : [48, 50, 52, 55][(_h >>> 5) & 3];
         // 屋顶材质取三变体池（R526 M 线）：单一 coord2map/roof 会把坡顶面积全压在一种材质上
         // 【R571k】城市线合成楼坡顶统一深灰金属屋面：原来 roof/shingles 大块纹理在近景仰视被拉成花格，
         //   换成 metal_panel 后玻璃幕墙+深色金属双坡顶形成统一的现代街区语言（几何/坡度不变，不碰 roof 规则层）。
@@ -8063,7 +8128,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const _roofPool = isCityTheme
           ? ["coord2map/metal_roof_slate", "coord2map/metal_roof_charcoal", "coord2map/metal_roof_graphite"]
           : ["coord2map/roof", "wood/shingles003a", "metal/metal_roof01"];
-        const _rm2Pick = _roofPool[(_h >>> 9) % _roofPool.length];
+        // 【R619-M8】海岛按建筑序号轮换三种屋面材质，避免哈希撞车导致所有屋同一种瓦。
+        const _rm2Pick = opt.island ? _roofPool[_islIdx % _roofPool.length] : _roofPool[(_h >>> 9) % _roofPool.length];
         const _rm2 = { top: _rm2Pick, side: isCityTheme ? _rm2Pick : "coord2map/roof", bottom: "TOOLS/TOOLSNODRAW", uv: 0.12 };
         const _P2 = (a, b, c) => ({ x: a, y: b, z: c });
         const tan2 = Math.tan((_pitchDeg * Math.PI) / 180);

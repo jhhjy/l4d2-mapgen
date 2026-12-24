@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/coast_sand"
+	"$bumpmap" "coord2map/coast_sand_n"
+	"$surfaceprop" "sand"
+	"$phong" "1"
+	"$phongexponent" "14"
+	"$phongboost" "0.45"
+	"$phongtint" "[0.82 0.86 0.88]"
+	"$phongfresnelranges" "[0.12 0.35 0.9]"
+	"%keywords" "l4d2"
+}

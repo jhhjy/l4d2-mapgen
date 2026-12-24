@@ -291,7 +291,9 @@ function parseSides(text) {
  *  仍然算一种材质（不改变材质种类数），不影响重复块/缺失材质统计。 */
 const isLiquid = (mat) => {
   const s = mat.toLowerCase();
-  return s.startsWith("water/") || /(^|\/)ocean[_-]/.test(s) || /(^|\/)water[_-]/.test(s);
+  // 【R619-M8】自研海岛海面命名 coord2map/island_ocean 不含 ocean[_-] 前缀，补 (island[_-])?ocean 规则；
+  // 与旧 coord2map/ocean_flat 同口径：海面不算建造材质，仅从占比分母剔除，仍计入材质种类。
+  return s.startsWith("water/") || /(^|\/)(island[_-])?ocean([_-]|$)/.test(s) || /(^|\/)water[_-]/.test(s);
 };
 
 /** 可见面判定：排除工具面、天空、nodraw */

@@ -451,14 +451,23 @@ $Common = @(
 # 各类型参数；与现有生成器五类口径保持一致。
 $TypeArgs = switch ($Type) {
     'island' {
+        # 【R619-M8】恢复海岛渔村/小镇建筑与广场街具：旧 R563 海岛图有 7 栋建筑撑起屋顶/窗/立面家族，
+# 而 2026-12-03 起本表把 synth-buildings/props/plazas/全量材质池全部关掉，只剩空岛，门禁的
+# visual.family_ok>=5 与 roof_form 无从谈起。这里只放开建筑/广场/道具/全量材质池，
+# 仍保持无室内、无城市私家车、无护栏，避免城市元素压过海岛主题。
         @('--no-osm', '--island', '--terrain-source', 'random', '--terrain-style', 'island',
           '--terrain-cell', '8', '--terrain-amp', '26', '--terrain-feature', '160',
           '--route-width', '45', '--route-plaza', '55', '--city-band', '0',
-          '--synth-buildings', '0', '--no-interior', '--no-vehicles', '--no-props',
-          '--no-full-material-pool', '--no-railings', '--no-plazas',
+          # 【R619-M8】每广场 3→6 栋：旧 R563 海岛 7 栋建筑可凑出窗/屋顶多轴多坡度，默认 3 栋在 c1/c3
+          # 只出 4 栋且无朝北山墙，roof_form 的 ridge_dirs/slope_bands 与 glass 第二变体都会缺；
+          # 笔刷预算 1958/4200 仍有充足余量。
+          '--synth-buildings', '6',
+          '--no-interior', '--no-vehicles', '--no-railings',
           '--preset', 'day', '--weather', 'clear', '--skyname', 'sky_l4d_c1_1_hdr',
           '--fog-start', '900', '--fog-end', '7000', '--fog-color', '180 190 200',
-          '--fog-max-density', '0.95', '--light-boost', '1.2')
+          # 【R619-M8】fogmaxdensity 0.95→0.85：gate.ps1 fog.maxdensity<=0.85 硬判据，旧 R563 海岛亦为 0.85；
+          # 原 0.95 会让三关固定多一条 NOT_MET（仅改雾浓度上膛，不动 fogstart/fogend 与几何）。
+          '--fog-max-density', '0.85', '--light-boost', '1.2')
     }
     'wheat' {
         @('--farm', '--terrain-source', 'random', '--terrain-style', 'plain',

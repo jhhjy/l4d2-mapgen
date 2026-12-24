@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/lighthouse_white"
+	"$bumpmap" "coord2map/lighthouse_white_n"
+	"$surfaceprop" "concrete"
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "0.2"
+	"$phongtint" "[0.85 0.86 0.82]"
+	"$phongfresnelranges" "[0.15 0.45 0.9]"
+	"%keywords" "l4d2"
+}
