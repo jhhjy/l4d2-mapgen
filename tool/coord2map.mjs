@@ -9625,7 +9625,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 指向广场中心（读作靠里码放），同堆两件只沿该方向前后错开，朝向共享 ±15°。
           const _smallJunk = [
             "models/props_fortifications/orange_cone001_reference.mdl",
-            "models/props_de_prodigy/wood_pallet_01.mdl",
+            // 【R619-VPK 审计修正】官方木托盘路径是 props/de_prodigy（斜杠目录），
+            //   旧的 props_de_prodigy 在官方 pak/loose 均不存在，进图会引用到缺失模型。
+            "models/props/de_prodigy/wood_pallet_01.mdl",
             "models/props_junk/plasticcrate01a.mdl",
             "models/props_urban/tire001.mdl",
             "models/props_urban/highway_barrel001.mdl",
@@ -9704,8 +9706,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           // 【R316 修】tirestack3.mdl 在 stock 客户端不存在，vbsp 报 Error loading studio model，
           // 进游戏会显示成巨大的 ERROR 红色标记。已从池里移除，轮胎类由下一行 tire001 承担。
           "models/props_urban/tire001.mdl",
-          "models/props_de_prodigy/wood_pallet_01.mdl",
-          "models/props_de_prodigy/wood_pallet_debris_01.mdl",
+          // 【R619-VPK 审计修正】同上：官方木托盘与残片路径均为 props/de_prodigy
+          "models/props/de_prodigy/wood_pallet_01.mdl",
+          "models/props/de_prodigy/wood_pallet_debris_01.mdl",
           "models/props_junk/plasticcrate01a.mdl",
           "models/props_crates/static_crate_40.mdl",
           "models/props_urban/shopping_cart001.mdl",

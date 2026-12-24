@@ -1,0 +1,890 @@
+{
+  "batch": "R619-city-vpk",
+  "generated_at": "2026-12-24 09:56:25",
+  "vpk": {
+    "path": "D:\\L4D2_Work\\_r619_city_vpk\\city_r619_campaign.vpk",
+    "bytes": 455581477,
+    "sha256": "7BF64AE867435E9DDA8DE6C29E1061E8D53F04BB5876A26322BEAD3C25ED6968",
+    "entries_expected": 144,
+    "entries_actual": 144,
+    "missing": [],
+    "extra": [],
+    "duplicate_entries": [],
+    "bad_paths": []
+  },
+  "previous_r614": {
+    "bytes": 252227405,
+    "delta_bytes": 203354072
+  },
+  "kind_counts": {
+    "bsp": 3,
+    "meta": 3,
+    "model": 4,
+    "nav": 3,
+    "script": 1,
+    "vmt": 59,
+    "vtf": 71
+  },
+  "kind_bytes": {
+    "bsp": 185059492,
+    "meta": 3842,
+    "model": 57926,
+    "nav": 48070642,
+    "script": 5632,
+    "vmt": 21482,
+    "vtf": 222357332
+  },
+  "map_checks": {
+    "city_c1": {
+      "bsp_bytes": 62264768,
+      "bsp_sha256": "E2BD2173E53CF558863FF2EF4851EF73075806031A146BF60D28F40B75D33B84",
+      "magic_vbsp": true,
+      "nav_bytes": 15286622,
+      "nav_sha256": "F6F04020B5D2C7E6F0EB5BFEE224CF196373D53D438D5A1B7BC64DBA45A5FF18",
+      "nav_header": {
+        "ok": true,
+        "magic": "0xFEEDFACE",
+        "version": 16,
+        "subversion": 14,
+        "nav_bsp_size": 62264768,
+        "vpk_bsp_bytes": 62264768
+      }
+    },
+    "city_c2": {
+      "bsp_bytes": 59396744,
+      "bsp_sha256": "0CB3897BBDB1721283824652FD7B2AFDFD8AA07B2B0A4FB8E64645FE54340547",
+      "magic_vbsp": true,
+      "nav_bytes": 16601674,
+      "nav_sha256": "041D8427846C3F8515A34FA406F1C60593205248994055C94E53798E4E7A6330",
+      "nav_header": {
+        "ok": true,
+        "magic": "0xFEEDFACE",
+        "version": 16,
+        "subversion": 14,
+        "nav_bsp_size": 59396744,
+        "vpk_bsp_bytes": 59396744
+      }
+    },
+    "city_c3": {
+      "bsp_bytes": 63397980,
+      "bsp_sha256": "BD27BF497B36A5144B9CC0F5D33B61292459A472526C686E208B7EC34BFD2B0D",
+      "magic_vbsp": true,
+      "nav_bytes": 16182346,
+      "nav_sha256": "9AD3180A58DE82639384AEBBED1C6CBFCEE129E18591DA4416E93A42E4CE82D3",
+      "nav_header": {
+        "ok": true,
+        "magic": "0xFEEDFACE",
+        "version": 16,
+        "subversion": 14,
+        "nav_bsp_size": 63397980,
+        "vpk_bsp_bytes": 63397980
+      }
+    }
+  },
+  "closure": {
+    "custom_material_refs_in_vmf_and_decal": 52,
+    "vmt_closure": {
+      "vpk_vmt_count": 59,
+      "vpk_vtf_count": 71,
+      "referenced_custom_vtfs": 71,
+      "referenced_official_vtfs": 9,
+      "official_vtf_refs": [
+        "materials/buildings/composite003.vtf",
+        "materials/buildings/composite005.vtf",
+        "materials/buildings/composite007.vtf",
+        "materials/skybox/sky_l4d_c4m1_hdrup.vtf",
+        "materials/skybox/sky_l4d_night02_hdrbk.vtf",
+        "materials/skybox/sky_l4d_night02_hdrft.vtf",
+        "materials/skybox/sky_l4d_night02_hdrlf.vtf",
+        "materials/skybox/sky_l4d_night02_hdrrt.vtf",
+        "materials/skybox/sky_l4d_night02_hdrup.vtf"
+      ],
+      "orphan_vtfs": [],
+      "missing_vmt_deps": [],
+      "vmts_without_texture": [],
+      "ok": true
+    },
+    "official_vmt_refs": {
+      "materials/concrete/blacktop_ext_01.vmt": [
+        "c2"
+      ],
+      "materials/concrete/concrete_floor_01.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/concrete/street_overlay_parkingstripe.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/decals/blood1.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/decals/checkpointarrow01_orange.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/decals/dirt/dirt1.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/glass/urban_glass_03.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/sprites/glow01.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/sprites/light_glow03.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/tile/yellow02.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/tools/toolsnodraw.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/tools/toolsskybox.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "materials/tools/toolstrigger.vmt": [
+        "c1",
+        "c2",
+        "c3"
+      ]
+    },
+    "script": {
+      "vpk_present": true,
+      "vpk_sha256": "4FC02E46BB9ABF30EE4B817C8A4A065BD9C0511B83A9134A106E9ACBA7799B61",
+      "vpk_bytes": 5632,
+      "canonical_c1_match": true,
+      "per_map_sha256": {
+        "c1": "4FC02E46BB9ABF30EE4B817C8A4A065BD9C0511B83A9134A106E9ACBA7799B61",
+        "c2": "CF55F9EEF8FE2CE804E362D38AB332FA90C522C906266AFADB7C97650EA0AD82",
+        "c3": "76F0574F21605A16A29B6679B029F6F0B9BB30F45228CEC3B30D4E3AF2EC08A1"
+      },
+      "seed_hints": {
+        "c1": 2001,
+        "c2": 2002,
+        "c3": 3004
+      },
+      "only_seed_hint_differs": true,
+      "ok": true
+    },
+    "metadata_checks": {
+      "mission_ok": true,
+      "mission_order_ok": true,
+      "addon_ok": true,
+      "readme_ok": true,
+      "meta_ok": true
+    },
+    "all_entries_ok": true,
+    "maps_ok": true,
+    "custom_closure_ok": true,
+    "all_match": true,
+    "external_refs_complete": false
+  },
+  "external_missing_refs": {
+    "models/props_de_prodigy/wood_pallet_01.mdl": {
+      "kind": "official_model",
+      "maps": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "counts": {
+        "c1": 22,
+        "c2": 22,
+        "c3": 22
+      }
+    },
+    "models/props_de_prodigy/wood_pallet_debris_01.mdl": {
+      "kind": "official_model",
+      "maps": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "counts": {
+        "c1": 18,
+        "c2": 18,
+        "c3": 18
+      }
+    }
+  },
+  "vmt_categories": {
+    "coord2map": {
+      "count": 51,
+      "bytes": 19854,
+      "paths": [
+        "materials/coord2map/brick.vmt",
+        "materials/coord2map/ceiling_tile.vmt",
+        "materials/coord2map/city_comp3.vmt",
+        "materials/coord2map/city_comp5.vmt",
+        "materials/coord2map/city_comp7.vmt",
+        "materials/coord2map/curtain_glass.vmt",
+        "materials/coord2map/door_steel.vmt",
+        "materials/coord2map/door_wood.vmt",
+        "materials/coord2map/facade_concrete.vmt",
+        "materials/coord2map/floor_terrazzo.vmt",
+        "materials/coord2map/frame_alu.vmt",
+        "materials/coord2map/ground_asphalt_a.vmt",
+        "materials/coord2map/ground_crosswalk.vmt",
+        "materials/coord2map/ground_curb.vmt",
+        "materials/coord2map/ground_plaza_city.vmt",
+        "materials/coord2map/ground_plaza_city_b.vmt",
+        "materials/coord2map/ground_sidewalk_a.vmt",
+        "materials/coord2map/ground_sidewalk_b.vmt",
+        "materials/coord2map/ground_sidewalk_c.vmt",
+        "materials/coord2map/metal_panel.vmt",
+        "materials/coord2map/metal_roof_charcoal.vmt",
+        "materials/coord2map/metal_roof_graphite.vmt",
+        "materials/coord2map/metal_roof_slate.vmt",
+        "materials/coord2map/neon_bar_amber.vmt",
+        "materials/coord2map/neon_bar_cyan.vmt",
+        "materials/coord2map/neon_bar_magenta.vmt",
+        "materials/coord2map/neon_bar_violet.vmt",
+        "materials/coord2map/neon_sign_arcade.vmt",
+        "materials/coord2map/neon_sign_city.vmt",
+        "materials/coord2map/neon_sign_hotel.vmt",
+        "materials/coord2map/neon_sign_night.vmt",
+        "materials/coord2map/neon_sign_open.vmt",
+        "materials/coord2map/neon_tube_amber.vmt",
+        "materials/coord2map/neon_tube_cyan.vmt",
+        "materials/coord2map/neon_tube_magenta.vmt",
+        "materials/coord2map/neon_tube_violet.vmt",
+        "materials/coord2map/pavilion_glass.vmt",
+        "materials/coord2map/shop_glass.vmt",
+        "materials/coord2map/shopfront.vmt",
+        "materials/coord2map/tower_cap.vmt",
+        "materials/coord2map/tower_clad.vmt",
+        "materials/coord2map/tower_win_lit_cool.vmt",
+        "materials/coord2map/wall_interior.vmt",
+        "materials/coord2map/walnut_fluted.vmt",
+        "materials/coord2map/window_glass.vmt",
+        "materials/coord2map/window_lit_cool_dim.vmt",
+        "materials/coord2map/window_lit_cool_hi.vmt",
+        "materials/coord2map/window_lit_cool_sil.vmt",
+        "materials/coord2map/window_lit_warm_dim.vmt",
+        "materials/coord2map/window_lit_warm_hi.vmt",
+        "materials/coord2map/window_lit_warm_sil.vmt"
+      ]
+    },
+    "decal": {
+      "count": 1,
+      "bytes": 164,
+      "paths": [
+        "materials/decals/coord2map_tower_emblem.vmt"
+      ]
+    },
+    "model": {
+      "count": 1,
+      "bytes": 270,
+      "paths": [
+        "materials/models/coord2map/ac_outdoor_clean001.vmt"
+      ]
+    },
+    "skybox": {
+      "count": 6,
+      "bytes": 1194,
+      "paths": [
+        "materials/skybox/sky_city_night2_hdrbk.vmt",
+        "materials/skybox/sky_city_night2_hdrdn.vmt",
+        "materials/skybox/sky_city_night2_hdrft.vmt",
+        "materials/skybox/sky_city_night2_hdrlf.vmt",
+        "materials/skybox/sky_city_night2_hdrrt.vmt",
+        "materials/skybox/sky_city_night2_hdrup.vmt"
+      ]
+    }
+  },
+  "vtf_summary": {
+    "count": 71,
+    "bytes": 222357332,
+    "coord2map_count": 70,
+    "coord2map_bytes": 220959012,
+    "decal_count": 1,
+    "decal_bytes": 1398320,
+    "rows": [
+      {
+        "path": "materials/coord2map/ac_outdoor_clean.vtf",
+        "bytes": 1048796,
+        "sha256": "BF55E660E45F9D1EFB1A8A46E10AE4FF718B80B1554AE0AC4BE1E338D201EA20"
+      },
+      {
+        "path": "materials/coord2map/brick.vtf",
+        "bytes": 4194524,
+        "sha256": "E5DA134FC86E659D620B245701F85EBF580C3325847508513F9803150DB11AA7"
+      },
+      {
+        "path": "materials/coord2map/brick_n.vtf",
+        "bytes": 4194524,
+        "sha256": "D25778F96ED07A6241419D00DD1927BED70EB0815EB66CF1B499EAA79E03E31B"
+      },
+      {
+        "path": "materials/coord2map/ceiling_tile.vtf",
+        "bytes": 4194524,
+        "sha256": "664CF3A4437C45BACA2C90B96DAEBC619D6E08D774F977EBB08E7E4844E40611"
+      },
+      {
+        "path": "materials/coord2map/ceiling_tile_n.vtf",
+        "bytes": 4194524,
+        "sha256": "90CF59176E8EC008AA480EA6DE82D9155FA261B068189A640B277914CE9BED2D"
+      },
+      {
+        "path": "materials/coord2map/city_comp3_mask.vtf",
+        "bytes": 1048796,
+        "sha256": "7BDE6D2981015CCD352DC15B31F8DE9F72DC9F387067724024D06F8E9C3811BB"
+      },
+      {
+        "path": "materials/coord2map/city_comp5_mask.vtf",
+        "bytes": 1048796,
+        "sha256": "3CB66A0D15E8CDA2579D5372755FA18D5AE8618D8608AC73ADD1769333243921"
+      },
+      {
+        "path": "materials/coord2map/city_comp7_mask.vtf",
+        "bytes": 1048796,
+        "sha256": "78E34F7A97B501CE240F7D6B3C4A3E3D4B31CEF615064E8496DBC62DFC03E232"
+      },
+      {
+        "path": "materials/coord2map/curtain_glass.vtf",
+        "bytes": 5592624,
+        "sha256": "0F1AD244BCFDCDCE2A82C82CFF266A2B1B15530D8A41490B9CEE80F4EB648830"
+      },
+      {
+        "path": "materials/coord2map/door_steel.vtf",
+        "bytes": 4194524,
+        "sha256": "B8EB297F834C9CE9302385FBDAB79BBC4223E7FA4015D8BF2018D03487F71F2B"
+      },
+      {
+        "path": "materials/coord2map/door_steel_n.vtf",
+        "bytes": 4194524,
+        "sha256": "C85636F6698B04516B47354F58D9F0D1A9507701E2F6024730C14F9EABF41511"
+      },
+      {
+        "path": "materials/coord2map/door_wood.vtf",
+        "bytes": 4194524,
+        "sha256": "858BFA7AE0429C57F2DD95A0B47754570E1155DF4ED790525FD9D514E3C29DCB"
+      },
+      {
+        "path": "materials/coord2map/door_wood_n.vtf",
+        "bytes": 4194524,
+        "sha256": "7A10672C35F87F55C069C635A6F0780014A3894FF2F471ED80100AD7D18E28F7"
+      },
+      {
+        "path": "materials/coord2map/facade_concrete.vtf",
+        "bytes": 4194524,
+        "sha256": "ADCCE4C7CA9485D866FC5744FF1FD154E2A2278B2F53963388B25E0E321CCEC6"
+      },
+      {
+        "path": "materials/coord2map/facade_concrete_n.vtf",
+        "bytes": 4194524,
+        "sha256": "C0F6B68948B1C9EE5E1834491D8498EAC6891E21AC359BE17B8AC2685890A539"
+      },
+      {
+        "path": "materials/coord2map/floor_terrazzo.vtf",
+        "bytes": 4194524,
+        "sha256": "749A671CBB3E3C709AAE1C40F46FD67E42920FEA1281F0C6EBB648777F04A575"
+      },
+      {
+        "path": "materials/coord2map/floor_terrazzo_n.vtf",
+        "bytes": 4194524,
+        "sha256": "70CD65D3D824278E5D0765D2DFDD68DCCDC4F66AD778064C36C6999B60C1F35D"
+      },
+      {
+        "path": "materials/coord2map/frame_alu.vtf",
+        "bytes": 4194524,
+        "sha256": "E141FED664578D0D1ED0914DD6695353B45E48352180C98BA7C725DA9CEB9DE8"
+      },
+      {
+        "path": "materials/coord2map/frame_alu_n.vtf",
+        "bytes": 4194524,
+        "sha256": "19FB06CBDCA077678E7924D24BB3697389229F49F18E62697BCA5B67596309C1"
+      },
+      {
+        "path": "materials/coord2map/ground_asphalt_a.vtf",
+        "bytes": 4194524,
+        "sha256": "BB44CBA75D9C64F068BC76BB772012E721EFF2E4FA55EA348ED7BA2DF8443296"
+      },
+      {
+        "path": "materials/coord2map/ground_asphalt_a_n.vtf",
+        "bytes": 4194524,
+        "sha256": "F1ADE54742E62CD54257C031EE71296CC5219B05518255000E8D838BD96CAA44"
+      },
+      {
+        "path": "materials/coord2map/ground_crosswalk.vtf",
+        "bytes": 4194524,
+        "sha256": "E072B254215258DEEA17A9FE72D44B7E345C5E578F787412630372DC6EB3DB0B"
+      },
+      {
+        "path": "materials/coord2map/ground_crosswalk_n.vtf",
+        "bytes": 4194524,
+        "sha256": "92F32EFFB0F924613428D52A2213D43A2C60D3FDE7F9B263FAF5F548EEDBB29C"
+      },
+      {
+        "path": "materials/coord2map/ground_curb.vtf",
+        "bytes": 4194524,
+        "sha256": "5E08544BB67E1E08EBE02BA9A8303828B223086348B9E3E3F75E45BE4593C561"
+      },
+      {
+        "path": "materials/coord2map/ground_curb_n.vtf",
+        "bytes": 4194524,
+        "sha256": "330ED4093D3901F5D77CB686138CD6E20E2D862DE35AE48EE6ECF9BC8E924D6E"
+      },
+      {
+        "path": "materials/coord2map/ground_plaza_city.vtf",
+        "bytes": 4194524,
+        "sha256": "8A8F6647BC9CC8CDA770F795521287B23703819A18AAD863E92DCAF506D0F318"
+      },
+      {
+        "path": "materials/coord2map/ground_plaza_city_b.vtf",
+        "bytes": 4194524,
+        "sha256": "756AB6AAE8034A34F7799E875982C2355F59F568072F79DDC4CC6E451856C635"
+      },
+      {
+        "path": "materials/coord2map/ground_plaza_city_b_n.vtf",
+        "bytes": 4194524,
+        "sha256": "4EB16DF3539D759257AA3C964CF7D1F8B4BCD8EB1ED3D75A016626B892964629"
+      },
+      {
+        "path": "materials/coord2map/ground_plaza_city_n.vtf",
+        "bytes": 4194524,
+        "sha256": "B1101549CFCF26C3CAE2AFF884CD4294BD6BDDBEAB6680898D91893C21577AE6"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_a.vtf",
+        "bytes": 4194524,
+        "sha256": "17D282653A1A39BD0694579FD708512D04F4088E6E52E621E4724B285B584124"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_a_n.vtf",
+        "bytes": 4194524,
+        "sha256": "D9BB63F177EE81F38D34BF22D6EA0E370DE5D0C8436CE0A52C3D8872362B84C4"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_b.vtf",
+        "bytes": 4194524,
+        "sha256": "2E0CEE4A0DC3D52CDD79CAB9D9E85D01B3E321B9B6BB64E41D211B5F372AC473"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_b_n.vtf",
+        "bytes": 4194524,
+        "sha256": "B8AB8CD78D65FE79725A4C895F708D143BF3A7F389CA296AABF1C012D25D9CD3"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_c.vtf",
+        "bytes": 4194524,
+        "sha256": "2E838C6E0CE358F6B2B1516D7FB103A00B29ADF12920B7C8DF454B92371CDDE8"
+      },
+      {
+        "path": "materials/coord2map/ground_sidewalk_c_n.vtf",
+        "bytes": 4194524,
+        "sha256": "16EE3B54D1037BA61DCBCE08842CC3B57FE3B7540EC8853786840FBB11C83989"
+      },
+      {
+        "path": "materials/coord2map/metal_panel.vtf",
+        "bytes": 4194524,
+        "sha256": "31A10A0981608D50A6833597781E6826D604396D4DBD839ACDAB8B4C3C383256"
+      },
+      {
+        "path": "materials/coord2map/metal_panel_n.vtf",
+        "bytes": 4194524,
+        "sha256": "5F8E4EA572A1EA02A55E03140E714571513A0F5B717A6B9ED12AD833B2E59910"
+      },
+      {
+        "path": "materials/coord2map/neon_bar_amber.vtf",
+        "bytes": 16604,
+        "sha256": "78B4B276271015DC7E3F6417EBF0045DE67054719F0A3400F377C52DE9533469"
+      },
+      {
+        "path": "materials/coord2map/neon_bar_cyan.vtf",
+        "bytes": 16604,
+        "sha256": "31AE19F54052BD6A0D88CAA132322796BAAC491798DBC5CBACFCCBA467F43768"
+      },
+      {
+        "path": "materials/coord2map/neon_bar_magenta.vtf",
+        "bytes": 16604,
+        "sha256": "CB7F234245820F1FED89DE23099A144C9530C138AB4D6FB70B0FEA9089BF9EAA"
+      },
+      {
+        "path": "materials/coord2map/neon_bar_violet.vtf",
+        "bytes": 16604,
+        "sha256": "9D20EE2E85B20A4A7E36DE91082EC3877068B5ADDB2AD702AC78B91749640460"
+      },
+      {
+        "path": "materials/coord2map/neon_sign_arcade.vtf",
+        "bytes": 262352,
+        "sha256": "ABDCCE79A12E58F4148310BD44927E52999D438C470AD4D8F09C00FC1838FB9A"
+      },
+      {
+        "path": "materials/coord2map/neon_sign_city.vtf",
+        "bytes": 262352,
+        "sha256": "E70474A06EC8047979581414CC96104676B46E9F6FDFB8084486FA6EBC946301"
+      },
+      {
+        "path": "materials/coord2map/neon_sign_hotel.vtf",
+        "bytes": 262352,
+        "sha256": "6B775021655AA332D2D62828B285A20E28349DC79B5DE22CD928EB563B1DE8A8"
+      },
+      {
+        "path": "materials/coord2map/neon_sign_night.vtf",
+        "bytes": 262352,
+        "sha256": "9987FAF3FF6C5A4D249C13865B2F3BB002D69FDF51C27887A3F181EEF47DD0CB"
+      },
+      {
+        "path": "materials/coord2map/neon_sign_open.vtf",
+        "bytes": 262352,
+        "sha256": "AB1EDBDFB3E9988173D54258C29A0C8CBAF60666B3D263287C76624E48A3CE41"
+      },
+      {
+        "path": "materials/coord2map/neon_tube_amber.vtf",
+        "bytes": 16604,
+        "sha256": "8F63F6021CCB37ED37F25C1F7B0440DC1C54F44C19D3C48A65B1E9560C1D4B35"
+      },
+      {
+        "path": "materials/coord2map/neon_tube_cyan.vtf",
+        "bytes": 16604,
+        "sha256": "5BAE2B4C030BB840BBAE4AD3469805E54BF8646E1B45BE77CF0657A105C2C719"
+      },
+      {
+        "path": "materials/coord2map/neon_tube_magenta.vtf",
+        "bytes": 16604,
+        "sha256": "F2739572EA21667EF1203325F39B5B459E5D2CC0D6B393BE2FD8359C99CD48DE"
+      },
+      {
+        "path": "materials/coord2map/neon_tube_violet.vtf",
+        "bytes": 16604,
+        "sha256": "506E51C330BAB8E1AE0D0B697276A191B981324E76543CF400B7194F31370260"
+      },
+      {
+        "path": "materials/coord2map/roof.vtf",
+        "bytes": 4194524,
+        "sha256": "8483FC966DEC6F29E6870C81202E15DF7206B145D590B1FB3FCFC55D942161BE"
+      },
+      {
+        "path": "materials/coord2map/roof_n.vtf",
+        "bytes": 4194524,
+        "sha256": "6E1053B1937B08C3AB90B40485B6D4D51F9DB65B5F62E1D833529F80D0377F5A"
+      },
+      {
+        "path": "materials/coord2map/shop_glass.vtf",
+        "bytes": 4194524,
+        "sha256": "942F0BC64666231529DFC001710EBA1DCF05E1171F6254B3FB70F112BD79F4BC"
+      },
+      {
+        "path": "materials/coord2map/shopfront.vtf",
+        "bytes": 4194524,
+        "sha256": "A338731919803BBB5D4A54C7D0B9733B82EDC3BF33C4791BD6FDD2DED8DA6DF2"
+      },
+      {
+        "path": "materials/coord2map/shopfront_n.vtf",
+        "bytes": 4194524,
+        "sha256": "290B75F440E2766915886A674682B05C6D551083A662EBF3EBFFDF04A9F7D6BF"
+      },
+      {
+        "path": "materials/coord2map/tower_clad.vtf",
+        "bytes": 4194524,
+        "sha256": "944D136861B044998036BE6E41CC83AEDC167E662AF789B7826A88DD89EA9320"
+      },
+      {
+        "path": "materials/coord2map/tower_clad_n.vtf",
+        "bytes": 4194524,
+        "sha256": "38D2F0EA0C718608648C4DAAF8EC11375C1F25F605002FBB209EA78FFD99E1E6"
+      },
+      {
+        "path": "materials/coord2map/tower_win_lit_cool.vtf",
+        "bytes": 8388824,
+        "sha256": "419ADF6F5B921E00B2558787D3569CC430573A0FBAA568E7DFCB6B59872C1706"
+      },
+      {
+        "path": "materials/coord2map/wall_interior.vtf",
+        "bytes": 4194524,
+        "sha256": "D9DFC25A09ABB1C644C913CE567B26A23339565655EF9D12C005BAE5052978E1"
+      },
+      {
+        "path": "materials/coord2map/wall_interior_n.vtf",
+        "bytes": 4194524,
+        "sha256": "520C5FC5CFD74FF1DCB848AC4F6FA4607472EC34A80D628D3C2474177211663B"
+      },
+      {
+        "path": "materials/coord2map/walnut_fluted.vtf",
+        "bytes": 4194524,
+        "sha256": "59A7B9A7F47BE8A0C19F3C2DA12F7BB9D40DC902946D5AAE2E9265883DB2BB34"
+      },
+      {
+        "path": "materials/coord2map/walnut_fluted_normal.vtf",
+        "bytes": 4194524,
+        "sha256": "73C54C7AB51BCE67F2CDAB759232FE1CE8810F0404718C2275C51CB9C4CD6CEB"
+      },
+      {
+        "path": "materials/coord2map/window_glass.vtf",
+        "bytes": 4194524,
+        "sha256": "A82DB6F357E1D5FE3C14C657EB3C3046AB47D9DC665417C0C6DFE6A19FF1E29E"
+      },
+      {
+        "path": "materials/coord2map/window_glass_n.vtf",
+        "bytes": 4194524,
+        "sha256": "4F4C640EC468FBE0CB552AD3D629F56F365454E728A0A6AF0A8FAE766C2A8D40"
+      },
+      {
+        "path": "materials/coord2map/window_lit_cool_dim.vtf",
+        "bytes": 2097368,
+        "sha256": "C11A8BB7595E598EEA185B5045EDF1130B6E23C4114CF4A5AA7611E0A7634EBA"
+      },
+      {
+        "path": "materials/coord2map/window_lit_cool_hi.vtf",
+        "bytes": 2097368,
+        "sha256": "068E4525912E9BFD1600D8D2569E13868A095A8728928758CBBD7BC9CBC1F951"
+      },
+      {
+        "path": "materials/coord2map/window_lit_cool_sil.vtf",
+        "bytes": 2097368,
+        "sha256": "84F8B2372EFF1AB1A9F09F88A0B67AD2B748F12CAA7A9A0597293779329BA78F"
+      },
+      {
+        "path": "materials/coord2map/window_lit_warm_dim.vtf",
+        "bytes": 2097368,
+        "sha256": "45A7333731B7F92DEF2B4C2DA5469F0E912C14A45EA3992CE0987A1D1F13FE4C"
+      },
+      {
+        "path": "materials/coord2map/window_lit_warm_hi.vtf",
+        "bytes": 2097368,
+        "sha256": "0B5D54429A6E99C3CCCC99FEADE8DE6E9CEC588CEAF202FC918418CB2FF3B3E1"
+      },
+      {
+        "path": "materials/coord2map/window_lit_warm_sil.vtf",
+        "bytes": 2097368,
+        "sha256": "FBD83409C25DA3D0731C21F936D6409C9D1F5D7D4C34D7F4B5DF2DB04A77D0D4"
+      },
+      {
+        "path": "materials/decals/coord2map_tower_emblem.vtf",
+        "bytes": 1398320,
+        "sha256": "E04113D0F8AF8F1AFC64E6405D438ECE7CA67A09D877273F77E52004602C709E"
+      }
+    ]
+  },
+  "material_upgrade_coverage": {
+    "M4_ground": {
+      "total": 8,
+      "all_covered": true,
+      "all_vtf_in_vpk": true,
+      "items": [
+        {
+          "name": "ground_asphalt_a",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_crosswalk",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_curb",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_plaza_city",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_plaza_city_b",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_sidewalk_a",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_sidewalk_b",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ground_sidewalk_c",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        }
+      ]
+    },
+    "M5_facade": {
+      "total": 9,
+      "all_covered": true,
+      "all_vtf_in_vpk": true,
+      "items": [
+        {
+          "name": "curtain_glass",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "tower_clad",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "facade_concrete",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "brick",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "roof",
+          "vmt_direct_in_vpk": false,
+          "vtf_in_vpk": true,
+          "used_by_vmt": "materials/coord2map/tower_cap.vmt",
+          "covered": true
+        },
+        {
+          "name": "shopfront",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "metal_panel",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "frame_alu",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "walnut_fluted",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        }
+      ]
+    },
+    "M6_interior": {
+      "total": 6,
+      "all_covered": true,
+      "all_vtf_in_vpk": true,
+      "items": [
+        {
+          "name": "window_glass",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "shop_glass",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "tower_win_lit_cool",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "floor_terrazzo",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "wall_interior",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "ceiling_tile",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        }
+      ]
+    },
+    "M7_litwindows": {
+      "total": 6,
+      "all_covered": true,
+      "all_vtf_in_vpk": true,
+      "items": [
+        {
+          "name": "window_lit_warm_hi",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "window_lit_warm_dim",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "window_lit_warm_sil",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "window_lit_cool_hi",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "window_lit_cool_dim",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        },
+        {
+          "name": "window_lit_cool_sil",
+          "vmt_direct_in_vpk": true,
+          "vtf_in_vpk": true,
+          "covered": true
+        }
+      ]
+    }
+  },
+  "stage_dir": "D:\\L4D2_Work\\_r619_city_vpk\\city_r619_campaign",
+  "verify_json": "D:\\L4D2_Work\\_r619_city_vpk\\verify_city_r619.json",
+  "manifest_json": "D:\\L4D2_Work\\_r619_city_vpk\\pack_manifest_r619.json",
+  "vpk_list_entries": 144
+}
