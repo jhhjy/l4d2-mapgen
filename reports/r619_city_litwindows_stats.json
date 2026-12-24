@@ -1,0 +1,259 @@
+{
+  "round": "R619-M7",
+  "generated_by": "tool/make_r619_city_litwindows.py",
+  "materials": {
+    "window_lit_warm_hi": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 111.53,
+        "luma_std": 73.91,
+        "luma_p5_p95": [
+          21.67,
+          225.61
+        ],
+        "rgb_mean": [
+          135.43,
+          106.32,
+          75.72
+        ],
+        "seam": [
+          0.513,
+          0.281
+        ],
+        "sha256": "0b5d54429a6e99c3cccc99feade8de6e9cec588ceaf202fc918418cb2ff3b3e1"
+      },
+      "vmt_after_sha256": "21ceae9fed69e9b8b95513e28e8acbe6ae0ffd5b3e0e0a7ceb9814b2357fa319",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 111.56,
+        "luma_std": 62.25,
+        "luma_p5_p95": [
+          23.04,
+          197.39
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "window_lit_warm_dim": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 78.93,
+        "luma_std": 48.75,
+        "luma_p5_p95": [
+          16.92,
+          147.47
+        ],
+        "rgb_mean": [
+          97.14,
+          74.89,
+          51.98
+        ],
+        "seam": [
+          0.54,
+          0.23
+        ],
+        "sha256": "45a7333731b7f92def2b4c2da5469f0e912c14a45ea3992ce0987a1d1f13fe4c"
+      },
+      "vmt_after_sha256": "1ec09e1cfd0f9b518f8090643fb7edea261797445ddb0fd9aa20a16ab453d448",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 78.93,
+        "luma_std": 41.21,
+        "luma_p5_p95": [
+          23.04,
+          148.35
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "window_lit_warm_sil": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 37.05,
+        "luma_std": 23.85,
+        "luma_p5_p95": [
+          8.12,
+          76.21
+        ],
+        "rgb_mean": [
+          45.43,
+          35.23,
+          24.48
+        ],
+        "seam": [
+          0.73,
+          0.21
+        ],
+        "sha256": "fbd83409c25da3d0731c21f936d6409c9d1f5d7d4c34d7f4b5df2db04a77d0d4"
+      },
+      "vmt_after_sha256": "05b60acadd48f26bfca6133bd10f9c2a7a32b728eff882dcd5c326c9b30e3576",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 37.05,
+        "luma_std": 24.67,
+        "luma_p5_p95": [
+          19.48,
+          102.01
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "window_lit_cool_hi": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 108.65,
+        "luma_std": 72.23,
+        "luma_p5_p95": [
+          20.19,
+          218.82
+        ],
+        "rgb_mean": [
+          93.09,
+          112.71,
+          128.54
+        ],
+        "seam": [
+          0.533,
+          0.266
+        ],
+        "sha256": "068e4525912e9bfd1600d8d2569e13868a095a8728928758cbbd7bc9cbc1f951"
+      },
+      "vmt_after_sha256": "5ef68f12d7275687ef4f3b04f071e2d0070fa06c4b019ebd070080600baa1df4",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 108.66,
+        "luma_std": 63.58,
+        "luma_p5_p95": [
+          19.6,
+          193.22
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "window_lit_cool_dim": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 77.49,
+        "luma_std": 47.8,
+        "luma_p5_p95": [
+          15.85,
+          139.65
+        ],
+        "rgb_mean": [
+          66.6,
+          80.29,
+          91.64
+        ],
+        "seam": [
+          0.572,
+          0.227
+        ],
+        "sha256": "c11a8bb7595e598eea185b5045edf1130b6e23c4114cf4a5aa7611e0a7634eba"
+      },
+      "vmt_after_sha256": "5c16f661f61b86c61db61c50f957918ca3b281d9f4e23d68cb0b8ee80656108a",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 77.49,
+        "luma_std": 43.7,
+        "luma_p5_p95": [
+          19.6,
+          149.5
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "window_lit_cool_sil": {
+      "after": {
+        "width": 1024,
+        "height": 512,
+        "format": "BGR888",
+        "bytes": 2097368,
+        "mips": 11,
+        "luma_mean": 37.34,
+        "luma_std": 23.86,
+        "luma_p5_p95": [
+          8.22,
+          75.58
+        ],
+        "rgb_mean": [
+          32.27,
+          38.64,
+          43.97
+        ],
+        "seam": [
+          0.719,
+          0.207
+        ],
+        "sha256": "84f8b2372eff1ab1a9f09f88a0b67ad2b748f12caa7a9a0597293779329ba78f"
+      },
+      "vmt_after_sha256": "8355df80ddc6d44ae90df4e68dbb34a79e3fb1fd0c108f16da11f7592a861ab5",
+      "before": {
+        "width": 1024,
+        "height": 512,
+        "format": "DXT1",
+        "bytes": 349752,
+        "luma_mean": 37.34,
+        "luma_std": 28.59,
+        "luma_p5_p95": [
+          17.73,
+          115.45
+        ],
+        "seam": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "notes": "UnlitGeneric 自发光亮窗六变体；1024×512 BGR888 未压缩；亮度均值按 Rec.601 回标旧版；接缝比=边界差/内部相邻差均值（窗框压边时≈0）。"
+}

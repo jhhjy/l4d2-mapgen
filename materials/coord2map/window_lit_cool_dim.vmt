@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M7】冷色半亮档：半拉百叶+隔盏亮灯+部分亮屏+焦外磨砂隔断/工位（均值 77.49 对齐旧版）
 	"$basetexture" "coord2map/window_lit_cool_dim"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,facade,window"

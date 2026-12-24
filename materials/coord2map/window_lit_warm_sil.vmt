@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M7】暖色熄灯档：大半百叶垂下+桌面暖色台灯光池/亮屏笔记本+深色铝框（均值 37.05 对齐旧版）
 	"$basetexture" "coord2map/window_lit_warm_sil"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,facade,window"

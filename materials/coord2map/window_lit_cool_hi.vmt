@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M7】冷色整亮档：1024×512 焦外写字楼夜景——双列线性灯+磨砂玻璃隔断+两排工位/显示器/座椅+清晰深色铝窗框（均值 108.66 对齐旧版）
 	"$basetexture" "coord2map/window_lit_cool_hi"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,facade,window"

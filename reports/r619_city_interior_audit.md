@@ -83,6 +83,7 @@
 
 - 改前 M5 活动图片 498；本轮新增 `m6_preview` 7 张后实测 505 超限。为给 M6 新实拍腾出 500 张上限，旧 R619-M5 的 54 站原图、9 站拼板、v5 冒烟与 `facade_preview`（`c{1,2,3}\{shots,preview}\key54` 189 张 + 冒烟 1 张 + 5 张预览，共 **195 张**）已整体 Move-Item 至 `D:\L4D2_Work\_archive_r619_m5`；未永久删除。
 - 定版活动图片：`_r619_city_mat\c{1,2,3}\{shots,preview}\key54` 共 189 张（162 PNG + 27 JPG）；`m6_preview` 7 张；其余 `_r613_functional_fix` 189、`_r608_metro_c1` 72、`_r619_shoot` 42 等，`_r6*` 目录 png/jpg/jpeg 实测合计 **499 ≤ 500**。
+- 后续归档（R619-M7 开工时）：为给 M7 亮窗复验腾出 500 张上限，上述 M6 三图 54 站原图/拼板 189 张与 `m6_preview` 7 张 JPG（共 196 张）已整体 Move-Item 至 `D:\L4D2_Work\_archive_r619_m6`，未永久删除；M6 门禁/统计/对比图/实拍日志仍在原位可查。
 - 游戏临时 `left4dead2\maps\sgmb_city_c{1,2,3}.bsp/.nav` 6 文件均用 `tool\recycle_delete.ps1` 走回收站清理，未污染 Steam 截图目录；无残留 `left4dead2/vbsp/vvis/vrad` 进程。
 
 ## 七、后续待办（登记 QUEUE）

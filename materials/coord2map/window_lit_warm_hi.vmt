@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M7】暖色整亮档：1024×512 焦外酒店/商业内景——天花线性灯+暖木饰面/书架+两排工位/会客沙发+清晰深色铝窗框（均值 111.56 对齐旧版）
 	"$basetexture" "coord2map/window_lit_warm_hi"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,facade,window"

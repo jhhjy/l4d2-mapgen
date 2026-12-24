@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M7】暖色半亮档：半拉百叶+隔盏亮灯+台灯补光+焦外工位/书架（均值 78.93 对齐旧版）
 	"$basetexture" "coord2map/window_lit_warm_dim"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,facade,window"
