@@ -28,6 +28,107 @@ const METRO_HUB_THEMES = [
 ];
 const METRO_AUTO_SCALE = [1.00, 1.04, 1.08];
 
+// =============================================================================
+// R620 地下壳非矩形足迹工具
+//   · metroUnionRects：把任意轴对齐矩形并集压成互不重叠的矩形块（坐标压缩 + 行/列合并）
+//   · metroPerimeterWallBoxes：沿并集外边界生成 64u 厚内封边墙（含凸角方块补洞）
+// 只处理 2D 平面 (x0,y0,x1,y1)，z 区间由调用方统一传入，便于底/顶/填实共用同一份足迹。
+// =============================================================================
+function metroUnionRects(rects) {
+  const xs = [...new Set(rects.flatMap((r) => [r[0], r[2]]))].sort((a, b) => a - b);
+  const ys = [...new Set(rects.flatMap((r) => [r[1], r[3]]))].sort((a, b) => a - b);
+  const nx = xs.length - 1, ny = ys.length - 1;
+  if (nx <= 0 || ny <= 0) return [];
+  // 逐格判断是否落在任一原始矩形内（用格心测试，避免边界归属歧义）
+  const inside = (i, j) => {
+    const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+    return rects.some((r) => cx > r[0] && cx < r[2] && cy > r[1] && cy < r[3]);
+  };
+  // 先按行并成长条，再把上下相邻且 x 区间完全相同的长条并成整块矩形
+  const merged = [];
+  const lastBySpan = new Map();
+  for (let j = 0; j < ny; j++) {
+    let i = 0;
+    while (i < nx) {
+      if (!inside(i, j)) { i++; continue; }
+      let k = i;
+      while (k < nx && inside(k, j)) k++;
+      const key = `${xs[i]}|${xs[k]}`;
+      const prev = lastBySpan.get(key);
+      if (prev && Math.abs(prev[3] - ys[j]) < 1e-6) {
+        prev[3] = ys[j + 1];                 // 与上一行同 x 段相接：向上长高，不新增块
+      } else {
+        const rect = [xs[i], ys[j], xs[k], ys[j + 1]];
+        merged.push(rect);
+        lastBySpan.set(key, rect);
+      }
+      i = k;
+    }
+  }
+  return merged;
+}
+
+// 并集外边界封边墙：返回 2D 矩形列表（已含 64u 向外厚度），调用方负责加 z 区间与材质。
+function metroPerimeterWallBoxes(rects, t = 64) {
+  if (!rects.length) return [];
+  const xs = [...new Set(rects.flatMap((r) => [r[0], r[2]]))].sort((a, b) => a - b);
+  const ys = [...new Set(rects.flatMap((r) => [r[1], r[3]]))].sort((a, b) => a - b);
+  const nx = xs.length - 1, ny = ys.length - 1;
+  const ins = Array.from({ length: nx }, (_, i) =>
+    Array.from({ length: ny }, (_, j) => {
+      const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+      return rects.some((r) => cx > r[0] && cx < r[2] && cy > r[1] && cy < r[3]);
+    }));
+  const isIn = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && ins[i][j];
+  // 收集边界单元边：key 为「同一坐标 + 同一朝外方向」，稍后合并共线连续段
+  const vEdges = [], hEdges = [];
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      if (!ins[i][j]) continue;
+      if (!isIn(i - 1, j)) vEdges.push({ x: xs[i], a: ys[j], b: ys[j + 1], dir: -1 });
+      if (!isIn(i + 1, j)) vEdges.push({ x: xs[i + 1], a: ys[j], b: ys[j + 1], dir: 1 });
+      if (!isIn(i, j - 1)) hEdges.push({ y: ys[j], a: xs[i], b: xs[i + 1], dir: -1 });
+      if (!isIn(i, j + 1)) hEdges.push({ y: ys[j + 1], a: xs[i], b: xs[i + 1], dir: 1 });
+    }
+  }
+  // 共线合并：同线同方向且首尾相接的段并成一条，减少笔刷数量
+  const mergeSegs = (arr, lineKey, posKey) => {
+    arr.sort((p, q) => p[lineKey] - q[lineKey] || p.dir - q.dir || p.a - q.a);
+    const out = [];
+    for (const s of arr) {
+      const prev = out[out.length - 1];
+      if (prev && prev[lineKey] === s[lineKey] && prev.dir === s.dir && Math.abs(prev.b - s.a) < 1e-6) {
+        prev.b = s.b;
+      } else {
+        out.push({ ...s });
+      }
+    }
+    return out;
+  };
+  const boxes = [];
+  for (const s of mergeSegs(vEdges, "x", "a")) {
+    const x0 = s.dir < 0 ? s.x - t : s.x, x1 = s.dir < 0 ? s.x : s.x + t;
+    boxes.push([x0, s.a, x1, s.b]);
+  }
+  for (const s of mergeSegs(hEdges, "y", "a")) {
+    const y0 = s.dir < 0 ? s.y - t : s.y, y1 = s.dir < 0 ? s.y : s.y + t;
+    boxes.push([s.a, y0, s.b, y1]);
+  }
+  // 凸角补洞：四个相邻格里只有 1 格在并集内时，两条边墙会漏掉角上 t×t 方块，逐角补齐
+  for (let i = 0; i <= nx; i++) {
+    for (let j = 0; j <= ny; j++) {
+      const cells = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].filter(([ci, cj]) => isIn(ci, cj));
+      if (cells.length !== 1) continue;              // 直线边/凹角/整片内角都不补
+      const [ci, cj] = cells[0];
+      const vx = xs[i], vy = ys[j];
+      const px0 = Math.abs(vx - xs[ci]) < 1e-6 ? vx - t : vx;
+      const py0 = Math.abs(vy - ys[cj]) < 1e-6 ? vy - t : vy;
+      boxes.push([px0, py0, px0 + t, py0 + t]);
+    }
+  }
+  return boxes;
+}
+
 export function buildMetroNetwork(ctx) {
   // 展开外部上下文（与拆分前 coord2map.mjs 的闭包变量一一对应）
   const { doc, opt, stats, routePts, gx0, gx1, gy0, gy1, UNITS_PER_METER, r2, rng, log, propEntity, isPhysicsOnly, ensureCCW } = ctx;
@@ -124,50 +225,12 @@ export function buildMetroNetwork(ctx) {
         }
         stats.metroShelterRooms = _shelterRects.length;
       }
-      // 1) 地下整层：底板 / 顶板 / 头顶填实（填实段负责和 outer_seal 接上，防漏光）
-      // 【R563 第八轮·材质去瘤】去掉城市合成楼后，mat.dominant 58.71%（concrete_floor_01）。
-      //   p33 解析 VMF 定位：388.6M 里 200.4M 是**两面永远看不见的暗面**——
-      //     · 底板上表面往下那面(zF-32=-800 朝下, 100.2M)：底板下面就是密封壳空腔，无路可进；
-      //     · 顶板盒顶面(zC+32=-160 朝上, 100.2M)：上面被 zC+32..0 的 nodraw 填实整块盖住。
-      //   两面改 nodraw → concrete_floor_01 降到 188.2M（28.4%），top3 60.5%（≤75% 线）。
-      //   只动这两面，底板/顶板可见面（-768 地面、-192 天花 blend_concrete_01）材质不变。
-      // 【R563 第八轮·材质去瘤 2】整块底板顶面（100M u²）只有一种 concrete_floor_01 →
-      //   改 nodraw 后 mat.dominant 41.4% 仍偏高、top3 87.65% > 75%（brick 23.5% / blend 22.7% 紧随）。
-      //   做法：底板顶面按 4×4 格铺 4 种水泥地变体（concrete_floor_01/02/03/04 棋盘轮换），
-      //   像地下车库的铺装格；底板底面仍 nodraw（不可见）。→ dominant ~25%、top3 ~71%。
-      const _floorTiles = ["concrete/concrete_floor_01", "concrete/concrete_floor_02", "concrete/concrete_floor_03", "concrete/concrete_floor_04"];
-      for (let _fi = 0; _fi < 4; _fi++) {
-        for (let _fj = 0; _fj < 4; _fj++) {
-          const _fx0 = gx0 + ((gx1 - gx0) * _fi) / 4, _fx1 = gx0 + ((gx1 - gx0) * (_fi + 1)) / 4;
-          const _fy0 = gy0 + ((gy1 - gy0) * _fj) / 4, _fy1 = gy0 + ((gy1 - gy0) * (_fj + 1)) / 4;
-          // splitEligible:false —— 不切大面：切块会在块间塞 4 道 12u 压边条 + 块侧面 brick,
-          // 一次多出 105 个 brick 实心块、brick 面积 +17M（26.2% 反成第一主导）。整格一块最干净。
-          doc.box(_fx0, _fy0, zF - 32, _fx1, _fy1, zF, {
-            top: _floorTiles[(_fi + _fj) % 4], side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW", splitEligible: false,
-          });
-        }
-      }
-      stats.metroFloorTiles = 16;
-      // 【R563 二十三次】顶板底面（隧道天花）从 concrete_floor_01 换成 blend_concrete_01：
-      //   该整层顶板 + 底板的水平面占全图可计面积近 1/3，mat.dominant 实测 46.76% > 45% 判挂
-      //   （metro_c1，main 材质就是 concrete_floor_01）。换掉天花这一大面可把主导占比压到 ~37%，
-      //   隧道顶本来也是水泥面，观感不变；顶面仍留 concrete_floor_01，不影响被 nodraw 填实的那一侧。
-      // 顶面 + 上面被 zC+32..0 的 nodraw 填实整块盖住（不可见），按【R563 第八轮·材质去瘤】改 nodraw：
-      //   原来顶面留的是 concrete_floor_01 的 100.2M 隐形面，是 mat.dominant 58.71% 的两大头之一。
-      const mCeil = { top: "TOOLS/TOOLSNODRAW", side: opt.materialWall, bottom: "concrete/blend_concrete_01" };
-      doc.box(gx0, gy0, zC, gx1, gy1, zC + 32, mCeil);
-      doc.box(gx0, gy0, zC + 32, gx1, gy1, 0, mN);
-      // 2) 地下层四周边界墙（厚 64）
-      const t4 = 64;
-      doc.box(gx0 - t4, gy0 - t4, zF - 32, gx1 + t4, gy0, zC + 32, mF);
-      doc.box(gx0 - t4, gy1, zF - 32, gx1 + t4, gy1 + t4, zC + 32, mF);
-      doc.box(gx0 - t4, gy0, zF - 32, gx0, gy1, zC + 32, mF);
-      doc.box(gx1, gy0, zF - 32, gx1 + t4, gy1, zC + 32, mF);
-
-      // 【R603 连通修复 v6】到站隧道入口 X 坐标：每段 L 形隧道竖段落在下一站南墙，
-      //   若正对站厅中心会撞上 P1 安全屋（x±200）、P3 偏东安全屋（x+82..482）或停靠车厢；
-      //   统一按站偏移：P1 +400（避开安全屋与车厢，靠近 +650 楼梯井）、P2 居中（无安全屋）、
-      //   末站 −400（避开偏东安全屋）。首站无到站隧道，返回自身中心。
+      // 1) 地下壳足迹先由 _metroArrivalX 决定；底板/顶板/填实/封边墙统一在下方按并集生成
+      //   【R620】原 R563 的整块 3:2/方形底板、顶板、填实地块与四周边墙已删除：
+      //   地下层只有「四站厅 + 三段 L 形隧道 + 竖井」真正被玩家使用，整片开放层四角都是死空腔。
+      //   下面改由 metroUnionRects / metroPerimeterWallBoxes 沿实际足迹铺设，材料仍按块轮换
+      //   （保留 R563 材质去瘤结论：底面 nodraw、顶面 nodraw、可见面 blend_concrete_01）。
+      // 到站隧道入口 X 坐标：每段 L 形隧道竖段落在下一站南墙，
       const _metroArrivalX = (idx) => {
         const px = routePts[idx][0];
         if (idx <= 0) return px;
@@ -175,6 +238,63 @@ export function buildMetroNetwork(ctx) {
         if (idx === routePts.length - 1) return px - 400;
         return px;
       };
+
+      // 1) 地下壳非矩形足迹：站厅外皮（HW+40 / HD+40） + 每段隧道的横/竖走廊带（TW+40 含侧墙）
+      //    【R620】四角空腔不再铺底/封顶/填实/砌墙；并集外的世界只剩外圈 nodraw 防漏密封盒。
+      const _shellWallT = 40;                              // 站厅外墙厚（与站厅四周墙段一致）
+      const _shellOut = TW + _shellWallT;                  // 隧道侧墙外皮半宽 = 120+40 = 160
+      const _shellParts = [];
+      for (const [hx2, hy2] of routePts) {
+        _shellParts.push([hx2 - HW - _shellWallT, hy2 - HD - _shellWallT, hx2 + HW + _shellWallT, hy2 + HD + _shellWallT]);
+      }
+      // 供通用物资/感染点/贴花改道的实际地下步行折线：站心 → 横段转弯 → 竖段 → 下一站心
+      const _shellPath = [[routePts[0][0], routePts[0][1]]];
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const ax = routePts[i][0], ay = routePts[i][1];
+        const bx = _metroArrivalX(i + 1), by = routePts[i + 1][1];
+        _shellParts.push([Math.min(ax, bx) - _shellOut, ay - _shellOut, Math.max(ax, bx) + _shellOut, ay + _shellOut]);
+        _shellParts.push([bx - _shellOut, Math.min(ay - TW, by), bx + _shellOut, Math.max(ay + TW, by)]);
+        for (const p of [[bx, ay], [bx, by], [routePts[i + 1][0], by]]) {
+          const last = _shellPath[_shellPath.length - 1];
+          if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 1) _shellPath.push(p);
+        }
+      }
+      // 压成互不重叠矩形块（底/顶/填实各铺一份，避免相邻笔刷重叠产生 Z-fighting）
+      const _shellRects = metroUnionRects(_shellParts);
+      const _shellArea = _shellRects.reduce((s, r) => s + (r[2] - r[0]) * (r[3] - r[1]), 0);
+      const _boxArea = (gx1 - gx0) * (gy1 - gy0);          // R619 wide/tall 后的 3:2 包围盒旧整层面积
+      const _savedPct = _boxArea > 0 ? (1 - _shellArea / _boxArea) * 100 : 0;
+      const _floorTiles = ["concrete/concrete_floor_01", "concrete/concrete_floor_02", "concrete/concrete_floor_03", "concrete/concrete_floor_04"];
+      const mCeil = { top: "TOOLS/TOOLSNODRAW", side: "TOOLS/TOOLSNODRAW", bottom: "concrete/blend_concrete_01" };
+      for (let _ri = 0; _ri < _shellRects.length; _ri++) {
+        const [x0, y0, x1, y1] = _shellRects[_ri];
+        // 底板：顶面按块轮换 4 种水泥地防单一材质主导；底面与侧面全部藏在墙/空腔里，nodraw 不丢材质面积
+        doc.box(x0, y0, zF - 32, x1, y1, zF, {
+          top: _floorTiles[_ri % 4], side: "TOOLS/TOOLSNODRAW", bottom: "TOOLS/TOOLSNODRAW", splitEligible: false,
+        });
+        // 顶板（可见面 blend_concrete_01）+ 头顶填实（接到 outer_seal 上方，防漏光）
+        doc.box(x0, y0, zC, x1, y1, zC + 32, mCeil);
+        doc.box(x0, y0, zC + 32, x1, y1, 0, mN);
+      }
+      // 沿并集外边界补 64u 厚 nodraw 封边墙（隐藏在外墙之外；含凸角补洞，保证结构壳闭合）
+      const _shellWalls = metroPerimeterWallBoxes(_shellRects, 64);
+      for (const [x0, y0, x1, y1] of _shellWalls) {
+        doc.box(x0, y0, zF - 32, x1, y1, zC + 32, mN);
+      }
+      stats.metroFloorTiles = _shellRects.length;
+      stats.metroPerimeterWalls = _shellWalls.length;
+      stats.metroShellShape = {
+        wallThickness: _shellWallT, perimeterWallThickness: 64,
+        bboxArea: Math.round(_boxArea), footprintArea: Math.round(_shellArea),
+        savedPercent: Math.round(_savedPct * 10) / 10,
+        sourceParts: _shellParts.length, rectCount: _shellRects.length, perimeterBoxes: _shellWalls.length,
+        platformRise: _PH, platformEdge: PF, floorZ: zF, ceilingZ: zC, tunnelCeilingZ: TZ,
+        halls: routePts.map(([hx2, hy2]) => [hx2 - HW, hy2 - HD, hx2 + HW, hy2 + HD]),
+        rects: _shellRects.map((r) => r.map((v) => Math.round(v * 100) / 100)),
+        path: _shellPath.map((p) => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]),
+      };
+      log(`metro 非矩形壳：${_shellParts.length} 源块→${_shellRects.length} 并集块 + ${_shellWalls.length} 封边段；足迹 ${( _shellArea / 1e6).toFixed(2)}M u²，较 3:2 包围盒省 ${_savedPct.toFixed(1)}% 空腔`);
+
       // 3) 站厅：每个路线点一个。不 push obstacles——站厅是通路，push 了连通性自检会当死路。
       for (const [hx, hy] of routePts) {
         // 【R603-W1】站厅序号（0..3）在生成前锁定：瓷砖 A/B 交替、站名灯箱 1..4 都依赖它。
@@ -465,8 +585,8 @@ export function buildMetroNetwork(ctx) {
             // 南墙门洞中心：到站隧道进门时按 _arrivalCx 偏移，其余按站厅中心 hx
             const _cW = (s < 0 && _arrivalCx != null) ? _arrivalCx : hx;
             const _tCross = _crossT(_cW - _dhw, _cW + _dhw, yA, yB);
-            // 【R603-Q4】枢纽站非隧道侧不再开旧检修门洞（B3 层不想再漏出外部天空与空地），整面砌实墙
-            const _w = _isHub ? (_tCross ? _dhw : 0) : (_tCross ? _dhw : _dw);
+            // 【R620】地下壳改为站厅+隧道并集后，非隧道侧不再是开放层，全部砌实墙；仅真接隧道那面开大门洞。
+            const _w = _tCross ? _dhw : 0;              // 不接隧道那面封实（原非枢纽站留 240 宽检修门，已废弃）
             // 【R603 连通修复 v2/v6】南北墙各一单门洞；南墙到站厅门洞与偏移后的隧道入口对齐。
             doc.box(hx - HW - _wt, yA, zF, _cW - _w, yB, zC, mWall);
             doc.box(_cW + _w, yA, zF, hx + HW + _wt, yB, zC, mWall);
@@ -504,9 +624,8 @@ export function buildMetroNetwork(ctx) {
           for (const s of [1, -1]) {
             const xA = s > 0 ? hx + HW : hx - HW - _wt;
             const xB = s > 0 ? hx + HW + _wt : hx - HW;
-            // 【R603-Q4】枢纽站非隧道侧同样封实（东西墙无门楣，_w=0 时两段墙在中心线对接）
-            const _w = _isHub ? (_crossT(xA, xB, hy - _dhw, hy + _dhw) ? _dhw : 0)
-              : (_crossT(xA, xB, hy - _dhw, hy + _dhw) ? _dhw : _dw);
+            // 【R620】非隧道侧封实墙：仅真接隧道那面开大门洞
+            const _w = _crossT(xA, xB, hy - _dhw, hy + _dhw) ? _dhw : 0;
             doc.box(xA, hy - HD, zF, xB, hy - _w, zC, mWall);
             doc.box(xA, hy + _w, zF, xB, hy + HD, zC, mWall);
             if (_w > 0) doc.box(xA, hy - _w, zF + _dh, xB, hy + _w, zC, mWall);
@@ -516,45 +635,9 @@ export function buildMetroNetwork(ctx) {
             doc.box(_bx0, hy - HD, zF + 150, _bx1, hy - _w, zF + 210, mBand);
             doc.box(_bx0, hy + _w, zF + 150, _bx1, hy + HD, zF + 210, mBand);
           }
-          // 【R603 连通修复 v5】检修门门槛台阶：月台面 zF+44，门外大地面 zF，落差 44 落在
-          //   L4D2 NAV 的 24..64 死区（既不能上也不能 drop），导致 P0/P2/P3 站台与门外地面全断。
-          //   每个非隧道侧门洞外补 3 级踏步（顶 zF+33/22/11，深 36，宽 220），像真地铁出入口。
-          //   只铺在 ±4940 地图底板内：P0 西/南、P3 东/北贴着地图边界，外侧无地面，直接跳过。
-          {
-            const _mStep = { top: "concrete/concrete_floor_02", side: "concrete/concrete_floor_02", bottom: "TOOLS/TOOLSNODRAW" };
-            const _inMap = (x0, x1, y0, y1) => Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)) < 4940;
-            const _stepRow = (horiz, innerFace, outward, center) => {
-              // innerFace=墙内皮：第一级踏步从墙内皮起铺，40u 深正好穿过 40u 墙厚（补上门槛地板，
-              // 否则门洞下方 40u 厚是空的，NAV 跨不过墙）；之后两级在门外，再落大地面。
-              for (let k = 0; k < 3; k++) {
-                const _d0 = k * 40, _d1 = _d0 + 40;
-                const _top = zF + 33 - 11 * k;
-                const _a0 = innerFace + outward * _d0, _a1 = innerFace + outward * _d1;
-                const _lo = Math.min(_a0, _a1), _hi = Math.max(_a0, _a1);
-                if (horiz) {
-                  if (!_inMap(_lo, _hi, center - 110, center + 110)) continue;
-                  doc.box(_lo, center - 110, zF - 12, _hi, center + 110, _top, _mStep);
-                } else {
-                  if (!_inMap(center - 110, center + 110, _lo, _hi)) continue;
-                  doc.box(center - 110, _lo, zF - 12, center + 110, _hi, _top, _mStep);
-                }
-              }
-            };
-            for (const s of [1, -1]) {
-              const yA = s > 0 ? hy + HD : hy - HD - _wt;
-              const yB = s > 0 ? hy + HD + _wt : hy - HD;
-              const _scx = (s < 0 && _arrivalCx != null) ? _arrivalCx : hx; // 南墙门洞与偏移隧道对齐
-              if (!_isHub && !_crossT(_scx - _dhw, _scx + _dhw, yA, yB)) {
-                _stepRow(false, s > 0 ? hy + HD : hy - HD, s, _scx);
-              }
-              const xA = s > 0 ? hx + HW : hx - HW - _wt;
-              const xB = s > 0 ? hx + HW + _wt : hx - HW;
-              if (!_isHub && !_crossT(xA, xB, hy - _dhw, hy + _dhw)) {
-                _stepRow(true, s > 0 ? hx + HW : hx - HW, s, hy);
-              }
-            }
-            stats.metroDoorSteps = (stats.metroDoorSteps || 0) + 1;
-          }
+          // 【R620】原 R603 检修门门槛台阶全部退休：非隧道侧已砌实墙，站厅与轨行区由内嵌楼梯井连通，
+          //   不再有「门外大地面」及外圈开放层。
+          stats.metroDoorSteps = 0;
 
           // 【R603 连通修复 v2】原外墙北/南/西三组台阶已删除：P0 西/南、P3 东/北都在
           //   ±4948 底板之外，台阶脚落不到地面且 P0 南侧贴着 y=-4948 边界墙。
@@ -1138,31 +1221,10 @@ export function buildMetroNetwork(ctx) {
             benchScale: opt.metroBenchScale, log, stationScale: _stationScale,
           });
         }
-        // 【R603-Q4-M28】施工围挡：站厅外墙外 2m（外墙面再 +120u）一圈 2.5m 高（98u）黄色围挡，
-//   用 func_brush(solid=0) 纯视觉件，不改变既有 NAV 连通；四边中段各留 400u 出入口。
-        {
-          const _ho = 120, _hz0 = zF, _hz1 = zF + 98;
-          const _hx0 = hx - HW - _ho, _hx1 = hx + HW + _ho;
-          const _hy0 = hy - HD - _ho, _hy1 = hy + HD + _ho;
-          const _gap = 200;
-          const _hb = [
-            [_hx0, _hy0, _hz0, hx - _gap, _hy0 + 8, _hz1], [_hx0 + 0, _hy1 - 8, _hz0, hx - _gap, _hy1, _hz1],
-            [hx + _gap, _hy0, _hz0, _hx1, _hy0 + 8, _hz1], [hx + _gap, _hy1 - 8, _hz0, _hx1, _hy1, _hz1],
-            [_hx0, _hy0 + 8, _hz0, _hx0 + 8, hy - _gap, _hz1], [_hx0, hy + _gap, _hz0, _hx0 + 8, _hy1 - 8, _hz1],
-            [_hx1 - 8, _hy0 + 8, _hz0, _hx1, hy - _gap, _hz1], [_hx1 - 8, hy + _gap, _hz0, _hx1, _hy1 - 8, _hz1],
-          ];
-          doc.brushEntityMulti("func_brush", {
-            targetname: `metro_hoarding_${_hallIdx + 1}`, solid: "0", spawnflags: "0",
-          }, _hb, "coord2map/metro_tactile_yellow", null, 0.25);
-          // 围挡四角应急灯（90 亮度/420 距离），让开阔层暗下来后仍有施工区导向点
-          for (const [_ex, _ey] of [[_hx0 - 30, _hy0 - 30], [_hx1 + 30, _hy0 - 30], [_hx1 + 30, _hy1 + 30], [_hx0 - 30, _hy1 + 30]]) {
-            doc.entity("light", {
-              origin: `${r2(_ex)} ${r2(_ey)} ${r2(zF + 90)}`, _light: "255 170 90 90", _distance: "420",
-            });
-          }
-          stats.metroHoarding = (stats.metroHoarding || 0) + 1;
-          stats.metroHoardingLights = (stats.metroHoardingLights || 0) + 4;
-        }
+        // 【R620】原 R603-Q4-M28 施工围挡（外墙外 2m 一圈 + 四角 4 盏应急灯）随开放层一起退休：
+        //   新地下壳紧贴站厅外墙外皮，外侧已是实心/外密封盒，围挡与角灯只会悬在壳外虚空里。
+        stats.metroHoarding = 0;
+        stats.metroHoardingLights = 0;
         stats.metroHalls = (stats.metroHalls || 0) + 1;
         // 【修正 72】记录站厅平面范围，末尾用来清掉"落在厅里"的楼体残墙
         stats.metroHallPts = (stats.metroHallPts || []).concat([[hx - HW, hy - HD, hx + HW, hy + HD]]);
@@ -1435,30 +1497,10 @@ export function buildMetroNetwork(ctx) {
         doc.entity("light", { origin: `${r2(ix)} ${r2(iy)} 280`, _light: "220 235 255 280", _distance: "1000" });
         stats.metroShafts = (stats.metroShafts || 0) + 1;
       }
-      // 【R563 第八轮】开放层顶灯网格：metro 去掉城市合成楼后，地下整层 9900×9900 的开放地面
-      //   只剩站厅灯 / 隧道灯 / 沿路灯，四角整片 0 盏灯（离线统计 p21：1km 网格 28/100 格无灯；
-      //   按新 nav 重取的 6 站里 D4(-4812.5,4862.5) 最近灯 5179u、D5(4562.5,-4562.5) 4454u）→ 必出暗片。
-      //   做法：在顶板下 56u（zC-56，与隧道灯同高）按 1200u 间距铺 8×8 顶灯，冷白 200 亮度 / 1400 距离。
-      //   站厅内（吊顶 zF+300 → zC 已填实，灯会被埋进实心）整格跳过。
-      {
-        const _lgStep = 1200;
-        const _lgZ = zC - 56;
-        let _lgN = 0;
-        for (let _lx = gx0 + 600; _lx <= gx1 - 600; _lx += _lgStep) {
-          for (let _ly = gy0 + 600; _ly <= gy1 - 600; _ly += _lgStep) {
-            let _inHall = false;
-            for (const [hx2, hy2] of routePts) {
-              if (Math.abs(_lx - hx2) < HW + 80 && Math.abs(_ly - hy2) < HD + 80) { _inHall = true; break; }
-            }
-            if (_inHall) continue;
-            // 【R603-Q4-M28】开放层暗化：网格灯 200/1400 → 120/1100（站厅/隧道本体内另有主灯，不受影响）
-            doc.entity("light", { origin: `${r2(_lx)} ${r2(_ly)} ${r2(_lgZ)}`, _light: "200 225 255 120", _distance: "1100" });
-            _lgN++;
-          }
-        }
-        stats.metroFloorLights = _lgN;
-        log(`开放层顶灯：${_lgN} 盏（间距 ${_lgStep} / z ${_lgZ}）`);
-      }
+      // 【R620】开放层顶灯网格（8×8 顶板下补光）随整片开放层一起退休：
+      //   新壳在站厅+隧道并集内，隧道已有逐段灯带、站厅已有主灯与灯箱补光；原网格灯全变埋在填实里的死灯。
+      stats.metroFloorLights = 0;
+      log("开放层顶灯：0 盏（R620 非矩形壳无开放层，灯位全部收进站厅/隧道灯带）");
       log(`地铁网络：站厅 ${stats.metroHalls || 0} 个（No.${_hubIdx + 1} 三层枢纽 · ${_theme.nameCn} · 站体×${_stationScale.toFixed(2)}） / 隧道段 ${stats.metroSegments || 0} 段 / 地面竖井 ${stats.metroShafts || 0} 个（轨床 ${zF} / 顶 ${zC} / variant ${_variant} / metroSeed ${_metroSeedUsed}）`);
   return { ok: true };
 }

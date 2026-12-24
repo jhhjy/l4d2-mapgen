@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # r526_shoot36.ps1 —— 一次进图、N 站串行抓图（判据 50/51：Enable → 等 2 帧 → 截图 → Disable）
 #
 # 与一图一机位的区别：不重启游戏，BSP 里已写好 pvc 定时链，本脚本只按计划时间点抓屏，
@@ -58,6 +58,11 @@ public class W36 {
     // 声明 DPI 感知：不声明的话 PowerShell 拿到的 Screen.Bounds 是 150% 缩放后的逻辑像素（1707x960），
     // 截屏会被系统先缩一次，2K 屏等于白瞎
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    // R620：用于识别占着 GetForegroundWindow 的 0x0 隐藏辅助窗口（如 AsHotplugCtrl）
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
 }
 '@
 
@@ -87,6 +92,22 @@ function Focus-Game {
         [W36]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
         Start-Sleep -Milliseconds 350
         if ([W36]::GetForegroundWindow() -eq $h) { return $true }
+    }
+    # 【R620 修复】ASUS 热插拔服务 AsHotplugCtrl 会留下一个 0x0 隐藏窗口占着前台句柄，
+    # 严格相等会永远 false，把真实游戏全屏帧全部误判 CONTAMINATED（实测前 6 帧确为游戏画面）。
+    # 仅当前台窗口是 0x0 空壳、且游戏窗口可见未最小化并覆盖主屏 ≥90% 时，才认定游戏实际可见；
+    # 若被其他真实窗口遮挡/最小化仍返回 false，不放松判据。
+    $fg = [W36]::GetForegroundWindow()
+    $fr = New-Object W36+RECT
+    $gr = New-Object W36+RECT
+    [void][W36]::GetWindowRect($fg, [ref]$fr)
+    [void][W36]::GetWindowRect($h, [ref]$gr)
+    $fgW = $fr.R - $fr.L; $fgH = $fr.B - $fr.T
+    $gw = $gr.R - $gr.L; $gh = $gr.B - $gr.T
+    $scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    if (($fgW -le 1 -or $fgH -le 1) -and [W36]::IsWindowVisible($h) -and -not [W36]::IsIconic($h) -and
+        $gw -ge [int]($scr.Width * 0.9) -and $gh -ge [int]($scr.Height * 0.9)) {
+        return $true
     }
     return $false
 }

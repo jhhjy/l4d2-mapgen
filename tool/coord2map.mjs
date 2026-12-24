@@ -3311,6 +3311,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     };
     const half = Math.min(RECT[2], RECT[3]) * 0.8; // 留 20% 边距，路网不贴框边
     const routeGraph = buildSyntheticRoads(rng, half, routeD);
+    // 【R620】metro 地下图不铺合成地面路网：R619 及以前会在地铁中轴留下 z≈-764 的
+    //   柏油/泥辙/草皮碎片（横穿竖井与隧道、并超出并集壳），此前被整块开放层遮住。
+    //   这里仍调用 buildSyntheticRoads 保持 rng 消耗与既有站厅/装饰布局稳定，只跳过出笔刷与注记。
+    if (opt.metro) {
+      log(`合成路网：metro 跳过出笔刷（保留 rng 消耗，${routeGraph.segments.length} 段不落地）`);
+    } else {
     for (const seg of routeGraph.segments) {
       emitSegment(doc, seg, {
         H,
@@ -3348,6 +3354,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       junction_table: routeGraph.junctions.map((j) => `${j.id}:${j.cls}:${j.link.join("+")}`).join(";"),
     });
     log(`R-P3 合成路网：段 ${routeGraph.segments.length}（主干 ${routeGraph.segments.filter((s) => s.cls === "primary").length} / 窄巷 ${routeGraph.segments.filter((s) => s.cls === "alley").length} / 桥面 ${routeGraph.segments.filter((s) => s.cls === "bridge").length}），切角路口 ${routeGraph.junctions.length}`);
+    }
   }
 
   prog(66, "生成绿地与水面");
@@ -4538,7 +4545,41 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   } else if (opt.metro) {
     // 【R603-M23】metro 全量构建迁移到独立模块 tool/lib/metro.mjs；主文件仅负责装配上下文并调用
     buildMetroNetwork({ doc, opt, stats, routePts, gx0, gx1, gy0, gy1, UNITS_PER_METER, r2, rng, log, propEntity, isPhysicsOnly, ensureCCW });
-  } else if (opt.subway) {
+    // 【R620】非矩形地下壳查询器（var 提升到主流程作用域，供后续物资/感染点/贴花/道具过滤共用）
+    //   _metroFoot：并集互不重叠矩形（含站厅外皮+隧道带墙外皮）；_metroPath：站心→L 拐角→下一站心折线。
+    var _metroFoot = null, _metroPath = null, _metroPathCum = [], _metroPathLen = 0;
+    if (stats.metroShellShape && Array.isArray(stats.metroShellShape.rects)) {
+      _metroFoot = stats.metroShellShape.rects;
+      _metroPath = stats.metroShellShape.path || null;
+      if (_metroPath && _metroPath.length >= 2) {
+        _metroPathCum.push(0);
+        for (let _pi = 1; _pi < _metroPath.length; _pi++) {
+          const _pl = Math.hypot(_metroPath[_pi][0] - _metroPath[_pi - 1][0], _metroPath[_pi][1] - _metroPath[_pi - 1][1]);
+          _metroPathLen += _pl;
+          _metroPathCum.push(_metroPathLen);
+        }
+      }
+    }
+    // 判断平面点是否落在并集足迹内（inset 为距外边界的安全内缩；隧道带 320 宽时 inset 60 仍留 200 净宽）
+    var _inMetroFoot = (x, y, inset = 0) => {
+      if (!_metroFoot) return false;
+      return _metroFoot.some((r) => x >= r[0] + inset && x <= r[2] - inset && y >= r[1] + inset && y <= r[3] - inset);
+    };
+    // 站厅内区（用于把隧道物资点/刷怪点与站台区区分开；含 40u 外墙外皮）
+    var _metroHalls = (stats.metroShellShape && Array.isArray(stats.metroShellShape.halls))
+      ? stats.metroShellShape.halls.map((r) => [r[0] - 40, r[1] - 40, r[2] + 40, r[3] + 40]) : null;
+    var _inMetroHall = (x, y) => !!_metroHalls && _metroHalls.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
+    // 沿实际地下步行折线按弧长比例取点（t∈[0,1]），替代直线站心连线
+    var _metroPointAt = (t) => {
+      if (!_metroPath || !(_metroPathLen > 0)) return [0, 0];
+      const d = Math.max(0, Math.min(1, t)) * _metroPathLen;
+      let k = 1;
+      while (k < _metroPathCum.length - 1 && _metroPathCum[k] < d) k++;
+      const a = _metroPath[k - 1], b = _metroPath[k];
+      const seg = _metroPathCum[k] - _metroPathCum[k - 1] || 1;
+      const f = (d - _metroPathCum[k - 1]) / seg;
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    };
   } else if (opt.subway) {
     // 地面按地铁入口洞口切成四块
     const _sp = (Array.isArray(routePts) && routePts[0]) ? routePts[0] : [(gx0 + gx1) / 2, (gy0 + gy1) / 2];
@@ -5165,7 +5206,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 【修正 95】街面脏污贴花：整城压平后地面干净得发新，缺"用了很多年"的痕迹。
     // 旧版每个路线点只撒 1 张，整图 6 张等于没有；改成沿折线每 ~170 units 一张，
     // 横向随机偏 ±街宽 30%，dirt 为主、血渍占三成，全部贴地 +2。
-    if (Array.isArray(routePts)) {
+    // 【R620】非矩形地下壳后不再有开放层街面；原 R563 街面脏污贴花（沿直线站心撒 44 张）全部跳过，
+      //   否则会贴在壳外虚空里。隧道/站厅观感由 metro.mjs 自有材质与道具承担。
+    if (!opt.metro && Array.isArray(routePts)) {
       let _dc = 0;
       for (let i = 0; i + 1 < routePts.length; i++) {
         const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
@@ -5268,7 +5311,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
   // FIX319：单独补 -319,502 这栋无通道楼
   // 【修正 121】农场图不要这段城市补丁：否则麦田中央会凭空出现一部消防梯。
-  if (!opt.farm) {
+  // 【R620】metro 同样跳过：旧补丁会在开放层空地板 z=-768 处塞一部金属梯；新壳无开放层，它只会悬在虚空。
+  if (!opt.farm && !opt.metro) {
     const _fx = -319, _fy = 502, _fg = H(_fx, _fy);
     doc.entity("prop_static", { model: "models/props_equipment/metalladder002.mdl", origin: `${_fx - 28} ${_fy + 16} ${_fg + 60}`, angles: "0 90 0", skin: "0" });
   }
@@ -7458,14 +7502,29 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     {
       const pick = (arr, k) => arr[Math.floor(k * arr.length) % arr.length] || arr[0];
       const spots = [];
-      for (let i = 1; i < rp.length; i++) {
-        const [ax, ay] = rp[i - 1], [bx2, by2] = rp[i];
-        spots.push([ax + (bx2 - ax) * 0.35, ay + (by2 - ay) * 0.35]);
-        spots.push([ax + (bx2 - ax) * 0.7, ay + (by2 - ay) * 0.7]);
+      if (_metroFoot && _metroPath && _metroPathLen > 0) {
+        // 【R620】地铁：沿真实 L 形隧道中心取样（跳过站厅段，避免掉进停靠列车/月台实体），
+        //   原直线 rp 插值点全在已删除的开放层斜线空地上。
+        for (let _k = 1; _k <= 19; _k++) {
+          const pt = _metroPointAt(_k / 20);
+          if (_inMetroFoot(pt[0], pt[1], 16) && !_inMetroHall(pt[0], pt[1])) spots.push(pt);
+        }
+        if (!spots.length) {
+          for (let _k = 1; _k <= 9; _k++) {
+            const pt = _metroPointAt(_k / 10);
+            if (_inMetroFoot(pt[0], pt[1], 16)) spots.push(pt);
+          }
+        }
+      } else {
+        for (let i = 1; i < rp.length; i++) {
+          const [ax, ay] = rp[i - 1], [bx2, by2] = rp[i];
+          spots.push([ax + (bx2 - ax) * 0.35, ay + (by2 - ay) * 0.35]);
+          spots.push([ax + (bx2 - ax) * 0.7, ay + (by2 - ay) * 0.7]);
+        }
       }
       if (!spots.length) spots.push([cx, cy]);
       const put = (cls, pt, ang) => {
-        if (!inRegion(pt)) return;
+        if (!inRegion(pt) && !(_metroFoot && _inMetroFoot(pt[0], pt[1], 16))) return;
         doc.entity(cls, { origin: `${r2(pt[0])} ${r2(pt[1])} ${r2(H(pt[0], pt[1]) + 16)}`, angles: `0 ${ang} 0` });
       };
       for (let i = 0; i < 5; i++) put("weapon_rifle_spawn", pick(spots, i * 0.37 + 0.1), rng() * 360);
@@ -7476,7 +7535,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // "Inserted trigger_once with no model"，运行时玩家踩不到，
       // 后面即使补了 connections 也永远不触发。
       const putTrigger = (pt) => {
-        if (!inRegion(pt)) return;
+        if (!inRegion(pt) && !(_metroFoot && _inMetroFoot(pt[0], pt[1], 16))) return;
         const tz = H(pt[0], pt[1]) + 16;
         doc.brushEntity("trigger_once", { origin: `${r2(pt[0])} ${r2(pt[1])} ${r2(tz)}`, angles: "0 0 0", spawnflags: "1" },
           [pt[0] - 160, pt[1] - 160, tz - 8, pt[0] + 160, pt[1] + 160, tz + 120],
@@ -7507,6 +7566,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         if ((stats.itemSpawns || 0) >= itemTarget) break;
         const ox = px + (rng() - 0.5) * 600, oy = py + (rng() - 0.5) * 600;
         if (!inRect([ox, oy])) continue;
+        if (_metroFoot && !_inMetroFoot(ox, oy, 20)) continue;   // R620：地铁物资只许落在并集壳内
         doc.entity("weapon_item_spawn", {
           origin: `${r2(ox)} ${r2(oy)} ${r2(H(ox, oy) + 8)}`,
           angles: `0 ${Math.round(rng() * 360)} 0`,
@@ -7520,7 +7580,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     {
       const need = () => itemTarget - ((stats.itemSpawns || 0) + (stats.routeSupplies || 0));
       const step = 700;
-      for (const [a, b] of collectedRoads) {
+      // 【R620】地铁不走 collectedRoads（那是开放层合成路网，C1 残留 9 段支路会让物资点悬在壳外后又被过滤）
+      for (const [a, b] of (_metroFoot ? [] : collectedRoads)) {
         if (need() <= 0) break;
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const k = Math.max(1, Math.round(len / step));
@@ -7546,19 +7607,59 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       : 1;
     const zombieCount = Math.min(90, Math.round(rp.length * 8 * zoneAvg));
     stats.zombiePlan = `${zombieCount} 个（节奏加权 ${zoneAvg.toFixed(2)}×）`;
-    for (let i = 0; i < zombieCount; i++) {
-      const segT = rng();
-      const si = Math.min(rp.length - 2, Math.floor(rng() * (rp.length - 1)));
-      const ax = rp[si][0], ay = rp[si][1];
-      const bx = rp[si + 1][0], by = rp[si + 1][1];
-      const px = ax + (bx - ax) * segT, py = ay + (by - ay) * segT;
-      const ang = rng() * Math.PI * 2, dist = 900 + rng() * 1600;
-      const zx = px + Math.cos(ang) * dist, zy = py + Math.sin(ang) * dist;
-      if (!inRect([zx, zy]) || inBuilding(zx, zy, 40)) continue;
-      doc.entity("info_zombie_spawn", {
-        origin: `${r2(zx)} ${r2(zy)} ${r2(H(zx, zy) + 8)}`, angles: `0 ${Math.round(rng() * 360)} 0`,
-      });
-      stats.zombieSpawns = (stats.zombieSpawns || 0) + 1;
+    if (_metroFoot && _metroPath && _metroPathLen > 0) {
+      // 【R620】地铁改用并集壳内分层采样：55% 站厅月台面（避开 ±60 轨行带与列车）+ 45% L 隧道带中心 ±28；
+      //   原「沿直线站心 ±900..2500 随机撒」有 53 个点落在已删除的开放层空地上。
+      const _ms = stats.metroShellShape;
+      const _zF = Number.isFinite(_ms.floorZ) ? _ms.floorZ : -768;
+      const _PH2 = _ms.platformRise ?? 44;
+      const _PF2 = _ms.platformEdge ?? 60;
+      const _hallIn = _ms.halls || [];
+      const _targetZ = Math.min(72, Math.max(30, Math.round(_metroPathLen / 210)));
+      stats.zombiePlan = `${_targetZ} 个（R620 并集壳：站厅月台+隧道带）`;
+      let _zPlaced = 0, _zTry = 0;
+      while (_zPlaced < _targetZ && _zTry < _targetZ * 60) {
+        _zTry++;
+        let zx, zy, zz;
+        if (rng() < 0.55 && _hallIn.length) {
+          const h = _hallIn[Math.floor(rng() * _hallIn.length)];
+          const hw2 = (h[2] - h[0]) / 2, hd2 = (h[3] - h[1]) / 2;
+          const hx2 = (h[0] + h[2]) / 2, hy2 = (h[1] + h[3]) / 2;
+          zx = hx2 + (rng() * 2 - 1) * (hw2 - 140);
+          const side = rng() < 0.5 ? -1 : 1;
+          const minY = _PF2 + 130;
+          if (hd2 - minY - 120 < 20) continue;
+          zy = hy2 + side * (minY + rng() * (hd2 - minY - 120));
+          zz = _zF + _PH2 + 8;                       // 站在月台面 zF+44 上
+        } else {
+          const pt = _metroPointAt(rng());
+          zx = pt[0] + (rng() * 2 - 1) * 28;
+          zy = pt[1] + (rng() * 2 - 1) * 28;
+          if (!_inMetroFoot(zx, zy, 30) || _inMetroHall(zx, zy)) continue;   // 只取隧道段
+          zz = _zF + 8;                              // 隧道轨床面
+        }
+        if (!_inMetroFoot(zx, zy, 20)) continue;
+        doc.entity("info_zombie_spawn", {
+          origin: `${r2(zx)} ${r2(zy)} ${r2(zz)}`, angles: `0 ${Math.round(rng() * 360)} 0`,
+        });
+        _zPlaced++;
+        stats.zombieSpawns = (stats.zombieSpawns || 0) + 1;
+      }
+    } else {
+      for (let i = 0; i < zombieCount; i++) {
+        const segT = rng();
+        const si = Math.min(rp.length - 2, Math.floor(rng() * (rp.length - 1)));
+        const ax = rp[si][0], ay = rp[si][1];
+        const bx = rp[si + 1][0], by = rp[si + 1][1];
+        const px = ax + (bx - ax) * segT, py = ay + (by - ay) * segT;
+        const ang = rng() * Math.PI * 2, dist = 900 + rng() * 1600;
+        const zx = px + Math.cos(ang) * dist, zy = py + Math.sin(ang) * dist;
+        if (!inRect([zx, zy]) || inBuilding(zx, zy, 40)) continue;
+        doc.entity("info_zombie_spawn", {
+          origin: `${r2(zx)} ${r2(zy)} ${r2(H(zx, zy) + 8)}`, angles: `0 ${Math.round(rng() * 360)} 0`,
+        });
+        stats.zombieSpawns = (stats.zombieSpawns || 0) + 1;
+      }
     }
 
     // 导演
@@ -7567,7 +7668,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 城市中心手动尸潮：即使 nav flow 不完整也能刷怪，不依赖 cheat
     const _cityMobs = [];
     const _mobOffsets = [[-260, -120], [260, -120], [-260, 180], [260, 180]];
-    for (let mi = 0; mi < _mobOffsets.length; mi++) {
+    for (let mi = 0; mi < _mobOffsets.length && !_metroFoot; mi++) {
       const mx = cx + _mobOffsets[mi][0], my = cy + _mobOffsets[mi][1];
       if (!inRect([mx, my]) || inBuilding(mx, my, 40)) continue;
       const mob = doc.entity("info_zombie_spawn", {
@@ -7577,7 +7678,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       });
       _cityMobs.push(mob);
     }
-    if (_cityMobs.length) {
+    if (_cityMobs.length && !_metroFoot) {
       const _mz = H(cx, cy);
       const _outs = _cityMobs.map((m) => ["OnStartTouch", `city_manual_mob_${_cityMobs.indexOf(m) + 1}`, "SpawnZombie", "", "0", "-1"]);
       _outs.push(["OnStartTouch", "director", "PanicEvent", "", "0", "-1"]);
@@ -7865,7 +7966,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
     // 导向箭头：每隔 ~1500 units 一个，紧贴路面（+3），绝不浮空
     // 【修正 117】农场图跳过：土路上刷高速公路的橙色箭头贴花太出戏。
-    if (!opt.farm) for (let i = 0; i + 1 < routePts.length; i++) {
+    if (!opt.farm && !opt.metro) for (let i = 0; i + 1 < routePts.length; i++) {
       const [ax, ay] = routePts[i], [bx2, by2] = routePts[i + 1];
       const len = Math.hypot(bx2 - ax, by2 - ay);
       if (len < 8) continue;
@@ -7887,7 +7988,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // —— 沿途侧室（第12批 P0-2）：沿路线每 ~260 units 在走廊外侧掏一个小壁龛，
   //    2.4×2.4 m、三面墙+顶（加性 box，不 carve），内放 1 物资 + 1~2 感染点。
   // 【修正 122】农场图不做城市侧室：壁龛用的是城市墙材质，出现在麦田边就是水泥小屋。
-  if (opt.sideRooms && !opt.farm && routePts && routePts.length > 1) {
+  // 【R620】metro 新壳没有开放层：侧室壁龛与其中物资/感染点会整块悬浮在壳外，统一跳过。
+  if (opt.sideRooms && !opt.farm && !opt.metro && routePts && routePts.length > 1) {
     let placed = 0;
     const maxSide = Math.max(0, opt.maxSideRooms);
     for (let si = 0; si + 1 < routePts.length && placed < maxSide; si++) {
@@ -10039,14 +10141,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
     // 路上补给：合成模式没有路网，就沿路线本体每隔 ~800 units 放一个物资点
-    for (let i = 0; i + 1 < routePts.length; i++) {
-      const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
-      const len = Math.hypot(bx - ax, by - ay);
-      const n = Math.max(1, Math.round(len / 800));
-      for (let j = 1; j < n; j++) {
-        const t2 = j / n;
-        const sx2 = ax + (bx - ax) * t2, sy2 = ay + (by - ay) * t2;
-        if (!inRegion([sx2, sy2])) continue;
+    if (_metroFoot && _metroPath && _metroPathLen > 0) {
+      // 【R620】地铁沿真实 L 形隧道折线铺补给（站厅段跳过：站内有 spawnItems 与安全屋物资），
+      //   原直线 800u 布点在开放层斜线上，13 个点已全部悬空。
+      for (let d = 800; d < _metroPathLen - 300; d += 800) {
+        const pt = _metroPointAt(d / _metroPathLen);
+        if (!_inMetroFoot(pt[0], pt[1], 16) || _inMetroHall(pt[0], pt[1])) continue;
+        const sx2 = pt[0], sy2 = pt[1];
         doc.entity("weapon_item_spawn", {
           origin: `${r2(sx2)} ${r2(sy2)} ${r2(H(sx2, sy2) + 8)}`,
           angles: "0 0 0",
@@ -10055,6 +10156,25 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           item13: "1", item14: "1", item15: "1",
         });
         stats.routeSupplies = (stats.routeSupplies || 0) + 1;
+      }
+    } else {
+      for (let i = 0; i + 1 < routePts.length; i++) {
+        const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
+        const len = Math.hypot(bx - ax, by - ay);
+        const n = Math.max(1, Math.round(len / 800));
+        for (let j = 1; j < n; j++) {
+          const t2 = j / n;
+          const sx2 = ax + (bx - ax) * t2, sy2 = ay + (by - ay) * t2;
+          if (!inRegion([sx2, sy2])) continue;
+          doc.entity("weapon_item_spawn", {
+            origin: `${r2(sx2)} ${r2(sy2)} ${r2(H(sx2, sy2) + 8)}`,
+            angles: "0 0 0",
+            item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
+            item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
+            item13: "1", item14: "1", item15: "1",
+          });
+          stats.routeSupplies = (stats.routeSupplies || 0) + 1;
+        }
       }
     }
   }
@@ -10388,8 +10508,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       //   REGION 被 RECT 夹到 ±4200，而站厅中心 (±4346,±4346) 半宽 HW=787 → 外角 ≈5133，
       //   实测 metro_c1 只剩 200 盏 light（站厅 3×3 灯各缺最外一列、四角补光 16→12），
       //   机位 D2 (4912.5,4787.5,-608) / D3 (-4912.5,-4787.5,-608) 灯距 590u+ → 六向全黑 mean 6.67。
-      //   metro 有 nodraw 密封壳（5575 行）包住全图，壳内点实体漏不到虚空 → 壳内一律放行。
-      //   只影响 metro（其它主题 stats.metroShell 不存在）。
+      //   metro 有 nodraw 密封壳包住全图，壳内点实体漏不到虚空 → 壳内一律放行。
+      // 【R620】改非矩形壳后只放行「站厅+隧道并集足迹」内的点（z≥0 的竖井屋顶/全局 director/script 也放行），
+      //   旧 ±bbox 例外会把散在四角空腔里的点全放进来，这里必须改按真实足迹收紧。
+      if (opt.metro && _metroFoot) {
+        const ez = Number(m[3]);
+        if (ez >= 0 || _inMetroFoot(ex, ey, 0)) continue;
+        doc.entities.splice(i, 1); dropped++; continue;
+      }
       if (opt.metro && stats.metroShell) {
         const _sh = stats.metroShell;
         if (ex > _sh.x0 + 8 && ex < _sh.x1 - 8 && ey > _sh.y0 + 8 && ey < _sh.y1 - 8) continue;
@@ -10888,6 +11014,7 @@ function removeHallStrayWalls(text, boxes) {
           stationScale: stats.metroStationScale || 1, seedUsed: stats.metroSeedUsed || 0,
           hubIdx: stats.metroHubIdx ?? 2, hallCount: stats.metroHalls || 0,
           halls: stats.metroHallPts || [], shafts: stats.metroShaftPts || [], route: routePts || [],
+          shell: stats.metroShellShape || null,      // 【R620】非矩形并集壳足迹/省空腔/矩形块/步行折线
           hub: {
             built: stats.metroHubBuilt || 0, floors: { b3: -724, b2: -544, b1: -364 },
             slabPieces: stats.metroHubSlabPieces || 0, atrium: stats.metroHubAtrium || 0,

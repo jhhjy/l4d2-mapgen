@@ -1,0 +1,2489 @@
+{
+  "round": "R620",
+  "generated_from": "D:\\L4D2_Work\\_r620_work",
+  "maps": {
+    "metro_c1": {
+      "vmf_bytes": 4721616,
+      "bsp_bytes": 13668072,
+      "nav_bytes": 1005913,
+      "vmf_sha256": "487F11AEA06A37B80B907ED15DE4DF22DF3487F1DB440EA5504AD1DAE7034AEE",
+      "bsp_sha256": "4205820E5A500BF49DE525D2FE56840AE7FE021B1981F9099FBA91CB372A869B",
+      "nav_sha256": "AE292018FE90CF791F03794D783965D41114CEC0DF4802C5E88E738B22F06CB0",
+      "shell": {
+        "wallThickness": 40,
+        "perimeterWallThickness": 64,
+        "bboxArea": 66775941,
+        "footprintArea": 11100688,
+        "savedPercent": 83.4,
+        "sourceParts": 10,
+        "rectCount": 13,
+        "perimeterBoxes": 53,
+        "platformRise": 44,
+        "platformEdge": 60,
+        "floorZ": -768,
+        "ceilingZ": -192,
+        "tunnelCeilingZ": -428,
+        "halls": [
+          [
+            -5133.858262486216,
+            -3448.8188941241433,
+            -3559.055114486215,
+            -2346.4566905241436
+          ],
+          [
+            -1781.2569826018757,
+            -2199.505597248342,
+            -206.45383460187566,
+            -1097.1433936483422
+          ],
+          [
+            135.63206035314283,
+            1203.376055021441,
+            1710.4352083531428,
+            2305.7382586214408
+          ],
+          [
+            3559.055114486215,
+            2346.4566905241436,
+            5133.858262486216,
+            3448.8188941241433
+          ]
+        ],
+        "rects": [
+          [
+            -5173.86,
+            -3488.82,
+            -3519.06,
+            -3057.64
+          ],
+          [
+            -5173.86,
+            -3057.64,
+            -433.86,
+            -2737.64
+          ],
+          [
+            -5173.86,
+            -2737.64,
+            -3519.06,
+            -2306.46
+          ],
+          [
+            -753.86,
+            -2737.64,
+            -433.86,
+            -2239.51
+          ],
+          [
+            -1821.26,
+            -2239.51,
+            -166.45,
+            -1808.32
+          ],
+          [
+            -1821.26,
+            -1808.32,
+            1083.03,
+            -1488.32
+          ],
+          [
+            -1821.26,
+            -1488.32,
+            -166.45,
+            -1057.14
+          ],
+          [
+            763.03,
+            -1488.32,
+            1083.03,
+            1163.38
+          ],
+          [
+            95.63,
+            1163.38,
+            1750.44,
+            1594.56
+          ],
+          [
+            95.63,
+            1594.56,
+            4106.46,
+            1914.56
+          ],
+          [
+            95.63,
+            1914.56,
+            1750.44,
+            2345.74
+          ],
+          [
+            3786.46,
+            1914.56,
+            4106.46,
+            2306.46
+          ],
+          [
+            3519.06,
+            2306.46,
+            5173.86,
+            3488.82
+          ]
+        ],
+        "path": [
+          [
+            -4346.46,
+            -2897.64
+          ],
+          [
+            -593.86,
+            -2897.64
+          ],
+          [
+            -593.86,
+            -1648.32
+          ],
+          [
+            -993.86,
+            -1648.32
+          ],
+          [
+            923.03,
+            -1648.32
+          ],
+          [
+            923.03,
+            1754.56
+          ],
+          [
+            3946.46,
+            1754.56
+          ],
+          [
+            3946.46,
+            2897.64
+          ],
+          [
+            4346.46,
+            2897.64
+          ]
+        ]
+      },
+      "build": {
+        "vbsp_sec": 2,
+        "vvis_sec": 31,
+        "vrad_sec": 24,
+        "clusters": 4386,
+        "portals": 14123,
+        "avg_visible": 1403,
+        "total_visible": 6154290,
+        "vis_data_bytes": 3142265,
+        "degenerate_faces": 0,
+        "parallel_lines": 0
+      },
+      "audit_shell": {
+        "pass": true,
+        "point_entities_below_zero": 492,
+        "stray_points": 0,
+        "entity_brush_solids": 32,
+        "stray_entity_brushes": 0,
+        "world_solids_total": 2637,
+        "world_solids_under": 2173,
+        "stray_world_seal_solids": 214,
+        "stray_world_materials": {
+          "Tools/toolsskybox": 21,
+          "TOOLS/TOOLSNODRAW": 193
+        },
+        "stray_world_non_seal_samples": []
+      },
+      "nav": {
+        "area_count": 1590,
+        "components": 9,
+        "main_ratio_percent": 98.55,
+        "outside_main": 23,
+        "r494_strict_pass": false,
+        "r494_strict_reason": "连通块 9 > 阈值 8"
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": {
+          "mat.dominant<=45%": {
+            "状态": "PASS",
+            "数值": "18.28% (concrete/concrete_floor_01)"
+          },
+          "mat.top3<=75%": {
+            "状态": "PASS",
+            "数值": "45.66%"
+          },
+          "mat.distinct>=18": {
+            "状态": "PASS",
+            "数值": "40"
+          },
+          "mat.crosscheck<=3pp": {
+            "状态": "PASS",
+            "数值": "mat.mjs 18.28/45.66 vs qprobe 18.28/45.66"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "状态": "PASS",
+            "数值": "3.12% / 112 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "状态": "PASS",
+            "数值": "0.18%"
+          },
+          "roof.flat_ratio<=5%": {
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 3,146,646 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "状态": "PASS",
+            "数值": "0.948 (fogend 6,285u / farz 6,632u)"
+          },
+          "fog.end>=0.55*短边": {
+            "状态": "PASS",
+            "数值": "0.579 (fogend 6,285u / 短边 10,860u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "状态": "PASS",
+            "数值": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "状态": "NOT_MET",
+            "数值": "3 类 (glass/metal/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "状态": "INFO",
+            "数值": "-"
+          },
+          "nav.main_ratio>=0.95": {
+            "状态": "PASS",
+            "数值": "areas=1590 comps=9 main=98.55% outside=23 · r494 严口径 pass=False（连通块 9 > 阈值 8）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "状态": "PASS",
+            "数值": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "状态": "PASS",
+            "数值": "零 6.0% / 面均亮 160.2 / 11258 面（纯黑 90）"
+          },
+          "gen.brush_planes_unique": {
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2669"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "状态": "PASS",
+            "数值": "maxCoord=5,430u / faces=16110"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "状态": "PASS",
+            "数值": "numportals=14123 (余量 18645)"
+          },
+          "shot.overexposed<=0.25": {
+            "状态": "PASS",
+            "数值": "worst=18.16% (r620_metro_c1_shot_H2_01_b_-1387.56_-1798.32_-660.0_后.png) / 66 张 / 整组 mean 137.32"
+          },
+          "shot.too_dark(mean>=40)": {
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r620_metro_c1_shot_H1_01_r_-4740.16_-2747.64_-660.0_右.png mean=63.22"
+          },
+          "determinism.golden": {
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0"
+          }
+        }
+      },
+      "probe": {
+        "checks_fail": 0,
+        "checks_total": 14,
+        "counts": {
+          "coord2map/metro_wall_tile_a": 488,
+          "coord2map/metro_wall_tile_b": 354,
+          "coord2map/metro_platform_floor": 171,
+          "coord2map/metro_ceiling_panel": 64,
+          "coord2map/metro_light_tube": 30,
+          "coord2map/metro_tunnel_liner": 248,
+          "coord2map/metro_tactile_yellow": 155,
+          "coord2map/metro_map": 20,
+          "coord2map/metro_poster_a": 48,
+          "coord2map/metro_poster_b": 42,
+          "coord2map/metro_entrance_a": 4,
+          "coord2map/metro_entrance_b": 4,
+          "coord2map/shopfront": 0,
+          "coord2map/window_glass": 640,
+          "metro_sign_station_any": 48,
+          "metro_sign_direction_any": 41,
+          "metro_line_any": 198,
+          "prop_static": 28,
+          "prop_dynamic": 95,
+          "prop_door_rotating": 4,
+          "env_soundscape": 20,
+          "ambient_generic": 4,
+          "light": 197,
+          "subwaycar_mdl": 4,
+          "exit_sign_mdl": 12,
+          "door_interior_mdl": 4,
+          "metro_train_targetname": 4,
+          "metro_room_door_targetname": 2,
+          "leftover_models": {
+            "swamp_rock": 0,
+            "streetlight001": 0,
+            "ticketbooth_01": 0,
+            "firepipe01": 0
+          },
+          "train_cars_mdl_count": 4,
+          "brush_solids": 2669,
+          "max_coord": 5429.86,
+          "door_clear_width": 56
+        }
+      },
+      "score": {
+        "count": 66,
+        "worst_over": 0.1816,
+        "worst_over_name": "r620_metro_c1_shot_H2_01_b_-1387.56_-1798.32_-660.0_后.png",
+        "worst_over_max": 0.28,
+        "worst_over_max_name": "r620_metro_c1_shot_HUB_B3A_r_1434.84_1604.56_-660.0_右.png",
+        "worst_dark": 63.22,
+        "worst_dark_name": "r620_metro_c1_shot_H1_01_r_-4740.16_-2747.64_-660.0_右.png",
+        "dark_count": 0,
+        "dark_min": 40.0,
+        "over_max": 25.0,
+        "group_mean": 137.32,
+        "dark": [],
+        "frames": [
+          {
+            "file": "r620_metro_c1_shot_H1_01_b_-4740.16_-2747.64_-660.0_后.png",
+            "mean": 179.94,
+            "over": 0.1479,
+            "over_max": 0.1911
+          },
+          {
+            "file": "r620_metro_c1_shot_H1_01_d_-4740.16_-2747.64_-660.0_下.png",
+            "mean": 154.45,
+            "over": 0.0043,
+            "over_max": 0.0371
+          },
+          {
+            "file": "r620_metro_c1_shot_H1_01_f_-4740.16_-2747.64_-660.0_前.png",
+            "mean": 129.4,
+            "over": 0.0512,
+            "over_max": 0.0585
+          },
+          {
+            "file": "r620_metro_c1_shot_H1_01_l_-4740.16_-2747.64_-660.0_左.png",
+            "mean": 136.53,
+            "over": 0.0815,
+            "over_max": 0.1218
+          },
+          {
+            "file": "r620_metro_c1_shot_H1_01_r_-4740.16_-2747.64_-660.0_右.png",
+            "mean": 63.22,
+            "over": 0.0093,
+            "over_max": 0.0141
+          },
+          {
+            "file": "r620_metro_c1_shot_H1_01_u_-4740.16_-2747.64_-660.0_上.png",
+            "mean": 120.16,
+            "over": 0.0,
+            "over_max": 0.0006
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_b_-1387.56_-1798.32_-660.0_后.png",
+            "mean": 159.87,
+            "over": 0.1816,
+            "over_max": 0.2054
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_d_-1387.56_-1798.32_-660.0_下.png",
+            "mean": 149.14,
+            "over": 0.0053,
+            "over_max": 0.0099
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_f_-1387.56_-1798.32_-660.0_前.png",
+            "mean": 146.37,
+            "over": 0.0151,
+            "over_max": 0.0442
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_l_-1387.56_-1798.32_-660.0_左.png",
+            "mean": 128.05,
+            "over": 0.0422,
+            "over_max": 0.0779
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_r_-1387.56_-1798.32_-660.0_右.png",
+            "mean": 132.45,
+            "over": 0.0572,
+            "over_max": 0.1038
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_01_u_-1387.56_-1798.32_-660.0_上.png",
+            "mean": 99.14,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_b_-600.15_-1498.32_-660.0_后.png",
+            "mean": 157.77,
+            "over": 0.0228,
+            "over_max": 0.1083
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_d_-600.15_-1498.32_-660.0_下.png",
+            "mean": 178.25,
+            "over": 0.0276,
+            "over_max": 0.0343
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_f_-600.15_-1498.32_-660.0_前.png",
+            "mean": 167.8,
+            "over": 0.1171,
+            "over_max": 0.137
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_l_-600.15_-1498.32_-660.0_左.png",
+            "mean": 140.45,
+            "over": 0.039,
+            "over_max": 0.0977
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_r_-600.15_-1498.32_-660.0_右.png",
+            "mean": 142.0,
+            "over": 0.0588,
+            "over_max": 0.1038
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_02_u_-600.15_-1498.32_-660.0_上.png",
+            "mean": 141.74,
+            "over": 0.0002,
+            "over_max": 0.0036
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_b_923.03_-1648.32_-660.0_后.png",
+            "mean": 116.86,
+            "over": 0.0063,
+            "over_max": 0.0106
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_d_923.03_-1648.32_-660.0_下.png",
+            "mean": 127.94,
+            "over": 0.0015,
+            "over_max": 0.0024
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_f_923.03_-1648.32_-660.0_前.png",
+            "mean": 170.12,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_l_923.03_-1648.32_-660.0_左.png",
+            "mean": 100.25,
+            "over": 0.0002,
+            "over_max": 0.0003
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_r_923.03_-1648.32_-660.0_右.png",
+            "mean": 145.33,
+            "over": 0.0,
+            "over_max": 0.0002
+          },
+          {
+            "file": "r620_metro_c1_shot_H2_03_u_923.03_-1648.32_-660.0_上.png",
+            "mean": 146.53,
+            "over": 0.0001,
+            "over_max": 0.0006
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_b_3952.76_3047.64_-660.0_后.png",
+            "mean": 177.07,
+            "over": 0.1758,
+            "over_max": 0.1895
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_d_3952.76_3047.64_-660.0_下.png",
+            "mean": 154.69,
+            "over": 0.0031,
+            "over_max": 0.0314
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_f_3952.76_3047.64_-660.0_前.png",
+            "mean": 131.35,
+            "over": 0.0451,
+            "over_max": 0.0496
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_l_3952.76_3047.64_-660.0_左.png",
+            "mean": 136.35,
+            "over": 0.0737,
+            "over_max": 0.1223
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_r_3952.76_3047.64_-660.0_右.png",
+            "mean": 68.25,
+            "over": 0.0082,
+            "over_max": 0.0108
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_01_u_3952.76_3047.64_-660.0_上.png",
+            "mean": 120.9,
+            "over": 0.0,
+            "over_max": 0.0007
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_b_3946.46_1754.56_-660.0_后.png",
+            "mean": 111.37,
+            "over": 0.0006,
+            "over_max": 0.001
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_d_3946.46_1754.56_-660.0_下.png",
+            "mean": 112.34,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_f_3946.46_1754.56_-660.0_前.png",
+            "mean": 166.83,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_l_3946.46_1754.56_-660.0_左.png",
+            "mean": 105.48,
+            "over": 0.0057,
+            "over_max": 0.009
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_r_3946.46_1754.56_-660.0_右.png",
+            "mean": 166.13,
+            "over": 0.0,
+            "over_max": 0.0006
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_02_u_3946.46_1754.56_-660.0_上.png",
+            "mean": 141.78,
+            "over": 0.0,
+            "over_max": 0.0005
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_b_4649.98_2998.99_-684.0_后.png",
+            "mean": 165.72,
+            "over": 0.0094,
+            "over_max": 0.0639
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_d_4649.98_2998.99_-684.0_下.png",
+            "mean": 129.04,
+            "over": 0.0,
+            "over_max": 0.0004
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_f_4649.98_2998.99_-684.0_前.png",
+            "mean": 166.17,
+            "over": 0.0106,
+            "over_max": 0.0733
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_l_4649.98_2998.99_-684.0_左.png",
+            "mean": 164.54,
+            "over": 0.0089,
+            "over_max": 0.0636
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_r_4649.98_2998.99_-684.0_右.png",
+            "mean": 164.32,
+            "over": 0.0064,
+            "over_max": 0.0529
+          },
+          {
+            "file": "r620_metro_c1_shot_H3_03_u_4649.98_2998.99_-684.0_上.png",
+            "mean": 133.08,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_b_529.33_2002.59_-300.0_后.png",
+            "mean": 145.62,
+            "over": 0.1665,
+            "over_max": 0.1914
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_d_529.33_2002.59_-300.0_下.png",
+            "mean": 149.86,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_f_529.33_2002.59_-300.0_前.png",
+            "mean": 136.3,
+            "over": 0.0603,
+            "over_max": 0.0876
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_l_529.33_2002.59_-300.0_左.png",
+            "mean": 164.09,
+            "over": 0.12,
+            "over_max": 0.253
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_r_529.33_2002.59_-300.0_右.png",
+            "mean": 137.7,
+            "over": 0.0448,
+            "over_max": 0.0803
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B1_u_529.33_2002.59_-300.0_上.png",
+            "mean": 126.28,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_b_1080.51_1564.56_-480.0_后.png",
+            "mean": 135.37,
+            "over": 0.0366,
+            "over_max": 0.0492
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_d_1080.51_1564.56_-480.0_下.png",
+            "mean": 150.64,
+            "over": 0.0,
+            "over_max": 0.0003
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_f_1080.51_1564.56_-480.0_前.png",
+            "mean": 147.37,
+            "over": 0.1265,
+            "over_max": 0.148
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_l_1080.51_1564.56_-480.0_左.png",
+            "mean": 136.33,
+            "over": 0.0598,
+            "over_max": 0.0906
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_r_1080.51_1564.56_-480.0_右.png",
+            "mean": 141.79,
+            "over": 0.0244,
+            "over_max": 0.0887
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B2_u_1080.51_1564.56_-480.0_上.png",
+            "mean": 131.98,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_b_1434.84_1604.56_-660.0_后.png",
+            "mean": 111.61,
+            "over": 0.026,
+            "over_max": 0.0305
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_d_1434.84_1604.56_-660.0_下.png",
+            "mean": 125.23,
+            "over": 0.0049,
+            "over_max": 0.0724
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_f_1434.84_1604.56_-660.0_前.png",
+            "mean": 147.56,
+            "over": 0.0501,
+            "over_max": 0.1207
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_l_1434.84_1604.56_-660.0_左.png",
+            "mean": 132.63,
+            "over": 0.0543,
+            "over_max": 0.0831
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_r_1434.84_1604.56_-660.0_右.png",
+            "mean": 174.09,
+            "over": 0.1494,
+            "over_max": 0.28
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3A_u_1434.84_1604.56_-660.0_上.png",
+            "mean": 105.81,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_b_1119.88_1564.56_-660.0_后.png",
+            "mean": 117.7,
+            "over": 0.0655,
+            "over_max": 0.0723
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_d_1119.88_1564.56_-660.0_下.png",
+            "mean": 116.91,
+            "over": 0.0,
+            "over_max": 0.0021
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_f_1119.88_1564.56_-660.0_前.png",
+            "mean": 135.57,
+            "over": 0.1091,
+            "over_max": 0.1425
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_l_1119.88_1564.56_-660.0_左.png",
+            "mean": 90.13,
+            "over": 0.0126,
+            "over_max": 0.026
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_r_1119.88_1564.56_-660.0_右.png",
+            "mean": 138.66,
+            "over": 0.1032,
+            "over_max": 0.1199
+          },
+          {
+            "file": "r620_metro_c1_shot_HUB_B3B_u_1119.88_1564.56_-660.0_上.png",
+            "mean": 114.51,
+            "over": 0.0007,
+            "over_max": 0.0009
+          }
+        ]
+      },
+      "shelter": {
+        "entities_total": 514,
+        "inside_forbidden_count": 0,
+        "inside_hang_sign_lights_count": 0,
+        "inside_nameboard_brushes_count": 0,
+        "nameboard_brushes_total": 12,
+        "legacy_luggage_pile_models": 0,
+        "map_counts": {
+          "metro_train": 4,
+          "metro_train_target": 4,
+          "bench_indoor": 16,
+          "metro_bench_target": 16,
+          "metro_station_junk_or_luggage": 30,
+          "garbage_can_total": 16
+        },
+        "furniture_models": {
+          "garbage_can002.mdl": 16
+        },
+        "pass_flags": {
+          "pass_inside_zero": true,
+          "pass_hang_lights_zero": true,
+          "pass_nameboard_zero": true,
+          "pass_no_luggage_pile": true
+        }
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 64,
+          "black": 0,
+          "overexposed": 2,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [
+            "HUB_B1_左",
+            "HUB_B3A_右"
+          ],
+          "contaminated_list": [],
+          "pass": false,
+          "mean_min": 62.8,
+          "mean_max": 181.1,
+          "name_prefix": "r620_metro_c1",
+          "plan_json": "D:\\L4D2_Work\\_r620_work\\plans\\metro_c1_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-24 23:50:43"
+        }
+      }
+    },
+    "metro_c2": {
+      "vmf_bytes": 4667769,
+      "bsp_bytes": 13824688,
+      "nav_bytes": 956425,
+      "vmf_sha256": "36D8DD9149F1E4AE858F4D1BDF132B40DFA96183A1C64A2496912CC85C059360",
+      "bsp_sha256": "84C599D1CE1ADF703DAF8658A9BD9702A5DDF577E8BFDEFEE3E7D94D2C1A9BE2",
+      "nav_sha256": "36A6086B951A635A030DC58F8B1AB9255D3CC00AFBFE0C2C5576DCFF7D3B8D47",
+      "shell": {
+        "wallThickness": 40,
+        "perimeterWallThickness": 64,
+        "bboxArea": 66775941,
+        "footprintArea": 11650186,
+        "savedPercent": 82.6,
+        "sourceParts": 10,
+        "rectCount": 13,
+        "perimeterBoxes": 53,
+        "platformRise": 44,
+        "platformEdge": 60,
+        "floorZ": -768,
+        "ceilingZ": -192,
+        "tunnelCeilingZ": -428,
+        "halls": [
+          [
+            -3716.535429284162,
+            -4919.685034358244,
+            -2078.740155364162,
+            -3773.2283426142435
+          ],
+          [
+            -2079.080520394444,
+            -1825.8448291498212,
+            -441.2852464744442,
+            -679.3881374058211
+          ],
+          [
+            -534.933865802839,
+            1330.2008789240094,
+            1102.8614081171609,
+            2476.6575706680096
+          ],
+          [
+            2078.740155364162,
+            3773.2283426142435,
+            3716.535429284162,
+            4919.685034358244
+          ]
+        ],
+        "rects": [
+          [
+            -3756.54,
+            -4959.69,
+            -2038.74,
+            -4506.46
+          ],
+          [
+            -3756.54,
+            -4506.46,
+            -700.18,
+            -4186.46
+          ],
+          [
+            -3756.54,
+            -4186.46,
+            -2038.74,
+            -3733.23
+          ],
+          [
+            -1020.18,
+            -4186.46,
+            -700.18,
+            -1865.84
+          ],
+          [
+            -2119.08,
+            -1865.84,
+            -401.29,
+            -1412.62
+          ],
+          [
+            -2119.08,
+            -1412.62,
+            443.96,
+            -1092.62
+          ],
+          [
+            -2119.08,
+            -1092.62,
+            -401.29,
+            -639.39
+          ],
+          [
+            123.96,
+            -1092.62,
+            443.96,
+            1290.2
+          ],
+          [
+            -574.93,
+            1290.2,
+            1142.86,
+            1743.43
+          ],
+          [
+            -574.93,
+            1743.43,
+            2657.64,
+            2063.43
+          ],
+          [
+            -574.93,
+            2063.43,
+            1142.86,
+            2516.66
+          ],
+          [
+            2337.64,
+            2063.43,
+            2657.64,
+            3733.23
+          ],
+          [
+            2038.74,
+            3733.23,
+            3756.54,
+            4959.69
+          ]
+        ],
+        "path": [
+          [
+            -2897.64,
+            -4346.46
+          ],
+          [
+            -860.18,
+            -4346.46
+          ],
+          [
+            -860.18,
+            -1252.62
+          ],
+          [
+            -1260.18,
+            -1252.62
+          ],
+          [
+            283.96,
+            -1252.62
+          ],
+          [
+            283.96,
+            1903.43
+          ],
+          [
+            2497.64,
+            1903.43
+          ],
+          [
+            2497.64,
+            4346.46
+          ],
+          [
+            2897.64,
+            4346.46
+          ]
+        ]
+      },
+      "build": {
+        "vbsp_sec": 2,
+        "vvis_sec": 36,
+        "vrad_sec": 23,
+        "clusters": 4421,
+        "portals": 14479,
+        "avg_visible": 1439,
+        "total_visible": 6365181,
+        "vis_data_bytes": 3246881,
+        "degenerate_faces": 0,
+        "parallel_lines": 0
+      },
+      "audit_shell": {
+        "pass": true,
+        "point_entities_below_zero": 487,
+        "stray_points": 0,
+        "entity_brush_solids": 32,
+        "stray_entity_brushes": 0,
+        "world_solids_total": 2613,
+        "world_solids_under": 2151,
+        "stray_world_seal_solids": 161,
+        "stray_world_materials": {
+          "Tools/toolsskybox": 20,
+          "TOOLS/TOOLSNODRAW": 141
+        },
+        "stray_world_non_seal_samples": []
+      },
+      "nav": {
+        "area_count": 1495,
+        "components": 11,
+        "main_ratio_percent": 98.13,
+        "outside_main": 28,
+        "r494_strict_pass": false,
+        "r494_strict_reason": "连通块 11 > 阈值 8"
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": {
+          "mat.dominant<=45%": {
+            "状态": "PASS",
+            "数值": "18.64% (concrete/concrete_floor_01)"
+          },
+          "mat.top3<=75%": {
+            "状态": "PASS",
+            "数值": "45.61%"
+          },
+          "mat.distinct>=18": {
+            "状态": "PASS",
+            "数值": "40"
+          },
+          "mat.crosscheck<=3pp": {
+            "状态": "PASS",
+            "数值": "mat.mjs 18.64/45.61 vs qprobe 18.64/45.60"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "状态": "PASS",
+            "数值": "2.88% / 106 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "状态": "PASS",
+            "数值": "0.17%"
+          },
+          "roof.flat_ratio<=5%": {
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 3,146,646 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "状态": "PASS",
+            "数值": "0.948 (fogend 6,130u / farz 6,469u)"
+          },
+          "fog.end>=0.55*短边": {
+            "状态": "PASS",
+            "数值": "0.578 (fogend 6,130u / 短边 10,601u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "状态": "PASS",
+            "数值": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "状态": "NOT_MET",
+            "数值": "3 类 (glass/metal/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "状态": "INFO",
+            "数值": "-"
+          },
+          "nav.main_ratio>=0.95": {
+            "状态": "PASS",
+            "数值": "areas=1495 comps=11 main=98.13% outside=28 · r494 严口径 pass=False（连通块 11 > 阈值 8）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "状态": "PASS",
+            "数值": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "状态": "PASS",
+            "数值": "零 5.7% / 面均亮 156.6 / 11313 面（纯黑 79）"
+          },
+          "gen.brush_planes_unique": {
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2645"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "状态": "PASS",
+            "数值": "maxCoord=5,300u / faces=15962"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "状态": "PASS",
+            "数值": "numportals=14479 (余量 18289)"
+          },
+          "shot.overexposed<=0.25": {
+            "状态": "PASS",
+            "数值": "worst=19.52% (r620_metro_c2_shot_H1_01_b_-3307.09_-4196.46_-660.0_后.png) / 66 张 / 整组 mean 136.46"
+          },
+          "shot.too_dark(mean>=40)": {
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r620_metro_c2_shot_H3_01_r_2488.19_4496.46_-660.0_右.png mean=68.83"
+          },
+          "determinism.golden": {
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0"
+          }
+        }
+      },
+      "probe": {
+        "checks_fail": 0,
+        "checks_total": 14,
+        "counts": {
+          "coord2map/metro_wall_tile_a": 488,
+          "coord2map/metro_wall_tile_b": 344,
+          "coord2map/metro_platform_floor": 164,
+          "coord2map/metro_ceiling_panel": 72,
+          "coord2map/metro_light_tube": 31,
+          "coord2map/metro_tunnel_liner": 278,
+          "coord2map/metro_tactile_yellow": 155,
+          "coord2map/metro_map": 20,
+          "coord2map/metro_poster_a": 48,
+          "coord2map/metro_poster_b": 42,
+          "coord2map/metro_entrance_a": 4,
+          "coord2map/metro_entrance_b": 4,
+          "coord2map/shopfront": 0,
+          "coord2map/window_glass": 640,
+          "metro_sign_station_any": 44,
+          "metro_sign_direction_any": 41,
+          "metro_line_any": 198,
+          "prop_static": 28,
+          "prop_dynamic": 94,
+          "prop_door_rotating": 4,
+          "env_soundscape": 21,
+          "ambient_generic": 4,
+          "light": 194,
+          "subwaycar_mdl": 4,
+          "exit_sign_mdl": 12,
+          "door_interior_mdl": 4,
+          "metro_train_targetname": 4,
+          "metro_room_door_targetname": 2,
+          "leftover_models": {
+            "swamp_rock": 0,
+            "streetlight001": 0,
+            "ticketbooth_01": 0,
+            "firepipe01": 0
+          },
+          "train_cars_mdl_count": 4,
+          "brush_solids": 2645,
+          "max_coord": 5300.41,
+          "door_clear_width": 56
+        }
+      },
+      "score": {
+        "count": 66,
+        "worst_over": 0.1952,
+        "worst_over_name": "r620_metro_c2_shot_H1_01_b_-3307.09_-4196.46_-660.0_后.png",
+        "worst_over_max": 0.3171,
+        "worst_over_max_name": "r620_metro_c2_shot_HUB_B3A_r_816.25_1753.43_-660.0_右.png",
+        "worst_dark": 68.83,
+        "worst_dark_name": "r620_metro_c2_shot_H3_01_r_2488.19_4496.46_-660.0_右.png",
+        "dark_count": 0,
+        "dark_min": 40.0,
+        "over_max": 25.0,
+        "group_mean": 136.46,
+        "dark": [],
+        "frames": [
+          {
+            "file": "r620_metro_c2_shot_H1_01_b_-3307.09_-4196.46_-660.0_后.png",
+            "mean": 189.97,
+            "over": 0.1952,
+            "over_max": 0.2208
+          },
+          {
+            "file": "r620_metro_c2_shot_H1_01_d_-3307.09_-4196.46_-660.0_下.png",
+            "mean": 157.5,
+            "over": 0.0037,
+            "over_max": 0.0289
+          },
+          {
+            "file": "r620_metro_c2_shot_H1_01_f_-3307.09_-4196.46_-660.0_前.png",
+            "mean": 128.39,
+            "over": 0.0282,
+            "over_max": 0.0372
+          },
+          {
+            "file": "r620_metro_c2_shot_H1_01_l_-3307.09_-4196.46_-660.0_左.png",
+            "mean": 139.33,
+            "over": 0.0898,
+            "over_max": 0.1275
+          },
+          {
+            "file": "r620_metro_c2_shot_H1_01_r_-3307.09_-4196.46_-660.0_右.png",
+            "mean": 71.81,
+            "over": 0.0091,
+            "over_max": 0.0142
+          },
+          {
+            "file": "r620_metro_c2_shot_H1_01_u_-3307.09_-4196.46_-660.0_上.png",
+            "mean": 116.55,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_b_-1669.63_-1402.62_-660.0_后.png",
+            "mean": 166.05,
+            "over": 0.1865,
+            "over_max": 0.2066
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_d_-1669.63_-1402.62_-660.0_下.png",
+            "mean": 146.91,
+            "over": 0.0048,
+            "over_max": 0.0074
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_f_-1669.63_-1402.62_-660.0_前.png",
+            "mean": 150.87,
+            "over": 0.015,
+            "over_max": 0.0497
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_l_-1669.63_-1402.62_-660.0_左.png",
+            "mean": 127.84,
+            "over": 0.0491,
+            "over_max": 0.0842
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_r_-1669.63_-1402.62_-660.0_右.png",
+            "mean": 134.68,
+            "over": 0.063,
+            "over_max": 0.1221
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_01_u_-1669.63_-1402.62_-660.0_上.png",
+            "mean": 110.75,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_b_-850.73_-1102.62_-660.0_后.png",
+            "mean": 158.72,
+            "over": 0.0232,
+            "over_max": 0.119
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_d_-850.73_-1102.62_-660.0_下.png",
+            "mean": 177.0,
+            "over": 0.0206,
+            "over_max": 0.0263
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_f_-850.73_-1102.62_-660.0_前.png",
+            "mean": 169.49,
+            "over": 0.1235,
+            "over_max": 0.1437
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_l_-850.73_-1102.62_-660.0_左.png",
+            "mean": 143.46,
+            "over": 0.0421,
+            "over_max": 0.1193
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_r_-850.73_-1102.62_-660.0_右.png",
+            "mean": 139.99,
+            "over": 0.0672,
+            "over_max": 0.1101
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_02_u_-850.73_-1102.62_-660.0_上.png",
+            "mean": 144.9,
+            "over": 0.0007,
+            "over_max": 0.0134
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_b_283.96_-1252.62_-660.0_后.png",
+            "mean": 111.35,
+            "over": 0.0034,
+            "over_max": 0.0101
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_d_283.96_-1252.62_-660.0_下.png",
+            "mean": 107.68,
+            "over": 0.0,
+            "over_max": 0.0004
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_f_283.96_-1252.62_-660.0_前.png",
+            "mean": 169.64,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_l_283.96_-1252.62_-660.0_左.png",
+            "mean": 95.32,
+            "over": 0.0,
+            "over_max": 0.0002
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_r_283.96_-1252.62_-660.0_右.png",
+            "mean": 137.39,
+            "over": 0.0,
+            "over_max": 0.0002
+          },
+          {
+            "file": "r620_metro_c2_shot_H2_03_u_283.96_-1252.62_-660.0_上.png",
+            "mean": 133.99,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_b_2488.19_4496.46_-660.0_后.png",
+            "mean": 173.42,
+            "over": 0.1699,
+            "over_max": 0.1823
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_d_2488.19_4496.46_-660.0_下.png",
+            "mean": 159.0,
+            "over": 0.0191,
+            "over_max": 0.0357
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_f_2488.19_4496.46_-660.0_前.png",
+            "mean": 127.11,
+            "over": 0.039,
+            "over_max": 0.0446
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_l_2488.19_4496.46_-660.0_左.png",
+            "mean": 144.83,
+            "over": 0.0991,
+            "over_max": 0.1443
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_r_2488.19_4496.46_-660.0_右.png",
+            "mean": 68.83,
+            "over": 0.0064,
+            "over_max": 0.0099
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_01_u_2488.19_4496.46_-660.0_上.png",
+            "mean": 115.79,
+            "over": 0.0,
+            "over_max": 0.0005
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_b_2497.64_1903.43_-660.0_后.png",
+            "mean": 106.3,
+            "over": 0.0016,
+            "over_max": 0.0026
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_d_2497.64_1903.43_-660.0_下.png",
+            "mean": 113.78,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_f_2497.64_1903.43_-660.0_前.png",
+            "mean": 168.1,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_l_2497.64_1903.43_-660.0_左.png",
+            "mean": 102.9,
+            "over": 0.0007,
+            "over_max": 0.0008
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_r_2497.64_1903.43_-660.0_右.png",
+            "mean": 156.11,
+            "over": 0.0002,
+            "over_max": 0.0005
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_02_u_2497.64_1903.43_-660.0_上.png",
+            "mean": 136.52,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_b_3131.41_4564.97_-684.0_后.png",
+            "mean": 164.94,
+            "over": 0.0092,
+            "over_max": 0.0656
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_d_3131.41_4564.97_-684.0_下.png",
+            "mean": 127.97,
+            "over": 0.0,
+            "over_max": 0.0003
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_f_3131.41_4564.97_-684.0_前.png",
+            "mean": 166.64,
+            "over": 0.0094,
+            "over_max": 0.0774
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_l_3131.41_4564.97_-684.0_左.png",
+            "mean": 164.31,
+            "over": 0.0089,
+            "over_max": 0.0637
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_r_3131.41_4564.97_-684.0_右.png",
+            "mean": 170.04,
+            "over": 0.0087,
+            "over_max": 0.062
+          },
+          {
+            "file": "r620_metro_c2_shot_H3_03_u_3131.41_4564.97_-684.0_上.png",
+            "mean": 135.82,
+            "over": 0.0,
+            "over_max": 0.0002
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_b_-125.49_2161.38_-300.0_后.png",
+            "mean": 140.32,
+            "over": 0.1551,
+            "over_max": 0.19
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_d_-125.49_2161.38_-300.0_下.png",
+            "mean": 148.81,
+            "over": 0.0,
+            "over_max": 0.0092
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_f_-125.49_2161.38_-300.0_前.png",
+            "mean": 132.06,
+            "over": 0.0467,
+            "over_max": 0.0821
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_l_-125.49_2161.38_-300.0_左.png",
+            "mean": 153.04,
+            "over": 0.0363,
+            "over_max": 0.2296
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_r_-125.49_2161.38_-300.0_右.png",
+            "mean": 130.07,
+            "over": 0.0335,
+            "over_max": 0.0679
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B1_u_-125.49_2161.38_-300.0_上.png",
+            "mean": 114.56,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_b_447.74_1713.43_-480.0_后.png",
+            "mean": 128.93,
+            "over": 0.0219,
+            "over_max": 0.0641
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_d_447.74_1713.43_-480.0_下.png",
+            "mean": 178.14,
+            "over": 0.0006,
+            "over_max": 0.0431
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_f_447.74_1713.43_-480.0_前.png",
+            "mean": 145.86,
+            "over": 0.1006,
+            "over_max": 0.1544
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_l_447.74_1713.43_-480.0_左.png",
+            "mean": 125.73,
+            "over": 0.0365,
+            "over_max": 0.131
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_r_447.74_1713.43_-480.0_右.png",
+            "mean": 139.92,
+            "over": 0.0019,
+            "over_max": 0.1899
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B2_u_447.74_1713.43_-480.0_上.png",
+            "mean": 118.27,
+            "over": 0.0,
+            "over_max": 0.0003
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_b_816.25_1753.43_-660.0_后.png",
+            "mean": 116.38,
+            "over": 0.0187,
+            "over_max": 0.0416
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_d_816.25_1753.43_-660.0_下.png",
+            "mean": 114.83,
+            "over": 0.0006,
+            "over_max": 0.0367
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_f_816.25_1753.43_-660.0_前.png",
+            "mean": 146.73,
+            "over": 0.055,
+            "over_max": 0.1736
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_l_816.25_1753.43_-660.0_左.png",
+            "mean": 130.41,
+            "over": 0.0281,
+            "over_max": 0.098
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_r_816.25_1753.43_-660.0_右.png",
+            "mean": 171.88,
+            "over": 0.112,
+            "over_max": 0.3171
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3A_u_816.25_1753.43_-660.0_上.png",
+            "mean": 111.41,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_b_488.69_1713.43_-660.0_后.png",
+            "mean": 119.72,
+            "over": 0.0475,
+            "over_max": 0.0796
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_d_488.69_1713.43_-660.0_下.png",
+            "mean": 126.2,
+            "over": 0.0034,
+            "over_max": 0.0255
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_f_488.69_1713.43_-660.0_前.png",
+            "mean": 139.84,
+            "over": 0.0883,
+            "over_max": 0.1648
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_l_488.69_1713.43_-660.0_左.png",
+            "mean": 95.54,
+            "over": 0.0056,
+            "over_max": 0.0461
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_r_488.69_1713.43_-660.0_右.png",
+            "mean": 136.05,
+            "over": 0.0855,
+            "over_max": 0.1304
+          },
+          {
+            "file": "r620_metro_c2_shot_HUB_B3B_u_488.69_1713.43_-660.0_上.png",
+            "mean": 109.88,
+            "over": 0.0006,
+            "over_max": 0.0031
+          }
+        ]
+      },
+      "shelter": {
+        "entities_total": 509,
+        "inside_forbidden_count": 0,
+        "inside_hang_sign_lights_count": 0,
+        "inside_nameboard_brushes_count": 0,
+        "nameboard_brushes_total": 11,
+        "legacy_luggage_pile_models": 0,
+        "map_counts": {
+          "metro_train": 4,
+          "metro_train_target": 4,
+          "bench_indoor": 15,
+          "metro_bench_target": 15,
+          "metro_station_junk_or_luggage": 31,
+          "garbage_can_total": 16
+        },
+        "furniture_models": {
+          "garbage_can002.mdl": 16
+        },
+        "pass_flags": {
+          "pass_inside_zero": true,
+          "pass_hang_lights_zero": true,
+          "pass_nameboard_zero": true,
+          "pass_no_luggage_pile": true
+        }
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 65,
+          "black": 0,
+          "overexposed": 1,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [
+            "HUB_B3A_右"
+          ],
+          "contaminated_list": [],
+          "pass": false,
+          "mean_min": 68.4,
+          "mean_max": 190.8,
+          "name_prefix": "r620_metro_c2",
+          "plan_json": "D:\\L4D2_Work\\_r620_work\\plans\\metro_c2_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-25 00:08:01"
+        }
+      }
+    },
+    "metro_c3": {
+      "vmf_bytes": 4746475,
+      "bsp_bytes": 13924880,
+      "nav_bytes": 1162279,
+      "vmf_sha256": "BB2C1149428B478D7686F6DDD4063BC758C44E7543D21C0B5FE8022F9A5D2D82",
+      "bsp_sha256": "9984CA8B9CA54DAD8301403444A11143F1C25701932BAC28E6EB65F6F44B9DAD",
+      "nav_sha256": "87050D500DEC85491163DEF54563842A584D868047DB31E908ACC4B8C2AF24CD",
+      "shell": {
+        "wallThickness": 40,
+        "perimeterWallThickness": 64,
+        "bboxArea": 66775941,
+        "footprintArea": 12221904,
+        "savedPercent": 81.7,
+        "sourceParts": 10,
+        "rectCount": 13,
+        "perimeterBoxes": 53,
+        "platformRise": 44,
+        "platformEdge": 60,
+        "floorZ": -768,
+        "ceilingZ": -192,
+        "tunnelCeilingZ": -428,
+        "halls": [
+          [
+            -5196.850388406216,
+            -3492.9133822681433,
+            -3496.062988566215,
+            -2302.3622023801436
+          ],
+          [
+            -2236.48170647842,
+            -1655.2511884575256,
+            -535.6943066384199,
+            -464.7000085695257
+          ],
+          [
+            1106.78188596724,
+            -391.931360423705,
+            2807.56928580724,
+            798.619819464295
+          ],
+          [
+            3496.062988566215,
+            2302.3622023801436,
+            5196.850388406216,
+            3492.9133822681433
+          ]
+        ],
+        "rects": [
+          [
+            -5236.85,
+            -3532.91,
+            -3456.06,
+            -3057.64
+          ],
+          [
+            -5236.85,
+            -3057.64,
+            -826.09,
+            -2737.64
+          ],
+          [
+            -5236.85,
+            -2737.64,
+            -3456.06,
+            -2262.36
+          ],
+          [
+            -1146.09,
+            -2737.64,
+            -826.09,
+            -1695.25
+          ],
+          [
+            -2276.48,
+            -1695.25,
+            -495.69,
+            -1219.98
+          ],
+          [
+            -2276.48,
+            -1219.98,
+            2117.18,
+            -899.98
+          ],
+          [
+            -2276.48,
+            -899.98,
+            -495.69,
+            -424.7
+          ],
+          [
+            1797.18,
+            -899.98,
+            2117.18,
+            -431.93
+          ],
+          [
+            1066.78,
+            -431.93,
+            2847.57,
+            43.34
+          ],
+          [
+            1066.78,
+            43.34,
+            4106.46,
+            363.34
+          ],
+          [
+            1066.78,
+            363.34,
+            2847.57,
+            838.62
+          ],
+          [
+            3786.46,
+            363.34,
+            4106.46,
+            2262.36
+          ],
+          [
+            3456.06,
+            2262.36,
+            5236.85,
+            3532.91
+          ]
+        ],
+        "path": [
+          [
+            -4346.46,
+            -2897.64
+          ],
+          [
+            -986.09,
+            -2897.64
+          ],
+          [
+            -986.09,
+            -1059.98
+          ],
+          [
+            -1386.09,
+            -1059.98
+          ],
+          [
+            1957.18,
+            -1059.98
+          ],
+          [
+            1957.18,
+            203.34
+          ],
+          [
+            3946.46,
+            203.34
+          ],
+          [
+            3946.46,
+            2897.64
+          ],
+          [
+            4346.46,
+            2897.64
+          ]
+        ]
+      },
+      "build": {
+        "vbsp_sec": 2,
+        "vvis_sec": 31,
+        "vrad_sec": 23,
+        "clusters": 4357,
+        "portals": 14079,
+        "avg_visible": 1486,
+        "total_visible": 6474594,
+        "vis_data_bytes": 3131020,
+        "degenerate_faces": 0,
+        "parallel_lines": 0
+      },
+      "audit_shell": {
+        "pass": true,
+        "point_entities_below_zero": 494,
+        "stray_points": 0,
+        "entity_brush_solids": 32,
+        "stray_entity_brushes": 0,
+        "world_solids_total": 2655,
+        "world_solids_under": 2192,
+        "stray_world_seal_solids": 167,
+        "stray_world_materials": {
+          "Tools/toolsskybox": 23,
+          "TOOLS/TOOLSNODRAW": 144
+        },
+        "stray_world_non_seal_samples": []
+      },
+      "nav": {
+        "area_count": 1651,
+        "components": 10,
+        "main_ratio_percent": 99.15,
+        "outside_main": 14,
+        "r494_strict_pass": false,
+        "r494_strict_reason": "连通块 10 > 阈值 8"
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": {
+          "mat.dominant<=45%": {
+            "状态": "PASS",
+            "数值": "18.87% (concrete/concrete_floor_01)"
+          },
+          "mat.top3<=75%": {
+            "状态": "PASS",
+            "数值": "45.06%"
+          },
+          "mat.distinct>=18": {
+            "状态": "PASS",
+            "数值": "40"
+          },
+          "mat.crosscheck<=3pp": {
+            "状态": "PASS",
+            "数值": "mat.mjs 18.87/45.06 vs qprobe 18.87/45.07"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "状态": "PASS",
+            "数值": "2.43% / 101 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "状态": "PASS",
+            "数值": "0.15%"
+          },
+          "roof.flat_ratio<=5%": {
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 3,146,646 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "状态": "PASS",
+            "数值": "0.948 (fogend 6,361u / farz 6,712u)"
+          },
+          "fog.end>=0.55*短边": {
+            "状态": "PASS",
+            "数值": "0.579 (fogend 6,361u / 短边 10,986u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "状态": "PASS",
+            "数值": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "状态": "NOT_MET",
+            "数值": "3 类 (glass/metal/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "状态": "INFO",
+            "数值": "-"
+          },
+          "nav.main_ratio>=0.95": {
+            "状态": "PASS",
+            "数值": "areas=1651 comps=10 main=99.15% outside=14 · r494 严口径 pass=False（连通块 10 > 阈值 8）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "状态": "PASS",
+            "数值": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "状态": "PASS",
+            "数值": "零 6.0% / 面均亮 161.4 / 11262 面（纯黑 94）"
+          },
+          "gen.brush_planes_unique": {
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2687"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "状态": "PASS",
+            "数值": "maxCoord=5,493u / faces=16214"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "状态": "PASS",
+            "数值": "numportals=14079 (余量 18689)"
+          },
+          "shot.overexposed<=0.25": {
+            "状态": "PASS",
+            "数值": "worst=16.77% (r620_metro_c3_shot_H1_01_b_-4771.65_-2747.64_-660.0_后.png) / 66 张 / 整组 mean 118.89"
+          },
+          "shot.too_dark(mean>=40)": {
+            "状态": "PASS",
+            "数值": "暗片 0/66 张；最暗 r620_metro_c3_shot_H3_01_r_3921.26_3047.64_-660.0_右.png mean=65.27"
+          },
+          "determinism.golden": {
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0"
+          }
+        }
+      },
+      "probe": {
+        "checks_fail": 0,
+        "checks_total": 14,
+        "counts": {
+          "coord2map/metro_wall_tile_a": 488,
+          "coord2map/metro_wall_tile_b": 344,
+          "coord2map/metro_platform_floor": 165,
+          "coord2map/metro_ceiling_panel": 64,
+          "coord2map/metro_light_tube": 30,
+          "coord2map/metro_tunnel_liner": 278,
+          "coord2map/metro_tactile_yellow": 305,
+          "coord2map/metro_map": 20,
+          "coord2map/metro_poster_a": 60,
+          "coord2map/metro_poster_b": 50,
+          "coord2map/metro_entrance_a": 4,
+          "coord2map/metro_entrance_b": 4,
+          "coord2map/shopfront": 0,
+          "coord2map/window_glass": 640,
+          "metro_sign_station_any": 44,
+          "metro_sign_direction_any": 41,
+          "metro_line_any": 48,
+          "prop_static": 31,
+          "prop_dynamic": 92,
+          "prop_door_rotating": 4,
+          "env_soundscape": 20,
+          "ambient_generic": 4,
+          "light": 200,
+          "subwaycar_mdl": 4,
+          "exit_sign_mdl": 12,
+          "door_interior_mdl": 4,
+          "metro_train_targetname": 4,
+          "metro_room_door_targetname": 2,
+          "leftover_models": {
+            "swamp_rock": 0,
+            "streetlight001": 0,
+            "ticketbooth_01": 0,
+            "firepipe01": 0
+          },
+          "train_cars_mdl_count": 4,
+          "brush_solids": 2687,
+          "max_coord": 5492.85,
+          "door_clear_width": 56
+        }
+      },
+      "score": {
+        "count": 66,
+        "worst_over": 0.1677,
+        "worst_over_name": "r620_metro_c3_shot_H1_01_b_-4771.65_-2747.64_-660.0_后.png",
+        "worst_over_max": 0.1984,
+        "worst_over_max_name": "r620_metro_c3_shot_H2_01_b_-1811.28_-1209.98_-660.0_后.png",
+        "worst_dark": 65.27,
+        "worst_dark_name": "r620_metro_c3_shot_H3_01_r_3921.26_3047.64_-660.0_右.png",
+        "dark_count": 0,
+        "dark_min": 40.0,
+        "over_max": 25.0,
+        "group_mean": 118.89,
+        "dark": [],
+        "frames": [
+          {
+            "file": "r620_metro_c3_shot_H1_01_b_-4771.65_-2747.64_-660.0_后.png",
+            "mean": 166.51,
+            "over": 0.1677,
+            "over_max": 0.1753
+          },
+          {
+            "file": "r620_metro_c3_shot_H1_01_d_-4771.65_-2747.64_-660.0_下.png",
+            "mean": 143.59,
+            "over": 0.0007,
+            "over_max": 0.004
+          },
+          {
+            "file": "r620_metro_c3_shot_H1_01_f_-4771.65_-2747.64_-660.0_前.png",
+            "mean": 109.45,
+            "over": 0.0106,
+            "over_max": 0.0142
+          },
+          {
+            "file": "r620_metro_c3_shot_H1_01_l_-4771.65_-2747.64_-660.0_左.png",
+            "mean": 113.16,
+            "over": 0.0103,
+            "over_max": 0.0238
+          },
+          {
+            "file": "r620_metro_c3_shot_H1_01_r_-4771.65_-2747.64_-660.0_右.png",
+            "mean": 65.48,
+            "over": 0.0059,
+            "over_max": 0.0078
+          },
+          {
+            "file": "r620_metro_c3_shot_H1_01_u_-4771.65_-2747.64_-660.0_上.png",
+            "mean": 112.64,
+            "over": 0.0,
+            "over_max": 0.0005
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_b_-1811.28_-1209.98_-660.0_后.png",
+            "mean": 150.3,
+            "over": 0.1585,
+            "over_max": 0.1984
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_d_-1811.28_-1209.98_-660.0_下.png",
+            "mean": 130.24,
+            "over": 0.0017,
+            "over_max": 0.0046
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_f_-1811.28_-1209.98_-660.0_前.png",
+            "mean": 125.15,
+            "over": 0.0018,
+            "over_max": 0.009
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_l_-1811.28_-1209.98_-660.0_左.png",
+            "mean": 104.16,
+            "over": 0.0325,
+            "over_max": 0.0524
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_r_-1811.28_-1209.98_-660.0_右.png",
+            "mean": 113.65,
+            "over": 0.0105,
+            "over_max": 0.073
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_01_u_-1811.28_-1209.98_-660.0_上.png",
+            "mean": 96.48,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_b_-960.89_-909.98_-660.0_后.png",
+            "mean": 127.97,
+            "over": 0.0031,
+            "over_max": 0.0128
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_d_-960.89_-909.98_-660.0_下.png",
+            "mean": 145.26,
+            "over": 0.0087,
+            "over_max": 0.0116
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_f_-960.89_-909.98_-660.0_前.png",
+            "mean": 150.23,
+            "over": 0.1034,
+            "over_max": 0.1197
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_l_-960.89_-909.98_-660.0_左.png",
+            "mean": 119.29,
+            "over": 0.0037,
+            "over_max": 0.0456
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_r_-960.89_-909.98_-660.0_右.png",
+            "mean": 119.09,
+            "over": 0.0356,
+            "over_max": 0.0692
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_02_u_-960.89_-909.98_-660.0_上.png",
+            "mean": 113.88,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_b_1957.18_-1059.98_-660.0_后.png",
+            "mean": 93.63,
+            "over": 0.0016,
+            "over_max": 0.0023
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_d_1957.18_-1059.98_-660.0_下.png",
+            "mean": 85.7,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_f_1957.18_-1059.98_-660.0_前.png",
+            "mean": 115.06,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_l_1957.18_-1059.98_-660.0_左.png",
+            "mean": 111.24,
+            "over": 0.002,
+            "over_max": 0.0034
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_r_1957.18_-1059.98_-660.0_右.png",
+            "mean": 124.41,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H2_03_u_1957.18_-1059.98_-660.0_上.png",
+            "mean": 118.89,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_b_3921.26_3047.64_-660.0_后.png",
+            "mean": 159.34,
+            "over": 0.1574,
+            "over_max": 0.1754
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_d_3921.26_3047.64_-660.0_下.png",
+            "mean": 144.31,
+            "over": 0.0085,
+            "over_max": 0.0119
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_f_3921.26_3047.64_-660.0_前.png",
+            "mean": 114.85,
+            "over": 0.0113,
+            "over_max": 0.0239
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_l_3921.26_3047.64_-660.0_左.png",
+            "mean": 124.01,
+            "over": 0.0324,
+            "over_max": 0.0761
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_r_3921.26_3047.64_-660.0_右.png",
+            "mean": 65.27,
+            "over": 0.0046,
+            "over_max": 0.0066
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_01_u_3921.26_3047.64_-660.0_上.png",
+            "mean": 116.03,
+            "over": 0.0,
+            "over_max": 0.0007
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_b_3946.46_203.34_-660.0_后.png",
+            "mean": 104.92,
+            "over": 0.0016,
+            "over_max": 0.0023
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_d_3946.46_203.34_-660.0_下.png",
+            "mean": 113.02,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_f_3946.46_203.34_-660.0_前.png",
+            "mean": 150.68,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_l_3946.46_203.34_-660.0_左.png",
+            "mean": 97.16,
+            "over": 0.0005,
+            "over_max": 0.0006
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_r_3946.46_203.34_-660.0_右.png",
+            "mean": 157.44,
+            "over": 0.0001,
+            "over_max": 0.0006
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_02_u_3946.46_203.34_-660.0_上.png",
+            "mean": 135.01,
+            "over": 0.001,
+            "over_max": 0.0018
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_b_4558.77_3137.06_-684.0_后.png",
+            "mean": 133.69,
+            "over": 0.0,
+            "over_max": 0.0053
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_d_4558.77_3137.06_-684.0_下.png",
+            "mean": 126.38,
+            "over": 0.0,
+            "over_max": 0.0002
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_f_4558.77_3137.06_-684.0_前.png",
+            "mean": 146.73,
+            "over": 0.0012,
+            "over_max": 0.0163
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_l_4558.77_3137.06_-684.0_左.png",
+            "mean": 134.15,
+            "over": 0.0,
+            "over_max": 0.005
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_r_4558.77_3137.06_-684.0_右.png",
+            "mean": 137.91,
+            "over": 0.0,
+            "over_max": 0.0047
+          },
+          {
+            "file": "r620_metro_c3_shot_H3_03_u_4558.77_3137.06_-684.0_上.png",
+            "mean": 125.24,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_b_1531.98_471.22_-300.0_后.png",
+            "mean": 119.26,
+            "over": 0.0482,
+            "over_max": 0.1304
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_d_1531.98_471.22_-300.0_下.png",
+            "mean": 138.09,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_f_1531.98_471.22_-300.0_前.png",
+            "mean": 125.86,
+            "over": 0.0452,
+            "over_max": 0.0707
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_l_1531.98_471.22_-300.0_左.png",
+            "mean": 123.37,
+            "over": 0.002,
+            "over_max": 0.0202
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_r_1531.98_471.22_-300.0_右.png",
+            "mean": 107.39,
+            "over": 0.0033,
+            "over_max": 0.0211
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B1_u_1531.98_471.22_-300.0_上.png",
+            "mean": 103.66,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_b_2127.25_13.34_-480.0_后.png",
+            "mean": 110.32,
+            "over": 0.0199,
+            "over_max": 0.0292
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_d_2127.25_13.34_-480.0_下.png",
+            "mean": 141.29,
+            "over": 0.0,
+            "over_max": 0.0003
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_f_2127.25_13.34_-480.0_前.png",
+            "mean": 134.95,
+            "over": 0.0991,
+            "over_max": 0.1304
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_l_2127.25_13.34_-480.0_左.png",
+            "mean": 110.57,
+            "over": 0.0106,
+            "over_max": 0.0227
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_r_2127.25_13.34_-480.0_右.png",
+            "mean": 115.63,
+            "over": 0.0009,
+            "over_max": 0.0113
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B2_u_2127.25_13.34_-480.0_上.png",
+            "mean": 118.29,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_b_2509.93_53.34_-660.0_后.png",
+            "mean": 87.54,
+            "over": 0.0089,
+            "over_max": 0.0182
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_d_2509.93_53.34_-660.0_下.png",
+            "mean": 103.38,
+            "over": 0.0002,
+            "over_max": 0.0024
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_f_2509.93_53.34_-660.0_前.png",
+            "mean": 128.21,
+            "over": 0.054,
+            "over_max": 0.0796
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_l_2509.93_53.34_-660.0_左.png",
+            "mean": 102.38,
+            "over": 0.0175,
+            "over_max": 0.0433
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_r_2509.93_53.34_-660.0_右.png",
+            "mean": 135.5,
+            "over": 0.0328,
+            "over_max": 0.1091
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3A_u_2509.93_53.34_-660.0_上.png",
+            "mean": 97.29,
+            "over": 0.0,
+            "over_max": 0.0
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_b_2169.77_13.34_-660.0_后.png",
+            "mean": 94.71,
+            "over": 0.0216,
+            "over_max": 0.044
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_d_2169.77_13.34_-660.0_下.png",
+            "mean": 105.94,
+            "over": 0.0,
+            "over_max": 0.0001
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_f_2169.77_13.34_-660.0_前.png",
+            "mean": 117.96,
+            "over": 0.0506,
+            "over_max": 0.095
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_l_2169.77_13.34_-660.0_左.png",
+            "mean": 78.28,
+            "over": 0.006,
+            "over_max": 0.0104
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_r_2169.77_13.34_-660.0_右.png",
+            "mean": 115.26,
+            "over": 0.0397,
+            "over_max": 0.0841
+          },
+          {
+            "file": "r620_metro_c3_shot_HUB_B3B_u_2169.77_13.34_-660.0_上.png",
+            "mean": 89.76,
+            "over": 0.0003,
+            "over_max": 0.0019
+          }
+        ]
+      },
+      "shelter": {
+        "entities_total": 516,
+        "inside_forbidden_count": 0,
+        "inside_hang_sign_lights_count": 0,
+        "inside_nameboard_brushes_count": 0,
+        "nameboard_brushes_total": 11,
+        "legacy_luggage_pile_models": 0,
+        "map_counts": {
+          "metro_train": 4,
+          "metro_train_target": 4,
+          "bench_indoor": 15,
+          "metro_bench_target": 15,
+          "metro_station_junk_or_luggage": 35,
+          "garbage_can_total": 16
+        },
+        "furniture_models": {
+          "garbage_can002.mdl": 16
+        },
+        "pass_flags": {
+          "pass_inside_zero": true,
+          "pass_hang_lights_zero": true,
+          "pass_nameboard_zero": true,
+          "pass_no_luggage_pile": true
+        }
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 66,
+          "ok": 66,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 65.1,
+          "mean_max": 166.9,
+          "name_prefix": "r620_metro_c3",
+          "plan_json": "D:\\L4D2_Work\\_r620_work\\plans\\metro_c3_plan66.json",
+          "plan_cams": 66,
+          "expect_shots": 66,
+          "shot_at": "2026-12-25 00:27:39"
+        }
+      }
+    }
+  }
+}
