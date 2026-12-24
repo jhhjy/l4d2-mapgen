@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M6】3×2 浅暖灰石漆窗框+深蓝灰玻璃：框倒角/密封胶条+玻璃竖向天光微反射（去斜向烘焙带，反照率+法线均周期无缝）
 	"$basetexture" "coord2map/window_glass"
 	"$bumpmap" "coord2map/window_glass_n"
 	"$surfaceprop" "glass"

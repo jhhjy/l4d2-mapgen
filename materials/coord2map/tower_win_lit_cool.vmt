@@ -1,5 +1,6 @@
 "UnlitGeneric"
 {
+	// 【R619-M6】1024×2048 冷白夜景写字楼窗景（UnlitGeneric）：透视天花+两列四排线性灯+两排工位/显示器/座椅剪影+深色铝框横档
 	"$basetexture" "coord2map/tower_win_lit_cool"
 	"$surfaceprop" "glass"
 	"%keywords" "l4d2,city,window"

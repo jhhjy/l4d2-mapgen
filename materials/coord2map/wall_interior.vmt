@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M6】2×2 浅暖灰微水泥大板墙：细抹刀纹+板缝倒角（均值 189.5 对齐旧版；法线改全周期无缝，修旧 30× 硬缝）
 	"$basetexture" "coord2map/wall_interior"
 	"$bumpmap" "coord2map/wall_interior_n"
 	"$surfaceprop" "plaster"

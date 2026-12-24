@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M6】4×4 冷白矿棉吸音板+7px T 型明龙骨：细针孔/短纤维+柔和落影（均值 146.1 对齐旧版；反照率/法线全周期无缝）
 	"$basetexture" "coord2map/ceiling_tile"
 	"$bumpmap" "coord2map/ceiling_tile_n"
 	"$surfaceprop" "plaster"

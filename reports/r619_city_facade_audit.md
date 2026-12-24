@@ -96,6 +96,7 @@
 - 迭代废版归档（未永久删除）：`_archive_r619_m5a\c1`（v1 斜带玻璃 54 图+9 拼板+冒烟）、`_archive_r619_m5b`（v2 斜向云玻璃 c1/c2 各 54 图+9 拼板、v3/v4 临时检查图、v2 冒烟图）。
 - 定版活动图片：`_r619_city_mat\c{1,2,3}\{shots,preview}\key54` 共 189 张；`facade_preview` 5 张（`before_albedo`/`before_normal`/`after_albedo`/`after_normal`/`smoke_view`，v1 裁切图已移入归档）；`_r613_functional_fix` 189 张、`_r608_metro_c1` 72 张、`_r619_shoot` 42 张、c2 冒烟 1 张等，合计 **498 ≤ 500**（`_r6*` 目录 png/jpg/jpeg 实测计数）。
 - 游戏临时 `left4dead2\maps\sgmb_city_c{1,2,3}.bsp/.nav` 用 `tool\recycle_delete.ps1` 走回收站清理（见收尾记录），未污染 Steam 截图目录。
+- **后续归档说明（R619-M6）**：为给 M6 新实拍腾出 500 张上限，M5 定版 54 站原图/9 站拼板、v5 冒烟与 `facade_preview`（195 张）已整体移至 `D:\L4D2_Work\_archive_r619_m5\c{1,2,3}\{shots,preview}\key54`、`_archive_r619_m5\c2\shots\smoke_v3`、`_archive_r619_m5\facade_preview`；前文 M5 实拍/预览路径相应归档，报告表格与门禁数值不变。
 
 ## 七、后续待办（已登记 QUEUE）
 

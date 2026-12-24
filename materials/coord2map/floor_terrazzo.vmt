@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M6】4×4 磨光水磨石地砖：三色骨料+细砂+细黄铜分隔条+抛光软斑（均值 127 对齐旧版；法线改全周期无缝，修旧 80× 硬缝）
 	"$basetexture" "coord2map/floor_terrazzo"
 	"$bumpmap" "coord2map/floor_terrazzo_n"
 	"$surfaceprop" "tile"

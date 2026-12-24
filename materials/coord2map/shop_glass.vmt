@@ -1,5 +1,6 @@
 "LightmappedGeneric"
 {
+	// 【R619-M6】两开间临街橱窗：周期冷玻璃底+竖向云反射+暖光内景/货架瓶罐剪影+细竖梃横档（去斜带与白麻点，四方无缝；均值 69.9 对齐旧版）
 	"$basetexture" "coord2map/shop_glass"
 	"$color" "[0.45 0.50 0.60]"
 	"$surfaceprop" "glass"
