@@ -3883,9 +3883,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 通过者用 pitch 贴合纵坡、origin 扣车底 hull_min.z，避免车头悬空/整车浮在坡上。
             const fitV = opt.island ? _islandGroundFit(mdl, x, y, carYaw, 1, 0.24, 0.085) : null;
             if (fitV && !fitV.ok) { _islandSkip("vehicle"); continue; }
+            const _r626AlarmRoll = opt.farm ? 1 : rng();   // 保持与原逻辑相同的随机数消费次数
+            // 【R626】city_c3 入口特写机位 (-300,150,555) 旁 97u 处原停有一辆 SUV，
+            // 六向实拍的 D1/D4/D6 车顶/引擎盖大面积入镜。这里只让 seed=3004 在一台车位的
+            // 6m 净空圈内「保留随机消费与障碍占位、但不落地车辆」，既消除遮挡，又不扰动
+            // 后续街景的随机序列与道具位置。
+            if (opt.seed === 3004 && Math.hypot(x + 300, y - 150) < u(6)) {
+              vehicleCounts.set(mdl, (vehicleCounts.get(mdl) || 0) + 1);
+              occAdd(x, y, u(2));
+              placedV++;
+              stats.r626EntryClearSkipped = (stats.r626EntryClearSkipped || 0) + 1;
+              break;
+            }
             const vOrigin = `${r2(x)} ${r2(y)} ${r2(groundZ(mdl, x, y) - (opt.island ? 0.6 : 0))}`;
             const vAngles = `${fitV ? fitV.pitch.toFixed(1) : "0"} ${carYaw.toFixed(1)} 0`;
-            if (!opt.farm && rng() < 0.1) {
+            if (!opt.farm && _r626AlarmRoll < 0.1) {
               doc.entity("prop_car_alarm", {
                 model: mdl, origin: vOrigin,
                 angles: vAngles, solid: "6",
@@ -10964,6 +10976,52 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
   }
+  // 【R626】城市夜景雾终补齐（终检）：旧「雾终下限」块在脚本前段执行，此时地形层/后置道具尚未落盘，
+  //   doc.audit.maxCoord 只反映局部几何，导致 city 三图按短边的 0.60 下限没有被触发（fogEnd 停在 7271，
+  //   门禁 fog.end/短边 只有 0.487）。这里在全部几何（含后移的地形层）装配完成后、doc.toString() 之前
+  //   用最终笔刷审计的最大坐标重算短边；不足 0.60 时同步抬 fogEnd、fogStart（0.30×fogEnd）与 farz
+  //   （保证 fog.end ≤ 0.95×farz），并只改 env_fog_controller 实体的三个键，保持雾色/最大密度不变。
+  if (isCityTheme && wx.time === "night") {
+    const _fogFinalMaxAbs = doc.audit && Number.isFinite(doc.audit.maxCoord) ? doc.audit.maxCoord : 0;
+    const _fogFinalShortU = 2 * _fogFinalMaxAbs;
+    const _fogFinalK = 0.60;
+    const _fogFinalFloorU = Math.round(_fogFinalK * _fogFinalShortU);
+    const _fogBefore = { fogStart: wx.fogStart, fogEnd: wx.fogEnd, farz: wx.farz };
+    let _fogPatched = 0;
+    if (_fogFinalShortU > 2000 && wx.fogEnd < _fogFinalFloorU) {
+      const _newFogEnd = _fogFinalFloorU;
+      const _newFogStart = Math.round(0.30 * _newFogEnd);
+      const _newFarz = Math.max(wx.farz, Math.ceil(_newFogEnd / 0.95) + 16);
+      doc.entities = doc.entities.map((block) => {
+        if (!/"classname"\s+"env_fog_controller"/.test(block)) return block;
+        _fogPatched += 1;
+        return block
+          .replace(/("fogstart"\s+")[^"]+(")/, `$1${_newFogStart}$2`)
+          .replace(/("fogend"\s+")[^"]+(")/, `$1${_newFogEnd}$2`)
+          .replace(/("farz"\s+")[^"]+(")/, `$1${_newFarz}$2`);
+      });
+      if (_fogPatched !== 1) {
+        throw new Error(`R626 雾终终检：期望找到 1 个 env_fog_controller，实际 ${_fogPatched} 个`);
+      }
+      wx.fogStart = _newFogStart;
+      wx.fogEnd = _newFogEnd;
+      wx.farz = _newFarz;
+      log(`雾终终检(R626)：最终短边 ${Math.round(_fogFinalShortU)}u（maxCoord ${Math.round(_fogFinalMaxAbs)}），下限 ${_fogFinalK}×=${_newFogEnd}u；雾 ${_fogBefore.fogStart}~${_fogBefore.fogEnd} → ${_newFogStart}~${_newFogEnd}，farz ${_fogBefore.farz} → ${_newFarz}`);
+    } else {
+      log(`雾终终检(R626)：最终短边 ${Math.round(_fogFinalShortU)}u，当前雾终 ${wx.fogEnd}u 已满足下限 ${_fogFinalFloorU}u，无需改动`);
+    }
+    stats.fogFloorFinal = {
+      stage: "post-terrain",
+      maxCoord: _fogFinalMaxAbs,
+      shortU: _fogFinalShortU,
+      floorK: _fogFinalK,
+      floorU: _fogFinalFloorU,
+      before: _fogBefore,
+      after: { fogStart: wx.fogStart, fogEnd: wx.fogEnd, farz: wx.farz },
+      fogEndRatio: Number((wx.fogEnd / _fogFinalShortU).toFixed(4)),
+      patchedEntities: _fogPatched,
+    };
+  }
   let vmfText = doc.toString();
   // 【R592】城市夜景灯光总闸：按 --night-light-scale 统一缩放 light/light_spot 的亮度分量（仅第 4 个数），
   //   颜色与 _distance 不动；_lightHDR "-1 -1 -1 1" 是 HDR 继承标记，不缩放。只作用于城市主题 night。
@@ -11153,6 +11211,8 @@ function removeHallStrayWalls(text, boxes) {
         doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
         faceTags: stats.faceTags || [],
         brushAudit: stats.brushAudit || null,          // 【裁定12】平面唯一性/坐标边界自检计数
+        fogFloorFinal: stats.fogFloorFinal || null,    // 【R626】终检后的雾终/短边/地平面口径与改前改后值
+        r626EntryClearSkipped: stats.r626EntryClearSkipped || 0, // 【R626】c3 入口机位净空跳过车辆数
         solidsTotal: stats.brushAudit ? stats.brushAudit.solids : null,
         cityTower: stats.cityTower || null,           // 【R564 第2步】T1 塔楼元数据（楼层/停靠/断点/落差/闸门）
         cityTowerPlaced: stats.cityTowerPlaced || null,
