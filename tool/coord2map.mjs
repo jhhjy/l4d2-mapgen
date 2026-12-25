@@ -9449,10 +9449,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           if (_barn === 0 && !stats.farmPaddyRack) {
             const _rx = r2(fx - halfX * 0.55), _ry = r2(fy - halfY * 0.55);
             const _eR = Math.round(_zMax + 150);
-            const _post = { top: "metal/metalwall035a", side: "metal/metalwall035a", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+            // 【R628 修复】旧版把 `{top,side,bottom,uv}` 对象传给只接收材质名字符串的
+            // doc.brushEntity，String(对象) 变成 "[object Object]" 非法材质（wheat_c2 共 24 面）。
+            // 立柱顶/侧/底统一用金属墙材质名，位置与 RNG 消费完全不变。
+            const _postMat = "metal/metalwall035a";
             for (const [_px, _py] of [[-110, -80], [110, -80], [-110, 80], [110, 80]]) {
               doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_rack_post" },
-                [_rx + _px - 7, _ry + _py - 7, _zMax + 3, _rx + _px + 7, _ry + _py + 7, _eR], _post);
+                [_rx + _px - 7, _ry + _py - 7, _zMax + 3, _rx + _px + 7, _ry + _py + 7, _eR], _postMat);
             }
             const _rackM = { top: "metal/metal_roof01", side: "metal/metal_roof01", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
             const _rackW = { top: "wood/shingles003a", side: "wood/shingles003a", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };

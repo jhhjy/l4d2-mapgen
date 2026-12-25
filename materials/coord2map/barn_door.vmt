@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/barn_door"
+	"$bumpmap" "coord2map/barn_door_n"
+	"$surfaceprop" "wood"
+	"%keywords" l4d2
+}

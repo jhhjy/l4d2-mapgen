@@ -530,6 +530,20 @@ $LevelExtraArgs = @{
     }
 }
 
+# 【R628 修复】旧版把用户 `-Weather` 传在公共参数里，但各类型 `$TypeArgs` 又硬编码
+# `--weather clear`（island/wheat/highrise），Node 解析同名参数取最后一个，导致控制台
+# GUI 选“小雨/雷暴”等显式天气被静默覆盖回 clear。这里仅在用户显式指定非 auto 天气时
+# 剥掉类型默认的 `--weather <x>` 并追加用户值；默认 auto 保持原类型基线不变。
+if ($Weather -ne 'auto') {
+    $filteredTypeArgs = @()
+    for ($ai = 0; $ai -lt $TypeArgs.Count; $ai++) {
+        if ($TypeArgs[$ai] -eq '--weather') { $ai++; continue }
+        $filteredTypeArgs += $TypeArgs[$ai]
+    }
+    $filteredTypeArgs += @('--weather', $Weather)
+    $TypeArgs = $filteredTypeArgs
+}
+
 function Write-Prog([int]$Pct, [string]$Text) {
     Write-Host ("##PROG|{0}|{1}" -f $Pct, $Text)
 }

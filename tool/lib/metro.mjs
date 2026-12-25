@@ -2226,7 +2226,9 @@ function buildMetroHub(c) {
       [hx + HW - 130, hy + HD - 130, z1 + 1],
     ];
     for (const [px, py, pz] of plants) {
-      addDyn("models/props_mall/mall_big_plant01.mdl", px, py, pz, Math.round(rnd() * 360), 1, "metro_hub_plant");
+      // 【R628 修正】官方大绿植实体路径为 props_foliage（旧写 props_mall 会被打包器
+      // 判为缺失模型，进图也不显示）；位置/RNG 消费次数保持不变，仅纠正模型路径。
+      addDyn("models/props_foliage/mall_big_plant01.mdl", px, py, pz, Math.round(rnd() * 360), 1, "metro_hub_plant");
       plantN++;
     }
     // B2 variant=2 展厅：展墙三组海报板 + 展签灯；B1 再补两组
