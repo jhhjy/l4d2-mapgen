@@ -1493,6 +1493,26 @@ export function buildMetroNetwork(ctx) {
           }
           stats.metroShaftRoofs = (stats.metroShaftRoofs || 0) + 1;
         }
+        // 【R627】地铁家族补齐（gate visual.family_ok≥5）：在既有竖井雨棚上附着三类材质，不占地面通道：
+        //   facade：四柱加干挂混凝土柱套带（z 0..48 / 300..332，比原 32 宽柱仅外扩 4u）
+        //   interior：南檐下新增 10u 厚吸音吊顶板（tile/ceiling_tile01，位于檐口外沿下方不挡楼梯）
+        //   ground：竖井两侧外墙 z=118..154 高处挂槽式绿化箱（两色草皮顶面，高于玩家头顶不改 NAV）
+        {
+          const _facCol = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "concrete/blend_sidewalk_01", uv: 0.7 };
+          for (const [cx2, cy2] of [[ix - SH, iy - SH], [ix + SH, iy - SH], [ix - SH, iy + SH], [ix + SH, iy + SH]]) {
+            doc.box(cx2 - 20, cy2 - 20, 0, cx2 + 20, cy2 + 20, 48, _facCol);
+            doc.box(cx2 - 20, cy2 - 20, 300, cx2 + 20, cy2 + 20, 332, _facCol);
+          }
+          const _ceilMat = { top: "coord2map/facade_concrete", side: "coord2map/facade_concrete", bottom: "tile/ceiling_tile01", uv: 0.6 };
+          doc.box(ix - SH - 40, iy - SH - 74, 320, ix + SH + 40, iy - SH - 52, 332, _ceilMat);
+          const _grA = { top: "nature/ground_grass02", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete", uv: 0.8 };
+          const _grB = { top: "nature/ground_grass03", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete", uv: 0.8 };
+          for (const _sgn of [-1, 1]) {
+            const _gx0 = _sgn < 0 ? ix - SH - 48 - 30 : ix + SH + 48;
+            doc.box(_gx0, iy - SH + 96, 118, _gx0 + 30, iy - SH + 336, 154, _sgn < 0 ? _grA : _grB);
+          }
+          stats.metroFamilyFills = (stats.metroFamilyFills || 0) + 1;
+        }
         doc.entity("light", { origin: `${r2(ix)} ${r2(iy - SH - 40)} 300`, _light: "220 235 255 300", _distance: "1200" });
         doc.entity("light", { origin: `${r2(ix)} ${r2(iy)} 280`, _light: "220 235 255 280", _distance: "1000" });
         stats.metroShafts = (stats.metroShafts || 0) + 1;

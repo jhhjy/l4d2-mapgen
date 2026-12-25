@@ -1,0 +1,1209 @@
+{
+  "generated_at": "2026-12-25 21:06:49",
+  "task": "R627 P1 NAV 孤岛治理与门禁视觉结构项补齐（bridge/metro/maze/wheat 12 图 + city/island 6 图 NAV 终审）",
+  "nav_extra_city_island": {
+    "city_c1": {
+      "areas": 6388,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    },
+    "city_c2": {
+      "areas": 8531,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    },
+    "city_c3": {
+      "areas": 6761,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    },
+    "island_c1": {
+      "areas": 2947,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    },
+    "island_c2": {
+      "areas": 3541,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    },
+    "island_c3": {
+      "areas": 3374,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "strict_comps_le_8": true
+    }
+  },
+  "maps": {
+    "bridge_c1": {
+      "type": "bridge",
+      "shots_key": "key66",
+      "vmf_bytes": 549575,
+      "bsp_bytes": 3079048,
+      "nav_bytes": 49708,
+      "vmf_sha256": "B53519563A328A630F6EAB96E3F523A2976AED704BE7817777AFE4657D8C2327",
+      "bsp_sha256": "3A150739CCF6C7C0C6AD8D405DBF809301C7C1DEFC524AD1D5EB19F0F3DFC586",
+      "nav_sha256": "27E17A1D4C788BBEAFA6198DD28D0B23A016DB88D76B02FF00D33E4D0123DEBE",
+      "compile": {
+        "exit": 0,
+        "sec": 18.4,
+        "bsp_bytes": 3079048
+      },
+      "r494": {
+        "areas": 125,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 44.9,
+        "mean_max": 160,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\bridge\\bridge_c1\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_bridge_c1.json"
+    },
+    "bridge_c2": {
+      "type": "bridge",
+      "shots_key": "key66",
+      "vmf_bytes": 693226,
+      "bsp_bytes": 4377932,
+      "nav_bytes": 327270,
+      "vmf_sha256": "135F58FE18D6D3272840D5C79DEEFCA8CCE304AF8766281A7858CFD818B2E2DC",
+      "bsp_sha256": "20345AB683507A221D76465A67921A62032D9AA0D1DF34FAA358B6B39C6AE1B9",
+      "nav_sha256": "40E5BF2B2B53401D58B30B9915AD41E1889317AC92142F36C530F782948AC7A0",
+      "compile": {
+        "exit": 0,
+        "sec": 27.3,
+        "bsp_bytes": 4377932
+      },
+      "r494": {
+        "areas": 483,
+        "components": 6,
+        "main_share": 0.9855,
+        "outside_main": 7,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 51.7,
+        "mean_max": 160.6,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\bridge\\bridge_c2\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_bridge_c2.json"
+    },
+    "bridge_c3": {
+      "type": "bridge",
+      "shots_key": "key66",
+      "vmf_bytes": 471891,
+      "bsp_bytes": 2564316,
+      "nav_bytes": 71408,
+      "vmf_sha256": "90F5798D31343B29225C0CFD71D91FA03B2E9E246F667C7B48CF1FC59D2160A0",
+      "bsp_sha256": "02D955FC3195EEEC2EDC8B44D6E062D00CEFA119D92BD68C4FE3FFC4EC7A583A",
+      "nav_sha256": "EE4135C2CB789D20EAFD6C91FD6AC8921C1475621B72E7F9878936D38C28746F",
+      "compile": {
+        "exit": 0,
+        "sec": 18.1,
+        "bsp_bytes": 2564316
+      },
+      "r494": {
+        "areas": 177,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 69,
+        "mean_max": 157.4,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\bridge\\bridge_c3\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_bridge_c3.json"
+    },
+    "metro_c1": {
+      "type": "metro",
+      "shots_key": "key66",
+      "vmf_bytes": 4759454,
+      "bsp_bytes": 13905172,
+      "nav_bytes": 980235,
+      "vmf_sha256": "838125757AA325046F4C00EC1FF5DCA9E20877722A87066CCB883D256250C9E9",
+      "bsp_sha256": "E0ABAC622B493ECCF84B18DF6FA803E494B7FA09366D8EAD0328ECD133D9853C",
+      "nav_sha256": "986733340B1902009F288554D25292255DB678BC4987A312ACCFEB664F966AFE",
+      "compile": {
+        "exit": 0,
+        "sec": 102.9,
+        "bsp_bytes": 13905172
+      },
+      "r494": {
+        "areas": 1567,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 60.1,
+        "mean_max": 180.7,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\metro\\metro_c1\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 2,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          35,
+          40
+        ]
+      },
+      "visual_probe_source": "logs\\vis_r627_metro_c1.json"
+    },
+    "metro_c2": {
+      "type": "metro",
+      "shots_key": "key66",
+      "vmf_bytes": 4705607,
+      "bsp_bytes": 14059640,
+      "nav_bytes": 923837,
+      "vmf_sha256": "CFCB629A4FAF802E3349C6629567443B827B2F072C952A65E0762467E16C087B",
+      "bsp_sha256": "89908F40063ABDC41D6CEBC5AB4A793244C6F007106CD5B173895C6DE1BE0961",
+      "nav_sha256": "CE044339F2D6F7ECD89324BCB7442203EAC6E9C40B2D11FE459276CD9C07FBF5",
+      "compile": {
+        "exit": 0,
+        "sec": 104.5,
+        "bsp_bytes": 14059640
+      },
+      "r494": {
+        "areas": 1467,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 65,
+        "black": 0,
+        "overexposed": 1,
+        "contaminated": 0,
+        "pass": false,
+        "mean_min": 68.2,
+        "mean_max": 189.2,
+        "black_list": [],
+        "overexposed_list": [
+          "HUB_B3A_右"
+        ]
+      },
+      "shots_path": "_r627_work\\shots\\metro\\metro_c2\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 2,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          35,
+          40
+        ]
+      },
+      "visual_probe_source": "logs\\vis_r627_metro_c2.json"
+    },
+    "metro_c3": {
+      "type": "metro",
+      "shots_key": "key66",
+      "vmf_bytes": 4784319,
+      "bsp_bytes": 14174396,
+      "nav_bytes": 1148755,
+      "vmf_sha256": "248A0E99295F4FD96CAB1C833764785EB7255285BCE52D6815128F0CFB74EB9C",
+      "bsp_sha256": "BC09D5EB480BB73FB0E69E6C2D827A1E5368212039FD8F369871933E615BD9BB",
+      "nav_sha256": "72CE84458045D893AF1C2A5DF5732698AF0D9477A2DCAD889782B9FD4C5A46BC",
+      "compile": {
+        "exit": 0,
+        "sec": 106.8,
+        "bsp_bytes": 14174396
+      },
+      "r494": {
+        "areas": 1637,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 64.2,
+        "mean_max": 165.6,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\metro\\metro_c3\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 2,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          35,
+          40
+        ]
+      },
+      "visual_probe_source": "logs\\vis_r627_metro_c3.json"
+    },
+    "maze_c1": {
+      "type": "maze",
+      "shots_key": "key66",
+      "vmf_bytes": 2119014,
+      "bsp_bytes": 15619076,
+      "nav_bytes": 242761,
+      "vmf_sha256": "C37691DABD8500D3DE55D6B10A146804E5A58EAB09729B9E50CD2AB8F28891FE",
+      "bsp_sha256": "47DA7D60200CC89B99C42340CE4F86D91B6A417EB00CA18C9BCC0C936C5C6646",
+      "nav_sha256": "6FFC778F08323B8DFF5EBF7F907FEB278B0CAC96998AD9923BF8954FEBE5993C",
+      "compile": {
+        "exit": 0,
+        "sec": 60.4,
+        "bsp_bytes": 15619076
+      },
+      "r494": {
+        "areas": 444,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 20,
+          "not_met": 1,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "88.50%",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "88.50%",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 54.3,
+        "mean_max": 176.6,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\maze\\maze_c1\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_maze_c1.json"
+    },
+    "maze_c2": {
+      "type": "maze",
+      "shots_key": "key66",
+      "vmf_bytes": 2874534,
+      "bsp_bytes": 16096676,
+      "nav_bytes": 388326,
+      "vmf_sha256": "8B8B915D9C2DAF0DB23C9DD64807408ACDE12A83CBB2D5A5FEC627D46E09835A",
+      "bsp_sha256": "5DC5E3C518C0602251F7B3F2E3996D293738FCB621066038EA8D995EDB768CEA",
+      "nav_sha256": "F9F0E2B17C76EBC3C281BAAA724B3C3909EBB94684E19DE7FDC9269A557068C7",
+      "compile": {
+        "exit": 0,
+        "sec": 53.2,
+        "bsp_bytes": 16096676
+      },
+      "r494": {
+        "areas": 633,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 20,
+          "not_met": 1,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "89.16%",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "NOT_MET",
+            "数值": "89.16%",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 55.7,
+        "mean_max": 117.5,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\maze\\maze_c2\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_maze_c2.json"
+    },
+    "maze_c3": {
+      "type": "maze",
+      "shots_key": "key66",
+      "vmf_bytes": 4884745,
+      "bsp_bytes": 25868688,
+      "nav_bytes": 197732,
+      "vmf_sha256": "A9320C0551FF1043163DC68CE5A7E51A8241C48C5B941F8077A30BFCD4E1CA3F",
+      "bsp_sha256": "DF3A1C0AAECB4A00C4DFBA0F3F7FCB36B758EB1E71C5AB8011FE6BE265F36ECB",
+      "nav_sha256": "61D6AC014F9B0A8978AA846D1716EB3E6176D2C6AFF29D3743A381DB364F70A8",
+      "compile": {
+        "exit": 0,
+        "sec": 55.0,
+        "bsp_bytes": 25868688
+      },
+      "r494": {
+        "areas": 464,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 54.9,
+        "mean_max": 136.8,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\maze\\maze_c3\\key66",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          30,
+          40,
+          45
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_maze_c3.json"
+    },
+    "wheat_c1": {
+      "type": "wheat",
+      "shots_key": "key18",
+      "vmf_bytes": 3997879,
+      "bsp_bytes": 22429572,
+      "nav_bytes": 1713956,
+      "vmf_sha256": "593E1BAFB0696A3174E894864B9892C57B65E6070F7B80EF549C2F9014394498",
+      "bsp_sha256": "9BCF7D7F5D0EBB392F0736166227311CA0D3CCC1E5630D0F67418974A7B53A10",
+      "nav_sha256": "F58128CB5FF8D2CB56A70290E9822A3B47DA1748C3CB2D304987EE9D73EF9807",
+      "compile": {
+        "exit": 0,
+        "sec": 338.9,
+        "bsp_bytes": 22429572
+      },
+      "r494": {
+        "areas": 2771,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 18,
+        "ok": 18,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 90.9,
+        "mean_max": 146.9,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\wheat\\wheat_c1\\key18",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          40,
+          55,
+          65
+        ]
+      },
+      "visual_probe_source": "logs\\vis_r627_wheat_c1.json"
+    },
+    "wheat_c2": {
+      "type": "wheat",
+      "shots_key": "key12",
+      "vmf_bytes": 4419614,
+      "bsp_bytes": 40584780,
+      "nav_bytes": 2173723,
+      "vmf_sha256": "E79921D95C86F83FF3327A51F2D7AFCAC8FC8228A2F2A448BDBEDCC795826C1D",
+      "bsp_sha256": "E9BB8A2720ADBB66D2C611FFE5D10B83EAC986E53D24E24202B8BB5E774C795F",
+      "nav_sha256": "15BBA66656C26FE145D68AD5FD43DD026E0069EFA364774D06F3BACDD0237E5C",
+      "compile": {
+        "exit": 0,
+        "sec": 361.7,
+        "bsp_bytes": 40584780
+      },
+      "r494": {
+        "areas": 3036,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final2_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 12,
+        "ok": 12,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 90.9,
+        "mean_max": 148.7,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\wheat\\wheat_c2\\key12",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 2,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          40,
+          70
+        ]
+      },
+      "visual_probe_source": "logs\\vis2_wheat_c2.json"
+    },
+    "wheat_c3": {
+      "type": "wheat",
+      "shots_key": "key12",
+      "vmf_bytes": 4274550,
+      "bsp_bytes": 22879412,
+      "nav_bytes": 2118800,
+      "vmf_sha256": "FA1ABC407A7DF4B0D54FB610AB24E0023380FDDB224EFBBDFA76C9E3299B42A8",
+      "bsp_sha256": "C5AC854EEEB51B9E698D8B39EBFCF8C9BB9A0397358788F7C17970882A2226D4",
+      "nav_sha256": "4F3B0A1825EDE53E1B5E804FCB16977D6668AE63956FFD26712D63F62AC80829",
+      "compile": {
+        "exit": 0,
+        "sec": 273.7,
+        "bsp_bytes": 22879412
+      },
+      "r494": {
+        "areas": 3061,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "strict_comps_le_8": true,
+        "source": "logs/nav_final_<map>.json"
+      },
+      "preflight_gate": {
+        "quality_score": 85,
+        "counts": {
+          "total": 24,
+          "pass": 21,
+          "not_met": 0,
+          "unknown": 2,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": [
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "UNKNOWN",
+            "数值": "-",
+            "说明": "未提供截图目录（需引擎侧实拍）"
+          }
+        ]
+      },
+      "final_gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "result_total": 24,
+        "nonpass": []
+      },
+      "shots": {
+        "total": 12,
+        "ok": 12,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "pass": true,
+        "mean_min": 62.9,
+        "mean_max": 142.9,
+        "black_list": [],
+        "overexposed_list": []
+      },
+      "shots_path": "_r627_work\\shots\\wheat\\wheat_c3\\key12",
+      "visual_probe": {
+        "family_ok": 5,
+        "family_list": [
+          "glass",
+          "metal",
+          "ground",
+          "facade",
+          "structure"
+        ],
+        "roof_ridge_dirs": 2,
+        "roof_slope_bands": 3,
+        "roof_materials": 3,
+        "pitch_bins_deg": [
+          40,
+          55,
+          65
+        ]
+      },
+      "visual_probe_source": "logs\\vis_r627_wheat_c3.json"
+    }
+  },
+  "material_experiments": {
+    "bridge_riverbed_split": {
+      "material_replaced": "concrete/concrete_floor_04 -> concrete/blend_sidewalk_01 (仅中段河床槽底)",
+      "probe": "qprobe2/bridge_c1..c3.json 与 final_gate 的 mat.dominant/top3/distinct 判据为准"
+    },
+    "roof_flat_ratio_fix": "陡坡>45.6°（|nz|<0.7）+ roof_slab 底面改非 roof 族金属板；wheat_c2 主双坡 32°→52°"
+  }
+}

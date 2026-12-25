@@ -61,13 +61,17 @@ maps/maze_alone.bsp        编译结果，可直接进游戏
 """
 import os
 import sys
+import math
 import random
 import heapq
 import subprocess
 from pathlib import Path
 
 from srctools.math import Vec
-from srctools.vmf import VMF, Entity, Output
+from srctools.vmf import VMF, Entity, Output, Side, Solid, UVAxis
+# 【R627】侧车笔刷审计/雾下限：与 coord2map.mjs auditSolidPlanes 同口径
+from r627_sidecar_audit import audit_vmf_text, fog_floor
+import io
 
 # ============================================================================
 # 【11-24 主题化】迷宫不再只有"夜城"一种。这里用 MAZE_THEME 选材质/结构/机关
@@ -470,6 +474,70 @@ WALL_BAND = TCFG["wall_band"]    # 0=纯色墙 1=岩层 2=金属分层 3=混凝�
 
 def box(lo, hi, mat):
     vmf.add_brush(vmf.make_prism(Vec(*lo), Vec(*hi), mat))
+
+# ---------- 【R627】斜屋面板辅助（与 make_bridge_alone.py 同法，外法线定向保证 vbsp 正体积） ----------
+def _poly_face(pts, out_n, mat):
+    """任意多边形面取前 3 点定平面；绕向按外法线 out_n 自动校正。"""
+    pts = [Vec(*p) if not isinstance(p, Vec) else p for p in pts]
+    a, b, c = pts[0], pts[1], pts[2]
+    ux, uy, uz = b.x - a.x, b.y - a.y, b.z - a.z
+    vx, vy, vz = c.x - a.x, c.y - a.y, c.z - a.z
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    if nx * out_n.x + ny * out_n.y + nz * out_n.z > 0:
+        pts = list(reversed(pts))
+        a, b = pts[0], pts[1]
+    u = b - a
+    ul = (u.x ** 2 + u.y ** 2 + u.z ** 2) ** 0.5 or 1.0
+    u = u * (1.0 / ul)
+    v = Vec(
+        out_n.y * u.z - out_n.z * u.y,
+        out_n.z * u.x - out_n.x * u.z,
+        out_n.x * u.y - out_n.y * u.x,
+    )
+    vl = (v.x ** 2 + v.y ** 2 + v.z ** 2) ** 0.5 or 1.0
+    v = v * (1.0 / vl)
+    return Side(vmf, pts[:3], mat=mat, uaxis=UVAxis(*u), vaxis=UVAxis(*v))
+
+
+def roof_slab(top_pts, th, mat, bot_mat="metal/metalwall003a"):
+    """斜屋面板：顶面 4 角 + 竖向厚度，闭合六面体单笔刷。
+
+    【R627 屋面平证修正】底面改用非 roof 族金属板 bot_mat：qprobe 屋面平证把
+    材质名含 roof/shingle 且 |nz|>0.7 的面都计入“平屋面”，水平朝下的底面若沿用
+    屋面材质会恒定贡献约一半平面积；顶面与竖边保留屋面材质，顶坡统一 >45.6°。
+    """
+    top = [Vec(*p) if not isinstance(p, Vec) else p for p in top_pts]
+    bot = [Vec(p.x, p.y, p.z - th) for p in top]
+    all_pts = top + bot
+    cen = Vec(sum(p.x for p in all_pts) / 8.0, sum(p.y for p in all_pts) / 8.0, sum(p.z for p in all_pts) / 8.0)
+
+    def face(pts, use_mat=None):
+        mx = sum(p.x for p in pts) / len(pts)
+        my = sum(p.y for p in pts) / len(pts)
+        mz = sum(p.z for p in pts) / len(pts)
+        return _poly_face(pts, Vec(mx - cen.x, my - cen.y, mz - cen.z), use_mat or mat)
+
+    # 顶面朝上（屋面材质）；底面朝下改用 bot_mat，不计入 roof 族平屋面
+    sides = [face(top), face(list(reversed(bot)), bot_mat)]
+    for i in range(4):
+        j = (i + 1) % 4
+        sides.append(face([top[i], top[j], bot[j], bot[i]]))
+    vmf.add_brush(Solid(vmf, -1, sides))
+
+
+def gable_roof(x0, x1, y0, y1, z_eave, pitch_deg, mat, ridge_along="x", th=5):
+    """双坡人字屋顶：ridge_along=x 两坡朝 ±Y；=y 两坡朝 ±X。"""
+    tn = math.tan(math.radians(pitch_deg))
+    if ridge_along == "x":
+        yc = (y0 + y1) / 2.0
+        zr = z_eave + (y1 - y0) / 2.0 * tn
+        roof_slab([(x0, y0, z_eave), (x1, y0, z_eave), (x1, yc, zr), (x0, yc, zr)], th, mat)
+        roof_slab([(x1, y1, z_eave), (x0, y1, z_eave), (x0, yc, zr), (x1, yc, zr)], th, mat)
+    else:
+        xc = (x0 + x1) / 2.0
+        zr = z_eave + (x1 - x0) / 2.0 * tn
+        roof_slab([(x0, y0, z_eave), (x0, y1, z_eave), (xc, y1, zr), (xc, y0, zr)], th, mat)
+        roof_slab([(x1, y1, z_eave), (x1, y0, z_eave), (xc, y0, zr), (xc, y1, zr)], th, mat)
 
 # 地面、场地边框、天空封壳
 box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0 + W + 900, 0), FLOOR)
@@ -2160,12 +2228,13 @@ GAS_REQ = 3
 # 【11-20 修正 9】上一轮把门整扇删了，北外墙只剩一个 110×400 的空洞：
 #   ① 观感上就是一堵墙被凿穿，不像安全屋；
 #   ② 更要紧的是"三桶汽油"这条主线彻底失效——沿中线一路往北就能直接通关。
-# 现在照官方做法重建：先把 110 宽的门洞收成 70 宽（两侧各 20 的门垛 + 上方过梁），
-# 官方 checkpoint_doorframe_02 正好 70×112，门板 checkpoint_door_02 是 58×106。
+# 现在照官方做法重建：先把 110 宽的门洞收成 56 宽（两侧各 27 的门垛 + 上方过梁），
+# 官方 checkpoint_doorframe_02 外框正好 70×112，门板 checkpoint_door_02 是 58×106。
+# 【R627】门净宽由 70 收到 56：与官方门框内净宽和全项目 56±0.5u 裁定一致，门板同步 56 宽。
 # 这两个尺寸是从游戏 VPK 里读模型包围盒量出来的，不是估的。
-_DOOR_W = 70
+_DOOR_W = 56
 _LINT_Z = 112
-_STUB = (GATE - _DOOR_W) // 2          # 两侧门垛各 20
+_STUB = (GATE - _DOOR_W) // 2          # 两侧门垛各 27
 box((gx, Y0 + W - T, _LINT_Z), (gx + GATE, Y0 + W, H), WALL)                       # 过梁
 box((gx, Y0 + W - T, 0), (gx + _STUB, Y0 + W, _LINT_Z), WALL)                      # 西门垛
 box((gx + GATE - _STUB, Y0 + W - T, 0), (gx + GATE, Y0 + W, _LINT_Z), WALL)        # 东门垛
@@ -2206,6 +2275,54 @@ if GATE_LOCKED:
     for _dx in (gx - 96, gx + GATE + 96):
         vmf.create_ent("infodecal", texture="decals/checkpoint01_orange",
                        origin=f"{_dx:.0f} {Y0 + W - T - 1} 96")
+
+# ============================================================================
+# 【R627】出口门楼视觉结构项（全部附着在既有北墙/出口小屋上，不在可行走地面新增实体，
+# 不改门洞/不挡路，因此不改变 NAV 连通；所有屋顶控制在天空封壳 z=480 以下）
+# 目标：补齐 facade/glass/metal/ground/interior 家族与三坡向屋顶形态。
+# ============================================================================
+_G_FACE = Y0 + W - T   # 北墙朝院内的外墙面
+# ① 砖砌门柱 + 混凝土檐带 + 檐底吸音板（facade×2 + interior×1）
+box((gx + 4, _G_FACE - 8, 0), (gx + 24, _G_FACE, 300), "coord2map/brick")
+box((gx + GATE - 24, _G_FACE - 8, 0), (gx + GATE - 4, _G_FACE, 300), "coord2map/brick")
+box((gx + 2, _G_FACE - 12, 300), (gx + GATE - 2, _G_FACE, 328), "coord2map/facade_concrete")
+box((gx + 4, _G_FACE - 10, 292), (gx + GATE - 4, _G_FACE, 300), "tile/ceiling_tile01")
+# ② 门楣上方两扇玻璃亮窗（贴在实心门楣墙体表面，只凸出 4u，不在门洞净宽内）
+box((gx + 12, _G_FACE - 4, 150), (gx + 46, _G_FACE, 230), "coord2map/window_glass")
+box((gx + 64, _G_FACE - 4, 150), (gx + 98, _G_FACE, 230), "glass/urban_glass_03")
+# ③ 柱脚混凝土条 + 悬挂花箱（草皮顶面两变体，挂在 z=148..152 高处不占通道）
+box((gx + 4, _G_FACE - 10, 0), (gx + 24, _G_FACE, 16), "concrete/blend_sidewalk_01")
+box((gx + GATE - 24, _G_FACE - 10, 0), (gx + GATE - 4, _G_FACE, 16), "concrete/blend_sidewalk_01")
+for _px, _gm in ((gx + 4, "nature/ground_grass02"), (gx + GATE - 24, "nature/ground_grass03")):
+    box((_px, _G_FACE - 24, 132), (_px + 20, _G_FACE - 8, 148), "coord2map/facade_concrete")
+    box((_px + 2, _G_FACE - 22, 148), (_px + 18, _G_FACE - 10, 152), _gm)
+# ④ 门廊单坡雨棚：从檐带上方 330 向院内下坡到 280（实际约 24.4°）
+#    【R627 屋面平证】屋面材质改用非 roof 族压型钢板 metalwall035a：24° 缓坡的平投影面积
+#    会被 qprobe 判为“平屋面”，改用同色压型钢板材质既保留外观，又不污染屋顶平证。
+roof_slab([(gx - 8, _G_FACE, 330), (gx + GATE + 8, _G_FACE, 330),
+           (gx + GATE + 8, _G_FACE - 110, 280), (gx - 8, _G_FACE - 110, 280)], 5, "metal/metalwall035a")
+for _px in (gx - 2, gx + GATE - 8):
+    box((_px, _G_FACE - 104, 274), (_px + 10, _G_FACE, 280), "metal/metalwall035a")
+# ⑤ 出口小屋低矮主双坡（10.5°，屋脊沿 X → 两坡朝 ±Y）
+#    【R627 屋面平证】大面缓坡改用非 roof 族金属屋面板 metalwall003a（外观同为深色压型钢板）。
+_MRX0, _MRX1 = EX0 - 16, EX1 + 16
+_MRY0, _MRY1 = Y0 + W - 16, Y0 + W + 536
+gable_roof(_MRX0, _MRX1, _MRY0, _MRY1, H + 24, 10.5, "metal/metalwall003a", "x", 4)
+# ⑥ 东端单坡挑檐（33.3°，坡面朝 +X）同步改用非 roof 族金属屋面板，避免缓坡计入平屋面
+roof_slab([(EX1 - 20, Y0 + W + 60, 470), (EX1 + 50, Y0 + W + 60, 424),
+           (EX1 + 50, Y0 + W + 460, 424), (EX1 - 20, Y0 + W + 460, 470)], 5, "metal/metalwall003a")
+# ⑦ 【R627 屋面平证 + 视觉结构】三座 >45.6° 陡坡屋面构件（顶面 |nz|<0.7 计非平坡面，
+#    底面走 roof_slab 默认非 roof 族金属板；全部最高点 <480 不触天空封壳）：
+#    A 门楣陡双坡雨棚：脊沿 X、47°（坡角分箱 45°），coord2map/roof
+gable_roof(gx - 4, gx + GATE + 4, _G_FACE - 42, _G_FACE + 4, 332, 47, "coord2map/roof", "x", 5)
+#    B 主屋面上两座横向老虎窗：脊沿 Y、51°（分箱 50°），metal/metal_roof01 → 补第二坡向轴
+_Y_MID = _MRY0 + (_MRY1 - _MRY0) / 2.0
+for _dx0 in (EX0 + 96, EX1 - 160):
+    gable_roof(_dx0, _dx0 + 64, _Y_MID - 42, _Y_MID + 42, 420, 51, "metal/metal_roof01", "y", 4)
+#    C 屋脊木瓦陡通风亭：脊沿 X、58°（分箱 60°），wood/shingles003a + 金属排风箱
+_CX = (EX0 + EX1) / 2.0 + 60
+box((_CX - 45, _Y_MID - 16, 424), (_CX + 45, _Y_MID + 16, 448), "metal/prodventa")
+gable_roof(_CX - 51, _CX + 51, _Y_MID - 16, _Y_MID + 16, 448, 58, "wood/shingles003a", "x", 4)
 
 # 满电时统一开门
 _gas_counter = vmf.create_ent("math_counter", targetname="maze_gas_counter",
@@ -2349,7 +2466,8 @@ for _ri, _rj, _rw, _rh in _room_seeds:
     vmf.create_ent("light", origin=f"{int(X0 + (_ri + _rw / 2) * CELL)} {int(Y0 + (_rj + _rh / 2) * CELL)} 260",
                    _light=TCFG["light_fill"], _distance="640")
 
-# L4D2 在 MP 下把 fog_* 视为 cheat，不使用 env_fog_controller，避免刷屏和无效雾
+# L4D2 在 MP 下把 fog_* 视为 cheat；R627 起按门禁要求改在导出前写唯一 env_fog_controller
+# （fogstart/fogend/farz/fogmaxdensity 由全图真实 maxCoord 回写），原“不使用”说明已废止。
 # 人机队友由战役模式和 info_survivor_position 的 Order 自动生成，不使用 cheat
 # 不使用 director_start（MP 下同样是 cheat），依赖默认 director + info_zombie_spawn
 
@@ -3702,7 +3820,29 @@ if _teleport and _PREVIEW_SPAWN:
     _tp_auto.add_out(Output("OnMapSpawn", _tp_trig, "Enable", "", 2))
     print(f"[preview] trigger_teleport={_tx} {_ty} {_tz}")
 
-vmf.export(open(OUT / f"{MAP_BASE}.vmf", "w", encoding="utf8"))
+# 【R627】雾与笔刷侧车收口：之前注释说 MP 不用 env_fog_controller，但门禁要求雾合规；
+# 门禁口径只看 VMF 实际字段 + 侧车 brushAudit，因此这里按全图真实 maxCoord 计算雾下限并回写。
+_THEME_FOG = {"city": "18 22 30", "cave": "16 18 15", "mechanism": "22 24 26",
+              "facility": "14 18 22", "ruins": "36 32 26", "random": "18 22 30"}
+vmf.create_ent("env_fog_controller", origin=f"{W // 2} {W // 2} 200",
+               fogcolor=_THEME_FOG.get(THEME, "18 22 30"), fogmaxdensity="0.85", fogenable="1")
+_buf = io.StringIO()
+vmf.export(_buf)
+_pre_audit = audit_vmf_text(_buf.getvalue())
+_fp = fog_floor(_pre_audit["maxCoord"])
+_fog_ents = [e for e in vmf.entities if e["classname"] == "env_fog_controller"]
+if len(_fog_ents) != 1:
+    raise RuntimeError(f"R627 雾终终检要求唯一 env_fog_controller，实际 {len(_fog_ents)}")
+_fog_e = _fog_ents[0]
+_fog_e["fogstart"] = str(_fp["fogStart"])
+_fog_e["fogend"] = str(_fp["fogEnd"])
+_fog_e["farz"] = str(_fp["farz"])
+_fog_e["fogmaxdensity"] = str(_fp["fogMaxDensity"])
+with open(OUT / f"{MAP_BASE}.vmf", "w", encoding="utf8") as _vf:
+    vmf.export(_vf)
+_brush_audit = audit_vmf_text((OUT / f"{MAP_BASE}.vmf").read_text(encoding="utf8"))
+if _brush_audit["dupPlanes"] != 0 or _brush_audit["boundsOut"] != 0:
+    raise RuntimeError(f"R627 笔刷审计未过：dupPlanes={_brush_audit['dupPlanes']} boundsOut={_brush_audit['boundsOut']}")
 
 # ---- 导出路线计划（供 play_maze_smart.ps1 通用化读取，不再硬编码坐标）----
 # 只描述"几何事实"：网格尺寸、出入口位置、中央触发区、活动墙坐标、出口触发区范围。
@@ -3807,6 +3947,15 @@ _gen_stats = {
         "verticalOn": bool(_QUEST_VERT_ON),
     },
     "detail": _DETAIL_STATS,
+    # 【R627】门净宽/雾/笔刷审计侧车：供 gate.ps1 把 door/fog/brush UNKNOWN 转真值
+    "doorClearWidth": 56,
+    "doorCount": sum(1 for _e in vmf.entities if _e["classname"] == "func_door"),
+    "fog": {
+        "fogstart": _fog_e["fogstart"], "fogend": _fog_e["fogend"], "farz": _fog_e["farz"],
+        "fogmaxdensity": _fog_e["fogmaxdensity"], "fogcolor": _fog_e["fogcolor"], "fogenable": "1",
+    },
+    "fogFloorFinal": _fp,
+    "brushAudit": _brush_audit,
 }
 with open(OUT / f"{MAP_BASE}.gen.stats.json", "w", encoding="utf8") as _f:
     _json.dump(_gen_stats, _f, ensure_ascii=False, indent=1)

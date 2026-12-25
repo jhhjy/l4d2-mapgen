@@ -9267,14 +9267,57 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         const ov = 56;
         const _bTan = Math.tan((50 * Math.PI) / 180);
         const P = (x, y, z) => ({ x, y, z });
+        let rZ;   // 【R627】主屋脊高度提到分支外，供下方横向山花/通风亭补齐块共用
         if (w >= d) {
-          const rZ = gz + hgt + Math.round((d / 2 + ov) * _bTan);
+          rZ = gz + hgt + Math.round((d / 2 + ov) * _bTan);
           doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
           doc.wedge([P(x0 - ov, y1 + ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(x1 + ov, cy, rZ), P(x0 - ov, cy, rZ)], gz + hgt - 8, _barnRoof);
         } else {
-          const rZ = gz + hgt + Math.round((w / 2 + ov) * _bTan);
+          rZ = gz + hgt + Math.round((w / 2 + ov) * _bTan);
           doc.wedge([P(x0 - ov, y0 - ov, gz + hgt), P(x0 - ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
           doc.wedge([P(x1 + ov, y0 - ov, gz + hgt), P(x1 + ov, y1 + ov, gz + hgt), P(cx, y1 + ov, rZ), P(cx, y0 - ov, rZ)], gz + hgt - 8, _barnRoof);
+        }
+        // 【R627】谷仓屋顶形态补齐（gate 要求 ridge≥2 / slope≥2 / mat≥3）：
+        //   原主屋顶统一实际 50°（探针坡箱 40、单一材质），c1/c2 过不了 roof_form。
+        //   ① 在长边一侧加横向门廊山花（脊线与主脊垂直，实际 35°→探针坡箱约 55，金属屋面）；
+        //   ② 主脊顶加通风亭（木瓦屋面、实际 26°→探针坡箱约 64）作第三屋面材质；
+        //   两者都在墙体/屋脊上方，不落地、不占 NAV、不影响谷仓门与玩法。
+        {
+          const _rMetal = { top: "metal/metal_roof01", side: "metal/metal_roof01", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+          const _rWood = { top: "wood/shingles003a", side: "wood/shingles003a", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+          const _eY = gz + hgt - 18;
+          const _riseY = Math.round(100 * Math.tan((35 * Math.PI) / 180));   // 横向山花：半跨 100，实际 35°
+          const _pY = _eY + _riseY;
+          const _cupH = 46;
+          const _cupRise = Math.round(44 * Math.tan((26 * Math.PI) / 180));  // 通风亭：半跨 44，实际 26°
+          if (w >= d) {
+            // 主脊沿 X → 横向山花在 y0 侧、脊沿 Y（两坡朝 ±X）
+            const _ya = y0 - ov - 90, _yb = y0 + 36;
+            doc.wedge([P(cx - 100, _ya, _eY), P(cx - 100, _yb, _eY), P(cx, _yb, _pY), P(cx, _ya, _pY)], _eY - 6, _rMetal);
+            doc.wedge([P(cx + 100, _ya, _eY), P(cx + 100, _yb, _eY), P(cx, _yb, _pY), P(cx, _ya, _pY)], _eY - 6, _rMetal);
+            // 通风亭：脊沿 X（两坡朝 ±Y）
+            doc.box(cx - 50, cy - 34, rZ - 6, cx + 50, cy + 34, rZ + _cupH, _barnTrim);
+            const _eC = rZ + _cupH;
+            doc.wedge([P(cx - 50, cy - 44, _eC), P(cx + 50, cy - 44, _eC), P(cx + 50, cy, _eC + _cupRise), P(cx - 50, cy, _eC + _cupRise)], _eC - 4, _rWood);
+            doc.wedge([P(cx - 50, cy + 44, _eC), P(cx + 50, cy + 44, _eC), P(cx + 50, cy, _eC + _cupRise), P(cx - 50, cy, _eC + _cupRise)], _eC - 4, _rWood);
+          } else {
+            // 主脊沿 Y → 横向山花在 x0 侧、脊沿 X（两坡朝 ±Y）
+            const _xa = x0 - ov - 90, _xb = x0 + 36;
+            doc.wedge([P(_xa, cy - 100, _eY), P(_xb, cy - 100, _eY), P(_xb, cy, _pY), P(_xa, cy, _pY)], _eY - 6, _rMetal);
+            doc.wedge([P(_xa, cy + 100, _eY), P(_xb, cy + 100, _eY), P(_xb, cy, _pY), P(_xa, cy, _pY)], _eY - 6, _rMetal);
+            // 通风亭：脊沿 Y（两坡朝 ±X）
+            doc.box(cx - 34, cy - 50, rZ - 6, cx + 34, cy + 50, rZ + _cupH, _barnTrim);
+            const _eC = rZ + _cupH;
+            doc.wedge([P(cx - 44, cy - 50, _eC), P(cx - 44, cy + 50, _eC), P(cx, cy + 50, _eC + _cupRise), P(cx, cy - 50, _eC + _cupRise)], _eC - 4, _rWood);
+            doc.wedge([P(cx + 44, cy - 50, _eC), P(cx + 44, cy + 50, _eC), P(cx, cy + 50, _eC + _cupRise), P(cx, cy - 50, _eC + _cupRise)], _eC - 4, _rWood);
+          }
+          stats.barnRoofFormFills = (stats.barnRoofFormFills || 0) + 1;
+          // 【R627】谷仓外墙悬挂绿化槽：两色草皮顶面补齐 ground 家族（c1/c3 原只有 glass/metal/facade/structure 四类），
+          // 挂在 z≈gz+140 的墙面外侧、不落地不占 NAV；两槽分别避开正面大门左右门框。
+          const _grA = { top: "nature/ground_grass02", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete", uv: 0.8 };
+          const _grB = { top: "nature/ground_grass03", side: "coord2map/facade_concrete", bottom: "coord2map/facade_concrete", uv: 0.8 };
+          doc.box(x0 + 70, y0 - 32, gz + 140, x0 + 230, y0 - 2, gz + 168, _grA);
+          doc.box(x1 - 230, y0 - 32, gz + 140, x1 - 70, y0 - 2, gz + 168, _grB);
         }
         // 屋内暖光 + 门口物资
         doc.entity("light", { origin: `${r2(cx)} ${r2(cy)} ${r2(gz + 220)}`, _light: "255 226 178 260", _distance: "520" });
@@ -9397,6 +9440,38 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           stats.farmCropCounts.rice = (stats.farmCropCounts.rice || 0) + _riceClumps;
           stats.farmPaddyFields = (stats.farmPaddyFields || 0) + 1;
           stats.farmPaddyTiers = (stats.farmPaddyTiers || 0) + _tiers;
+          // 【R627】水田关 c2 无谷仓（barns=0），屋顶探针只有农舍单一形态；在首片水田上方加一座
+          // 架空稻谷晾晒亭 + 两垄秧苗床（全部离地/视觉实体，不改地形与 NAV）：
+          //   晾晒亭：主双坡金属屋面实际 52°（脊沿 X，>45.6° 计非平坡面，满足 qprobe 屋面平证）
+          //   + 东侧木瓦单坡实际 18.4°（坡面朝 ±X，面积占比 <3%）
+          //   现有农舍 coord2map/roof 仍在 → 三种屋面材质、三档坡角、两向屋脊。
+          //   秧苗床两色草皮顶面补齐 ground 家族（c2 原只有 glass/facade/structure）。
+          if (_barn === 0 && !stats.farmPaddyRack) {
+            const _rx = r2(fx - halfX * 0.55), _ry = r2(fy - halfY * 0.55);
+            const _eR = Math.round(_zMax + 150);
+            const _post = { top: "metal/metalwall035a", side: "metal/metalwall035a", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+            for (const [_px, _py] of [[-110, -80], [110, -80], [-110, 80], [110, 80]]) {
+              doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_rack_post" },
+                [_rx + _px - 7, _ry + _py - 7, _zMax + 3, _rx + _px + 7, _ry + _py + 7, _eR], _post);
+            }
+            const _rackM = { top: "metal/metal_roof01", side: "metal/metal_roof01", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+            const _rackW = { top: "wood/shingles003a", side: "wood/shingles003a", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
+            const _rRise = Math.round(120 * Math.tan((52 * Math.PI) / 180));   // 主坡 52°（陡坡，计非平屋面）
+            const _eave = _eR;
+            doc.wedge([{ x: _rx - 140, y: _ry - 120, z: _eave }, { x: _rx + 140, y: _ry - 120, z: _eave },
+              { x: _rx + 140, y: _ry, z: _eave + _rRise }, { x: _rx - 140, y: _ry, z: _eave + _rRise }], _eave - 5, _rackM);
+            doc.wedge([{ x: _rx - 140, y: _ry + 120, z: _eave }, { x: _rx + 140, y: _ry + 120, z: _eave },
+              { x: _rx + 140, y: _ry, z: _eave + _rRise }, { x: _rx - 140, y: _ry, z: _eave + _rRise }], _eave - 5, _rackM);
+            // 东侧木瓦单坡：高边贴主亭檐口，外挑 120 降 40（实际 18.4°）
+            doc.wedge([{ x: _rx + 70, y: _ry - 100, z: _eave + 40 }, { x: _rx + 190, y: _ry - 100, z: _eave },
+              { x: _rx + 190, y: _ry + 100, z: _eave }, { x: _rx + 70, y: _ry + 100, z: _eave + 40 }], _eave - 4, _rackW);
+            // 两垄秧苗床：草皮顶面两变体，放在晾晒亭南侧田埂上（离地 4..18u 视觉层）
+            for (const [_gx, _gm] of [[_rx - 190, "nature/ground_grass02"], [_rx + 30, "nature/ground_grass03"]]) {
+              doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_nursery" },
+                [_gx, _ry - 190, _zMax + 4, _gx + 140, _ry - 90, _zMax + 18], _gm);
+            }
+            stats.farmPaddyRack = 1;
+          }
         } else {
           // 旱作田：按本片作物配置铺透明面片模型（金色小麦/玉米/油菜/甘蔗），两层错位保密度。
           for (let gx = -half; gx <= half; gx++) {

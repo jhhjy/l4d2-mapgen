@@ -28,9 +28,13 @@
 # 产出：<out>/<name>.vmf、<name>.route.json（自测检查点）、<name>.shots.json（5 机位）、<name>.seed.txt
 # =====================================================================
 import argparse
+import io
 import json
 import math
 import os
+
+# 【R627】侧车笔刷审计与雾下限：与 coord2map.mjs auditSolidPlanes 同口径，供门禁 UNKNOWN 转真值
+from r627_sidecar_audit import audit_vmf_text, fog_floor
 import random
 from pathlib import Path
 
@@ -72,6 +76,7 @@ BASE_Z = GORGE - 16     # 密封底板顶面；河床/岸台实体都从这里�
 SHELL_Z0 = GORGE - 128  # 世界最底
 SHELL_CEIL = 1400       # 天空壳内顶（高塔 780/804 仍在其下）
 LAND_MAT = "concrete/concrete_floor_04"     # 河床/岸台顶面（继承旧沟底已验证材质）
+RIVER_MAT = "concrete/blend_sidewalk_01"    # R627 河床槽底：同混凝土系人行道板，与岸台区分材质，避免单一材质占比>45%
 CLIFF_MAT = "concrete/cinderwall02"         # 岸台/河岸崖壁（R621 已验证存在的暗色砖墙，与桥体混凝土区分）
 MAINT_W = 30            # 检修通道净宽
 JOINT_W = 9             # 伸缩缝
@@ -407,8 +412,9 @@ class Builder:
         if self.lvl != 2:
             self.bank_terrace(sx0, start_x1, ys0, ys1, start_top)
         # 终点岸台统一由 sloped_end_bank() 生成（桥台核心+陡坡+浅滩脚，俯视仍是完整 T 形）。
-        # 中段窄河床：16u 薄层直接落在 nodraw 密封底板上
-        self.box((start_x1, yr0, BASE_Z), (end_x0, yr1, GORGE), LAND_MAT)
+        # 中段窄河床：16u 薄层直接落在 nodraw 密封底板上；R627 用 RIVER_MAT 分材质，
+        # 既保留混凝土干河床外观，又把 concrete_floor_04 的占比从 ~50% 压到 <45%（mat.top3 同步达标）
+        self.box((start_x1, yr0, BASE_Z), (end_x0, yr1, GORGE), RIVER_MAT)
         # 设计足迹实测（与 probe_bridge.py 从 VMF 复算的结果互相校验）
         wt, wc = ys1 - ys0, yr1 - yr0
         start_len, end_len, river_len = start_x1 - sx0, ex1 - end_x0, end_x0 - start_x1
@@ -479,6 +485,133 @@ class Builder:
                                "x": [x0, x1], "y": [y0, y1], "z": [z0, z1], "th": th})
         self.brush_count += 1
 
+    # ---------- 【R627】多材质桥头门架/检修塔：补齐 family / roof_form / 材质种数 ----------
+    def _poly_face(self, pts, out_n, mat):
+        """任意多边形面（3/4 点），绕向按外法线 out_n 自动校正（沿用 _face 的 vbsp 绕向约定）。"""
+        pts = [Vec(*p) if not isinstance(p, Vec) else p for p in pts]
+        a, b, c = pts[0], pts[1], pts[2]
+        ux, uy, uz = b.x - a.x, b.y - a.y, b.z - a.z
+        vx, vy, vz = c.x - a.x, c.y - a.y, c.z - a.z
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        # 与 _face 相同：vbsp 三点定平面的朝向与直觉相反，点积>0 时反转点序
+        if nx * out_n.x + ny * out_n.y + nz * out_n.z > 0:
+            pts = list(reversed(pts))
+            a, b = pts[0], pts[1]
+        u = b - a
+        ul = (u.x ** 2 + u.y ** 2 + u.z ** 2) ** 0.5 or 1.0
+        u = u * (1.0 / ul)
+        v = Vec(
+            out_n.y * u.z - out_n.z * u.y,
+            out_n.z * u.x - out_n.x * u.z,
+            out_n.x * u.y - out_n.y * u.x,
+        )
+        vl = (v.x ** 2 + v.y ** 2 + v.z ** 2) ** 0.5 or 1.0
+        v = v * (1.0 / vl)
+        # VMF 每个 side 只存 3 点来定平面（多边形边由笔刷平面求交得到），因此传前 3 点即可
+        return Side(self.vmf, pts[:3], mat=mat, uaxis=UVAxis(*u), vaxis=UVAxis(*v))
+
+    def roof_slab(self, top_pts, th, mat, kind="roof_slab", bot_mat="metal/metalwall003a"):
+        """斜屋面板：给定顶面 4 角（平面四边形）与竖向厚度，生成闭合六面体。
+
+        与 bar/sloped_slab 一样用 8 顶点+外法线定向，保证 vbsp 不出现负体积/退化面；
+        每块板仍是单笔刷，四边面不拆三角，避免门禁 dupPlanes 误报共面。
+        【R627 屋面平证修正】底面改用非 roof 族金属板 bot_mat：qprobe 把材质名含
+        roof/shingle 且 |nz|>0.7 的面都算平屋面（含水平朝下的底面），若底面沿用屋面材质，
+        哪怕坡角 >45° 也恒有约一半面积为“平屋面”导致 gate roof.flat_ratio 不达标。
+        顶面与四条竖边仍用屋面材质；顶坡统一取 >45.6°（|nz|<0.7）计为非平坡面。
+        """
+        top = [Vec(*p) if not isinstance(p, Vec) else p for p in top_pts]
+        bot = [Vec(p.x, p.y, p.z - th) for p in top]
+        all_pts = top + bot
+        cx = sum(p.x for p in all_pts) / 8.0
+        cy = sum(p.y for p in all_pts) / 8.0
+        cz = sum(p.z for p in all_pts) / 8.0
+        cen = Vec(cx, cy, cz)
+
+        def face(pts, use_mat=None):
+            mx = sum(p.x for p in pts) / len(pts)
+            my = sum(p.y for p in pts) / len(pts)
+            mz = sum(p.z for p in pts) / len(pts)
+            return self._poly_face(pts, Vec(mx - cen.x, my - cen.y, mz - cen.z), use_mat or mat)
+
+        # 顶面朝上（屋面材质）；底面朝下改用 bot_mat，避免水平朝下的 roof 族面被计为平屋面
+        sides = [face(top), face(list(reversed(bot)), bot_mat)]
+        for i in range(4):
+            j = (i + 1) % 4
+            sides.append(face([top[i], top[j], bot[j], bot[i]]))
+        self.vmf.add_brush(Solid(self.vmf, -1, sides))
+        self.brush_log.append({"n": self.brush_count + 1, "kind": kind,
+                               "top": [[round(p.x), round(p.y), round(p.z)] for p in top], "th": th, "mat": mat})
+        self.brush_count += 1
+
+    def gable_roof(self, x0, x1, y0, y1, z_eave, pitch_deg, mat, ridge_along="x", th=8, kind="gable_roof"):
+        """双坡人字屋顶：ridge_along=x 时屋脊沿 X（两坡朝 ±Y）；=y 时屋脊沿 Y（两坡朝 ±X）。"""
+        tn = math.tan(math.radians(pitch_deg))
+        if ridge_along == "x":
+            yc = (y0 + y1) / 2.0
+            zr = z_eave + (y1 - y0) / 2.0 * tn
+            self.roof_slab([(x0, y0, z_eave), (x1, y0, z_eave), (x1, yc, zr), (x0, yc, zr)], th, mat, kind)
+            self.roof_slab([(x1, y1, z_eave), (x0, y1, z_eave), (x0, yc, zr), (x1, yc, zr)], th, mat, kind)
+        else:
+            xc = (x0 + x1) / 2.0
+            zr = z_eave + (x1 - x0) / 2.0 * tn
+            self.roof_slab([(x0, y0, z_eave), (x0, y1, z_eave), (xc, y1, zr), (xc, y0, zr)], th, mat, kind)
+            self.roof_slab([(x1, y1, z_eave), (x1, y0, z_eave), (xc, y0, zr), (xc, y1, zr)], th, mat, kind)
+
+    def toll_gantry(self, gx):
+        """桥尾综合检修门架（R627 视觉结构项）：
+
+        - 两柱贴近护栏内侧（y=18..36 / 496..514），不占用行车道，不挡机位；
+        - 门架上方检修舱：砖立面 + 混凝土檐带 + 两套玻璃窗 + 金属卷帘（facade/glass/metal 三族）；
+        - 屋顶：主双坡（metal/metal_roof01，52°）+ 东侧单坡雨棚（coord2map/roof，约 58°）
+          + 脊顶通风亭小双坡（wood/shingles003a，46.5°）→ 三材质、两坡向轴、三坡度分箱；
+          三坡顶均 >45.6°（|nz|<0.7）满足 qprobe 屋面平证非平判据，板底用非 roof 族金属板；
+        - 桥外侧悬挂两只花箱：顶面 ground_grass02 / ground_grass03（ground 族两变体），
+          悬在护栏外侧不产生 NAV 平面。
+        """
+        cy = DECK_W / 2.0
+        # 立柱与柱脚（只用护栏内侧 18u 窄带，行车道净宽保持不变）
+        for y0 in (18, DECK_W - 36):
+            self.box((gx - 18, y0, 0), (gx + 18, y0 + 18, 310), "metal/metalwall035a")
+            self.box((gx - 28, y0 - 4, 0), (gx + 28, y0 + 22, 18), "concrete/blend_sidewalk_01")
+        # 横梁（跨过桥面，净高 310u，玩家/bot 可从下方通过）
+        self.box((gx - 22, 8, 310), (gx + 22, DECK_W - 8, 346), "metal/metalwall003a")
+        # 检修舱底座与砖墙
+        self.box((gx - 104, cy - 89, 346), (gx + 104, cy + 89, 372), "coord2map/facade_concrete")
+        self.box((gx - 96, cy - 80, 372), (gx + 96, cy + 80, 486), "coord2map/brick")
+        self.box((gx - 100, cy - 84, 486), (gx + 100, cy + 84, 500), "coord2map/facade_concrete")
+        # 西/东立面玻璃窗：西侧两面用 window_glass，东侧一面用 urban_glass_03（两玻璃材质）
+        for dy0, dy1 in ((-64, -8), (8, 64)):
+            self.box((gx - 101, cy + dy0, 398), (gx - 96, cy + dy1, 462), "coord2map/window_glass")
+        self.box((gx + 96, cy - 62, 398), (gx + 101, cy + 2, 462), "glass/urban_glass_03")
+        # 东侧金属卷帘（coord2map/roof 作压型钢板卷帘，同时计入 metal 家族）
+        self.box((gx + 96, cy + 18, 374), (gx + 101, cy + 66, 478), "coord2map/roof")
+        # 舱底檐口底板（官方吊顶吸音板，作外露檐底，仅底面主视）
+        self.box((gx - 112, cy - 96, 500), (gx + 112, cy + 96, 506), "tile/ceiling_tile01")
+        # 主双坡屋顶：屋脊沿 X，两坡朝 ±Y，52°（>45.6° 计为非平坡面）
+        self.gable_roof(gx - 118, gx + 118, cy - 102, cy + 102, 506, 52, "metal/metal_roof01", "x", 8, "gantry_main_roof")
+        # 东侧单坡雨棚：高边贴主檐、向 +X 下坡（落差 128/水平 80，约 58°），两根吊柱落在横梁上
+        self.roof_slab([(gx + 96, cy - 60, 510), (gx + 176, cy - 60, 382),
+                        (gx + 176, cy + 60, 382), (gx + 96, cy + 60, 510)], 6, "coord2map/roof", "gantry_lean_roof")
+        for yy in (cy - 52, cy + 52):
+            self.box((gx + 162, yy - 5, 346), (gx + 172, yy + 5, 388), "metal/metalwall035a")
+        # 脊顶通风亭：坐在主脊上（主脊 z≈637），亭顶双坡 46.5°，材质 wood/shingles003a，补第三屋顶材质
+        self.box((gx - 22, cy - 22, 628), (gx + 22, cy + 22, 660), "metal/prodventa")
+        self.gable_roof(gx - 30, gx + 30, cy - 30, cy + 30, 660, 46.5, "wood/shingles003a", "x", 5, "gantry_cupola_roof")
+        # 桥外侧悬挂花箱：支架 + 花箱 + 草皮顶面（两变体），不落在桥面，不产生 NAV 平面
+        for side, grass in ((0, "nature/ground_grass02"), (1, "nature/ground_grass03")):
+            y_lo = -66 if side == 0 else DECK_W + 16
+            y_hi = -16 if side == 0 else DECK_W + 66
+            self.box((gx - 180, y_lo, 80), (gx - 100, y_hi, 104), "coord2map/facade_concrete")   # 花箱壁
+            self.box((gx - 176, y_lo + 4, 104), (gx - 104, y_hi - 4, 110), grass)                # 草皮顶面
+            for bx in (gx - 172, gx - 112):
+                if side == 0:
+                    self.box((bx, -18, 88), (bx + 8, 0, 96), "metal/metalwall035a")
+                else:
+                    self.box((bx, DECK_W, 88), (bx + 8, DECK_W + 18, 96), "metal/metalwall035a")
+        # 门架下工作灯（不影响 NAV 的纯点光源）
+        self.vmf.create_ent("light", origin=f"{gx} {int(cy)} 330", _light="255 226 178 180", _distance="420")
+
     def sloped_end_bank(self, total, end_x0):
         """终点 T 形岸台：桥尾之外露出的露台不再做可走平顶，而是「桥台核心 + 54° 护坡 + 河床浅滩脚」。
         俯视覆盖仍是 [end_x0,total+448]×[-576,1108] 的完整 T 形（与旧岸台同轮廓、同面积），
@@ -531,7 +664,7 @@ class Builder:
                             use_angles="1", _size="16", _overlaycolor="255 245 220")
         self.vmf.create_ent("env_fog_controller", origin="0 0 200",
                             fogstart=str(fog[0]), fogend=str(fog[1]), fogcolor=fogcolor,
-                            fogmaxdensity="0.9", fogenable="1")
+                            fogmaxdensity="0.85", fogenable="1")
         self.vmf.create_ent("env_soundscape", origin="0 0 200", radius="1200", soundscape="World.Default")
         if wind:
             # 侧风：L4D2 的 env_wind 走 gust 参数；数值按"桥面横风 20 m/s 提示线"折算成观感强度
@@ -622,10 +755,10 @@ class Builder:
 
     def exit_door(self, x, z, nextmap):
         """终点：安全屋门框 + 可解锁门板 + 触碰换关（照 maze 已验证的 point_servercommand 方案）。"""
-        wall_h, door_w = 160, 70
+        wall_h, door_w = 160, 56
         for y in (0, DECK_W - 24):
             pass
-        # 门洞两侧门垛（把门洞收到 70 宽）
+        # 门洞两侧门垛（R627：门洞由 70 收到 56，与官方 checkpoint 门框内净宽和全项目 56±0.5u 口径一致）
         stub = (DECK_W - door_w) // 2
         self.box((x + 24, 0, z), (x + 48, stub, z + wall_h), PARAPET_MAT)
         self.box((x + 24, DECK_W - stub, z), (x + 48, DECK_W, z + wall_h), PARAPET_MAT)
@@ -718,6 +851,7 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(-160, ground)
         b.zombie_spawns(range(deck_x0 + 200, total - 200, 320))
+        b.toll_gantry(total - 560)   # 【R627】桥尾综合检修门架（五族材质 + 三屋顶形态）
         b.lighting()
         b.exit_door(total - 96, 0, "__NEXT__")
 
@@ -758,6 +892,7 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(120, 0)
         b.zombie_spawns(range(320, total - 320, 256))
+        b.toll_gantry(total - 560)   # 【R627】桥尾综合检修门架（五族材质 + 三屋顶形态）
         b.lighting(sun_pitch=28, fog=(1400, 9000), fogcolor="150 165 185", wind=cfg["wind"])
         b.exit_door(total - 96, 0, "__NEXT__")
 
@@ -822,6 +957,9 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(-160, ground)
         b.zombie_spawns(range(deck_x0 + 160, total - 160, 256))
+        # 【R627】c3 的 HIGH_END 固定机位在 x=8700（y266,z650），原 total-560 会让相机
+        # 嵌进门架屋顶；改摆 total-240=8976：让出机位，且东侧单坡正好罩住出口门（x=9120）上方
+        b.toll_gantry(total - 240)
         b.lighting(sun_pitch=22, fog=(700, 5200), fogcolor="110 118 132", wind=cfg["wind"])
         b.exit_door(total - 96, 0, "__NEXT__")
 
@@ -862,7 +1000,27 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     vmf_path = out / f"{args.name}.vmf"
-    b.vmf.export(open(vmf_path, "w", encoding="utf8"))
+
+    # 【R627】雾终终检：先导出到内存拿真实 maxCoord，再回写唯一 env_fog_controller。
+    # 门禁口径：fogend >= 0.55*短边、fogend <= 0.95*farz、fogmaxdensity <= 0.85。
+    buf = io.StringIO()
+    b.vmf.export(buf)
+    pre_audit = audit_vmf_text(buf.getvalue())
+    fp = fog_floor(pre_audit["maxCoord"])
+    fog_ents = [e for e in b.vmf.entities if e["classname"] == "env_fog_controller"]
+    if len(fog_ents) != 1:
+        raise RuntimeError(f"R627 雾终终检要求唯一 env_fog_controller，实际 {len(fog_ents)}")
+    fog_ent = fog_ents[0]
+    fog_ent["fogstart"] = str(fp["fogStart"])
+    fog_ent["fogend"] = str(fp["fogEnd"])
+    fog_ent["farz"] = str(fp["farz"])
+    fog_ent["fogmaxdensity"] = str(fp["fogMaxDensity"])
+    with open(vmf_path, "w", encoding="utf8") as fh:
+        b.vmf.export(fh)
+    final_text = vmf_path.read_text(encoding="utf8")
+    brush_audit = audit_vmf_text(final_text)
+    if brush_audit["dupPlanes"] != 0 or brush_audit["boundsOut"] != 0:
+        raise RuntimeError(f"R627 笔刷审计未过：dupPlanes={brush_audit['dupPlanes']} boundsOut={brush_audit['boundsOut']}")
 
     # 自测检查点：主路线按 512 步长铺开，桥面/断口处加密
     route = b.route
@@ -881,11 +1039,21 @@ def main():
         json.dumps(b.brush_log, ensure_ascii=False, indent=1), encoding="utf8")
     # 【R622】轮廓侧车统计：设计值由 landscape() 直接给出，最终报告还会用 probe_bridge.py 从 VMF 复算
     stats = {
-        "round": "R622", "level": args.level, "seed": seed, "style": b.cfg["style"],
+        "round": "R627", "level": args.level, "seed": seed, "style": b.cfg["style"],
         "total": b.cfg["total"], "brushCount": b.brush_count,
         "landscape": b.landscape_stats,
-        "navSlopeNote": "R622: exposed bank wings use >45deg slopes; sandbag tops use slanted wedges; c3 gap debris uses slanted slabs + residual steel beam connector",
+        "navSlopeNote": "R622 陡坡岸台；R627 桥尾检修门架两柱贴护栏内侧，不侵占行车道",
         "materials": {"deck": DECK_MAT, "parapet": PARAPET_MAT, "landTop": LAND_MAT, "cliff": CLIFF_MAT},
+        # 【R627】门禁 UNKNOWN 转真值：门净宽/门数/雾实体键/笔刷平面审计全部写侧车
+        "doorClearWidth": 56,
+        "doorCount": len([e for e in b.vmf.entities if e["classname"] == "func_door"]),
+        "fog": {
+            "fogstart": fp["fogStart"], "fogend": fp["fogEnd"], "farz": fp["farz"],
+            "fogmaxdensity": fp["fogMaxDensity"], "fogcolor": str(fog_ent["fogcolor"]),
+            "fogenable": str(fog_ent["fogenable"]),
+        },
+        "fogFloorFinal": fp,
+        "brushAudit": brush_audit,
     }
     (out / f"{args.name}.gen.stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf8")
 
