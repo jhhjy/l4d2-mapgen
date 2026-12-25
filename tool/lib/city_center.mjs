@@ -90,6 +90,76 @@ const TREE_MODELS = [
   "models/props_foliage/mall_tree_medium01.mdl",
 ];
 
+// 【R625】形状感知配楼落点：
+//   R624 的六栋配楼沿用固定绝对偏移，椭圆/哑铃/宽幅蒙版削掉四角后，out-region/near-border/near-route
+//   直接整栋跳过（实测只剩 4/2/2 栋）。这里不改候选高度与风格，只把“固定锚点”升级为“锚点优先 +
+//   轮廓内就近重定位”：先原样检查原锚点；失败则沿 120u 网格由近到远寻找满足
+//   ① 实际平面 3×3 采样全部在 inRegion 内（形状感知，含 24u 装饰安全边）
+//   ② 离塔心≥1650u、离边界保留 60u、离路线满足裙房净距、不压既有 obstacles/已落配楼
+//   的新位置。搜索完全确定性、不消耗主 rng；高度排序与候选名保持唯一，供城市天际线追溯。
+const ADAPT_GRID_STEP = 120;
+const SHAPE_FOOTPRINT_MARGIN = 24;
+
+// 校验单个配楼中心是否满足全部落位约束；返回统一结构供锚点检查与重定位复用
+function validateTowerCenter(c, ctx, x, y) {
+  const { tx, ty, RECT, inRegion, occAt2, routeDist, obstacles } = ctx;
+  const half = Math.max(c.w, c.d) / 2;
+  const podHalf = half + 150;
+  const distTower = Math.hypot(x - tx, y - ty);
+  if (distTower < 1650) return { ok: false, why: "near-tower", x, y, half, podHalf };
+  // 形状感知：不只测中心点，而是用实际建筑平面外扩 24u 做 3×3 采样；
+  // 这样椭圆圆角、H 形凹口与宽幅路线走廊的边界都不会切到塔身/屋檐装饰。
+  const shapeHalf = half + SHAPE_FOOTPRINT_MARGIN;
+  for (const ox of [-shapeHalf, 0, shapeHalf]) {
+    for (const oy of [-shapeHalf, 0, shapeHalf]) {
+      if (!inRegion([x + ox, y + oy])) return { ok: false, why: "out-region", x, y, half, podHalf };
+    }
+  }
+  if (x - podHalf < RECT[0] + 60 || x + podHalf > RECT[2] - 60 || y - podHalf < RECT[1] + 60 || y + podHalf > RECT[3] - 60) {
+    return { ok: false, why: "near-border", x, y, half, podHalf };
+  }
+  const rd = typeof routeDist === "function" ? routeDist(x, y) : Infinity;
+  if (rd < 760 + podHalf * 0.35) return { ok: false, why: "near-route:" + Math.round(rd), x, y, half, podHalf };
+  const padOcc = podHalf + 40;
+  if (occAt2(x, y, padOcc)) {
+    const hit = obstacles.find(([a, b, c, d]) => x >= a - padOcc && x <= c + padOcc && y >= b - padOcc && y <= d + padOcc);
+    return { ok: false, why: "occupied:" + (hit ? hit.map((v) => Math.round(v)).join(",") : "?"), x, y, half, podHalf };
+  }
+  return { ok: true, x, y, half, podHalf, rd, distTower };
+}
+
+// 为一个候选寻找落点：原锚点优先；失败时在同轮廓内按到原锚点的距离确定性就近搜索
+function resolveTowerSpot(c, ctx) {
+  const { tx, ty, RECT } = ctx;
+  const r = (v) => Math.round(v);
+  const anchorX = r(tx + c.dx), anchorY = r(ty + c.dy);
+  const first = validateTowerCenter(c, ctx, anchorX, anchorY);
+  if (first.ok) {
+    return { x: anchorX, y: anchorY, adapted: false, anchorWhy: null, shiftU: 0 };
+  }
+  // 以原锚点为原点的放射网格；排序键固定为格距、y、x，保证三关重复生成完全一致
+  const maxN = Math.ceil(Math.max(RECT[2] - RECT[0], RECT[3] - RECT[1]) / ADAPT_GRID_STEP);
+  const trials = [];
+  for (let ix = -maxN; ix <= maxN; ix++) {
+    for (let iy = -maxN; iy <= maxN; iy++) {
+      if (ix === 0 && iy === 0) continue; // 原锚点已单独检查过
+      const x = r(anchorX + ix * ADAPT_GRID_STEP), y = r(anchorY + iy * ADAPT_GRID_STEP);
+      if (x < RECT[0] || x > RECT[2] || y < RECT[1] || y > RECT[3]) continue;
+      trials.push({ x, y, d2: ix * ix + iy * iy });
+    }
+  }
+  trials.sort((a, b) => (a.d2 - b.d2) || (a.y - b.y) || (a.x - b.x));
+  for (const t of trials) {
+    if (validateTowerCenter(c, ctx, t.x, t.y).ok) {
+      return {
+        x: t.x, y: t.y, adapted: true, anchorWhy: first.why,
+        shiftU: Math.round(Math.hypot(t.x - anchorX, t.y - anchorY)),
+      };
+    }
+  }
+  return { x: anchorX, y: anchorY, adapted: false, anchorWhy: first.why, shiftU: 0, failed: true };
+}
+
 /**
  * 生成城市中心区配景高层 + 塔基广场街道家具。
  * @param {object} doc VMF 文档（doc.box / beginDetail / endDetail / entity）
@@ -97,9 +167,8 @@ const TREE_MODELS = [
  * @returns {object} stats.cityCenterCluster
  */
 export function buildCityCenterCluster(doc, ctx) {
-  const { tx, ty, gz, RECT, inRegion, occAt2, routeDist, log } = ctx;
+  const { tx, ty, gz, RECT, H, log } = ctx;
   const r = (v) => Math.round(v);
-  const H = ctx.H;
   const obstacles = ctx.obstacles;
   const placed = [];
   const skipped = [];
@@ -107,22 +176,20 @@ export function buildCityCenterCluster(doc, ctx) {
 
   for (const c of CANDIDATES) {
     if (placed.length >= 6) break;
-    const x = r(tx + c.dx), y = r(ty + c.dy);
+    // 【R625】先按形状感知规则解析出合法落点；彻底找不到才登记 skipped（保留原锚点与原因）
+    const spot = resolveTowerSpot(c, ctx);
+    if (spot.failed) {
+      skipped.push({ name: c.name, x: spot.x, y: spot.y, why: spot.anchorWhy, adapted: { ok: false, shiftU: 0 } });
+      continue;
+    }
+    const x = spot.x, y = spot.y;
     const half = Math.max(c.w, c.d) / 2;
     const podHalf = half + 150;
-    const distTower = Math.hypot(x - tx, y - ty);
-    if (distTower < 1650) { skipped.push({ x, y, why: "near-tower" }); continue; }
-    if (!inRegion([x, y])) { skipped.push({ x, y, why: "out-region" }); continue; }
-    if (x - podHalf < RECT[0] + 60 || x + podHalf > RECT[2] - 60 || y - podHalf < RECT[1] + 60 || y + podHalf > RECT[3] - 60) {
-      skipped.push({ x, y, why: "near-border" }); continue;
-    }
-    const rd = typeof routeDist === "function" ? routeDist(x, y) : Infinity;
-    if (rd < 760 + podHalf * 0.35) { skipped.push({ x, y, why: "near-route:" + Math.round(rd) }); continue; }
-    const padOcc = podHalf + 40;
-    if (occAt2(x, y, padOcc)) {
-      const hit = obstacles.find(([a, b, c, d]) => x >= a - padOcc && x <= c + padOcc && y >= b - padOcc && y <= d + padOcc);
-      skipped.push({ x, y, why: "occupied:" + (hit ? hit.map((v) => Math.round(v)).join(",") : "?") });
-      continue;
+    if (spot.adapted) {
+      skipped.push({ name: c.name, x: r(tx + c.dx), y: r(ty + c.dy), why: spot.anchorWhy, adapted: { x, y, shiftU: spot.shiftU } });
+      if (typeof log === "function") {
+        log(`[R625] 配楼 ${c.name} 形状适配：原锚点 ${spot.anchorWhy} → (${x},${y}) 位移 ${spot.shiftU}u`);
+      }
     }
 
     // 取四角地形：基座从最低地形下 120u 起，顶面高过最高地形 2u，保证不悬空、不露根
@@ -173,10 +240,11 @@ export function buildCityCenterCluster(doc, ctx) {
     const dxA = cxI - lobbyDoorW / 2, dxB = cxI + lobbyDoorW / 2;
     const dyA = cyI - lobbyDoorW / 2, dyB = cyI + lobbyDoorW / 2;
     const doorTopZ = zFloor + lobbyDoorH;
-    // 入口方向：朝 T1 塔楼的主立面（与下方霓虹招牌同一面）
-    const entrAlongX = Math.abs(c.dx) >= Math.abs(c.dy);
-    const sxT = c.dx > 0 ? -1 : 1;   // 朝塔楼的 X 面法向
-    const syT = c.dy > 0 ? -1 : 1;   // 朝塔楼的 Y 面法向
+    // 【R625】入口与招牌朝向按“适配后的真实坐标”计算，避免形状重定位后门脸仍朝旧方位
+    const relX = x - tx, relY = y - ty;
+    const entrAlongX = Math.abs(relX) >= Math.abs(relY);
+    const sxT = relX > 0 ? -1 : 1;   // 朝塔楼的 X 面法向
+    const syT = relY > 0 ? -1 : 1;   // 朝塔楼的 Y 面法向
 
     // ① 大堂地坪 + 吊顶（世界实体，给 NAV 提供平整可走地面；顶板同时封住大堂上方）
     doc.box(tx0, ty0, zBot, tx1, ty1, zFloor, lobbyFloorMats);
@@ -405,7 +473,7 @@ export function buildCityCenterCluster(doc, ctx) {
     const barMats = (color) => ({ top: NODRAW, side: `coord2map/neon_bar_${color}`, bottom: NODRAW, uv: +(14 / 64).toFixed(5) });
     const tubeMats = (color) => ({ top: `coord2map/neon_tube_${color}`, side: `coord2map/neon_tube_${color}`, bottom: NODRAW, uv: +(14 / 64).toFixed(5) });
     // 主立面 = 朝塔楼的主轴面；次立面 = 朝塔楼的另一轴面；二者在靠塔楼一角相交
-    const mainAlongX = Math.abs(c.dx) >= Math.abs(c.dy);
+    const mainAlongX = Math.abs(relX) >= Math.abs(relY);
     // 【R600】原裙房已改为落地大堂，霓虹全部改挂到主塔落地玻璃幕墙上：
     //   小灯箱位于首层顶板之上 36u（离街约 4.5m），不遮挡 168×112 门洞与室内前台。
     const signZ0 = zSlabTop + 36, signZ1 = signZ0 + 76;
@@ -545,6 +613,9 @@ export function buildCityCenterCluster(doc, ctx) {
     placed.push({
       name: c.name,
       x, y, w: c.w, d: c.d, h: c.h,
+      // 【R625】落位追溯：anchored 为设计锚点偏移，placed 为形状适配后的真实相对塔心向量
+      anchoredDx: c.dx, anchoredDy: c.dy, placedDx: relX, placedDy: relY,
+      shapeAdapted: spot.adapted, anchorWhy: spot.anchorWhy, shiftU: spot.shiftU,
       podiumH: usePodium ? podiumH : 0,   // 实体裙房总高（含首层大堂 244u）；无裙房试点楼为 0
       legacyPh: ph,                       // 原裙房高（只用于保持总高与塔冠位置）
       topZ: zT2 + 352, mat: c.mat, gTop,
@@ -622,6 +693,14 @@ export function buildCityCenterCluster(doc, ctx) {
     towers: placed,
     attempted: CANDIDATES.length,
     skipped,
+    // 【R625】形状适配审计：记录网格步长、平面采样安全边与真实重定位栋数/位移
+    adaptation: {
+      policy: "anchor-first + shape-footprint-3x3 + deterministic-nearest-grid",
+      gridStepU: ADAPT_GRID_STEP,
+      footprintMarginU: SHAPE_FOOTPRINT_MARGIN,
+      adaptedTowers: placed.filter((p) => p.shapeAdapted).length,
+      shiftsU: placed.filter((p) => p.shapeAdapted).map((p) => ({ name: p.name, shiftU: p.shiftU })),
+    },
     // 【R601】广场四角暖光 4 盏 + 5 棵选景树上照灯（均 0 刷实体）
     furniture: { trees: TREES.length, lamps: LAMPS.length, benches: BENCHES.length, planters: PLANTERS.length, planterPlants: PLANTERS.length, treeUplights: 5, props: propCount, lights: LAMPS.length + 5 },
     // 【R587/R603-b】裙房霓虹：每栋 2 灯箱 + 2 檐口带 + 1 转角竖管（有裙房时拆裙房段/塔段 2 刷）
