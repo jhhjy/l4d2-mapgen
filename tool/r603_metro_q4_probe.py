@@ -112,10 +112,22 @@ def main():
             grid.append({"light": kv.get("_light", ""), "intensity": int(parts[-1]) if parts else 0,
                          "distance": int(kv.get("_distance", "0") or 0)})
     grid_bad = [g for g in grid if g["intensity"] > 120 or g["distance"] > 1100]
-    # 【R603-Q5-M28 修正】复核 VMF：施工围挡真实实现是 func_brush（targetname=metro_hoarding_N, solid=0），
-    # Q4 报告“世界笔刷非 func_brush”的表述与源码/VMF 不符，这里直接计数落盘，后续在报告中更正。
+    # 【R603-Q5-M28 修正】复核 VMF：旧开放层施工围挡实现为 func_brush（targetname=metro_hoarding_N, solid=0）。
+    # 【R630-M28 口径对齐 R620 并集地下壳】R620 已将开放层替换为紧贴站厅外墙的并集密封壳，原围挡随开放层退场；
+    #   因此验收改为二选一：① 旧开放层 ≥4 个 metro_hoarding_* func_brush；
+    #   或 ② 新并集壳下围挡为 0（无悬空遗留）且 gen.stats 的 metro.shell 给出有效封边证据
+    #   （savedPercent≥30、rects 非空、perimeterBoxes>0）。该分支不放宽既有阈值，仅对齐已验收的 R620 架构。
     hoarding_brushes = [kv for kv in entity_kvs(vmf, "func_brush")
                         if str(kv.get("targetname", "")).startswith("metro_hoarding_")]
+    metro_shell = ((stats.get("metro") or {}).get("shell") or {})
+    shell_rects = metro_shell.get("rects") or []
+    shell_retires_hoarding = (
+        len(hoarding_brushes) == 0
+        and float(metro_shell.get("savedPercent") or 0) >= 30.0
+        and len(shell_rects) > 0
+        and int(metro_shell.get("perimeterBoxes") or 0) > 0
+    )
+    hoarding_ok = len(hoarding_brushes) >= 4 or shell_retires_hoarding
 
     # 【R603-Q5-M24】cycle rank = E − V + 1：取无向图最大连通块（与 nav_polys 主分量一致），
     #   边来自 area.connect 各方向连接并去重；需同时提供原始 .nav 才计算，未提供则记 null。
@@ -212,9 +224,9 @@ def main():
     checks["M26_control_room"] = ("PASS" if mhub.get("controlRoom", 0) == 1 else "FAIL")
     # 兼容旧检查名：要求侧巷与至少两扇锁钥门同时成立
     checks["M26_side_alley_locked_doors"] = ("PASS" if mhub.get("sideAlley", 0) >= 1 and len(keydoors) >= 2 else "FAIL")
-    # M28：开放层网格灯全部 ≤120 亮度且 ≤1100 距离；围挡为 func_brush 实体（Q5 复核修正 Q4 报告误述）
+    # M28：开放层网格灯全部 ≤120 亮度且 ≤1100 距离；旧围挡 func_brush 或 R620 并集壳退场二选一（见上）
     checks["M28_open_grid_lights_dimmed"] = ("PASS" if len(grid) > 0 and len(grid_bad) == 0 else "FAIL")
-    checks["M28_hoarding_func_brush"] = ("PASS" if len(hoarding_brushes) >= 4 else "FAIL")
+    checks["M28_hoarding_func_brush"] = ("PASS" if hoarding_ok else "FAIL")
     # M27：route 四点摘要（三图互异由报告横向对照）
     checks["M27_route_rendered"] = ("PASS" if len(route) == 4 else "FAIL")
     # M31：overview JSON 四站厅/四段路线/两竖井
@@ -243,6 +255,12 @@ def main():
         "route": route, "route_digest": route_digest,
         "open_grid_lights": {"count": len(grid), "bad": len(grid_bad), "sample": grid[:3]},
         "hoarding_func_brush": len(hoarding_brushes),
+        "hoarding_shell_retires": shell_retires_hoarding,
+        "metro_shell": {
+            "savedPercent": metro_shell.get("savedPercent"),
+            "rects": len(shell_rects),
+            "perimeterBoxes": metro_shell.get("perimeterBoxes"),
+        },
         "cycle_rank": cycle_rank, "cycle_rank_V": cycle_V, "cycle_rank_E": cycle_E,
         "nav_layers": dict(lay), "nav_layers_main": dict(lay_main),
         "nav_total": total_areas, "nav_main_areas": main_areas,
@@ -264,8 +282,9 @@ def main():
                   json.dumps(dict(lay), ensure_ascii=False), json.dumps(dict(lay_main), ensure_ascii=False)),
               "- 开放层顶灯 z=-248：%d 盏（超标 %d）；样例 `%s`" % (
                   len(grid), len(grid_bad), json.dumps(grid[:2], ensure_ascii=False)),
-              "- M28 围挡 func_brush：`%d` 个；M24 主分量无向图：V=%d E=%d cycle_rank=%s" % (
-                  len(hoarding_brushes), cycle_V, cycle_E, cycle_rank),
+              "- M28 围挡 func_brush：`%d` 个；并集壳退场分支：`%s`（savedPercent=%s rects=%d perimeterBoxes=%s）；M24 主分量无向图：V=%d E=%d cycle_rank=%s" % (
+                  len(hoarding_brushes), shell_retires_hoarding, metro_shell.get("savedPercent"),
+                  len(shell_rects), metro_shell.get("perimeterBoxes"), cycle_V, cycle_E, cycle_rank),
               "- route 摘要：`%s`；坐标 `%s`" % (route_digest, json.dumps(route, ensure_ascii=False)),
               ""]
     open(a.out_md, "w", encoding="utf-8").write("\n".join(lines))
