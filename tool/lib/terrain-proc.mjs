@@ -3,6 +3,8 @@
 // 用带种子的 value noise + 多倍频叠加，生成和 buildHeights() 完全相同接口的对象，
 // 这样 coord2map 里所有"按地形落地"的逻辑（建筑/道路/树/道具/安全屋）都不用改。
 import { UNITS_PER_METER } from "./geo.mjs";
+// 【R623】海岛有机轮廓：地形海岸带直接吃轮廓场 s<=1 为陆，和生成器裁剪/统计共用同一函数。
+import { islandOutlineFieldAt, islandOutlineCape } from "./island_outline.mjs";
 
 const hash2 = (x, y, seed) => {
   let h = x * 374761393 + y * 668265263 + seed * 2147483647;
@@ -45,7 +47,7 @@ function fbm(x, y, seed, octaves = 4) {
  */
 export const TERRAIN_STYLES = ["mountain", "basin", "valley", "plain", "island"];
 
-export function buildProceduralHeights({ rect, cellUnits = 512, seed = 1, amplitude = 25, featureM = 220, tilt = null, style = "mountain", valleyAngle = 0 }) {
+export function buildProceduralHeights({ rect, cellUnits = 512, seed = 1, amplitude = 25, featureM = 220, tilt = null, style = "mountain", valleyAngle = 0, islandOutline = null, outlineRect = null }) {
   const [x0, y0, x1, y1] = rect;
   const spanX = x1 - x0, spanY = y1 - y0;
   const nx = Math.max(2, Math.ceil(spanX / cellUnits) + 1);
@@ -55,6 +57,17 @@ export function buildProceduralHeights({ rect, cellUnits = 512, seed = 1, amplit
 
   const ampU = amplitude * UNITS_PER_METER;
   const scale = 1 / (featureM * UNITS_PER_METER);
+  // 【R623】轮廓海岛的归一化坐标系与岬角参数：rect 仍是 TRECT（铺海床），
+  // 轮廓场按生成器 RECT 归一化，保证地形海岸与内容裁剪、统计完全对齐。
+  const _ol = !!(islandOutline && Array.isArray(outlineRect) && outlineRect.length === 4);
+  const _olCx = _ol ? (outlineRect[0] + outlineRect[2]) / 2 : 0;
+  const _olCy = _ol ? (outlineRect[1] + outlineRect[3]) / 2 : 0;
+  const _olHx = _ol ? Math.max(1, (outlineRect[2] - outlineRect[0]) / 2) : 1;
+  const _olHy = _ol ? Math.max(1, (outlineRect[3] - outlineRect[1]) / 2) : 1;
+  const _olCape = _ol ? islandOutlineCape(islandOutline) : null;
+  const _capeA = _olCape ? (_olCape.angleDeg * Math.PI) / 180 : 0;
+  const _capeU = _olCape ? Math.cos(_capeA) * _olCape.peakRho : 0;
+  const _capeV = _olCape ? Math.sin(_capeA) * _olCape.peakRho : 0;
 
   const heights = new Float32Array(nx * ny);
   let min = Infinity, max = -Infinity;
@@ -78,6 +91,67 @@ export function buildProceduralHeights({ rect, cellUnits = 512, seed = 1, amplit
         const trough = Math.exp(-Math.pow(across / (featureM * 0.9 * 39.37), 2));
         n = n * 0.55 - trough * 0.85;
       } else if (style === "island") {
+        // 【R623】有机轮廓分支：海岸线由 island_outline 轮廓场决定（双瓣/月牙湾/三岬双湾），
+        // 不再用径向椭圆 + 角向噪声。旧的径向分支完整保留在下面，供不带 --island-outline 的旧图复现。
+        if (_ol) {
+          const px = gx(i), py = gy(j);
+          const uR = (px - _olCx) / _olHx, vR = (py - _olCy) / _olHy;
+          const s = islandOutlineFieldAt(islandOutline, px, py, outlineRect);
+          // 海岸带：s<=0.982 内陆满高度，0.982~1.008 平滑落到海床；s>=1.008 完全在海底。
+          // 过渡压缩到约 1 个地形格（110u），海岸形成 8~12m 海蚀崖；同时保证旧路线广场 3×3 采样
+          // 落在 s=0.97~0.993 的边角仍有 60%+ mask，建筑不会被海平面淹到。
+          const sF = Math.max(0, Math.min(1, (1.008 - s) / 0.026));
+          const mask = sF * sF * (3 - 2 * sF);
+          // 岛内山脊与双峰：复用原噪声骨架，位置按 RECT 归一化，避免不同形态山体跑偏。
+          const ridge = Math.max(0, 1 - Math.abs(n) * 1.45);
+          const peakN = fbm(px * scale * 0.62 + 31.8, py * scale * 0.62 - 24.4, seed + 401, 3);
+          const peakA = Math.exp(-(((uR - 0.16) ** 2 + (vR + 0.02) ** 2) / (0.145 ** 2)));
+          const peakB = Math.exp(-(((uR + 0.20) ** 2 + (vR - 0.15) ** 2) / (0.105 ** 2)));
+          const peak = Math.max(peakA, peakB) * (0.60 + peakN * 0.18) + Math.min(peakA, peakB) * 0.22;
+          const crag = fbm(px * scale * 3.2 - 7.7, py * scale * 3.2 + 4.9, seed + 909, 2);
+          const crag2 = fbm(px * scale * 6.4 + 2.1, py * scale * 6.4 - 3.3, seed + 913, 2);
+          // 灯塔岬角肩台：在岬角内端做高斯抬升，给灯塔底座/环向 140u 平台提供足够干燥高度；
+          // 强度 0.44 相当于 32m 幅度下约 14m 的岩台，和旧岛灯塔台地高度接近。
+          const capeD = Math.hypot(uR - _capeU, vR - _capeV);
+          const cape = _olCape ? Math.exp(-((capeD / 0.23) ** 2)) : 0;
+          const beach = 0.09;
+          let body = beach + ridge * 0.38 + peak * 0.60 + crag * 0.17 + crag2 * 0.08 + cape * 0.44;
+          // 【R623-c3】cove 东南湾「登陆滩」缺口：c3 路线 12m 高差叠加陡岸后，全岛主 NAV 最低 z≈237，
+          // 与海床 z≈0 的环岛浅滩完全断开（NAV 主连通仅 89.4%）。在东南湾（归一化方向 -60°）沿一条
+          // 约 500u 宽的弧形滩槽把岸线缓降到海面：s=1→0.78 每 0.21 只抬 0.20 体量（约 22°），
+          // 再于 s=0.78→0.60 平滑接回原山体；只削低这一条滩槽，其余海蚀崖/双湾轮廓与岬角不动。
+          let landingNotch = 0;
+          if (islandOutline === "cove") {
+            const ang = Math.atan2(vR, uR);
+            let da = ang - (-Math.PI / 3);            // 东南湾口方向 -60°
+            da = Math.atan2(Math.sin(da), Math.cos(da)); // 归一到 [-π,π]
+            const lateral = Math.exp(-((da / 0.32) ** 2)); // 约 ±20° 高斯滩谷（岸线处约 1500u 宽，覆盖 6~7 个地形格，避免被 5.6m 网格插值抬回陡崖）
+            // 只在岸边到内陆的缓谷内削弱；0.48 以内完全回归原山体，保证村庄/路线地貌不变。
+            const tShore = Math.max(0, Math.min(1, (0.99 - s) / 0.21));
+            const radial = Math.max(0, Math.min(1, (s - 0.48) / 0.30));
+            const radialW = radial * radial * (3 - 2 * radial); // 0.48→0.78 平滑渐入滩谷
+            const notch = lateral * radialW;
+            landingNotch = notch;
+            if (notch > 0.001) {
+              // 岸线到 s=0.78 只抬到约 55u（1.6m）的沙滩台，再由 0.78→0.48 约 900u 缓坡接回原山体（约 21°）。
+              const rampBody = 0.02 + 0.06 * tShore;
+              body = body * (1 - notch) + Math.min(body, rampBody) * notch;
+            }
+          }
+          // 海岸陡坎：仅在最外圈 s=0.94~0.99 生效，幅度 0.12（岬角加 0.06）；
+          // 不再整圈重扣，避免靠近海岸的路线广场边角被削成海平面以下。
+          const cb = Math.max(0, Math.min(1, (s - 0.94) / 0.05));
+          // 登陆滩槽内取消/大幅减弱海岸陡坎下切，否则会把刚削平的滩肩再挖成水下急坎，NAV 仍接不上。
+          body -= cb * (0.12 + cape * 0.06) * (1 - landingNotch * 0.90);
+          const strata = Math.floor(body / 0.065) * 0.065;
+          body = body * 0.78 + strata * 0.22;
+          body = Math.max(0.015, Math.min(1.80, body));
+          const v = (body * ampU * mask) - 0.035 * ampU;
+          heights[j * nx + i] = v;
+          if (v < min) min = v;
+          if (v > max) max = v;
+          continue;
+        }
         // 海岛：径向岛体 + 角向海岸噪声 + 几个半岛/海岬。
         // 【2026-11-24】旧版只按正圆半径衰减，海岸线是一圈平滑的椭圆，海上看起来像
         // “草地圆盘”。新版把岛缘半径按角向做低频起伏，并叠 3 个海岬：

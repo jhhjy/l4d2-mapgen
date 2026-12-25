@@ -64,6 +64,8 @@ import { addStreetGreenery } from "./lib/street_greenery.mjs";
 import { addMaze } from "./lib/maze.mjs";
 // 【R619 地图形状规划】方形包围盒 → 宽幅/L 形/工字形/椭圆轮廓（矩形并集，复用既有 inRegion 密闭路径）
 import { resolveMapShapeName, aspectHalfExtents, buildShapeMask, pointInShapeRects, coverageOfRects, MASK_SHAPES } from "./lib/map_shape.mjs";
+// 【R623 海岛有机轮廓】peanut 双瓣花生 / crescent 月牙湾 / cove 三岬双湾；与地形、内容裁剪、灯塔岬角锚点共用同一轮廓场
+import { ISLAND_OUTLINES, islandOutlineFieldAt, pointInIslandOutline, islandOutlineCape, outlineShoreRho, islandOutlineMetrics } from "./lib/island_outline.mjs";
 // 【R564 第2步】city 主题 T1 观景塔（8 层可玩 + 天台）室内玩法主体，独立模块
 import { buildCityTower } from "./lib/city_tower.mjs";
 // 【R603-M23】metro 地铁构建独立模块（W0–W5 结构/隧道/竖井/三层枢纽）
@@ -317,6 +319,8 @@ const opt = {
   islandSeaPad: Math.max(0, num(args["island-sea-pad"], 6000)),
   islandLighthouse: !flag(args["no-island-lighthouse"], false),
   islandDock: !flag(args["no-island-dock"], false),
+  // 【R623】海岛有机轮廓：off=沿用旧径向椭圆岛体；peanut/crescent/cove=新海岸线+灯塔锁对应岬角
+  islandOutline: str(args["island-outline"], "off"),
   islandStart: str(args["island-start"], "dock"),        // dock=船停靠 / crash=残骸 / breakdown=抛锚
   // —— 真实地形（DEM 高程）——
   terrain: !flag(args["no-terrain"], false),
@@ -675,6 +679,15 @@ if (opt.island) {
   // 若回退后 island_c1 仍是 nav 0.9487 + 4 暗片（D1_d 35.68 等），另一条路是在 sanitize_vmf.py 里收口这类退化楔形，别再动地形尺度。
   if (args["terrain-amp"] === undefined) opt.terrainAmp = 32;
   if (args["terrain-feature"] === undefined) opt.terrainFeature = 95;
+}
+// 【R623】轮廓参数白名单校验：只允许 off 与三种设计形态；拼错时直接退出，避免悄悄退回旧圆饼岛。
+let ISLAND_OUTLINE = null;
+if (opt.island && opt.islandOutline && opt.islandOutline !== "off") {
+  if (!ISLAND_OUTLINES.includes(opt.islandOutline)) {
+    console.error(`未知 --island-outline=${opt.islandOutline}；可选：off / ${ISLAND_OUTLINES.join(" / ")}`);
+    process.exit(2);
+  }
+  ISLAND_OUTLINE = opt.islandOutline;
 }
 
 // 第19批 P-09：天气别名（雷暴/暴雨/大雨 → storm；none → clear）
@@ -1263,8 +1276,13 @@ if (opt.webTextures && hasWeb) {
   // 【R619】蒙版形状生效时，可玩区=规划轮廓（不再沿用被 cityBand 撑成整块方形的 REGION）；
 // 路线仍作玩法主轴，所有建筑/道路/农田/道具统一经 inRegion 落在轮廓内，死角不再生成任何内容。
   const SHAPE_ACTIVE = !!SHAPE_MASK_RECTS;
+  const OUTLINE_ACTIVE = !!ISLAND_OUTLINE;
   const effectiveRegion = SHAPE_ACTIVE ? SHAPE_MASK_RECTS : REGION;
-  const inRegion = ([x, y]) => effectiveRegion.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+  // 【R623】轮廓海岛：可玩内容 = 路线走廊/广场 ∩ 有机轮廓（s<=1）；地形仍铺满 TRECT，
+  // 轮廓外由地形 mask 自动沉到海床，建筑/道具/树/路面都经这里裁剪，不再站到海里。
+  const inRegion = ([x, y]) => (OUTLINE_ACTIVE && !pointInIslandOutline(ISLAND_OUTLINE, x, y, RECT))
+    ? false
+    : effectiveRegion.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
   const inRect = inRegion; // 所有"裁剪到生成区域"的判断统一走区域
   // 形状规划统计：相对"用户请求的方形包围盒"的有效面积比，用来验收"死角确实被砍掉、且余下区域都被利用"
   {
@@ -1287,6 +1305,24 @@ if (opt.webTextures && hasWeb) {
       log(`形状规划结果：${_shapeName}${SHAPE_ACTIVE ? "(蒙版)" : "(矩形)"}，有效面积 ${stats.mapShape.effectiveAreaM2} m²`
         + ` / 请求方形 ${stats.mapShape.requestedAreaM2} m² = ${(stats.mapShape.coverageVsRequested * 100).toFixed(1)}%`
         + `（减少死角 ${stats.mapShape.savedPercent}%）`);
+    }
+    // 【R623】海岛有机轮廓统计单独成段：不篡改通用 mapShape 字段（它仍描述 wide 包围盒与路线走廊覆盖率），
+    // 这里给出真实陆地面积/岸线周长/紧凑度/岬湾数/相对请求方形和宽幅包围盒占比，全部可确定性复核。
+    if (OUTLINE_ACTIVE) {
+      const _wideAreaU2 = (RECT[2] - RECT[0]) * (RECT[3] - RECT[1]);
+      const _om = islandOutlineMetrics(ISLAND_OUTLINE, RECT, _reqAreaM2, _wideAreaU2);
+      const _oc = islandOutlineCape(ISLAND_OUTLINE);
+      stats.islandOutline = {
+        enabled: true,
+        name: ISLAND_OUTLINE,
+        rect: RECT.map((v) => Number(v.toFixed(2))),
+        requestedSquareAreaM2: Math.round(_reqAreaM2),
+        wideBboxAreaM2: Math.round(_wideAreaU2 / (_uPerM * _uPerM)),
+        ..._om,
+        lighthouseCape: _oc ? { label: _oc.label, angleDeg: _oc.angleDeg, targetS: _oc.targetS, peakRho: _oc.peakRho } : null,
+        method: "192x192 归一化网格面积/四邻跨岸岸线；72 向岸线突出度≥0.25 统计设计级岬/湾",
+      };
+      log(`海岛轮廓：${ISLAND_OUTLINE}，陆地 ${_om.areaM2} m²（请求方形 ${Math.round(_reqAreaM2)} m² 的 ${(_om.coverageVsRequestedSquare * 100).toFixed(1)}%，宽幅 ${Math.round(_wideAreaU2 / (_uPerM * _uPerM))} m² 的 ${(_om.coverageVsWideBbox * 100).toFixed(1)}%），岸线 ${_om.perimeterM} m，紧凑度 ${_om.compactness}，岬 ${_om.capes} / 湾 ${_om.bays}`);
     }
   }
   // 大图抽稀：路网笔刷太密会顶爆 MAX_MAP_PLANES，超过 380 m 时隔段生成
@@ -1448,6 +1484,8 @@ if (opt.webTextures && hasWeb) {
           rect: TRECT, cellUnits, seed: tSeed, style: stylePick,
           amplitude: opt.terrainAmp, featureM: opt.terrainFeature, tilt,
           valleyAngle: (tSeed % 628) / 100,
+          // 【R623】海岛轮廓场与 RECT 基准：地形海岸带使用和内容裁剪相同的 s<=1 陆地轮廓
+          islandOutline: ISLAND_OUTLINE, outlineRect: RECT,
         });
         log(`高程范围 ${heights.minElev.toFixed(1)} ~ ${heights.maxElev.toFixed(1)} m`);
       } else {
@@ -4231,9 +4269,70 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 灯塔选址：在岛缘附近找一块 H 在 24~160u 的坡地，优先靠近路线终点。
       // 太低会被海淹，太高会像山顶哨所；24~160u 约 1.5~10m，是海岸台地的合理高度。
       let _lh = null;
-      // c3 救援关：灯塔必须锁在路线终点朝海一侧，不能因为“海岸台地评分”跑到岛的另一边。
-      // 否则电台在终点屋、救生艇却在 200m 外的码头，玩家根本读不出“灯塔呼叫救援”。
-      if (opt.island && opt.finaleRescue) {
+      // 【R623】有机轮廓海岛：灯塔锁对应形态的设计岬角（peanut 东北主岬 / crescent 东南月牙岬 / cove 西岬）。
+      // 算法沿岬角射线由海向陆搜索第一个“最靠海且安全”的点：中心 s<=0.94、H>=seaZ+8、
+      // 底座半径 140u 环向 8 点全部为干燥陆地（H>seaZ+6 且 s<=1.0），且不压建筑。
+      // 这样灯塔始终站在岬角岩台上，码头朝海伸出，不会像旧径向搜索那样随机飘到岛的另一侧。
+      if (ISLAND_OUTLINE) {
+        const _rcx = (RECT[0] + RECT[2]) / 2, _rcy = (RECT[1] + RECT[3]) / 2;
+        const _rhx = (RECT[2] - RECT[0]) / 2, _rhy = (RECT[3] - RECT[1]) / 2;
+        const _cap = islandOutlineCape(ISLAND_OUTLINE);
+        const _ca = (_cap.angleDeg * Math.PI) / 180;
+        const _shore = outlineShoreRho(ISLAND_OUTLINE, _ca);
+        let _picked = null;
+        const _ringBad = (cx2, cy2) => {
+          for (let k = 0; k < 8; k++) {
+            const a2 = (k / 8) * Math.PI * 2;
+            const rx2 = cx2 + Math.cos(a2) * 140, ry2 = cy2 + Math.sin(a2) * 140;
+            if (H(rx2, ry2) <= _seaZ + 6) return true;
+            if (islandOutlineFieldAt(ISLAND_OUTLINE, rx2, ry2, RECT) > 1.0) return true;
+          }
+          return false;
+        };
+        // 从岸线向内按 0.6% 岸线半径步进，取第一个所有条件满足的点（即最靠海的可行点）。
+        for (let f = 0.995; f >= 0.78; f -= 0.006) {
+          const rho = _shore * f;
+          const px2 = _rcx + Math.cos(_ca) * rho * _rhx;
+          const py2 = _rcy + Math.sin(_ca) * rho * _rhy;
+          if (px2 < RECT[0] + 180 || px2 > RECT[2] - 180 || py2 < RECT[1] + 180 || py2 > RECT[3] - 180) continue;
+          const s2 = islandOutlineFieldAt(ISLAND_OUTLINE, px2, py2, RECT);
+          if (s2 > 0.94) continue;
+          const h2 = H(px2, py2);
+          if (h2 < _seaZ + 8) continue;
+          if (inBuilding(px2, py2, u(10))) continue;
+          if (_ringBad(px2, py2)) continue;
+          let ringMinH = Infinity, ringMaxS = 0;
+          for (let k = 0; k < 8; k++) {
+            const a2 = (k / 8) * Math.PI * 2;
+            const rx2 = px2 + Math.cos(a2) * 140, ry2 = py2 + Math.sin(a2) * 140;
+            ringMinH = Math.min(ringMinH, H(rx2, ry2));
+            ringMaxS = Math.max(ringMaxS, islandOutlineFieldAt(ISLAND_OUTLINE, rx2, ry2, RECT));
+          }
+          _picked = { x: px2, y: py2, h: h2, score: 0, s: s2, ringMinH, ringMaxS, f };
+          break;
+        }
+        if (!_picked) {
+          // 兜底：按设计 targetS 落点（即使环向检查不理想也至少锁在岬角内侧，不跑回岛心）。
+          const rho = _shore * _cap.targetS;
+          const px2 = _rcx + Math.cos(_ca) * rho * _rhx;
+          const py2 = _rcy + Math.sin(_ca) * rho * _rhy;
+          _picked = {
+            x: px2, y: py2, h: Math.max(_seaZ + 24, H(px2, py2)), score: 0,
+            s: islandOutlineFieldAt(ISLAND_OUTLINE, px2, py2, RECT), ringMinH: null, ringMaxS: null, f: _cap.targetS,
+          };
+          log("⚠ 海岛轮廓灯塔环向检查未通过，使用岬角 targetS 兜底落点");
+        }
+        _lh = _picked;
+        _lh.outlineInfo = {
+          cape: _cap.label, angleDeg: _cap.angleDeg, shoreRho: Number(_shore.toFixed(4)),
+          inwardFactor: Number(_picked.f.toFixed(4)), fieldS: Number(_picked.s.toFixed(4)),
+          groundH: Number(_picked.h.toFixed(1)), baseZ: Math.round(_picked.h - 8),
+          ringMinH: _picked.ringMinH === null ? null : Number(_picked.ringMinH.toFixed(1)),
+          ringMaxS: _picked.ringMaxS === null ? null : Number(_picked.ringMaxS.toFixed(4)),
+        };
+        log(`海岛灯塔：锁定 ${_cap.label}（${_cap.angleDeg}°），落点 (${(_lh.x / UNITS_PER_METER).toFixed(0)}m, ${(_lh.y / UNITS_PER_METER).toFixed(0)}m)，s=${_picked.s.toFixed(3)}，地面 H=${_picked.h.toFixed(0)}，环向最低 H=${_picked.ringMinH === null ? "-" : _picked.ringMinH.toFixed(0)}`);
+      } else if (opt.island && opt.finaleRescue) {
+        // 救援关否则电台在终点屋、救生艇却在 200m 外的码头，玩家根本读不出“灯塔呼叫救援”。
         // 不依赖 routePts：c3 的路线在 island 图层之后才铺，这里若拿 routePts 会拿到 null。
         // 折线关固定从西南往东北走，因此直接用岛缘的东北方向，把灯塔压到终点朝海的一侧。
         // 【2026-11-24】岛体基准半径收至 0.72，灯塔锁点从 0.89 一路收到 0.74，
@@ -4267,6 +4366,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _lhYaw = Math.round((Math.atan2(_lh.y - _icy, _lh.x - _icx) * 180) / Math.PI);
       // 把灯塔坐标留给后面的救援关：c3 的无线电/救生艇要能落在同一处海岸，不能各摆各的。
       opt._islandSite = { x: _lh.x, y: _lh.y, z: _lhZ, yaw: _lhYaw };
+      if (OUTLINE_ACTIVE && stats.islandOutline && _lh.outlineInfo) {
+        stats.islandOutline.lighthouse = {
+          ..._lh.outlineInfo,
+          x: Number(_lh.x.toFixed(1)), y: Number(_lh.y.toFixed(1)), z: _lhZ, yaw: _lhYaw,
+        };
+      }
 
       // ——— 海岛细节：海上礁石 / 岸边岩壁 / 远景礁岛 ———
       // 【2026-11-24】旧版海面只有一块大 func_water，海上没有任何“参照物”，
@@ -4287,12 +4392,24 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 注意：这里不能用 inRect（它只认路线走廊 REGION），海蚀柱本来就在走廊外；
         // 用 RECT 判断，保证仍在边界墙内、不会生成到世界外。
         const _inMap = (x, y) => x >= RECT[0] && x <= RECT[2] && y >= RECT[1] && y <= RECT[3];
+        // 【R623】轮廓海盗：海蚀柱/环岛 cubemap 沿真实岸线（每个方向 shoreRho）外推，
+        // 不再按 TRECT 径向固定 0.947~0.997（那个半径在新轮廓里有一半会落进陆地或海里太远）。
+        const _ocx = (RECT[0] + RECT[2]) / 2, _ocy = (RECT[1] + RECT[3]) / 2;
+        const _ohx = (RECT[2] - RECT[0]) / 2, _ohy = (RECT[3] - RECT[1]) / 2;
         let _stacks = 0;
         for (let ai = 0; ai < 30 && _stacks < 9; ai++) {
           const a = (ai / 30) * Math.PI * 2 + (_seaRng() - 0.5) * 0.22;
-          const rr = 0.947 + _seaRng() * 0.050;      // 贴着岛缘外侧的浅水带
-          const x = _icx + Math.cos(a) * _ihx * rr;
-          const y = _icy + Math.sin(a) * _ihy * rr;
+          let x, y;
+          if (OUTLINE_ACTIVE) {
+            const _sr = outlineShoreRho(ISLAND_OUTLINE, a);
+            const _rr2 = Math.min(0.996, _sr + 0.008 + _seaRng() * 0.045);
+            x = _ocx + Math.cos(a) * _rr2 * _ohx;
+            y = _ocy + Math.sin(a) * _rr2 * _ohy;
+          } else {
+            const rr = 0.947 + _seaRng() * 0.050;      // 贴着岛缘外侧的浅水带
+            x = _icx + Math.cos(a) * _ihx * rr;
+            y = _icy + Math.sin(a) * _ihy * rr;
+          }
           if (!_inMap(x, y)) continue;
           if (H(x, y) > _seaZ + 4) continue;        // 还在陆地上，跳过
           if (Math.hypot(x - _lh.x, y - _lh.y) < u(22)) continue;
@@ -4322,10 +4439,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
 
         // 即使海蚀柱被灯塔/边界挤掉，也给海岸线补一圈 cubemap；水面反射有方向感。
         if (opt.cubemaps) {
-          for (let ai = 0; ai < 8; ai++) {
-            const a = (ai / 8) * Math.PI * 2;
-            const x = _icx + Math.cos(a) * _ihx * 0.955;
-            const y = _icy + Math.sin(a) * _ihy * 0.955;
+          const _cmN = OUTLINE_ACTIVE ? 16 : 8;
+          for (let ai = 0; ai < _cmN; ai++) {
+            const a = (ai / _cmN) * Math.PI * 2;
+            let x, y;
+            if (OUTLINE_ACTIVE) {
+              const _sr = outlineShoreRho(ISLAND_OUTLINE, a);
+              const _rr2 = Math.min(0.996, _sr + 0.015);
+              x = _ocx + Math.cos(a) * _rr2 * _ohx;
+              y = _ocy + Math.sin(a) * _rr2 * _ohy;
+            } else {
+              x = _icx + Math.cos(a) * _ihx * 0.955;
+              y = _icy + Math.sin(a) * _ihy * 0.955;
+            }
             if (!_inMap(x, y) || H(x, y) > _seaZ + 2) continue;
             doc.entity("env_cubemap", { origin: `${r2(x)} ${r2(y)} ${r2(_seaZ + 80)}`, cubemapsize: "0" });
             stats.cubemaps = (stats.cubemaps || 0) + 1;
@@ -4381,7 +4507,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _mDeck = { top: "coord2map/dock_wood", side: "coord2map/dock_wood", bottom: "TOOLS/TOOLSNODRAW" };
       if (opt.islandLighthouse) {
         // 底座 → 白塔 → 红腰带 → 白塔 → 镀锌观景平台 → 灯室 → 红檐 → 镀锌塔帽
-        doc.prism(_oct(_lh.x, _lh.y, 112), _lhZ, _lhZ + 48, _mRock);
+        // 【R623】岬角岩台可能在底座外缘形成陡崖：底座下沿按半径 120u 环向 12 点最低地形再下探 18u，
+        // 保证八棱柱基座完整埋进地形、不会出现“圆盘悬空”；同时最多下探 360u，避免变成细长高柱。
+        let _plinthBot = _lhZ;
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          _plinthBot = Math.min(_plinthBot, H(_lh.x + Math.cos(a) * 120, _lh.y + Math.sin(a) * 120) - 18);
+        }
+        _plinthBot = Math.max(_seaZ - 24, Math.min(_lhZ - 8, Math.max(_plinthBot, _lhZ - 360)));
+        stats.islandLighthousePlinth = { top: _lhZ + 48, bottom: Math.round(_plinthBot), drop: Math.round(_lhZ - _plinthBot) };
+        doc.prism(_oct(_lh.x, _lh.y, 112), _plinthBot, _lhZ + 48, _mRock);
         doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 48, _lhZ + 120, _mWhite);
         doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 120, _lhZ + 144, _mRed);
         doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 144, _lhZ + 252, _mWhite);
@@ -4822,7 +4957,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   const topZ = Math.max(opt.wallHeight, terrainTop + stats.maxZ + 128, terrainTop + 512);
   // "开放式"：顶部封到很高的天空层，边界向外推，游玩区内看不到"盒子感"
   const skyTop = topZ + (opt.openWorld ? opt.skyHeight : 32);
-  if (opt.walls) {
+  // 【R623】轮廓海岛不砌走廊围墙/天花板：旧逻辑会把 REGION 走廊做成一圈阶梯天空墙，
+  // 新轮廓下改由外扩的天空盒外包壳（下方 outer_seal_v1）统一密封，海面与岛体四周都能看到远景。
+  if (opt.walls && !OUTLINE_ACTIVE) {
     const t = 64, baseZ = terrainBottom;              // 墙厚 64：更实体，不像薄片
     const wallMat = opt.materialWallSky ? "Tools/toolsskybox" : opt.materialWall;
     const m = { top: wallMat, side: wallMat, bottom: wallMat };
@@ -4878,7 +5015,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
   }
-  if (opt.ceiling) {
+  if (opt.ceiling && !OUTLINE_ACTIVE) {
     const sky = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
     // 天花板分块（2048），避免一整块巨型 brush 引发 FindPortalSide
     const CT = 2048;
@@ -4894,6 +5031,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const sky = { top: "Tools/toolsskybox", side: "Tools/toolsskybox", bottom: "Tools/toolsskybox" };
     const _bS = 160, bz = terrainBottom - 160, tz = skyTop + 160;
     const ex = _bS;
+    // 【R623】轮廓海岛外包壳水平外扩 2800u：海岸线贴近 RECT 边缘（±4331/±2887），
+    // 旧壳只在 TRECT+160（距岸约 384u≈10m），海边会看到一堵天空墙；外扩后海面一直铺到雾终附近，
+    // 仍落在海岛 nodraw 密封壳 ±7900u 内（壳外沿 ±7515u），不触发地图坐标越界。
+    const _se = OUTLINE_ACTIVE ? 2800 : 0;
+    const _sx0 = gx0 - ex - _se, _sy0 = gy0 - ex - _se;
+    const _sx1 = gx1 + ex + _se, _sy1 = gy1 + ex + _se;
     if (opt.metro && routePts && routePts.length >= 3) {
       // 【R603-Q4】三层枢纽 B1 顶到 zC=-192，会撞上原外包壳底封板（-416..-256，A 段藏在吊顶填实盒内）。
       //   按第三站（枢纽）站厅内净空挖掉底封板，其余区域照旧保留，避免整张底封板把 B1 空间填死。
@@ -4910,13 +5053,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       );
       for (const [sx0, sy0, sx1, sy1] of _shellRects) doc.box(sx0, sy0, bz, sx1, sy1, terrainBottom, sky);
     } else {
-      doc.box(gx0 - ex, gy0 - ex, bz, gx1 + ex, gy1 + ex, terrainBottom, sky);
+      doc.box(_sx0, _sy0, bz, _sx1, _sy1, terrainBottom, sky);
     }
-    doc.box(gx0 - ex, gy0 - ex, skyTop, gx1 + ex, gy1 + ex, tz, sky);
-    doc.box(gx0 - ex, gy0 - ex, terrainBottom, gx1 + ex, gy0, tz, sky);
-    doc.box(gx0 - ex, gy1, terrainBottom, gx1 + ex, gy1 + ex, tz, sky);
-    doc.box(gx0 - ex, gy0, terrainBottom, gx0, gy1, tz, sky);
-    doc.box(gx1, gy0, terrainBottom, gx1 + ex, gy1, tz, sky);
+    doc.box(_sx0, _sy0, skyTop, _sx1, _sy1, tz, sky);
+    doc.box(_sx0, _sy0, terrainBottom, _sx1, _sy0 + ex, tz, sky);
+    doc.box(_sx0, _sy1 - ex, terrainBottom, _sx1, _sy1, tz, sky);
+    doc.box(_sx0, _sy0, terrainBottom, _sx0 + ex, _sy1, tz, sky);
+    doc.box(_sx1 - ex, _sy0, terrainBottom, _sx1, _sy1, tz, sky);
   }
 
   // 第33批：动态云层（2D 天空上方，加法混合 + TextureScroll 漂移）
@@ -10997,7 +11140,15 @@ function removeHallStrayWalls(text, boxes) {
       writeFileSync(_side, JSON.stringify({
         name: opt.name, seed: opt.seed, doorClearWidth: stats.doorClearWidth,
         mapShape: stats.mapShape || null,          // 【R619】形状规划审计：解析名/蒙版/有效面积/相对请求方形覆盖率
-        regionRects: (SHAPE_ACTIVE ? effectiveRegion.length : REGION.length),
+        islandOutline: stats.islandOutline || null, // 【R623】海岛有机轮廓面积/岸线/岬湾/灯塔岬角锚点
+        islandMeta: opt.island ? {                // 【R623】海岛要素计数，供报告与验收统计
+          seaZ: Math.round(opt.islandSeaHeight), seaTiles: stats.islandSea ?? null,
+          seaStacks: stats.islandSeaStacks ?? null, rockOutcrops: stats.islandRockOutcrops ?? null,
+          cubemaps: stats.cubemaps ?? null, dock: stats.islandDock ?? null,
+          lighthousePlinth: stats.islandLighthousePlinth || null,
+          startProp: stats.islandStartProp || null, finale: stats.finale === true,
+        } : null,
+        regionRects: (SHAPE_ACTIVE ? effectiveRegion.length : (OUTLINE_ACTIVE ? REGION.length : REGION.length)),
         doorCount: stats.doorCount, doorOrigin: stats.doorOrigin, doorAngles: stats.doorAngles,
         doors: _dr.slice(0, 8), roofSlopes: stats.roofSlopes ?? null,
         faceTags: stats.faceTags || [],

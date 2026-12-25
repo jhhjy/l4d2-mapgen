@@ -1,0 +1,949 @@
+{
+  "round": "R623",
+  "generated_from": "D:\\L4D2_Work\\_r623_work",
+  "sources": {
+    "geometry": "build/island_cN.gen.stats.json",
+    "nav_gate": "logs/nav_gate_r623.json",
+    "compile_final": "logs/compile_island_cN_final.log",
+    "gate": "logs/gate_r623_cN.json",
+    "shots": "shots/island_cN/key54/run_wide.json"
+  },
+  "maps": {
+    "island_c1": {
+      "vmf_bytes": 8570571,
+      "bsp_bytes": 22402352,
+      "nav_bytes": 3412743,
+      "raw_nav_bytes": 3412743,
+      "vmf_sha256": "81A00B29E52D0B0BC0B91B5A409849AF78EFD6E9B612D6025688D6907A173A8E",
+      "bsp_sha256": "E469D1FC7D8A905DA54E92506AFFEED9882E5586C27190F117DA9E6C9CD5400A",
+      "nav_sha256": "4C8F1096D803C97B645EDDFA52791852AE4CD4E3CC033697D8DF454F5272A7C4",
+      "outline": {
+        "enabled": true,
+        "name": "peanut",
+        "rect": [
+          -4330.71,
+          -2887.14,
+          4330.71,
+          2887.14
+        ],
+        "requestedSquareAreaM2": 48400,
+        "wideBboxAreaM2": 32267,
+        "areaU2": 26448890,
+        "areaM2": 17064,
+        "perimeterU": 28300,
+        "perimeterM": 719,
+        "compactness": 0.415,
+        "capes": 2,
+        "bays": 2,
+        "bboxNorm": {
+          "minU": -0.974,
+          "maxU": 0.984,
+          "minV": -0.964,
+          "maxV": 0.974
+        },
+        "coverageVsWideBbox": 0.5288,
+        "coverageVsRequestedSquare": 0.3526,
+        "savedPercentVsRequested": 64.7,
+        "lighthouseCape": {
+          "label": "东北双瓣主岬",
+          "angleDeg": 45,
+          "targetS": 0.88,
+          "peakRho": 0.95
+        },
+        "method": "192x192 归一化网格面积/四邻跨岸岸线；72 向岸线突出度≥0.25 统计设计级岬/湾",
+        "lighthouse": {
+          "cape": "东北双瓣主岬",
+          "angleDeg": 45,
+          "shoreRho": 1.1956,
+          "inwardFactor": 0.965,
+          "fieldS": 0.9385,
+          "groundH": 557.4,
+          "baseZ": 549,
+          "ringMinH": 184.2,
+          "ringMaxS": 0.9982,
+          "x": 3533.2,
+          "y": 2355.5,
+          "z": 549,
+          "yaw": 34
+        }
+      },
+      "island_meta": {
+        "seaZ": 40,
+        "seaTiles": 99,
+        "seaStacks": 9,
+        "rockOutcrops": 1,
+        "cubemaps": 10,
+        "dock": 1,
+        "lighthousePlinth": {
+          "top": 597,
+          "bottom": 189,
+          "drop": 360
+        },
+        "startProp": "dock",
+        "finale": false
+      },
+      "nav_gate": {
+        "file": "D:\\L4D2_Work\\_r623_work\\build\\island_c1.nav",
+        "pass": false,
+        "areas": 3008,
+        "components": 12,
+        "main_share": 0.9797,
+        "outside_main": 61,
+        "worst_blocks": [
+          {
+            "areas": 24,
+            "z_min": 528.03,
+            "z_max": 623.79,
+            "z_span": 95.76,
+            "x_min": 2237.5,
+            "x_max": 2562.5,
+            "y_min": 1387.5,
+            "y_max": 1725.0,
+            "seed_area_id": 216
+          },
+          {
+            "areas": 11,
+            "z_min": 60.03,
+            "z_max": 66.03,
+            "z_span": 6.0,
+            "x_min": 3725.0,
+            "x_max": 3887.5,
+            "y_min": 2487.5,
+            "y_max": 2612.5,
+            "seed_area_id": 948
+          },
+          {
+            "areas": 6,
+            "z_min": 148.8,
+            "z_max": 148.8,
+            "z_span": 0.0,
+            "x_min": -3350.0,
+            "x_max": -3187.5,
+            "y_min": 100.0,
+            "y_max": 287.5,
+            "seed_area_id": 270
+          }
+        ],
+        "reason": "连通块 12 > 阈值 8"
+      },
+      "portal_count": 8103,
+      "gate": {
+        "generated": "2026-12-25 10:08:35",
+        "quality_score": 100.0,
+        "score_breakdown": {
+          "nav": 25.0,
+          "mat": 20.0,
+          "expo": 15.0,
+          "door": 15.0,
+          "vrad": 10.0,
+          "roof": 15.0
+        },
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "21.83% (coord2map/brick)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "47.71%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "25",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 21.83/47.71 vs qprobe 21.83/47.71",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "8.00% / 143 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.14%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 6,216,146 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.949 (fogend 12,666u / farz 13,349u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 12,666u / 短边 21,109u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "5 类 (glass/metal/ground/facade/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "100%（7/7 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=3008 comps=12 main=97.97% outside=61 · r494 严口径 pass=False（连通块 12 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 20.5% / 面均亮 123.5 / 5992 面（纯黑 215）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2321",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=10,555u / faces=13568",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=8103 (余量 24665)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=1.05% (r623_island_c1_shot_r6231_f_1162.5_575.0_617.3_前.png) / 54 张 / 整组 mean 100.46",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r623_island_c1_shot_r6231_d_3887.5_2550.0_124.0_下.png mean=58.78",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "09:51:10",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 54,
+          "ok": 54,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 59.6,
+          "mean_max": 159.1,
+          "name_prefix": "r623_island_c1",
+          "plan_json": "D:\\L4D2_Work\\_r623_work\\plans\\island_c1.json",
+          "plan_cams": 54,
+          "expect_shots": 54,
+          "shot_at": "2026-12-25 10:04:02"
+        }
+      }
+    },
+    "island_c2": {
+      "vmf_bytes": 9020084,
+      "bsp_bytes": 23183520,
+      "nav_bytes": 4332757,
+      "raw_nav_bytes": 4332757,
+      "vmf_sha256": "E24B70A1B73416828AAC6C093F21EB97A4E2BF0B48B01717117E5D1E72244081",
+      "bsp_sha256": "814A1B256BC502691F9F13C7A827D590650F2ED943FBC472D0B95A905B7CFE53",
+      "nav_sha256": "8C8F4D5EBFC5F132593FEF3CD44C3EAB5F286198DD71BED8BB3F646BF27C6348",
+      "outline": {
+        "enabled": true,
+        "name": "crescent",
+        "rect": [
+          -4330.71,
+          -2887.14,
+          4330.71,
+          2887.14
+        ],
+        "requestedSquareAreaM2": 48400,
+        "wideBboxAreaM2": 32267,
+        "areaU2": 34846870,
+        "areaM2": 22482,
+        "perimeterU": 28240,
+        "perimeterM": 717,
+        "compactness": 0.549,
+        "capes": 2,
+        "bays": 1,
+        "bboxNorm": {
+          "minU": -0.995,
+          "maxU": 0.995,
+          "minV": -0.828,
+          "maxV": 0.995
+        },
+        "coverageVsWideBbox": 0.6968,
+        "coverageVsRequestedSquare": 0.4645,
+        "savedPercentVsRequested": 53.5,
+        "lighthouseCape": {
+          "label": "东南月牙岬",
+          "angleDeg": -32,
+          "targetS": 0.88,
+          "peakRho": 0.72
+        },
+        "method": "192x192 归一化网格面积/四邻跨岸岸线；72 向岸线突出度≥0.25 统计设计级岬/湾",
+        "lighthouse": {
+          "cape": "东南月牙岬",
+          "angleDeg": -32,
+          "shoreRho": 0.94,
+          "inwardFactor": 0.935,
+          "fieldS": 0.9348,
+          "groundH": 546.2,
+          "baseZ": 538,
+          "ringMinH": 346.5,
+          "ringMaxS": 0.9742,
+          "x": 3228.1,
+          "y": -1344.7,
+          "z": 538,
+          "yaw": -23
+        }
+      },
+      "island_meta": {
+        "seaZ": 40,
+        "seaTiles": 99,
+        "seaStacks": 5,
+        "rockOutcrops": 8,
+        "cubemaps": 8,
+        "dock": 1,
+        "lighthousePlinth": {
+          "top": 586,
+          "bottom": 361,
+          "drop": 177
+        },
+        "startProp": "dock",
+        "finale": false
+      },
+      "nav_gate": {
+        "file": "D:\\L4D2_Work\\_r623_work\\build\\island_c2.nav",
+        "pass": false,
+        "areas": 3593,
+        "components": 21,
+        "main_share": 0.9855,
+        "outside_main": 52,
+        "worst_blocks": [
+          {
+            "areas": 9,
+            "z_min": 60.03,
+            "z_max": 83.29,
+            "z_span": 23.26,
+            "x_min": 3487.5,
+            "x_max": 3612.5,
+            "y_min": -1512.5,
+            "y_max": -1412.5,
+            "seed_area_id": 2879
+          },
+          {
+            "areas": 6,
+            "z_min": 605.91,
+            "z_max": 605.91,
+            "z_span": 0.0,
+            "x_min": 1112.5,
+            "x_max": 1187.5,
+            "y_min": -1362.5,
+            "y_max": -1212.5,
+            "seed_area_id": 649
+          },
+          {
+            "areas": 6,
+            "z_min": 137.57,
+            "z_max": 149.14,
+            "z_span": 11.57,
+            "x_min": 3487.5,
+            "x_max": 3562.5,
+            "y_min": -1412.5,
+            "y_max": -1337.5,
+            "seed_area_id": 4476
+          }
+        ],
+        "reason": "连通块 21 > 阈值 8"
+      },
+      "portal_count": 9273,
+      "gate": {
+        "generated": "2026-12-25 10:55:58",
+        "quality_score": 100.0,
+        "score_breakdown": {
+          "nav": 25.0,
+          "mat": 20.0,
+          "expo": 15.0,
+          "door": 15.0,
+          "vrad": 10.0,
+          "roof": 15.0
+        },
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "17.99% (coord2map/brick)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "46.19%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "26",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 17.99/46.19 vs qprobe 17.99/46.20",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "10.42% / 190 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.27%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 7,154,982 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.949 (fogend 12,666u / farz 13,349u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 12,666u / 短边 21,109u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "5 类 (glass/metal/ground/facade/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "100%（8/8 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=3593 comps=21 main=98.55% outside=52 · r494 严口径 pass=False（连通块 21 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 20.9% / 面均亮 123.0 / 6647 面（纯黑 348）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2472",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=10,555u / faces=14384",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=9273 (余量 23495)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=1.13% (r623_island_c2_shot_r6232_f_1550.0_1500.0_563.5_前.png) / 54 张 / 整组 mean 104.09",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r623_island_c2_shot_r6232_d_3325.0_-975.0_540.7_下.png mean=44.91",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "10:41:43",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 54,
+          "ok": 54,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 50.8,
+          "mean_max": 157.7,
+          "name_prefix": "r623_island_c2",
+          "plan_json": "D:\\L4D2_Work\\_r623_work\\plans\\island_c2.json",
+          "plan_cams": 54,
+          "expect_shots": 54,
+          "shot_at": "2026-12-25 10:54:35"
+        }
+      }
+    },
+    "island_c3": {
+      "vmf_bytes": 8748986,
+      "bsp_bytes": 21692868,
+      "nav_bytes": 4277515,
+      "raw_nav_bytes": 4277515,
+      "vmf_sha256": "3F0507823CE89688225B206D87B34C5D71F959B13D8DE4D0A7A0DA77825A9701",
+      "bsp_sha256": "BB3839C2060876D61F70B1761B19312E8174DBC4CA3C860FE88E6D0542E67D44",
+      "nav_sha256": "B446FA40549B6F36870B44F9DECCEBA2D059348374B2BBD1A797BA807F9A66D3",
+      "outline": {
+        "enabled": true,
+        "name": "cove",
+        "rect": [
+          -4330.71,
+          -2887.14,
+          4330.71,
+          2887.14
+        ],
+        "requestedSquareAreaM2": 48400,
+        "wideBboxAreaM2": 32267,
+        "areaU2": 36141163,
+        "areaM2": 23317,
+        "perimeterU": 31187,
+        "perimeterM": 792,
+        "compactness": 0.467,
+        "capes": 3,
+        "bays": 2,
+        "bboxNorm": {
+          "minU": -0.984,
+          "maxU": 0.995,
+          "minV": -0.964,
+          "maxV": 0.995
+        },
+        "coverageVsWideBbox": 0.7226,
+        "coverageVsRequestedSquare": 0.4818,
+        "savedPercentVsRequested": 51.8,
+        "lighthouseCape": {
+          "label": "西侧三岬之西岬",
+          "angleDeg": 178,
+          "targetS": 0.9,
+          "peakRho": 0.8
+        },
+        "method": "192x192 归一化网格面积/四邻跨岸岸线；72 向岸线突出度≥0.25 统计设计级岬/湾",
+        "lighthouse": {
+          "cape": "西侧三岬之西岬",
+          "angleDeg": 178,
+          "shoreRho": 0.9932,
+          "inwardFactor": 0.923,
+          "fieldS": 0.9351,
+          "groundH": 1136.9,
+          "baseZ": 1129,
+          "ringMinH": 1053.9,
+          "ringMaxS": 0.962,
+          "x": -3967.5,
+          "y": 92.4,
+          "z": 1129,
+          "yaw": 179
+        }
+      },
+      "island_meta": {
+        "seaZ": 40,
+        "seaTiles": 99,
+        "seaStacks": 3,
+        "rockOutcrops": 13,
+        "cubemaps": 4,
+        "dock": 1,
+        "lighthousePlinth": {
+          "top": 1177,
+          "bottom": 1046,
+          "drop": 83
+        },
+        "startProp": "dock",
+        "finale": false
+      },
+      "nav_gate": {
+        "file": "D:\\L4D2_Work\\_r623_work\\build\\island_c3.nav",
+        "pass": false,
+        "areas": 3399,
+        "components": 15,
+        "main_share": 0.9926,
+        "outside_main": 25,
+        "worst_blocks": [
+          {
+            "areas": 6,
+            "z_min": 832.63,
+            "z_max": 887.09,
+            "z_span": 54.46,
+            "x_min": -3862.5,
+            "x_max": -3762.5,
+            "y_min": 775.0,
+            "y_max": 900.0,
+            "seed_area_id": 1542
+          },
+          {
+            "areas": 4,
+            "z_min": 515.19,
+            "z_max": 515.2,
+            "z_span": 0.01,
+            "x_min": 2487.5,
+            "x_max": 2512.5,
+            "y_min": -162.5,
+            "y_max": -137.5,
+            "seed_area_id": 9044
+          },
+          {
+            "areas": 3,
+            "z_min": 51.63,
+            "z_max": 54.07,
+            "z_span": 2.45,
+            "x_min": -2312.5,
+            "x_max": -2287.5,
+            "y_min": 3012.5,
+            "y_max": 3037.5,
+            "seed_area_id": 4260
+          }
+        ],
+        "reason": "连通块 15 > 阈值 8"
+      },
+      "portal_count": 8977,
+      "gate": {
+        "generated": "2026-12-25 11:34:53",
+        "quality_score": 100.0,
+        "score_breakdown": {
+          "nav": 25.0,
+          "mat": 20.0,
+          "expo": 15.0,
+          "door": 15.0,
+          "vrad": 10.0,
+          "roof": 15.0
+        },
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "results": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "16.31% (coord2map/brick)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "44.69%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "25",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 16.31/44.69 vs qprobe 16.31/44.68",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "9.25% / 136 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.35%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 5,740,390 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.949 (fogend 12,666u / farz 13,349u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 12,666u / 短边 21,109u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "5 类 (glass/metal/ground/facade/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "100%（5/5 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=3399 comps=15 main=99.26% outside=25 · r494 严口径 pass=False（连通块 15 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 18.2% / 面均亮 124.7 / 6032 面（纯黑 170）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=2306",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=10,555u / faces=13382",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=8977 (余量 23791)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=0.95% (r623_island_c3_shot_r6233_b_-1125.0_1637.5_771.1_后.png) / 54 张 / 整组 mean 100.02",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r623_island_c3_shot_r6233_d_-3562.5_-375.0_1001.7_下.png mean=44.68",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          }
+        ]
+      },
+      "shots": {
+        "started": "11:21:10",
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 54,
+          "ok": 54,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 43.2,
+          "mean_max": 161.6,
+          "name_prefix": "r623_island_c3",
+          "plan_json": "D:\\L4D2_Work\\_r623_work\\plans\\island_c3.json",
+          "plan_cams": 54,
+          "expect_shots": 54,
+          "shot_at": "2026-12-25 11:34:02"
+        }
+      }
+    }
+  }
+}
