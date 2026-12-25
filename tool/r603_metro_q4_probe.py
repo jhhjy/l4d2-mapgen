@@ -94,7 +94,8 @@ def main():
     # 【M24/M25/M26 实体与材质计数】全部直接来自 VMF 文本，可复核
     cls_counts = {}
     for cls in ["func_elevator", "info_elevator_floor", "func_button", "func_door",
-                "func_door_rotating", "prop_static", "prop_dynamic", "light", "ambient_generic"]:
+                "func_door_rotating", "prop_static", "prop_dynamic", "trigger_once",
+                "logic_relay", "point_servercommand", "light", "ambient_generic"]:
         cls_counts[cls] = len(entity_kvs(vmf, cls))
     mat_counts = {}
     for mat in ["coord2map/metro_car_body", "coord2map/metro_car_seat", "coord2map/metro_car_floor",
@@ -183,12 +184,34 @@ def main():
     # M25：电梯静态实体齐备（实机 noclip 另行验证）
     checks["M25_elevator_static"] = ("PASS" if cls_counts["func_elevator"] >= 1 and cls_counts["info_elevator_floor"] == 3
                                      and cls_counts["func_button"] >= 3 and cls_counts["func_door"] >= 2 else "FAIL")
-    # M26：废车厢材质已进 VMF + 侧巷/锁门统计
+    # M26：废车厢材质已进 VMF + 侧巷/锁门统计（保留旧口径）
     checks["M26_wreck_car_geo"] = ("PASS" if mat_counts["coord2map/metro_car_body"] > 0
                                    and mat_counts["coord2map/metro_car_seat"] > 0
                                    and mat_counts["coord2map/metro_car_floor"] > 0
                                    and mhub.get("wreckCar", 0) >= 1 else "FAIL")
-    checks["M26_side_alley_locked_doors"] = ("PASS" if mhub.get("sideAlley", 0) >= 1 and mhub.get("lockedDoors", 0) >= 2 else "FAIL")
+    # 【R629-M26】由静态占位升级为可复核的真双车双锁钥：2 节车厢 + 2 扇 func_door 锁钥门 +
+    #   2 张 func_brush 门禁卡 + 2 个 trigger_once + 2 个 logic_relay，并且不再保留装饰 prop_door_rotating。
+    wreck_targets = [kv.get("targetname", "") for kv in entity_kvs(vmf, "info_target")
+                     if str(kv.get("targetname", "")).startswith("metro_wreck_car")]
+    keydoors = [kv for kv in entity_kvs(vmf, "func_door")
+                if str(kv.get("targetname", "")).startswith("metro_keydoor_")]
+    keycards = [kv for kv in entity_kvs(vmf, "func_brush")
+                if str(kv.get("targetname", "")).startswith("metro_keycard_")]
+    keytrigs = [kv for kv in entity_kvs(vmf, "trigger_once")
+                if str(kv.get("targetname", "")).startswith("metro_keytrig_")]
+    keyrelays = [kv for kv in entity_kvs(vmf, "logic_relay")
+                 if str(kv.get("targetname", "")).startswith("metro_keyrelay_")]
+    # 仅统计本轮移除的旧装饰锁门名，不误伤末站 P3 功能房既有 prop_door_rotating
+    deco_locks = len([kv for kv in entity_kvs(vmf, "prop_door_rotating")
+                      if str(kv.get("targetname", "")).startswith("metro_locked_door_")])
+    checks["M26_wreck_cars_ge2"] = ("PASS" if mhub.get("wreckCar", 0) >= 2 and len(wreck_targets) >= 2 else "FAIL")
+    checks["M26_key_locks_ge2"] = ("PASS" if len(keydoors) == 2 and len(keycards) == 2
+                                   and len(keytrigs) == 2 and len(keyrelays) == 2
+                                   and mhub.get("keyDoors", 0) == 2 and mhub.get("keyCards", 0) == 2
+                                   and deco_locks == 0 else "FAIL")
+    checks["M26_control_room"] = ("PASS" if mhub.get("controlRoom", 0) == 1 else "FAIL")
+    # 兼容旧检查名：要求侧巷与至少两扇锁钥门同时成立
+    checks["M26_side_alley_locked_doors"] = ("PASS" if mhub.get("sideAlley", 0) >= 1 and len(keydoors) >= 2 else "FAIL")
     # M28：开放层网格灯全部 ≤120 亮度且 ≤1100 距离；围挡为 func_brush 实体（Q5 复核修正 Q4 报告误述）
     checks["M28_open_grid_lights_dimmed"] = ("PASS" if len(grid) > 0 and len(grid_bad) == 0 else "FAIL")
     checks["M28_hoarding_func_brush"] = ("PASS" if len(hoarding_brushes) >= 4 else "FAIL")
@@ -209,6 +232,14 @@ def main():
         "entities": cls_counts,
         "materials": mat_counts,
         "hub": mhub,
+        "m26_key_locks": {
+            "wreck_targets": wreck_targets,
+            "keydoors": [kv.get("targetname", "") for kv in keydoors],
+            "keycards": [kv.get("targetname", "") for kv in keycards],
+            "keytriggers": [kv.get("targetname", "") for kv in keytrigs],
+            "keyrelays": [kv.get("targetname", "") for kv in keyrelays],
+            "decorative_prop_door_rotating": deco_locks,
+        },
         "route": route, "route_digest": route_digest,
         "open_grid_lights": {"count": len(grid), "bad": len(grid_bad), "sample": grid[:3]},
         "hoarding_func_brush": len(hoarding_brushes),

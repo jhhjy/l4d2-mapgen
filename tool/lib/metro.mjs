@@ -855,7 +855,9 @@ export function buildMetroNetwork(ctx) {
                 (px > hx + 120 && px < hx + 466 && py > hy + 105 && py < hy + 395) ||
                 (px > hx - 556 && px < hx - 210 && py > hy - 395 && py < hy - 105) ||
                 (px > hx + 486 && px < hx + 794 && py > hy - 494 && py < hy - 186) ||
-                (px > hx - 740 && px < hx - 160 && py > hy + 185 && py < hy + 395)
+                (px > hx - 740 && px < hx - 160 && py > hy + 185 && py < hy + 395) ||
+                // 【R629-M26】避开新增南侧废车厢占位，防止杂物埋进车体
+                (px > hx - 740 && px < hx - 160 && py > hy - 395 && py < hy - 185)
               )) continue;
               // 【R606】站厅随机杂物（托盘/塑料箱/纸箱等）不得落进安全屋或贴墙遮门；按安全屋外扩 90u 跳过。
               if (_shelterRects.some((r) => px > r.x0 - 90 && px < r.x1 + 90 && py > r.y0 - 90 && py < r.y1 + 90)) {
@@ -1870,127 +1872,194 @@ function buildMetroHub(c) {
   // 材料/装饰随机流：只使用 mrng（metroSeed 决定），与主线 rng 序列隔离，保证 A 段三图旧逻辑不受扰动
   const rnd = () => mrng();
 
-  // —— 5) 可进入废车厢（M26）：北侧月台，车体 500×130、内净高 122，南墙两门 + 东端门 ——
+// —— 5) 可进入废车厢 ×2（R629-M26）：北侧月台 + 南侧月台，固定车体 500×130、内净高 122 ——
+  // 【R629-M26】车体长宽改为三图固定（不随站体 S 拉伸）：旧版用 K(700) 缩放车体但门洞仍固定 106/170 偏移，
+  //   导致 c2/c3 北车门与安全栏开口错位（c3 仅重叠 8u，实际过不去）。改为固定 500×130 后，
+  //   两扇南/北门中心恒为 hx−562 / hx−256，与枢纽站安全栏开口严格对齐；车体照常容纳两排座椅与拾取物。
   {
-    const wx0 = hx - K(700), wx1 = hx - K(200);
-    const wy0 = hy + K(215), wy1 = hy + K(345);
+    const wx0 = hx - 700, wx1 = hx - 200;
     const cf = z3 + 10, cr = z3 + 132, ct = 12;
-    // 【R603-Q4 视觉再修】metal/metalwall003a 在实拍里是脏污混凝土板观感，整节车厢像砖砌地下室；
-    //   改用自制不锈钢拉丝蒙皮 metro_car_body、深蓝人造革座椅 metro_car_seat、防滑地板 metro_car_floor。
+    // 【R603-Q4 视觉再修】metal/metalwall003a 实拍像脏混凝土，车体用自制不锈钢蒙皮/深蓝座椅/防滑地板。
     const mCarBody = { top: "coord2map/metro_car_body", side: "coord2map/metro_car_body", bottom: "coord2map/metro_car_body" };
     const mCarLivery = { top: theme.accent, side: theme.accent, bottom: theme.accent };
     const mCarFloor = { top: "coord2map/metro_car_floor", side: "coord2map/metro_car_body", bottom: "coord2map/metro_car_body" };
     const mCarSeat = { top: "coord2map/metro_car_seat", side: "coord2map/metro_car_seat", bottom: "coord2map/metro_car_seat" };
     const mWin = { top: "coord2map/window_glass", side: "coord2map/window_glass", bottom: "coord2map/window_glass" };
-    // 地板（顶面 z3+10，10u 一步可跨上）与车顶
-    doc.box(wx0, wy0, z3 + 4, wx1, wy1, cf, mCarFloor);
-    doc.box(wx0 - 4, wy0 - 4, cr, wx1 + 4, wy1 + 4, cr + 12, mCarBody);
-    // 门洞：南墙两门（宽 64 高 92）+ 东端一门；南门中心 hx−562 / hx−256 与月台安全栏开口严格对齐
-    const dA = [wx0 + 106, wx0 + 170], dB = [wx0 + 412, wx0 + 476];
-    const zw0 = cf, zw1 = cf + 58, zw2 = cf + 102, zw3 = cr; // 下墙带（线路色）/ 窗带 / 上墙带
-    // 南墙：沿 X 分段，门洞处不砌墙，窗带嵌玻璃，下裙为主题色
-    const sSegs = [[wx0, dA[0], false], [dA[1], dB[0], false], [dB[1], wx1, false]];
-    for (const [xa, xb] of sSegs) {
-      doc.box(xa, wy0, zw0, xb, wy0 + ct, zw1, mCarLivery);
-      // 【R603-Q4 窗户修正】原先把玻璃夹在两层金属板中间（y+4..+8），玻璃被完全遮死；改为上下 5u 窗台/窗楣 + 中间凹 3u 的真玻璃带
-      doc.box(xa, wy0, zw1, xb, wy0 + ct, zw1 + 5, mCarBody);
-      doc.box(xa, wy0 + 3, zw1 + 5, xb, wy0 + ct - 3, zw2 - 5, mWin);
-      doc.box(xa, wy0, zw2 - 5, xb, wy0 + ct, zw2, mCarBody);
-      doc.box(xa, wy0, zw2, xb, wy0 + ct, zw3, mCarBody);
-    }
-    for (const d of [dA, dB]) {
-      // 门洞上方门楣墙
-      doc.box(d[0], wy0, zw2, d[1], wy0 + ct, zw3, mCarBody);
-      // 门框两侧竖柱（外凸 4u，金属收边）
-      doc.box(d[0] - 4, wy0 - 4, zw0, d[0], wy0 + ct, zw2, mCarBody);
-      doc.box(d[1], wy0 - 4, zw0, d[1] + 4, wy0 + ct, zw2, mCarBody);
-      // 门楣上方到站灯牌（自发光小横条）
-      doc.box(d[0] + 16, wy0 - 2, zw2 + 4, d[1] - 16, wy0 + 2, zw2 + 16, mGlassLit);
-    }
-    // 北墙：下裙主题色 + 上下金属窗台/窗楣 + 中间真玻璃带
-    doc.box(wx0, wy1 - ct, zw0, wx1, wy1, zw1, mCarLivery);
-    doc.box(wx0, wy1 - ct, zw1, wx1, wy1, zw1 + 5, mCarBody);
-    doc.box(wx0, wy1 - ct + 3, zw1 + 5, wx1, wy1 - 3, zw2 - 5, mWin);
-    doc.box(wx0, wy1 - ct, zw2 - 5, wx1, wy1, zw2, mCarBody);
-    doc.box(wx0, wy1 - ct, zw2, wx1, wy1, zw3, mCarBody);
-    // 西端墙：下裙主题色 + 金属窗台/窗楣 + 中间真玻璃带
-    doc.box(wx0, wy0, zw0, wx0 + ct, wy1, zw1, mCarLivery);
-    doc.box(wx0, wy0, zw1, wx0 + ct, wy1, zw1 + 5, mCarBody);
-    doc.box(wx0 + 3, wy0 + 2, zw1 + 5, wx0 + ct - 3, wy1 - 2, zw2 - 5, mWin);
-    doc.box(wx0, wy0, zw2 - 5, wx0 + ct, wy1, zw2, mCarBody);
-    doc.box(wx0, wy0, zw2, wx0 + ct, wy1, zw3, mCarBody);
-    // 东端墙：中心留 64×92 门洞通月台，下裙主题色
-    const ecy = (wy0 + wy1) / 2;
-    doc.box(wx1 - ct, wy0, zw0, wx1, ecy - 32, zw1, mCarLivery);
-    doc.box(wx1 - ct, ecy + 32, zw0, wx1, wy1, zw1, mCarLivery);
-    doc.box(wx1 - ct, ecy - 32, zw2, wx1, ecy + 32, zw3, mCarBody);
-    doc.box(wx1 - ct, wy0, zw1, wx1, ecy - 32, zw2, mCarBody);
-    doc.box(wx1 - ct, ecy + 32, zw1, wx1, wy1, zw2, mCarBody);
-    doc.box(wx1 - ct, wy0, zw1, wx1 - 4, ecy - 32, zw2, mCarBody);
-    doc.box(wx1 - ct, ecy + 32, zw1, wx1 - 4, wy1, zw2, mCarBody);
-    // 竖框（南/北墙每 120u 一根 8 宽金属柱，压在窗带上）
-    for (let mx = wx0 + 60; mx < wx1 - 30; mx += 120) {
-      const inDoor = (mx > dA[0] - 8 && mx < dA[1] + 8) || (mx > dB[0] - 8 && mx < dB[1] + 8);
-      if (!inDoor) doc.box(mx - 4, wy0 - 3, zw1 - 2, mx + 4, wy0 + ct + 3, zw2 + 2, mCarBody);
-      doc.box(mx - 4, wy1 - ct - 3, zw1 - 2, mx + 4, wy1 + 3, zw2 + 2, mCarBody);
-    }
-    // 车内两排金属长椅 + 顶吊杆/立杆
-    const seatY0 = wy1 - ct - 44, seatY1 = wy1 - ct - 10;
-    doc.box(wx0 + 60, seatY0, cf, wx0 + 190, seatY1, cf + 44, mCarSeat);
-    doc.box(wx0 + 310, seatY0, cf, wx0 + 440, seatY1, cf + 44, mCarSeat);
-    doc.box(wx0 + 60, seatY0 - 6, cf + 28, wx0 + 190, seatY0, cf + 44, mCarSeat);
-    doc.box(wx0 + 310, seatY0 - 6, cf + 28, wx0 + 440, seatY0, cf + 44, mCarSeat);
-    // 车顶纵向灯带（视觉发光条，配合车内两盏暖灯，避免仰视车顶只有黑钢板）
-    const mCarStrip = { top: "TOOLS/TOOLSNODRAW", side: "metal/metalwall003a", bottom: "coord2map/metro_light_tube" };
-    for (const ly of [(wy0 + wy1) / 2 - 46, (wy0 + wy1) / 2 + 46]) {
-      doc.box(wx0 + 46, ly - 7, cr - 4, wx1 - 46, ly + 7, cr, mCarStrip);
-    }
-    for (const ry of [wy0 + 34, wy1 - 34]) {
-      doc.box(wx0 + 30, ry - 3, cf + 104, wx1 - 18, ry + 3, cf + 108, mCarBody); // 顶部纵向扶杆
-    }
-    for (const rx of [wx0 + 84, wx0 + 230, wx0 + 370]) {
-      doc.box(rx - 3, ecy - 3, cf, rx + 3, ecy + 3, cf + 108, mCarBody);          // 中央立杆
-      // 吊环横梁
-      doc.box(rx - 2, wy0 + 34, cf + 104, rx + 2, wy1 - 34, cf + 108, mCarBody);
-    }
-    // 车内道具：行李（必须 prop_dynamic+solid0）、医疗包刷新点、塑料箱
-    const carProps = [
-      ["prop_dynamic", "models/props_unique/airport/luggage1.mdl", wx0 + 100, wy0 + 70, cf, 25],
-      ["prop_dynamic", "models/props_unique/airport/luggage2.mdl", wx0 + 245, wy0 + 64, cf, 140],
-      ["prop_dynamic", "models/props_unique/airport/luggage3.mdl", wx0 + 418, wy0 + 58, cf, 200],
-      // 【R607】车厢内 120u 高的 luggage_pile1 巨堆换为单件立式箱 luggage4（34×22u），避免顶到车顶且观感更像遗落行李
-      ["prop_dynamic", "models/props_unique/airport/luggage4.mdl", wx0 + 54, wy1 - 66, cf, 90],
-      ["prop_dynamic", "models/props_junk/plasticcrate01a.mdl", wx0 + 360, wy1 - 64, cf, 35],
+    const da = [wx0 + 106, wx0 + 170], db = [wx0 + 412, wx0 + 476]; // 64 宽门洞，与安全栏开口对齐
+    const zw0 = cf, zw1 = cf + 58, zw2 = cf + 102, zw3 = cr; // 下墙带 / 窗带 / 上墙带
+    // 车厢内行李/箱体摆放：相对“朝月台门墙”的距离 t 与横向 dx 定义，南北车镜像复用同一张表
+    const carPropsSpec = [
+      ["models/props_unique/airport/luggage1.mdl", 100, 70, 25],
+      ["models/props_unique/airport/luggage2.mdl", 245, 64, 140],
+      ["models/props_unique/airport/luggage3.mdl", 418, 58, 200],
+      ["models/props_unique/airport/luggage4.mdl", 54, 64, 90],
+      ["models/props_junk/plasticcrate01a.mdl", 360, 66, 35],
     ];
-    for (const [cls, model, px, py, pz, yaw] of carProps) {
-      doc.entity(cls, {
-        model, origin: `${r2(px)} ${r2(py)} ${r2(pz)}`, angles: `0 ${yaw} 0`,
-        // 【R607】车厢内行李/塑料箱开阴影，避免消影后像浮在座椅上
-        solid: "0", skin: "0", disableshadows: "0", targetname: "metro_wreck_car_prop",
+
+    for (const side of [1, -1]) {
+      // side=+1 北车（门朝南/朝站台中心）；side=-1 南车（门朝北/朝站台中心）
+      const wy0 = side > 0 ? hy + 215 : hy - 345;
+      const wy1 = side > 0 ? hy + 345 : hy - 215;
+      const wallFace = side > 0 ? wy0 : wy1;        // 朝站台的门墙外皮
+      const farWall = side > 0 ? wy1 : wy0;         // 靠外墙一侧
+      const ecy = (wy0 + wy1) / 2;
+      const innerY = (t) => wallFace + side * t;    // 从门墙向车内量 t 的世界 Y
+      const yPair = (ta, tb) => [Math.min(innerY(ta), innerY(tb)), Math.max(innerY(ta), innerY(tb))];
+      const faceLo = Math.min(wallFace, wallFace + side * ct);
+      const faceHi = Math.max(wallFace, wallFace + side * ct);
+      const farLo = Math.min(farWall, farWall - side * ct);
+      const farHi = Math.max(farWall, farWall - side * ct);
+      const frameLo = Math.min(wallFace - side * 4, wallFace + side * ct);
+      const frameHi = Math.max(wallFace - side * 4, wallFace + side * ct);
+      const signLo = wallFace - 2, signHi = wallFace + 2;
+      const keyId = side > 0 ? "alley" : "control";
+      const cardMat = side > 0 ? "coord2map/neon_tube_amber" : "coord2map/neon_tube_cyan";
+      const glowColor = side > 0 ? "255 190 86" : "110 220 255";
+
+      // 地板（顶面 z3+10，10u 一步可跨上）与车顶
+      doc.box(wx0, wy0, z3 + 4, wx1, wy1, cf, mCarFloor);
+      doc.box(wx0 - 4, wy0 - 4, cr, wx1 + 4, wy1 + 4, cr + 12, mCarBody);
+
+      // 朝站台的门墙：沿 X 分段，门洞处不砌墙，窗带嵌玻璃，下裙线路色
+      const sSegs = [[wx0, da[0]], [da[1], db[0]], [db[1], wx1]];
+      for (const [xa, xb] of sSegs) {
+        doc.box(xa, faceLo, zw0, xb, faceHi, zw1, mCarLivery);
+        // 上下 5u 窗台/窗楣 + 中间凹 3u 真玻璃带
+        doc.box(xa, faceLo, zw1, xb, faceHi, zw1 + 5, mCarBody);
+        doc.box(xa, faceLo + 3, zw1 + 5, xb, faceHi - 3, zw2 - 5, mWin);
+        doc.box(xa, faceLo, zw2 - 5, xb, faceHi, zw2, mCarBody);
+        doc.box(xa, faceLo, zw2, xb, faceHi, zw3, mCarBody);
+      }
+      for (const d of [da, db]) {
+        // 门洞上方门楣墙
+        doc.box(d[0], faceLo, zw2, d[1], faceHi, zw3, mCarBody);
+        // 门框两侧竖柱（朝站台凸出 4u，金属收边）
+        doc.box(d[0] - 4, frameLo, zw0, d[0], frameHi, zw2, mCarBody);
+        doc.box(d[1], frameLo, zw0, d[1] + 4, frameHi, zw2, mCarBody);
+        // 门楣上方到站灯牌（自发光小横条）
+        doc.box(d[0] + 16, signLo, zw2 + 4, d[1] - 16, signHi, zw2 + 16, mGlassLit);
+      }
+
+      // 外墙：下裙线路色 + 上下金属窗台/窗楣 + 中间真玻璃带
+      doc.box(wx0, farLo, zw0, wx1, farHi, zw1, mCarLivery);
+      doc.box(wx0, farLo, zw1, wx1, farHi, zw1 + 5, mCarBody);
+      doc.box(wx0, farLo + 3, zw1 + 5, wx1, farHi - 3, zw2 - 5, mWin);
+      doc.box(wx0, farLo, zw2 - 5, wx1, farHi, zw2, mCarBody);
+      doc.box(wx0, farLo, zw2, wx1, farHi, zw3, mCarBody);
+
+      // 西端墙：下裙线路色 + 金属窗台/窗楣 + 中间真玻璃带
+      doc.box(wx0, wy0, zw0, wx0 + ct, wy1, zw1, mCarLivery);
+      doc.box(wx0, wy0, zw1, wx0 + ct, wy1, zw1 + 5, mCarBody);
+      doc.box(wx0 + 3, wy0 + 2, zw1 + 5, wx0 + ct - 3, wy1 - 2, zw2 - 5, mWin);
+      doc.box(wx0, wy0, zw2 - 5, wx0 + ct, wy1, zw2, mCarBody);
+      doc.box(wx0, wy0, zw2, wx0 + ct, wy1, zw3, mCarBody);
+
+      // 东端墙：中心留 64×92 门洞通月台，下裙线路色
+      doc.box(wx1 - ct, wy0, zw0, wx1, ecy - 32, zw1, mCarLivery);
+      doc.box(wx1 - ct, ecy + 32, zw0, wx1, wy1, zw1, mCarLivery);
+      doc.box(wx1 - ct, ecy - 32, zw2, wx1, ecy + 32, zw3, mCarBody);
+      doc.box(wx1 - ct, wy0, zw1, wx1, ecy - 32, zw2, mCarBody);
+      doc.box(wx1 - ct, ecy + 32, zw1, wx1, wy1, zw2, mCarBody);
+      doc.box(wx1 - ct, wy0, zw1, wx1 - 4, ecy - 32, zw2, mCarBody);
+      doc.box(wx1 - ct, ecy + 32, zw1, wx1 - 4, wy1, zw2, mCarBody);
+
+      // 竖向金属框（门墙/外墙每 120u 一根 8 宽立柱，压在窗带上；门洞处避让）
+      for (let mx = wx0 + 60; mx < wx1 - 30; mx += 120) {
+        const inDoor = (mx > da[0] - 8 && mx < da[1] + 8) || (mx > db[0] - 8 && mx < db[1] + 8);
+        if (!inDoor) doc.box(mx - 4, faceLo - 3, zw1 - 2, mx + 4, faceHi + 3, zw2 + 2, mCarBody);
+        doc.box(mx - 4, farLo - 3, zw1 - 2, mx + 4, farHi + 3, zw2 + 2, mCarBody);
+      }
+
+      // 车内两排金属长椅（靠外墙一侧）+ 顶吊杆/立杆
+      const [seatLo, seatHi] = yPair(74, 108);
+      doc.box(wx0 + 60, seatLo, cf, wx0 + 190, seatHi, cf + 44, mCarSeat);
+      doc.box(wx0 + 310, seatLo, cf, wx0 + 440, seatHi, cf + 44, mCarSeat);
+      const [lipLo, lipHi] = yPair(68, 74);
+      doc.box(wx0 + 60, lipLo, cf + 28, wx0 + 190, lipHi, cf + 44, mCarSeat);
+      doc.box(wx0 + 310, lipLo, cf + 28, wx0 + 440, lipHi, cf + 44, mCarSeat);
+
+      // 车顶纵向灯带（视觉发光条，配合车内三盏暖灯，避免仰视车顶只有黑钢板）
+      const mCarStrip = { top: "TOOLS/TOOLSNODRAW", side: "metal/metalwall003a", bottom: "coord2map/metro_light_tube" };
+      for (const ly of [ecy - 46, ecy + 46]) {
+        doc.box(wx0 + 46, ly - 7, cr - 4, wx1 - 46, ly + 7, cr, mCarStrip);
+      }
+      for (const ry of [wy0 + 34, wy1 - 34]) {
+        doc.box(wx0 + 30, ry - 3, cf + 104, wx1 - 18, ry + 3, cf + 108, mCarBody); // 顶部纵向扶杆
+      }
+      for (const rx of [wx0 + 84, wx0 + 230, wx0 + 370]) {
+        doc.box(rx - 3, ecy - 3, cf, rx + 3, ecy + 3, cf + 108, mCarBody);          // 中央立杆
+        doc.box(rx - 2, wy0 + 34, cf + 104, rx + 2, wy1 - 34, cf + 108, mCarBody); // 吊环横梁
+      }
+
+      // 车内道具：行李（必须 prop_dynamic+solid0）、塑料箱
+      for (const [model, dx, t, yaw] of carPropsSpec) {
+        doc.entity("prop_dynamic", {
+          model, origin: `${r2(wx0 + dx)} ${r2(innerY(t))} ${r2(cf)}`, angles: `0 ${yaw} 0`,
+          solid: "0", skin: "0", disableshadows: "0", targetname: "metro_wreck_car_prop",
+        });
+      }
+      // 北车保留医疗包；南车改弹药奖励，补齐第二废车厢的探索价值
+      if (side > 0) {
+        doc.entity("weapon_first_aid_kit_spawn", {
+          origin: `${r2(wx0 + 285)} ${r2(innerY(78))} ${r2(cf + 6)}`, angles: "0 180 0",
+        });
+      } else {
+        doc.entity("weapon_pain_pills_spawn", {
+          origin: `${r2(wx0 + 285)} ${r2(innerY(78))} ${r2(cf + 6)}`, angles: "0 180 0",
+        });
+      }
+      doc.entity("info_target", {
+        targetname: side > 0 ? "metro_wreck_car" : "metro_wreck_car_south",
+        origin: `${r2((wx0 + wx1) / 2)} ${r2(ecy)} ${r2(cf + 60)}`,
       });
-    }
-    doc.entity("weapon_first_aid_kit_spawn", {
-      origin: `${r2(wx0 + 285)} ${r2(seatY0 + 4)} ${r2(cf + 6)}`, angles: "0 180 0",
-    });
-    doc.entity("info_target", {
-      targetname: "metro_wreck_car",
-      origin: `${r2((wx0 + wx1) / 2)} ${r2((wy0 + wy1) / 2)} ${r2(cf + 60)}`,
-    });
-    // 【R603-Q4 曝光修正】150/280 时 Q4_r 近拍蓝座椅墙面 mean≈37-38 触发门禁暗片阈值(<40)；
-// 提至三盏 220/340（含车厢中点），保证车厢内部最小朝向均值 >40
-    for (const lx of [wx0 + 130, (wx0 + wx1) / 2, wx1 - 130]) {
+
+      // 门禁卡：贴在长椅坐面上，靠近过道一侧放 trigger_once；触碰即调用继电器 Unlock/Open 对应门
+      const kx = wx0 + 160, ky = innerY(88), kz = cf + 45.5;
+      doc.brushEntityMulti("func_brush", {
+        targetname: `metro_keycard_${keyId}`, solid: "0", spawnflags: "0",
+      }, [[kx - 11, ky - 7, kz - 1.5, kx + 11, ky + 7, kz + 1.5]], cardMat);
+      doc.entity("env_sprite", {
+        origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 4)}`, model: "sprites/light_glow03.vmt",
+        rendermode: "9", rendercolor: glowColor, scale: "1.5", spawnflags: "1",
+        targetname: `metro_keyglow_${keyId}`,
+      });
+      const [trgLo, trgHi] = yPair(50, 72);
+      doc.brushEntityMulti("trigger_once", {
+        targetname: `metro_keytrig_${keyId}`, spawnflags: "1", wait: "0",
+      }, [[kx - 24, trgLo, cf + 10, kx + 24, trgHi, cf + 86]], "TOOLS/TOOLSTRIGGER", [
+        ["OnStartTouch", `metro_keyrelay_${keyId}`, "Trigger", "", "0", "-1"],
+      ], 0.04);
+      doc.entity("ambient_generic", {
+        targetname: `metro_keysnd_${keyId}`, origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 6)}`,
+        message: "plats/elevbell1.wav", volume: "8", radius: "420", spawnflags: "1",
+      });
+      doc.entity("logic_relay", { targetname: `metro_keyrelay_${keyId}`, spawnflags: "0" }, [
+        ["OnTrigger", `metro_keydoor_${keyId}`, "Unlock", "", "0", "-1"],
+        ["OnTrigger", `metro_keydoor_${keyId}`, "Open", "", "0.15", "-1"],
+        ["OnTrigger", `metro_keycard_${keyId}`, "Kill", "", "0", "-1"],
+        ["OnTrigger", `metro_keyglow_${keyId}`, "Kill", "", "0", "-1"],
+        ["OnTrigger", `metro_keytrig_${keyId}`, "Disable", "", "0.05", "-1"],
+        ["OnTrigger", `metro_keysnd_${keyId}`, "PlaySound", "", "0", "-1"],
+        ["OnTrigger", "metro_keycmd", "Command", `echo METRO_KEY_${keyId.toUpperCase()}_USED`, "0.1", "-1"],
+      ]);
+
+      // 车内照明：三盏 285/390（保持 R603-Q5 亮度档位）；门外平台补一盏 120/360 引路光
+      for (const lx of [wx0 + 130, (wx0 + wx1) / 2, wx1 - 130]) {
+        doc.entity("light", {
+          origin: `${r2(lx)} ${r2(innerY(65))} ${r2(cf + 104)}`,
+          _light: "255 238 205 285", _distance: "390",
+        });
+      }
       doc.entity("light", {
-        origin: `${r2(lx)} ${r2(ecy)} ${r2(cf + 104)}`,
-        // 【R603-Q5-M15】车厢内暖灯 260/360→285/390，抬升 Q4 车内 4 向偏暗画面（原组均 71.8~83.9）
-        _light: "255 238 205 285", _distance: "390",
+        origin: `${r2((wx0 + wx1) / 2)} ${r2(innerY(-55))} ${r2(z3 + 120)}`,
+        _light: "235 240 255 120", _distance: "360",
       });
     }
-    doc.entity("light", {
-      origin: `${r2((wx0 + wx1) / 2)} ${r2(wy0 - 55)} ${r2(z3 + 120)}`,
-      _light: "235 240 255 120", _distance: "360",
-    });
-    stats.metroHubWreckCar = 1;
-    stats.metroHubWreckProps = carProps.length + 1;
+    doc.entity("point_servercommand", { targetname: "metro_keycmd" });
+    stats.metroHubWreckCar = 2;
+    stats.metroHubWreckProps = 2 * (carPropsSpec.length + 1);
+    stats.metroHubKeyCards = 2;
+    stats.metroHubKeyTriggers = 2;
   }
 
   // —— 6) B1 东/南侧巷杂物间（M26）：隔墙 + 门洞 + 暖灯 + 8 件道具 ——
@@ -1998,8 +2067,14 @@ function buildMetroHub(c) {
     const rx0 = hx + 30, rx1 = hx + 400;
     const ry0 = hy - HD + lw, ry1 = ry0 + 120;
     const dr0 = hx + 150, dr1 = hx + 214; // 北墙门洞宽 64、高 96
-    // 西墙 / 东墙
-    doc.box(rx0, ry0, z1, rx0 + 10, ry1 + 10, ceilZ, mWall);
+    // 【R629-M26】西墙开 64×96 疏散门洞：锁钥北门 + 西侧常开洞口让侧巷成为 B1 南侧真正可绕行的 alternate path
+    const aw0 = ry0 + 20, aw1 = ry0 + 84;
+    // 西墙（北门洞两侧） / 东墙
+    doc.box(rx0, ry0, z1, rx0 + 10, aw0, ceilZ, mWall);
+    doc.box(rx0, aw1, z1, rx0 + 10, ry1 + 10, ceilZ, mWall);
+    doc.box(rx0, aw0, z1 + 96, rx0 + 10, aw1, ceilZ, mWall);
+    doc.box(rx0 - 4, aw0 - 4, z1, rx0 + 10, aw0, z1 + 100, mMet);
+    doc.box(rx0 - 4, aw1, z1, rx0 + 10, aw1 + 4, z1 + 100, mMet);
     doc.box(rx1, ry0, z1, rx1 + 10, ry1 + 10, ceilZ, mWall);
     // 北墙：门洞两侧 + 门楣
     doc.box(rx0, ry1, z1, dr0, ry1 + 10, ceilZ, mWall);
@@ -2008,6 +2083,16 @@ function buildMetroHub(c) {
     // 门框收边
     doc.box(dr0 - 4, ry1 - 4, z1, dr0, ry1 + 10, z1 + 100, mMet);
     doc.box(dr1, ry1 - 4, z1, dr1 + 4, ry1 + 10, z1 + 100, mMet);
+    // 侧巷锁钥门（第一组）：初始锁定，由北废车厢里的琥珀门禁卡触发 Unlock+Open，沿 -X 藏入 120u 实墙段
+    const mSteelDoor = { top: "metal/metaldoor028b", side: "metal/metaldoor028b", bottom: "metal/metaldoor028b" };
+    doc.brushEntityMulti("func_door", {
+      targetname: "metro_keydoor_alley",
+      origin: `${r2((dr0 + dr1) / 2)} ${r2(ry1 + 5)} ${r2(z1 + 48)}`,
+      spawnflags: "2304", // 2048 初始锁定 + 256 允许 +USE；不勾 NAV 阻挡保证门后 NAV 连通
+      speed: "120", wait: "-1", lip: "0", distance: "64", movedir: "-1 0 0", // 【R629 修正】沿 -X 滑入西侧 120u 北墙实墙段，避免向巷内伸出挡路
+      locked_sound: "10", locked_sentence: "4", unlocked_sound: "3", unlocked_sentence: "4",
+    }, [[dr0, ry1, z1, dr1, ry1 + 10, z1 + 96]], mSteelDoor, null, 0.04);
+    stats.metroHubKeyDoors = (stats.metroHubKeyDoors || 0) + 1;
     // 侧巷道具（全部 prop_dynamic + solid0，防止在 B1 楼板生成碎 nav 岛）
     const alley = [
       ["models/props/de_prodigy/wood_pallet_01.mdl", rx0 + 60, ry0 + 46, 12],
@@ -2036,6 +2121,55 @@ function buildMetroHub(c) {
     });
     stats.metroHubSideAlley = 1;
     stats.metroHubSideAlleyProps = alley.length + 1;
+    stats.metroHubSideAlleyWestArch = 1;
+  }
+
+  // —— 6b) B1 东侧监控室（R629-M26，第二组真锁钥）：南废车厢青卡解锁西墙门，内有武器/止痛药 ——
+  {
+    const roomX1 = hx + HW - lw;              // 东内衬表面
+    const roomX0 = roomX1 - 188;              // 室宽 188，避开电梯井（电梯井北沿 hy−226，室南墙 hy−210）
+    const roomY0 = hy - K(210), roomY1 = hy - K(50); // 室深 160（c1）
+    const doorW = 56, doorH = 96;
+    const doorCy = (roomY0 + roomY1) / 2;
+    const dy0 = doorCy - doorW / 2, dy1 = doorCy + doorW / 2;
+    // 北墙 / 南墙 / 西墙（门洞两侧 + 门楣）；东侧沿用大厅既有东墙
+    doc.box(roomX0, roomY1 - 10, z1, roomX1, roomY1, ceilZ, mWall);
+    doc.box(roomX0, roomY0, z1, roomX1, roomY0 + 10, ceilZ, mWall);
+    doc.box(roomX0, roomY0, z1, roomX0 + 10, dy0, ceilZ, mWall);
+    doc.box(roomX0, dy1, z1, roomX0 + 10, roomY1, ceilZ, mWall);
+    doc.box(roomX0, dy0, z1 + doorH, roomX0 + 10, dy1, ceilZ, mWall);
+    doc.box(roomX0 - 4, dy0 - 4, z1, roomX0 + 10, dy0, z1 + doorH + 4, mMet);
+    doc.box(roomX0 - 4, dy1, z1, roomX0 + 10, dy1 + 4, z1 + doorH + 4, mMet);
+    // 门板沿 +Y 滑入北侧实墙段；滑动距离按该段净长自动夹紧（≥48，玩家碰撞宽 32 可过）
+    const slideDist = Math.min(doorW, Math.max(48, Math.floor(roomY1 - dy1 - 1)));
+    const mSteelDoor = { top: "metal/metaldoor028b", side: "metal/metaldoor028b", bottom: "metal/metaldoor028b" };
+    doc.brushEntityMulti("func_door", {
+      targetname: "metro_keydoor_control",
+      origin: `${r2(roomX0 + 5)} ${r2(doorCy)} ${r2(z1 + doorH / 2)}`,
+      spawnflags: "2304", // 2048 初始锁定 + 256 允许 +USE；不勾 NAV 阻挡保证门后 NAV 连通
+      speed: "120", wait: "-1", lip: "0", distance: String(slideDist), movedir: "0 90 0",
+      locked_sound: "10", locked_sentence: "4", unlocked_sound: "3", unlocked_sentence: "4",
+    }, [[roomX0, dy0, z1, roomX0 + 10, dy1, z1 + doorH]], mSteelDoor, null, 0.04);
+    stats.metroHubKeyDoors = (stats.metroHubKeyDoors || 0) + 1;
+
+    // 室内控制台（贴东墙北角）：金属桌体 + 发光监控屏 + 键盘面板，不挡西侧门洞与奖励物资
+    doc.box(roomX1 - 110, roomY1 - 74, z1, roomX1 - 20, roomY1 - 40, z1 + 30, mMet);
+    doc.box(roomX1 - 108, roomY1 - 76, z1 + 30, roomX1 - 22, roomY1 - 38, z1 + 33, mAccent);
+    doc.box(roomX1 - 86, roomY1 - 70, z1 + 34, roomX1 - 44, roomY1 - 64, z1 + 58, mMet);
+    doc.box(roomX1 - 82, roomY1 - 72, z1 + 37, roomX1 - 48, roomY1 - 70, z1 + 55, mGlassLit);
+    doc.box(roomX1 - 96, roomY1 - 56, z1 + 33, roomX1 - 34, roomY1 - 48, z1 + 36, mGlassLit2);
+    doc.entity("weapon_hunting_rifle_spawn", {
+      origin: `${r2(roomX0 + 58)} ${r2(roomY0 + 44)} ${r2(z1 + 8)}`, angles: "0 15 0",
+    });
+    doc.entity("weapon_pain_pills_spawn", {
+      origin: `${r2(roomX0 + 108)} ${r2(roomY0 + 42)} ${r2(z1 + 6)}`, angles: "0 0 0",
+    });
+    doc.entity("light", {
+      origin: `${r2((roomX0 + roomX1) / 2)} ${r2((roomY0 + roomY1) / 2)} ${r2(z1 + 140)}`,
+      _light: "215 230 255 165", _distance: "360",
+    });
+    stats.metroHubControlRoom = 1;
+    stats.metroHubControlProps = 2;
   }
 
   // —— 7) B1 费区闸机 4 台 + 自动售票机 3 台 + B1/B2 站名牌/线网图/广告灯箱 ——
@@ -2140,7 +2274,8 @@ function buildMetroHub(c) {
       doc.box(xW, hy - 190, z3 + 50, xW + 6, hy + 190, z3 + 144,
         { top: "metal/metalwall003a", side: snMat, bottom: "metal/metalwall003a" });
       doc.entity("light", { origin: `${r2(xW + 54)} ${r2(hy)} ${r2(z3 + 100)}`, _light: "225 238 255 90", _distance: "360" });
-      const posterW = [["coord2map/metro_poster_a", hy - 380, hy - 292], ["coord2map/metro_poster_b", hy + 292, hy + 380]];
+      // 【R629-M26】南侧新增废车厢后，西墙南幅海报会被车尾遮挡；两幅海报统一移到站名牌北侧成对布置
+      const posterW = [["coord2map/metro_poster_a", hy + 200, hy + 286], ["coord2map/metro_poster_b", hy + 294, hy + 380]];
       for (const [pm, pa, pb] of posterW) {
         doc.box(xW, pa - 4, z3 + 22, xW + 6, pb + 4, z3 + 146, mMet);
         doc.box(xW + 6, pa, z3 + 26, xW + 10, pb, z3 + 142, { top: pm, side: pm, bottom: pm });
@@ -2169,19 +2304,9 @@ function buildMetroHub(c) {
       });
     }
     stats.metroHubVending = 2;
-    // B1 东墙/北墙两樘锁闭门（spawnflags 256 = Start locked）
-    doc.entity("prop_door_rotating", {
-      model: "models/props_downtown/door_interior_112_01.mdl",
-      origin: `${r2(xInE - 3)} ${r2(hy + 320)} ${r2(z1 + 1)}`,
-      angles: "0 0 0", spawnflags: "256", targetname: "metro_locked_door_a",
-    });
-    // 【R603-Q4 修正】锁闭门移到北墙 hx+430（原 hx−380 与三台 TVM、站名牌三者叠在一起）
-    doc.entity("prop_door_rotating", {
-      model: "models/props_downtown/door_interior_112_01.mdl",
-      origin: `${r2(hx + 430)} ${r2(yInN - 3)} ${r2(z1 + 1)}`,
-      angles: "0 90 0", spawnflags: "256", targetname: "metro_locked_door_b",
-    });
-    stats.metroLockedDoors = 2;
+    // 【R629-M26】原两樘纯装饰 prop_door_rotating 已由侧巷/监控室两扇真 func_door 锁钥门取代；
+    //   统计保留 lockedDoors=2 兼容旧探针，真伪由 metroHubKeyDoors / KeyCards / KeyTriggers 另行计数。
+    stats.metroLockedDoors = stats.metroHubKeyDoors || 0;
   }
 
   // —— 8) B1 / B2 家具与三套 variant 差异（M29） ——
@@ -2204,7 +2329,8 @@ function buildMetroHub(c) {
     }
     // B1 长椅：东侧两张（避开电梯井）+ 西北一张
     addDyn("models/props_mall/mall_bench.mdl", hx + HW - 140, hy + 150, z1 + 1, 180, bs, "metro_hub_b1_bench"); benchN++;
-    addDyn("models/props_mall/mall_bench.mdl", hx + HW - 140, hy - 80, z1 + 1, 180, bs, "metro_hub_b1_bench"); benchN++;
+    // 【R629-M26】原 (hx+HW−140, hy−80) 长椅落在新建监控室内，改摆 B1 东北空区（避开售货机/绿植）
+    addDyn("models/props_mall/mall_bench.mdl", hx + K(420), hy + K(330), z1 + 1, 180, bs, "metro_hub_b1_bench"); benchN++;
     addDyn("models/props_mall/mall_bench.mdl", hx - HW + 190, hy + K(230), z1 + 1, 0, bs, "metro_hub_b1_bench"); benchN++;
     // 【R603-Q4 视觉补量】三套 variant 统一补足座席（原 variant1/2 的 B2 只有两张长椅，大厅显得没人气）
     for (const [px, py, yaw] of [
@@ -2320,7 +2446,7 @@ function buildMetroHub(c) {
   }
 
   // 汇总日志：供静态探针与报告引用
-  log(`三层枢纽：站厅 No.${hallIdx + 1}（${theme.nameCn}，variant=${variant}，站体×${S.toFixed(2)}）B3=${z3}/B2=${z2}/B1=${z1}；楼板 ${slabB2 + slabB1} 块，折返梯 ${flights} 组/共 ${stepsN} 级，电梯 3 停，废车厢 1，侧巷 ${stats.metroHubSideAlleyProps || 0} 件，护栏 ${railSeg} 段`);
+  log(`三层枢纽：站厅 No.${hallIdx + 1}（${theme.nameCn}，variant=${variant}，站体×${S.toFixed(2)}）B3=${z3}/B2=${z2}/B1=${z1}；楼板 ${slabB2 + slabB1} 块，折返梯 ${flights} 组/共 ${stepsN} 级，电梯 3 停，废车厢 ${stats.metroHubWreckCar || 0}，真锁钥门 ${stats.metroHubKeyDoors || 0}，侧巷 ${stats.metroHubSideAlleyProps || 0} 件，护栏 ${railSeg} 段`);
   stats.metroHubBuilt = 1;
 }
 
