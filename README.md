@@ -31,7 +31,8 @@ tool/
   lib/ blender/ lightprobe/  生成器模块、Blender 资产工具、光照探针
   prefabs/ vscripts/         预制结构文本与地图 VScript
 missions/                    五份战役入口文本（island / wheat / maze / metro / skyscraper）
-materials/                   自定义材质定义（.vmt 入库；.vtf 贴图按规则不入库）
+materials/                   自定义材质（.vmt + R636 起自制 .vtf 贴图均入库）
+models/                      R636 起自制模型（田类作物与城市空调外机）入库
 golden/                      小 / 中 / 大三档验收夹具
 rust/vrad_proto/             vrad 研究原型（仅源码与说明）
 reports/                     当前有效报告（R600–R614）、设计文档与设计图纸
@@ -151,8 +152,9 @@ cmd /c build_net48.cmd
   锁屏或前台被抢占时不可用。当前精修链使用独立 NAV harness 注入 / 补丁流程，见各轮报告。
 - 生成器含程序化随机抽签；个别随机布局会触发 R458 电梯门面自检失败，严格模式直接停止，
   属于既有已知限制（G-06），不是清理引入的问题。
-- 生成器以 L4D2 官方素材为基础，不含第三方地图素材；`.vtf` 贴图与 `.bsp/.nav/.vpk`
-  产物不入库，克隆后需按脚本重新生成或从发布包获取。
+- 生成器以 L4D2 官方素材为基础，不含第三方地图素材；自制 `.vmt`、`.vtf` 与模型源文件
+  （`materials/`、`models/`）自 R636 起随仓库上传，`.bsp/.nav/.vpk` 产物仍不入库，
+  克隆后可按脚本生成或从发布包获取。
 - 仓库只保留当前有效文档与 R600–R614 报告；旧报告 / 旧探针已移出当前树，
   引用了旧路径的历史文字只在 git 历史中有效。
 

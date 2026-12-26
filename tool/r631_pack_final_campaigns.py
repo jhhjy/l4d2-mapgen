@@ -9,6 +9,9 @@
   【R635 终局口径】wheat/maze/bridge/metro 四类 c3 不再依赖第 4 张 credits 地图，
   改为同图 game_end.EndGame 原地收尾；c3 的 VMF/字典 BSP/对齐 NAV 改取 _r635_work
   正式产物（四图重编、实机触发与门禁均通过），c1/c2 与其余两类地图保持既有终态。
+  【R636 素材口径】自制 VMT/VTF/模型优先从仓库 materials/、models/ 读取（仓库为唯一真源），
+  仅地图资产目录里仓库未收录的脚本/天空盒等文件继续作为资产条目入包；仓库缺失同名素材
+  时才回退到旧 .assets / tool/generated 兜底，保证六套成品包不依赖本地生成缓存。
   3) 输出 `_r631_pack\\<type>\\<type>_r631_campaign.vpk`，元数据/安装说明同步 R631，
      srctools 逐条目 SHA256 核对；冲突/缺贴图/缺模型/字节不一致一律非 0。
 
@@ -402,16 +405,11 @@ def pack_type(t: str, cfg: dict, official_index: set[str], credits_path: Path, c
     vtf_src = {}
 
     def find_vmt(name: str):
-        """查找自定义 VMT：.assets → repo/materials → tool/generated 兜底。"""
+        """查找自定义 VMT：R636 起仓库 repo/materials 优先，其次 .assets，最后 generated 兜底。"""
         if name in vmt_src:
             return vmt_src[name]
         rel = f"materials/{name}.vmt"
-        for root in asset_roots:
-            p = root / rel
-            if p.is_file():
-                vmt_src[name] = p
-                return p
-        for root in (REPO, gen_root):
+        for root in (REPO, *asset_roots, gen_root):
             p = root / rel
             if p.is_file():
                 vmt_src[name] = p
@@ -419,16 +417,11 @@ def pack_type(t: str, cfg: dict, official_index: set[str], credits_path: Path, c
         return None
 
     def find_vtf(tex: str):
-        """查找自定义 VTF：.assets → repo/materials → tool/generated 兜底。"""
+        """查找自定义 VTF：R636 起仓库 repo/materials 优先，其次 .assets，最后 generated 兜底。"""
         if tex in vtf_src:
             return vtf_src[tex]
         rel = f"materials/{tex}.vtf"
-        for root in asset_roots:
-            p = root / rel
-            if p.is_file():
-                vtf_src[tex] = p
-                return p
-        for root in (REPO, gen_root):
+        for root in (REPO, *asset_roots, gen_root):
             p = root / rel
             if p.is_file():
                 vtf_src[tex] = p
@@ -501,15 +494,12 @@ def pack_type(t: str, cfg: dict, official_index: set[str], credits_path: Path, c
         for ext in (".mdl", ".dx90.vtx", ".vtx", ".vvd", ".phy", ".ani"):
             rel = stem + ext
             found = None
-            for root in asset_roots:
+            # 【R636】模型四件套/五件套先查仓库 models/，仓库没有时才回退各图 .assets 旧副本
+            for root in (REPO, *asset_roots):
                 p = root / rel
                 if p.is_file():
                     found = p
                     break
-            if not found:
-                p = REPO / rel
-                if p.is_file():
-                    found = p
             if found:
                 entries[rel] = (found, "model")
                 model_added += 1

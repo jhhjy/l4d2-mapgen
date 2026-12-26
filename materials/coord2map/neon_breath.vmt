@@ -1,0 +1,18 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/shopfront"
+	"$selfillum" "1"
+	"$color" "[1 1 1]"
+	"$color2" "[1 1 1]"
+	"$surfaceprop" "glass"
+	"Proxies"
+	{
+		"Sine"
+		{
+			"resultVar" "$color2"
+			"sinePeriod" "3"
+			"sineMin" "0.35"
+			"sineMax" "1"
+		}
+	}
+}

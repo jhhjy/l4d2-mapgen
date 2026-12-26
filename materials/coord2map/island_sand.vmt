@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "coord2map/island_sand"
+	"$bumpmap" "coord2map/island_sand_n"
+	"$surfaceprop" "sand"
+	"%keywords" l4d2
+}

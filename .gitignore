@@ -15,6 +15,14 @@
 !/生成地图.bat
 !/地图生成器.bat
 
+# ===== 二之二、R636 自制模型与田类 VScript 样本（仅白名单文件）=====
+!/models/
+!/scripts/
+/scripts/*
+!/scripts/vscripts/
+/scripts/vscripts/*
+!/scripts/vscripts/urban_random.nut
+
 # ===== 三、生成器源码 =====
 !/tool/
 # tool 内三个非源码目录（历史 staging / 探针 VMF / 缓存），合计 56.6 MB
@@ -31,17 +39,15 @@
 /tool/*.html
 /tool/*.vtf
 
-# ===== 四、战役入口与自定义材质（只收文本定义，不收 .vtf 贴图）=====
+# ===== 四、战役入口与自定义材质（R636 起自制 VTF 随仓库上传）=====
 !/missions/
 !/materials/
-/materials/*.vtf
-/materials/**/*.vtf
 
 # ===== 五、通用二进制产物与日志（双保险，防止将来放行目录时误收）=====
 *.bsp
 *.nav
 *.vpk
-*.vtf
+# R636：materials 下自制 .vtf 已放行入库；其他目录的 .vtf 仍由顶部白名单与 /tool/*.vtf、/tool/generated/ 排除
 *.tga
 *.zip
 *.exe

@@ -11611,17 +11611,27 @@ function removeHallStrayWalls(text, boxes) {
       copyFileSync(src, dst);
       _copiedProp += 1;
     }
-    // 派生模型四件套：repo/tool/generated/models/coord2map → <map>.assets/models/coord2map + 游戏 loose
-    const _acModelSrcDir = resolve("tool", "generated", "models", "coord2map");
+    // 【R636】派生模型四件套优先取仓库 models/coord2map（随源码分发），
+    //   缺失时才回退 tool/generated/models/coord2map；避免只靠本地生成缓存。
+    const _acModelSrcDirs = [
+      resolve("models", "coord2map"),
+      resolve("tool", "generated", "models", "coord2map"),
+    ];
     const _acModelAssetDir = join(assetDir, "models", "coord2map");
     const _acModelGameDir = join(opt.game, "left4dead2", "models", "coord2map");
-    if (existsSync(_acModelSrcDir)) {
+    const _acModelSeen = new Set();
+    for (const _acModelSrcDir of _acModelSrcDirs) {
+      if (!existsSync(_acModelSrcDir)) continue;
       mkdirSync(_acModelAssetDir, { recursive: true });
       mkdirSync(_acModelGameDir, { recursive: true });
       for (const fn of readdirSync(_acModelSrcDir)) {
         if (!/^ac_outdoor_clean001\.(mdl|vvd|dx90\.vtx|phy)$/i.test(fn)) continue;
-        copyFileSync(join(_acModelSrcDir, fn), join(_acModelAssetDir, fn));
-        copyFileSync(join(_acModelSrcDir, fn), join(_acModelGameDir, fn));
+        if (_acModelSeen.has(fn.toLowerCase())) continue;
+        const _acModelSrcFile = join(_acModelSrcDir, fn);
+        if (!existsSync(_acModelSrcFile)) continue;
+        copyFileSync(_acModelSrcFile, join(_acModelAssetDir, fn));
+        copyFileSync(_acModelSrcFile, join(_acModelGameDir, fn));
+        _acModelSeen.add(fn.toLowerCase());
         _copiedProp += 1;
       }
     }
@@ -11638,36 +11648,57 @@ function removeHallStrayWalls(text, boxes) {
   // 随每张田类地图 <map>.assets 进 VPK，并同步到游戏 loose；即使目标机器没跑过资产脚本也能显示。
   if (opt.farm) {
     let _farmCopied = 0;
+    // 【R636】田类材质优先从仓库 materials/coord2map、materials/models/props_foliage 复制，
+    //   仓库缺失的旧/独有文件才回退 tool/generated，保证仓库素材是生成源的第一真源。
     const _farmMatSrcs = [
+      [resolve("materials", "coord2map"), join("materials", "coord2map"),
+        join(opt.game, "left4dead2", "materials", "coord2map")],
+      [resolve("materials", "models", "props_foliage"), join("materials", "models", "props_foliage"),
+        join(opt.game, "left4dead2", "materials", "models", "props_foliage")],
       [resolve("tool", "generated", "materials", "coord2map"), join("materials", "coord2map"),
         join(opt.game, "left4dead2", "materials", "coord2map")],
       [resolve("tool", "generated", "materials", "models", "props_foliage"), join("materials", "models", "props_foliage"),
         join(opt.game, "left4dead2", "materials", "models", "props_foliage")],
     ];
+    const _farmMatSeen = new Set();
     for (const [srcDir, assetRel, gameDir] of _farmMatSrcs) {
       if (!existsSync(srcDir)) continue;
       for (const fn of readdirSync(srcDir)) {
         if (!/\.(vmt|vtf)$/i.test(fn)) continue;
         if (!/^(coord2map_|farm_soil|paddy_)/i.test(fn)) continue;
         const safeName = fn.toLowerCase();
+        const seenKey = String(assetRel).replace(/\\/g, "/") + "/" + safeName;
+        if (_farmMatSeen.has(seenKey)) continue;
+        const srcFile = join(srcDir, fn);
+        if (!existsSync(srcFile) || !statSync(srcFile).isFile()) continue;
         const dstAsset = join(assetDir, assetRel, safeName);
         mkdirSync(dirname(dstAsset), { recursive: true });
-        copyFileSync(join(srcDir, fn), dstAsset);
+        copyFileSync(srcFile, dstAsset);
         mkdirSync(gameDir, { recursive: true });
-        copyFileSync(join(srcDir, fn), join(gameDir, safeName));
+        copyFileSync(srcFile, join(gameDir, safeName));
+        _farmMatSeen.add(seenKey);
         _farmCopied++;
       }
     }
-    const _farmMdlSrc = resolve("tool", "generated", "farm", "models", "props_foliage");
+    const _farmMdlSrcDirs = [
+      resolve("models", "props_foliage"),
+      resolve("tool", "generated", "farm", "models", "props_foliage"),
+    ];
     const _farmMdlAsset = join(assetDir, "models", "props_foliage");
     const _farmMdlGame = join(opt.game, "left4dead2", "models", "props_foliage");
-    if (existsSync(_farmMdlSrc)) {
+    const _farmMdlSeen = new Set();
+    for (const _farmMdlSrc of _farmMdlSrcDirs) {
+      if (!existsSync(_farmMdlSrc)) continue;
       mkdirSync(_farmMdlAsset, { recursive: true });
       mkdirSync(_farmMdlGame, { recursive: true });
       for (const fn of readdirSync(_farmMdlSrc)) {
         if (!/^coord2map_(wheat|rice|corn|rapeseed|sugarcane)_s01\.(mdl|vvd|dx90\.vtx)$/i.test(fn)) continue;
-        copyFileSync(join(_farmMdlSrc, fn), join(_farmMdlAsset, fn));
-        copyFileSync(join(_farmMdlSrc, fn), join(_farmMdlGame, fn));
+        if (_farmMdlSeen.has(fn.toLowerCase())) continue;
+        const _farmMdlSrcFile = join(_farmMdlSrc, fn);
+        if (!existsSync(_farmMdlSrcFile)) continue;
+        copyFileSync(_farmMdlSrcFile, join(_farmMdlAsset, fn));
+        copyFileSync(_farmMdlSrcFile, join(_farmMdlGame, fn));
+        _farmMdlSeen.add(fn.toLowerCase());
         _farmCopied++;
       }
     }
@@ -12203,21 +12234,44 @@ function removeHallStrayWalls(text, boxes) {
         "}",
         "",
       ].join("\r\n"), "utf8");
-      log("打包：已加入 missions/<name>.txt（附加战役列表可识别）");      if (existsSync(genMatsSrc)) {
-        mkdirSync(join(stage, "materials"), { recursive: true });
-        cpSync(genMatsSrc, join(stage, "materials", "coord2map"), { recursive: true, filter: (src) => { const n = String(src).toLowerCase(); if (n.includes("rain_overlay") && !/rain|storm/.test(String(opt.weather || ""))) return false; if (n.includes("snow") && String(opt.weather || "") !== "snow") return false; return true; } });
-        // 【R566 修复·主代理】同名材质以 repo/materials/coord2map 为真源覆盖进 VPK，
-        // 否则会把 generated 里残留的旧版 facade_concrete / roof 打进包里。
-        {
-          const repoMatsSrc = resolve("materials", "coord2map");
-          const stageMatDir = join(stage, "materials", "coord2map");
-          if (existsSync(repoMatsSrc) && existsSync(stageMatDir)) {
-            let over = 0;
-            for (const f of readdirSync(repoMatsSrc)) {
-              if (existsSync(join(stageMatDir, f))) { cpSync(join(repoMatsSrc, f), join(stageMatDir, f)); over++; }
-            }
-            if (over) log(`打包：已用 repo 新版覆盖 ${over} 个同名材质`);
+      log("打包：已加入 missions/<name>.txt（附加战役列表可识别）");
+      {
+        // 【R636】打包舞台先放仓库 materials/coord2map 的自制 vmt/vtf，再用 tool/generated
+        //   补齐仓库未收录的材质；generated 不再反盖仓库同名文件，并过滤非 vmt/vtf 缓存文件。
+        const stageMatDir = join(stage, "materials", "coord2map");
+        const allowStageMat = (f) => {
+          const n = String(f).toLowerCase();
+          if (n.includes("rain_overlay") && !/rain|storm/.test(String(opt.weather || ""))) return false;
+          if (n.includes("snow") && String(opt.weather || "") !== "snow") return false;
+          return true;
+        };
+        const stageMatSeen = new Set();
+        mkdirSync(stageMatDir, { recursive: true });
+        const repoMatsSrc = resolve("materials", "coord2map");
+        if (existsSync(repoMatsSrc)) {
+          let repoPacked = 0;
+          for (const f of readdirSync(repoMatsSrc)) {
+            if (!/\.(vmt|vtf)$/i.test(f) || !allowStageMat(f)) continue;
+            const s = join(repoMatsSrc, f);
+            if (!existsSync(s) || !statSync(s).isFile()) continue;
+            cpSync(s, join(stageMatDir, f));
+            stageMatSeen.add(f.toLowerCase());
+            repoPacked++;
           }
+          if (repoPacked) log(`打包：已从 repo/materials/coord2map 放入 ${repoPacked} 个自制材质`);
+        }
+        if (existsSync(genMatsSrc)) {
+          let genPacked = 0;
+          for (const f of readdirSync(genMatsSrc)) {
+            if (!/\.(vmt|vtf)$/i.test(f) || !allowStageMat(f)) continue;
+            if (stageMatSeen.has(f.toLowerCase())) continue;
+            const s = join(genMatsSrc, f);
+            if (!existsSync(s) || !statSync(s).isFile()) continue;
+            cpSync(s, join(stageMatDir, f));
+            stageMatSeen.add(f.toLowerCase());
+            genPacked++;
+          }
+          if (genPacked) log(`打包：已从 tool/generated 补充 ${genPacked} 个仓库未收录材质`);
         }
       }
       // [SKY_PACK] 把选中的天空盒 6 面材质一起打进 VPK
@@ -12240,11 +12294,21 @@ function removeHallStrayWalls(text, boxes) {
       }
       const localMaterials = join(assetDir, "materials");
       if (existsSync(localMaterials)) {
-        mkdirSync(join(stage, "materials"), { recursive: true });
-        for (const ent of readdirSync(localMaterials)) {
-          cpSync(join(localMaterials, ent), join(stage, "materials", ent), { recursive: true });
-        }
-        log("打包：已加入地图本地材质（霓虹/天空盒/城市饰面）");
+        // 【R636】地图本地材质只补舞台未存在的文件，不覆盖已从仓库放入的同名真源素材。
+        const copyTreeNoOverwrite = (srcDir, dstDir) => {
+          mkdirSync(dstDir, { recursive: true });
+          for (const ent of readdirSync(srcDir, { withFileTypes: true })) {
+            const sp = join(srcDir, ent.name);
+            const dp = join(dstDir, ent.name);
+            if (ent.isDirectory()) {
+              copyTreeNoOverwrite(sp, dp);
+            } else if (!existsSync(dp)) {
+              cpSync(sp, dp);
+            }
+          }
+        };
+        copyTreeNoOverwrite(localMaterials, join(stage, "materials"));
+        log("打包：已加入地图本地材质（仓库已收录的同名文件保持仓库真源）");
       }
       const localModels = join(assetDir, "models");
       if (existsSync(localModels)) {
