@@ -157,6 +157,11 @@ $IsRealGameTarget = ($Game.TrimEnd([char[]]@('\', '/')) -ieq $DefaultRealGameRoo
 $AssetDeployRequested = [bool]($Compile -or $Package)
 $AssetDeployActive = $AssetDeployRequested -and (-not $ReuseArtifacts) -and ((-not $IsRealGameTarget) -or [bool]$DeployAssets)
 $AssetDeploySkippedRealGame = $AssetDeployRequested -and (-not $ReuseArtifacts) -and $IsRealGameTarget -and (-not [bool]$DeployAssets)
+# 【R648】生成阶段也执行真实游戏只读保护：目标为默认真实游戏且未显式 -DeployAssets/-Install 时，
+# 给 coord2map 传 --no-game-write，禁止其在 VMF 生成阶段同步材质/模型/天空盒到游戏 loose；
+# 显式 -DeployAssets 或 -Install 才传 --allow-game-write 放行（隔离 GameDir 不受影响，仍可自动部署）。
+$CoordMapNoGameWrite = $IsRealGameTarget -and (-not [bool]$DeployAssets) -and (-not [bool]$Install)
+$CoordMapAllowGameWrite = $IsRealGameTarget -and (-not $CoordMapNoGameWrite)
 $AssetDeployResults = @()
 $AssetDeploySkipLogged = $false
 
@@ -1126,6 +1131,9 @@ if ($Type -eq 'maze') {
             '--weather', $Weather,
             '--time-of-day', $TimeOfDay
         )
+        # 【R648】默认真实游戏目录只读：默认强制禁写，显式 -DeployAssets/-Install 才显式放行。
+        if ($CoordMapNoGameWrite) { $argv += '--no-game-write' }
+        elseif ($CoordMapAllowGameWrite) { $argv += '--allow-game-write' }
         $argv += $Common
         $argv += $TypeArgs
         # 【R426 M2-15】按关卡追加参数（单关压曝光用；表里没有该关就完全不变）
@@ -1567,6 +1575,9 @@ $report = [ordered]@{
     deploy_assets_requested = [bool]$DeployAssets
     asset_deploy_active = [bool]$AssetDeployActive
     asset_deploy_skipped_real_game = [bool]$AssetDeploySkippedRealGame
+    # 【R648】记录 coord2map 生成阶段对真实游戏目录的只读保护开关，供验收脚本核对 0 写入口径。
+    coord2map_no_game_write = [bool]$CoordMapNoGameWrite
+    coord2map_allow_game_write = [bool]$CoordMapAllowGameWrite
     asset_deploy_results = $AssetDeployResults
     levels = $Results
     campaign_vpk = $CampaignVpk

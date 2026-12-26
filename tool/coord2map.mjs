@@ -11,6 +11,8 @@
 //   - 数据源 OpenStreetMap（Overpass API，多镜像 + 磁盘缓存）；--offline 可用已缓存数据。
 //   - 1 米 = 39.37 units（Source 单位是英寸），X 东 / Y 北 / Z 上。
 //   - 材质与模型名均取自 L4D2 的真实 VPK 目录（tool/find-materials.mjs 可复核）。
+//   - 【R648】默认真实游戏目录默认只读（必须显式 --allow-game-write 才允许生成阶段写 loose）；
+//     构建器在默认真实游戏目录 + 默认 -Compile 时强制传 --no-game-write，资产仅落 <map>.assets。
 
 import { existsSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, renameSync, statSync, copyFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -245,6 +247,10 @@ const opt = {
   relief: str(args.relief, "off"),
   compile: !!args.compile,
   game: str(args.game, "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"),
+  // 【R648】真实游戏目录写入保护：--no-game-write 强制只读；--allow-game-write 显式放行生成阶段写 loose。
+  // 默认 game 为真实游戏目录时自动只读，只有显式 --allow-game-write 或 --install-addon 才放开。
+  noGameWrite: !!args["no-game-write"],
+  allowGameWrite: !!args["allow-game-write"],
   // 【R507b 实验】可选 VVIS++ 路径；为空时仍用 Valve 原版 vvis，默认不改变质量口径。
   vvispp: str(args.vvispp, ""),
 
@@ -768,6 +774,30 @@ function auditSolidPlanes(text) {
 }
 
 const log = (m) => console.log(`[coord2map] ${m}`);
+// 【R648】游戏目录只读保护策略：
+//   背景：构建器虽已在真实游戏目录跳过 deploy_compile_assets，但生成器自身在生成阶段仍会同步材质/模型/天空盒到 loose；
+//   这里把该写路径统一纳入策略，默认真实游戏目录只读，强制只读时任何分支都不得 mkdir/copy 到游戏目录。
+const DEFAULT_REAL_GAME_ROOT = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
+const normAbsPath = (p) => resolve(p).replace(/[\\/]+$/, "").toLowerCase();
+const _gameIsDefaultReal = normAbsPath(opt.game) === normAbsPath(DEFAULT_REAL_GAME_ROOT);
+const _explicitInstallAddon = !!args["install-addon"];
+const _allowGameWrite = opt.allowGameWrite || (_explicitInstallAddon && !opt.noGameWrite);
+const gameWriteGuard = {
+  readOnly: opt.noGameWrite || (_gameIsDefaultReal && !_allowGameWrite),
+  defaultRealGame: _gameIsDefaultReal,
+  explicitNoWrite: opt.noGameWrite,
+  explicitAllowWrite: _allowGameWrite,
+  skipped: [],
+};
+const skipGameWrite = (kind, detail = "") => { gameWriteGuard.skipped.push({ kind, detail }); };
+const gameWriteGuardSummary = () => {
+  const byKind = new Map();
+  for (const item of gameWriteGuard.skipped) byKind.set(item.kind, (byKind.get(item.kind) || 0) + 1);
+  return [...byKind.entries()].map(([k, n]) => `${k}×${n}`).join(" / ") || "无待写项";
+};
+if (gameWriteGuard.readOnly) {
+  log(`真实游戏目录只读保护：已启用（${opt.noGameWrite ? "--no-game-write" : "默认真实游戏路径自动只读"}）；生成阶段跳过写入游戏目录，自制资产仅落 <map>.assets/输出目录`);
+}
 // 机器可读进度：GUI 解析这一行来画进度条/步骤
 const prog = (pct, msg) => console.log(`##PROG|${Math.round(pct)}|${msg}`);
 const cnCount = (s) => [...s].filter((c) => /[\u4e00-\u9fff]/.test(c)).length;
@@ -1804,8 +1834,13 @@ if (opt.webTextures && hasWeb) {
     //   官方 sky_l4d_night02_hdr 的 dn 面是 4×4 纯浅灰(202,205,171)，航拍俯视地图边界外会渲染成
     //   “巨大浅灰平板”；详见 tool/lib/city_sky.mjs 顶部说明。生成失败则不影响后续回退官方天空。
     if (isCityTheme && (opt.timeOfDay === "night" || opt.timeOfDay === "auto")) {
-      try { ensureCityNightSky([join(opt.game, "left4dead2", "materials", "skybox")]); }
-      catch (e) { log(`⚠ 城市定制夜空盒生成失败（回退官方夜空）：${e.message}`); }
+      // 【R648】只读保护：不往真实游戏 loose 写夜空盒；后续天空扫描只读取游戏已有官方/已装资产。
+      if (gameWriteGuard.readOnly) {
+        skipGameWrite("city_skybox", "跳过生成阶段写入 loose materials/skybox");
+      } else {
+        try { ensureCityNightSky([join(opt.game, "left4dead2", "materials", "skybox")]); }
+        catch (e) { log(`⚠ 城市定制夜空盒生成失败（回退官方夜空）：${e.message}`); }
+      }
     }
     const _catalog = skyboxCatalog(join(opt.game, "left4dead2"), join(opt.game, "left4dead2", "addons", "workshop"));
     const _cat = String(args["sky-category"] || "auto").toLowerCase();
@@ -9216,7 +9251,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           _farmMdlExts.every((ext) => existsSync(join(dir, `coord2map_${k}_s01.${ext}`))));
         const _needFarmAssets = ["wheat", "rice", "corn", "rapeseed", "sugarcane"]
           .some((k) => !_farmMdlReady(k));
-        if (_needFarmAssets) runPythonWithSrctools(resolve("tool", "make_r618_farm_assets.py"), ["--game", opt.game]);
+        if (_needFarmAssets) {
+          // 【R648】只读保护：该脚本会同时写 tool/generated 与游戏 loose；只读模式下跳过自动生成。
+          if (gameWriteGuard.readOnly) {
+            skipGameWrite("farm_auto_assets", "make_r618_farm_assets.py 自动生成");
+            log("⚠ 田类模型仓库/缓存不齐，只读保护下跳过自动生成（继续使用已有文件）");
+          } else {
+            runPythonWithSrctools(resolve("tool", "make_r618_farm_assets.py"), ["--game", opt.game]);
+          }
+        }
       } catch (e) { log(`⚠ 田类资产自动生成失败（将使用已有文件）：${e.message}`); }
       // 【R618】田类作物定义：全部使用自研透明面片模型（金色小麦/水稻/玉米/油菜/甘蔗），
       // 模型与材质由 tool/make_r618_farm_assets.py 生成，打包时随 <map>.assets 进 VPK。
@@ -11657,24 +11700,30 @@ function removeHallStrayWalls(text, boxes) {
     for (const _acModelSrcDir of _acModelSrcDirs) {
       if (!existsSync(_acModelSrcDir)) continue;
       mkdirSync(_acModelAssetDir, { recursive: true });
-      mkdirSync(_acModelGameDir, { recursive: true });
+      // 【R648】只读保护：.assets 始终完整落盘；游戏 loose 仅在允许写入时创建与复制。
+      if (!gameWriteGuard.readOnly) mkdirSync(_acModelGameDir, { recursive: true });
       for (const fn of readdirSync(_acModelSrcDir)) {
         if (!/^ac_outdoor_clean001\.(mdl|vvd|dx90\.vtx|phy)$/i.test(fn)) continue;
         if (_acModelSeen.has(fn.toLowerCase())) continue;
         const _acModelSrcFile = join(_acModelSrcDir, fn);
         if (!existsSync(_acModelSrcFile)) continue;
         copyFileSync(_acModelSrcFile, join(_acModelAssetDir, fn));
-        copyFileSync(_acModelSrcFile, join(_acModelGameDir, fn));
+        if (gameWriteGuard.readOnly) skipGameWrite("city_model", fn);
+        else copyFileSync(_acModelSrcFile, join(_acModelGameDir, fn));
         _acModelSeen.add(fn.toLowerCase());
         _copiedProp += 1;
       }
     }
-    // 新材质 VMT 同步进游戏 loose（路径与仓库/资产目录一致）
+    // 新材质 VMT 同步进游戏 loose（路径与仓库/资产目录一致）；【R648】只读模式仅记跳过，不创建目录。
     const _acVmtSrc = resolve("materials", "models", "coord2map", "ac_outdoor_clean001.vmt");
     const _acVmtDst = join(opt.game, "left4dead2", "materials", "models", "coord2map", "ac_outdoor_clean001.vmt");
     if (existsSync(_acVmtSrc)) {
-      mkdirSync(dirname(_acVmtDst), { recursive: true });
-      copyFileSync(_acVmtSrc, _acVmtDst);
+      if (gameWriteGuard.readOnly) {
+        skipGameWrite("city_vmt", "ac_outdoor_clean001.vmt");
+      } else {
+        mkdirSync(dirname(_acVmtDst), { recursive: true });
+        copyFileSync(_acVmtSrc, _acVmtDst);
+      }
     }
     if (_copiedProp) console.log(`🏢 城市道具/饰面材质与派生模型：${_copiedProp} 个 → ${join(assetDir, "materials")}`);
   }
@@ -11708,8 +11757,12 @@ function removeHallStrayWalls(text, boxes) {
         const dstAsset = join(assetDir, assetRel, safeName);
         mkdirSync(dirname(dstAsset), { recursive: true });
         copyFileSync(srcFile, dstAsset);
-        mkdirSync(gameDir, { recursive: true });
-        copyFileSync(srcFile, join(gameDir, safeName));
+        // 【R648】只读保护：田类材质 .assets 照常落盘；游戏 loose 写入仅在允许时执行。
+        if (gameWriteGuard.readOnly) skipGameWrite("farm_material", safeName);
+        else {
+          mkdirSync(gameDir, { recursive: true });
+          copyFileSync(srcFile, join(gameDir, safeName));
+        }
         _farmMatSeen.add(seenKey);
         _farmCopied++;
       }
@@ -11724,14 +11777,16 @@ function removeHallStrayWalls(text, boxes) {
     for (const _farmMdlSrc of _farmMdlSrcDirs) {
       if (!existsSync(_farmMdlSrc)) continue;
       mkdirSync(_farmMdlAsset, { recursive: true });
-      mkdirSync(_farmMdlGame, { recursive: true });
+      // 【R648】只读保护：田类模型 .assets 始终落盘；游戏 loose 仅在允许写入时创建与复制。
+      if (!gameWriteGuard.readOnly) mkdirSync(_farmMdlGame, { recursive: true });
       for (const fn of readdirSync(_farmMdlSrc)) {
         if (!/^coord2map_(wheat|rice|corn|rapeseed|sugarcane)_s01\.(mdl|vvd|dx90\.vtx)$/i.test(fn)) continue;
         if (_farmMdlSeen.has(fn.toLowerCase())) continue;
         const _farmMdlSrcFile = join(_farmMdlSrc, fn);
         if (!existsSync(_farmMdlSrcFile)) continue;
         copyFileSync(_farmMdlSrcFile, join(_farmMdlAsset, fn));
-        copyFileSync(_farmMdlSrcFile, join(_farmMdlGame, fn));
+        if (gameWriteGuard.readOnly) skipGameWrite("farm_model", fn);
+        else copyFileSync(_farmMdlSrcFile, join(_farmMdlGame, fn));
         _farmMdlSeen.add(fn.toLowerCase());
         _farmCopied++;
       }
@@ -11984,9 +12039,10 @@ function removeHallStrayWalls(text, boxes) {
   if (existsSync(genMatsSrc)) {
     // 生成材质必须存在游戏 materials 目录里，vbsp 与 Hammer++ 才能找到；
     // 这里做增量同步（保留，不删除 —— 否则 Hammer++ 里自定义贴图会变缺失）。
+    // 【R648】只读保护：只统计待同步差异，不 mkdir、不复制；资产由构建器在允许时统一部署。
     try {
-      mkdirSync(matsDst, { recursive: true });
       let copied = 0;
+      let plannedSkip = 0;
       // 【R566 修复·主代理】仓库 materials/coord2map 才是唯一真源：同名文件一律以 repo 版为准。
       //   起因：tool/generated 里残留的旧版 facade_concrete / roof（256² 旧图）会因"大小不同"
       //   被这段同步反盖回游戏目录，把 R565 已部署的 HQ 版（1024² BGR888）打回旧版
@@ -11997,38 +12053,59 @@ function removeHallStrayWalls(text, boxes) {
         for (const f of readdirSync(sd)) {
           if (skip.has(f)) continue;
           const s = join(sd, f), d2 = join(dd, f);
-          if (!existsSync(d2) || statSync(d2).size !== statSync(s).size) { cpSync(s, d2); copied++; }
+          if (!existsSync(d2) || statSync(d2).size !== statSync(s).size) {
+            if (gameWriteGuard.readOnly) { plannedSkip++; continue; }
+            cpSync(s, d2);
+            copied++;
+          }
         }
       };
+      if (!gameWriteGuard.readOnly) mkdirSync(matsDst, { recursive: true });
       if (existsSync(webMatsSrc)) {
-        mkdirSync(join(gameDir, "materials", "web"), { recursive: true });
+        if (!gameWriteGuard.readOnly) mkdirSync(join(gameDir, "materials", "web"), { recursive: true });
         syncOne(webMatsSrc, join(gameDir, "materials", "web"), new Set());
       }
       syncOne(genMatsSrc, matsDst, repoMats);        // 生成材质：repo 里已有同名的跳过（真源优先）
       if (repoMats.size) syncOne(repoMatsSrc, matsDst, new Set());  // repo 材质：按真源同步进游戏目录
-      if (copied) log(`已同步 ${copied} 个材质到游戏 materials 目录`);
+      if (gameWriteGuard.readOnly) {
+        if (plannedSkip) skipGameWrite("generated_materials", `${plannedSkip} 个有差异文件`);
+      } else if (copied) {
+        log(`已同步 ${copied} 个材质到游戏 materials 目录`);
+      }
     } catch (e) { log(`⚠ 材质同步失败：${e.message}`); }
   }
 
   // 地图本地材质（霓虹 VMT 等）也临时同步进游戏 materials，保证 vbsp / Hammer 能解析到
+  // 【R648】只读保护：只统计差异不创建目录/不复制；地图本地 VMT 已写入 <map>.assets，可供显式部署。
   {
     const localMats = join(assetDir, "materials");
     if (opt.neon && existsSync(localMats)) {
       try {
+        let plannedSkip = 0;
         for (const ent of readdirSync(localMats)) {
           const sd = join(localMats, ent);
           if (!statSync(sd).isDirectory()) continue;
           const dd = join(gameDir, "materials", ent);
-          mkdirSync(dd, { recursive: true });
+          if (!gameWriteGuard.readOnly) mkdirSync(dd, { recursive: true });
           for (const f2 of readdirSync(sd)) {
             const s2 = join(sd, f2), d3 = join(dd, f2);
             if (!existsSync(s2) || !statSync(s2).isFile()) continue;
-            if (!existsSync(d3) || statSync(d3).size !== statSync(s2).size) cpSync(s2, d3);
+            if (!existsSync(d3) || statSync(d3).size !== statSync(s2).size) {
+              if (gameWriteGuard.readOnly) { plannedSkip++; continue; }
+              cpSync(s2, d3);
+            }
           }
         }
-        log("已同步地图本地材质（霓虹 VMT）到游戏 materials 目录");
+        if (gameWriteGuard.readOnly) {
+          if (plannedSkip) skipGameWrite("neon_materials", `${plannedSkip} 个有差异文件`);
+        } else {
+          log("已同步地图本地材质（霓虹 VMT）到游戏 materials 目录");
+        }
       } catch (e) { log(`⚠ 本地材质同步失败：${e.message}`); }
     }
+  }
+  if (gameWriteGuard.readOnly) {
+    log(`真实游戏目录只读保护：本图跳过写入游戏目录 ${gameWriteGuard.skipped.length} 项（${gameWriteGuardSummary()}）`);
   }
 
   if (opt.compile) {
