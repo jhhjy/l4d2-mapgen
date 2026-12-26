@@ -12,8 +12,10 @@
 #   - 默认只出 VMF；加 -Compile 才编译 BSP，加 -Package 才打包 VPK。
 #   - 加 -ReuseArtifacts（必须配 -Package/-Install）则跳过生成与编译，直接打包输出目录里
 #     现成的 BSP/NAV（R326 M1-05b：解决 -Package 重跑生成器、把刚做好的 NAV 作废的老问题）。
-#   - 每关 radius 默认 110m（约 231m 见方），这是 build_campaign.ps1 实测的
-#     安全水位：平面/笔刷/顶点都在 Source 限制内。
+#   - 每关 radius 默认：海岛/麦田/迷宫 110m、城市/地铁 120m（R641 正式冻结口径）、
+#     桥/邮轮/天空岛 80m（后三者只用于中心偏移）；所有值均已在全链构建中验证。
+#   - 【R641】highrise(城市类) 与 metro 的默认参数/种子/中心/半径/后处理已对齐正式终版，
+#     冷生成 VMF 与正式交付逐字节一致；城市还会自动注入 16 点 env_cubemap。
 #
 # 用法示例：
 #   pwsh -File tool/build_type_campaign.ps1 -Type highrise -Name nanning_hr -NoCompile
@@ -441,14 +443,16 @@ if (-not $Base) { $Base = $Type }
 if (-not $Base) { throw '地图名为空' }
 if ($Base -notmatch '^[A-Za-z0-9_\-]+$') { throw "地图名只能用英文/数字/下划线：$Base" }
 
-# 每类的安全半径来自实测预算：高楼/海岛 110m 还在 5 万顶点内；
-# 麦田 80m 的 c3 仍到 5.4 万，降到 75m；地铁 80m 三关都安全。
+# 每类的安全半径来自实测预算：海岛/麦田/迷宫维持 110m（麦田大田需 110m），
+# 城市与地铁按 R641 正式冻结口径为 120m（直径 240m），桥/邮轮/天空岛仅用于中心偏移取 80m。
 # Radius=0 表示按类型自动取安全值，GUI 不再把单图的 600m 带进战役。
+# 【R641】半径安全水位改为与正式交付冻结口径一致：
+# 城市（highrise）与地铁（metro）正式终版均为 120m（直径 240m）；其余类型保持 R640 已验证的默认值。
 $SafeRadius = switch ($Type) {
     'island'   { 110 }
-    'highrise' { 110 }
+    'highrise' { 120 }
     'wheat'    { 110 }  # 【R619】75m 时大田四角校验全失败（实测 0 片田，见 R619 形状报告）；110m 实测旱作/水田均 2~3 片田且顶点≈2.9 万
-    'metro'    { 80 }
+    'metro'    { 120 }
     'maze'     { 110 }  # 迷宫不吃 radius，这里只用于中心点偏移
     # 【R517 第 6 类】桥类自带固定坐标系（桥轴 +X、总长 8704/9216/9216 units），
     # radius 只参与中心点偏移，取 80 与其它类型同量级。
@@ -465,16 +469,24 @@ elseif ($Radius -gt $SafeRadius) {
 }
 
 # 三关中心：按纬度方向各推约一个地图边长；经度不变，便于叙事上“往北走”。
+# 【R641】正式交付的城市/地铁三图共用起始中心（同一城区/同一枢纽的 c1/c2/c3 不北移），
+# 直接保留用户传入的原始字符串，避免格式化数值差异影响坐标哈希；其他类型维持原北移规则。
 $parts = $Center -split ','
 if ($parts.Count -ne 2) { throw "中心坐标格式应为 lat,lon：$Center" }
 $lat0 = [double]$parts[0].Trim()
 $lon0 = [double]$parts[1].Trim()
-$dlat = (2.0 * [double]$Radius) / 111000.0
-$Centers = @(
-    ('{0:F6},{1:F6}' -f ($lat0 - $dlat), $lon0),
-    ('{0:F6},{1:F6}' -f $lat0, $lon0),
-    ('{0:F6},{1:F6}' -f ($lat0 + $dlat), $lon0)
-)
+$SameCenterTypes = @('highrise', 'metro')
+if ($SameCenterTypes -contains $Type) {
+    $CenterText = $Center.Trim()
+    $Centers = @($CenterText, $CenterText, $CenterText)
+} else {
+    $dlat = (2.0 * [double]$Radius) / 111000.0
+    $Centers = @(
+        ('{0:F6},{1:F6}' -f ($lat0 - $dlat), $lon0),
+        ('{0:F6},{1:F6}' -f $lat0, $lon0),
+        ('{0:F6},{1:F6}' -f ($lat0 + $dlat), $lon0)
+    )
+}
 
 $Levels = @(
     [pscustomobject]@{ Id = 1; Tag = 'c1 入口'; Name = "${Base}_c1"; Next = "${Base}_c2"; Center = $Centers[0] },
@@ -483,11 +495,15 @@ $Levels = @(
 )
 
 # 非迷宫类型的公共参数：低细节 + 笔刷上限，保证 231m 关能编译。
-$Common = @(
-    '--max-brushes', '4200',
-    '--no-floor-detail',
-    '--no-auto-clean'
-)
+# 【R641】按类型区分：正式城市图不传这些覆盖开关（保持 coord2map 默认 5000 笔刷与完整细节），
+# 正式地铁图用 5000 笔刷；island/wheat 维持 R640 已逐字节验证的 4200 口径。
+$Common = if ($Type -eq 'highrise') {
+    @()
+} elseif ($Type -eq 'metro') {
+    @('--max-brushes', '5000', '--no-floor-detail', '--no-auto-clean')
+} else {
+    @('--max-brushes', '4200', '--no-floor-detail', '--no-auto-clean')
+}
 
 # 各类型参数；与现有生成器五类口径保持一致。
 $TypeArgs = switch ($Type) {
@@ -515,14 +531,19 @@ $TypeArgs = switch ($Type) {
           '--preset', 'dusk', '--weather', 'clear', '--tone-min', '0.75')  # 【R424 M2-15】麦田出生室内瓷砖与落日受光墙过曝：曝光下限 1.0→0.75（探针实测 174.3/29.8% → 156.7/8.6%）
     }
     'highrise' {
-        @('--no-osm', '--flat-ground', '--default-levels', '12', '--max-height', '120',
-          '--zone-cap-scale', '3', '--force-levels', '--tree-density', '0.2',
-          '--interior-ratio', '0.2', '--preset', 'predawn', '--weather', 'clear',
-          '--skyname', 'sky_l4d_predawn02_hdr', '--fog-start', '450',
-          '--fog-end', '3800', '--fog-color', '124 118 114', '--fog-max-density', '0.95', '--tone-max', '1.6', '--tone-min', '0.35')  # 【R423 M2-14】街面过曝压制：下限 1.0→0.35（真旋钮），上限 2.2→1.6
+        # 【R641】城市三关正式夜景冻结口径（R626/R633）：不走旧 predawn/12 层预设，
+        # 改为正式交付使用的 night/clear + 低泛光高环境光 + 霓虹增益 + 曝光上限 0.88，
+        # 并放开人行道路缘/斑马线；种子、形状与 c3 洗墙灯在 LevelExtraArgs 中按关固化。
+        @('--no-osm', '--terrain', 'proc', '--flat-ground', '--curbs', '--crosswalks',
+          '--time-of-day', 'night', '--weather', 'clear',
+          '--light-boost', '0.22', '--ambient-boost', '0.90',
+          '--night-light-scale', '0.20', '--night-neon-gain', '0.45', '--tone-max', '0.88')
     }
     'metro' {
-        @('--metro', '--no-terrain', '--default-levels', '1', '--preset', 'predawn')
+        # 【R641】地铁三关正式冻结口径（R628/R633）：关闭 OSM、地铁模式、无地形、默认 1 层、
+        # predawn 晴天；半径/同心/种子/形状/笔刷由上方与下方表固化，电梯切洞与宽松固化在流程内自动执行。
+        @('--no-osm', '--metro', '--no-terrain', '--default-levels', '1',
+          '--preset', 'predawn', '--weather', 'clear', '--time-of-day', 'predawn')
     }
     'maze' { @() } # 迷宫单独走 Python，不走 coord2map
     'bridge' { @() } # 桥类同样单独走 Python（make_bridge_alone.py），不吃 coord2map 地形参数
@@ -533,16 +554,17 @@ $TypeArgs = switch ($Type) {
 # 目前配置：metro c1/c2 出生视角过曝（普查 171.4/20.20%、168.8/15.94%），探针定 0.80（c1 实测
 # 162.9/19.69%→150.2/6.19%）；c3 基线 131.3/4.55% 本就不亮，保持默认不压。
 $LevelExtraArgs = @{
+    # 【R641】地铁正式种子 2011/2012/2013 与 wide/tall/wide 形状；c3 不做 tone-min 压制（保持 4.55% 基线）。
     'metro' = @{
-        1 = @('--tone-min', '0.80', '--map-shape', 'wide')   # 【R619】三关先用 3:2 宽幅缩外包方盒，非矩形地下壳留 R620
-        2 = @('--tone-min', '0.80', '--map-shape', 'tall')
-        3 = @('--map-shape', 'wide')
+        1 = @('--seed', '2011', '--tone-min', '0.80', '--map-shape', 'wide')
+        2 = @('--seed', '2012', '--tone-min', '0.80', '--map-shape', 'tall')
+        3 = @('--seed', '2013', '--map-shape', 'wide')
     }
-    # 【R619】高楼三关：椭圆（削四角）/ 工字形（挖两侧中段）/ 3:2 宽幅；三者都保留中心地标区，不用会切掉中心的 L 形
+    # 【R641】城市正式种子 2001/2002/3004 与 oval/h/wide 形状；c3 额外 wash-light=720 提亮宽幅街谷。
     'highrise' = @{
-        1 = @('--map-shape', 'oval')
-        2 = @('--map-shape', 'h')
-        3 = @('--map-shape', 'wide')
+        1 = @('--seed', '2001', '--map-shape', 'oval')
+        2 = @('--seed', '2002', '--map-shape', 'h')
+        3 = @('--seed', '3004', '--map-shape', 'wide', '--wash-light', '720')
     }
     # 【R429 M2-15】island 出生机位过曝（普查 174.1/22.60%）：island 默认下限本就是 0.9。
     # R427 先按 0.70 全量：裁剪达标（7.36%，降 67.4%），但亮度均值 136.5 偏低、同 BSP 四测 130.8–147.7（±8.5）。
@@ -586,6 +608,17 @@ if ($Weather -ne 'auto') {
         $filteredTypeArgs += $TypeArgs[$ai]
     }
     $filteredTypeArgs += @('--weather', $Weather)
+    $TypeArgs = $filteredTypeArgs
+}
+# 【R641】与天气同理：若用户显式指定非 auto 时段，先剥掉类型默认的 --time-of-day <x>
+# 再追加用户值，避免 city 的 night 或 metro 的 predawn 在后位静默覆盖用户选择。
+if ($TimeOfDay -ne 'auto') {
+    $filteredTypeArgs = @()
+    for ($ai = 0; $ai -lt $TypeArgs.Count; $ai++) {
+        if ($TypeArgs[$ai] -eq '--time-of-day') { $ai++; continue }
+        $filteredTypeArgs += $TypeArgs[$ai]
+    }
+    $filteredTypeArgs += @('--time-of-day', $TimeOfDay)
     $TypeArgs = $filteredTypeArgs
 }
 
@@ -1004,7 +1037,10 @@ if ($Type -eq 'maze') {
         if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }
         # 【R510】缓存模式下不给生成器 --compile：编译统一放到后置步骤之后，
         # 用 Invoke-StageCompileCached（带阶段缓存与 vbsp 崩溃重试）。
-        if (($Compile -or $Package) -and -not $SkipUnchanged) { $argv += '--compile'; $argv += '--light' }
+        # 【R641】highrise 的 16 点 cubemap 注入属于后置步骤，必须等注入后再编译，否则 BSP 不含采样点；
+        # 因此 highrise 延迟编译统一交给下方 Invoke-BspCompile，其他类型保持原路径。
+        $DeferCompile = ($Type -eq 'highrise')
+        if (($Compile -or $Package) -and -not $SkipUnchanged -and -not $DeferCompile) { $argv += '--compile'; $argv += '--light' }
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
         # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。
         if ($Install) { $argv += '--install-addon' }
@@ -1018,10 +1054,26 @@ if ($Type -eq 'maze') {
         if ($code -ne 0) { throw "coord2map 失败（exit=$code）：$($L.Name)" }
 
         if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
+        # 【R641】城市正式夜景链固定注入 16 个 env_cubemap（size=8，128px），
+        # 与 R626/R633 正式交付同序：coord2map 原始 VMF → 注入 → id 归一（已实测对城市正式图字节不变）。
+        if ($Type -eq 'highrise') {
+            $cubePoints = Join-Path $Tool 'city_cubemap_points.json'
+            if (-not (Test-Path -LiteralPath $cubePoints)) { throw "找不到城市 cubemap 点位文件：$cubePoints" }
+            $pyCube = Resolve-PythonWithSrctools
+            $injector = Join-Path $Tool 'r610_env_cubemaps.py'
+            $cubeTmp = $vmf + '.cubetmp'
+            $cubeArgv = @($pyCube.Pre) + @($injector, 'inject', '--vmf', $vmf, '--points', $cubePoints, '--out', $cubeTmp, '--size', '8')
+            $cubeRes = Invoke-Native -Exe $pyCube.Exe -Argv $cubeArgv
+            if ($cubeRes.Code -ne 0) { throw "城市 cubemap 注入失败（exit=$($cubeRes.Code)）：$($L.Name)" }
+            if (-not (Test-Path -LiteralPath $cubeTmp)) { throw "城市 cubemap 注入未产出临时文件：$cubeTmp" }
+            Move-Item -LiteralPath $cubeTmp -Destination $vmf -Force
+            Write-Host ("  城市 cubemap 已注入 16 点（size=8）：{0}" -f $L.Name) -ForegroundColor Green
+        }
         # 【R506 A1】生成器出口先归一一次（幂等）；后面电梯注入脚本还会加对象，收尾再归一一次。
         Invoke-VmfNormalize $vmf
         # 【R451】可选：电梯竖井自动切洞。先写临时文件再替换，避免切洞中断把 VMF 写坏。
-        if ($CutElevatorHoles) {
+        # 【R641】正式地铁链（R628）总是先切竖井再尝试门面固化，这里 metro 默认启用，保证控制台口径一致。
+        if ($CutElevatorHoles -or $Type -eq 'metro') {
             $hasElev = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
             if ($hasElev) {
                 $pyInfo = Resolve-PythonWithSrctools
@@ -1063,7 +1115,12 @@ if ($Type -eq 'maze') {
         # 规则 = 轿厢朝可登乘面开门 + 静态竖井壁 + 女儿墙 + 门槛板 + 井道 detail 清障。
         # 门面显式传 +x：coord2map 的轿厢恒定位于楼梯井 +x 边缘（_ecx = holeX1 - 72），
         # 而四向探针在地面板铺满全图时会同票，只有显式传参才稳定。
-        $hasElevFix = Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet
+        # 【R641】正式交付链差异：城市（highrise）从未执行 R458 门面固化（正式 VMF 中 func_elevator 原样保留）；
+        # 地铁（metro）会尝试固化但四向探针自检失败时保留原图。为让控制台默认输出与正式终版逐字节一致，
+        # highrise 直接跳过固化，metro 默认按宽松放行；其他类型维持原严格/显式宽松语义。
+        $skipElevFix = ($Type -eq 'highrise')
+        $lenientElevFix = $ElevatorFixLenient -or ($Type -eq 'metro')
+        $hasElevFix = (-not $skipElevFix) -and (Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet)
         if ($hasElevFix) {
             $pyFix = Resolve-PythonWithSrctools
             $fixer = Join-Path $Tool 'r458_elevator_fixer.py'
@@ -1073,7 +1130,7 @@ if ($Type -eq 'maze') {
             $fixRes = Invoke-Native -Exe $pyFix.Exe -Argv $fixArgv
             if ($fixRes.Code -ne 0) {
                 # 【R506】宽松模式下放行：VMF 保持原样（BSP 与本 VMF 仍一致），但门面修复缺失要记账。
-                if (-not $ElevatorFixLenient) { throw "电梯竖井固化失败（exit=$($fixRes.Code)）：$($L.Name)" }
+                if (-not $lenientElevFix) { throw "电梯竖井固化失败（exit=$($fixRes.Code)）：$($L.Name)" }
                 Write-Host ("  !!! 电梯门面固化失败，已放行（-ElevatorFixLenient）：{0}，需人工复核 G-06 !!!" -f $L.Name) -ForegroundColor Black -BackgroundColor Yellow
             } else {
                 Move-Item -LiteralPath $fixTmp -Destination $vmf -Force
@@ -1100,7 +1157,11 @@ if ($Type -eq 'maze') {
         # 【R507 提速】但后置步骤多数时候什么都没改（normalize 幂等也会重写文件），
         # 原来按开关无条件重编，等于每张图白跑一遍 vbsp→vvis→vrad（约 40–120 秒/张）。
         # 现在用 VMF 内容哈希判定：只有内容真的变了才重编。
-        if (-not $SkipUnchanged -and ($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
+        # 【R641】highrise 延迟编译：注入 cubemap 与归一后统一在这里编译一次（未开 SkipUnchanged 时）。
+        if ($DeferCompile -and -not $SkipUnchanged -and ($Compile -or $Package)) {
+            Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
+        }
+        elseif (-not $SkipUnchanged -and ($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
             if ((Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash -ne $vmfHashBefore) {
                 Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
             } else {
