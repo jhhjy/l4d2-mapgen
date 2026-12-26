@@ -18,6 +18,10 @@
 #     冷生成 VMF 与正式交付逐字节一致；城市还会自动注入 16 点 env_cubemap。
 #   - 【R642】highrise/metro 加 -Compile 时都不把 --compile 传给 coord2map，而是等
 #     cubemap 注入、切洞、门面固化、归一全部完成后，由本脚本统一编译一次。
+#   - 【R643】编译前自动部署自制资产：把本轮 <map>.assets 与终版 VMF 引用的仓库
+#     自制材质（含 VTF 闭包）/模型/脚本复制到目标 GameDir\left4dead2 并校验缺失=0；
+#     目标为隔离/其他 -GameDir 时 -Compile 默认自动部署；目标为默认真实游戏目录时
+#     默认跳过写入，确需写入必须显式加 -DeployAssets。
 #
 # 用法示例：
 #   pwsh -File tool/build_type_campaign.ps1 -Type highrise -Name nanning_hr -NoCompile
@@ -104,6 +108,12 @@ param(
     # 只对这一种退出码重试；其它非 0 立刻抛错，避免掩盖真问题。
     [int]$VbspRetries = 3,
 
+    # 【R643】显式允许把自制资产部署到默认真实游戏目录。
+    # 默认行为：-GameDir 指向隔离/其他目录时，-Compile/-Package 自动部署到该目标；
+    # 目标正好是默认真实游戏目录时默认只跳过写入（保护真实游戏 0 改动），
+    # 确需把新自制资产同步进真实游戏时必须显式加 -DeployAssets。
+    [switch]$DeployAssets,
+
     # 【R640】可选 L4D2 游戏根目录：默认仍是本机真实安装路径，行为完全不变；
     # 传入隔离的 fake game 目录即可在无 bin/旧 loose 文件的干净环境里复现全链生成（只出 VMF）。
     [string]$GameDir = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
@@ -135,6 +145,17 @@ if ($VisPP -ne '') {
     $VisTag = 'vvis++'
 }
 $Node = 'node'
+
+# 【R643】编译前资产部署开关与默认真实游戏保护：
+# - 目标为隔离/其他 -GameDir：-Compile 或 -Package 且非复用模式时自动部署到该目标；
+# - 目标为默认真实游戏目录：默认不写入（只打一行提示），必须显式 -DeployAssets 才写入。
+$DefaultRealGameRoot = [IO.Path]::GetFullPath('D:\SteamLibrary\steamapps\common\Left 4 Dead 2')
+$IsRealGameTarget = ($Game.TrimEnd([char[]]@('\', '/')) -ieq $DefaultRealGameRoot.TrimEnd([char[]]@('\', '/')))
+$AssetDeployRequested = [bool]($Compile -or $Package)
+$AssetDeployActive = $AssetDeployRequested -and (-not $ReuseArtifacts) -and ((-not $IsRealGameTarget) -or [bool]$DeployAssets)
+$AssetDeploySkippedRealGame = $AssetDeployRequested -and (-not $ReuseArtifacts) -and $IsRealGameTarget -and (-not [bool]$DeployAssets)
+$AssetDeployResults = @()
+$AssetDeploySkipLogged = $false
 
 # 【R506 A1】编译前统一 VMF 的 "id"（幂等）：历史上多份 VmfDoc / 注入脚本各从 1 发号，
 # 一个 VMF 里 id 1..1601 会各出现 3 次。vbsp 容忍，但 Hammer/HammeRR 会拒收
@@ -349,10 +370,50 @@ function Set-StageCached([string]$VmfPath, [string]$Stage) {
     Set-Content -LiteralPath (Get-StageSidecarPath $VmfPath $Stage) -Value (Get-BuildFingerprint $VmfPath) -Encoding ascii
 }
 
+# 【R643】编译前把本轮自制资产部署到目标 GameDir\left4dead2 并做齐套校验。
+# 由 deploy_compile_assets.mjs 负责解析终版 VMF/.assets 的实际引用并核对缺失=0；
+# 本函数只负责开关判断、调用、日志透传与 manifest 汇总（供报告审计）。
+function Invoke-DeployCompileAssets([string]$Vmf, [string]$Label) {
+    if (-not $AssetDeployActive) {
+        if ($AssetDeploySkippedRealGame -and -not $script:AssetDeploySkipLogged) {
+            Write-Host '  [资产部署] 目标为默认真实游戏目录且未加 -DeployAssets：跳过写入，真实游戏保持 0 改动' -ForegroundColor DarkGray
+            $script:AssetDeploySkipLogged = $true
+        }
+        return
+    }
+    $deployer = Join-Path $Tool 'deploy_compile_assets.mjs'
+    if (-not (Test-Path -LiteralPath $deployer)) { throw "找不到编译前资产部署工具：$deployer" }
+    $vmfDir = Split-Path -Parent $Vmf
+    $stem = [IO.Path]::GetFileNameWithoutExtension($Vmf)
+    $assetsDir = Join-Path $vmfDir ($stem + '.assets')
+    $manifest = Join-Path $vmfDir ($stem + '.assetdeploy.json')
+    $res = Invoke-Native -Exe $Node -Argv @(
+        $deployer, '--vmf', $Vmf, '--assets', $assetsDir, '--repo', $Work,
+        '--l4d2', (Join-Path $Game 'left4dead2'), '--manifest', $manifest
+    ) -Capture -Quiet
+    foreach ($line in $res.Lines) {
+        if ("$line".Trim()) { Write-Host ("  " + "$line".Trim()) -ForegroundColor DarkGray }
+    }
+    if ($res.Code -ne 0) {
+        $tail = ($res.Lines | Where-Object { "$_".Trim() } | Select-Object -Last 3) -join ' | '
+        throw ("编译前自制资产部署/校验失败（exit={0}）：{1}；{2}" -f $res.Code, $Label, $(if ($tail) { $tail } else { '无输出' }))
+    }
+    if (Test-Path -LiteralPath $manifest) {
+        try {
+            $m = Get-Content -LiteralPath $manifest -Raw -Encoding utf8 | ConvertFrom-Json
+            $script:AssetDeployResults += [pscustomobject]@{ map = $Label; manifest = $manifest; summary = $m.summary }
+        } catch {
+            Write-Host ("  [资产部署] 警告：manifest 读取失败（不影响已校验产物）：{0}" -f $manifest) -ForegroundColor Yellow
+        }
+    }
+}
+
 # 【R510】带缓存与崩溃重试的三阶段编译（vbsp → vvis -fast → vrad -fast -LDR + HDR 补齐）。
 # 返回值：$true 表示三个阶段全部命中缓存（一点编译都没跑）。
 # 不传 -SkipUnchanged 时所有 Test-StageCached 都返回假 → 行为与 R507 完全一致。
 function Invoke-StageCompileCached([string]$Vmf, [string]$Bsp, [string]$Label) {
+    # 【R643】任何进入三阶段编译的图都先做资产部署/齐套校验，保证 vbsp 视角与正式资产一致。
+    Invoke-DeployCompileAssets $Vmf $Label
     $prt = [IO.Path]::ChangeExtension($Bsp, '.prt')
     $allCached = $true
     $res = $null
@@ -1509,6 +1570,11 @@ $report = [ordered]@{
     reuse_artifacts = [bool]$ReuseArtifacts
     package = [bool]$Package
     install = [bool]$Install
+    # 【R643】记录编译前自制资产部署策略与逐图结果，便于验收脚本核对缺失=0与真实游戏保护。
+    deploy_assets_requested = [bool]$DeployAssets
+    asset_deploy_active = [bool]$AssetDeployActive
+    asset_deploy_skipped_real_game = [bool]$AssetDeploySkippedRealGame
+    asset_deploy_results = $AssetDeployResults
     levels = $Results
     campaign_vpk = $CampaignVpk
     campaign_vpk_size = $CampaignVpkSize

@@ -1,0 +1,1281 @@
+{
+  "round": "R643",
+  "title": "控制台 -Compile 在干净 GameDir 自动部署自制资产与六图口径回归",
+  "generated_at": "2026-12-26T16:36:31.427Z",
+  "conclusion": "PASS",
+  "environment": {
+    "source": "本机 Windows（本地执行环境）",
+    "repo": "D:\\L4D2_Work\\repo",
+    "shadow_repo": "D:\\L4D2_Work\\_r643_work\\shadow_repo",
+    "shadow_repo_source": "git archive HEAD 32b206e2a60f460f9867a29d975b4b9d01f8f17d + R643 两个代码文件工作区版本",
+    "compilegame_clean": "D:\\L4D2_Work\\_r643_work\\compilegame_clean",
+    "final_game_city": "D:\\L4D2_Work\\_r643_work\\final_game_city",
+    "final_game_metro": "D:\\L4D2_Work\\_r643_work\\final_game_metro",
+    "real_game_root": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+    "python": "本机 Python 3.12（srctools 可用，解析器自动探测）",
+    "node": "Node.js v22.23.2（PATH node）"
+  },
+  "clean_compilegame": {
+    "files": 146,
+    "bytes": 5153255882,
+    "official_vpk_hardlinks": 82,
+    "compiler_bin_files": 59,
+    "root_config_files": 5,
+    "materials_models_scripts_dirs_before": false,
+    "inventories": {
+      "city": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\final_game_city_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "00b5d47eb71e4443548e7f77f014dd096ca6804f55eae8ced0b7e0b897c5a37c"
+      },
+      "metro": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\final_game_metro_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "00b5d47eb71e4443548e7f77f014dd096ca6804f55eae8ced0b7e0b897c5a37c"
+      }
+    },
+    "note": "两个独立克隆 final_game_city / final_game_metro 均由 compilegame_clean 硬链接镜像，跑前各 146 文件、82 官方 VPK、无 materials/models/scripts 目录"
+  },
+  "code_changes": [
+    {
+      "file": "tool/build_type_campaign.ps1",
+      "summary": "新增 -DeployAssets 开关与默认真实游戏保护；新增 Invoke-DeployCompileAssets；在 Invoke-StageCompileCached 入口调用资产部署/校验；构建报告写入 asset_deploy_* 明细；全部中文注释"
+    },
+    {
+      "file": "tool/deploy_compile_assets.mjs",
+      "summary": "解析 VMF material/model/vscripts/skyname 引用与本轮 .assets；递归解析自制 VMT 的 VTF 依赖与模型组件；复制到目标 left4dead2 并逐文件 SHA256 校验、缺件=0 硬失败、写 manifest；仅允许写目标 left4dead2"
+    }
+  ],
+  "commands": {
+    "city": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type highrise -Name city -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r643_work\\out_city_compile_r643 -GameDir D:\\L4D2_Work\\_r643_work\\final_game_city -Compile -Weather auto -TimeOfDay auto",
+    "metro": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type metro -Name metro -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643 -GameDir D:\\L4D2_Work\\_r643_work\\final_game_metro -Compile -Weather auto -TimeOfDay auto",
+    "note": "除隔离所需的 -OutDir/-GameDir 外，类型、名称、中心、-Compile、Weather auto、TimeOfDay auto 与 R642 取证的控制台默认命令完全一致"
+  },
+  "timings": {
+    "city_log": {
+      "path": "D:\\L4D2_Work\\_r643_work\\logs\\city_compile_r643.out.log",
+      "bytes": 37393,
+      "mtime": "2026-12-26T16:27:52.755Z"
+    },
+    "metro_log": {
+      "path": "D:\\L4D2_Work\\_r643_work\\logs\\metro_compile_r643.out.log",
+      "bytes": 29783,
+      "mtime": "2026-12-26T16:32:24.746Z"
+    },
+    "city_elapsed_seconds": 355,
+    "metro_elapsed_seconds": 184,
+    "city_exit_evidence": "完成标记 ##PROG|100|三关战役完成（3/3）；stderr 0 B；报告 levels 三关 OK；进程自然结束（未单独落 exit 文件）",
+    "metro_exit_file_value": 0,
+    "city_stderr_bytes": 0,
+    "metro_stderr_bytes": 0,
+    "lenient_warning_note": "metro 3 条「电梯门面固化失败，已放行（-ElevatorFixLenient）」与 R642 基线一致（R642 同为 3 条），不是本轮新增错误"
+  },
+  "verification": {
+    "generated_at": "2026-12-26T16:34:35.992Z",
+    "round": "R643",
+    "counts": {
+      "vmf_identical": 6,
+      "bsp_present": 6,
+      "bsp_size_identical_to_r642": 6,
+      "bsp_expected_final_size": 6,
+      "city_lump_ge_62": 3,
+      "metro_lump_ge_61": 3,
+      "asset_missing_total": 0,
+      "asset_target_missing_total": 0,
+      "asset_target_hash_mismatch_total": 0,
+      "vbsp_probe_texinfo_equal": 6,
+      "vbsp_probe_bsp_size_equal": 6,
+      "real_game_snapshot_changed": 0,
+      "asset_source_hash_mismatch_total": 0,
+      "asset_superseded_shared_files": 4
+    },
+    "items": [
+      {
+        "id": "city_c1",
+        "campaign": "city",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c1.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c1.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c1.assetdeploy.json",
+        "vmf": {
+          "out_size": 11118622,
+          "formal_size": 11118622,
+          "out_sha256": "5c30b9f1551af5c1ddd102b24a59dfc0db99c31199ab2d6175727627ae3474a9",
+          "formal_sha256": "5c30b9f1551af5c1ddd102b24a59dfc0db99c31199ab2d6175727627ae3474a9",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "city_c1 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_city_compile_r642b\\city_c1.bsp",
+          "out_size": 46020788,
+          "baseline_size": 46020788,
+          "out_sha256": "e4d2c0660d4f6041c6d53965a9b7b99dfe2ecdd280204bf6d3fdd8121d2c47e3",
+          "baseline_sha256": "8ccfe1c60850017ede861a3d7b4a8ef64817874386e280fbb52dc527f0022a9c",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 1480079,
+              "baseline_length": 1480079,
+              "byte_diff_count": 88216,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 78632,
+              "baseline_length": 78632,
+              "byte_diff_count": 1894,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 76320,
+          "texdata_lump_bytes": 4704,
+          "texinfo_lump_bytes_baseline": 76320,
+          "texdata_lump_bytes_baseline": 4704,
+          "expected_final_size": 46020788,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 59,
+            "vmf_custom_material_refs": 51,
+            "vmf_model_refs_total": 134,
+            "vmf_custom_model_refs": 1,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_city_night2_hdr"
+            ],
+            "custom_vmt_files": 51,
+            "custom_vtf_files": 76,
+            "custom_model_refs": 1,
+            "custom_model_files": 4,
+            "custom_script_files": 1,
+            "custom_skybox_files": 6,
+            "assets_files_total": 32,
+            "files_planned": 137,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 106,
+            "files_unchanged": 31,
+            "files_verified": 137,
+            "bytes_total": 221044840,
+            "repo_files": 105,
+            "assets_files": 32,
+            "materials_files": 132,
+            "models_files": 4,
+            "scripts_files": 1
+          },
+          "manifest_files": 137,
+          "target_checked": 137,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [
+            {
+              "rel": "scripts/vscripts/urban_random.nut",
+              "manifest_sha256": "4fc02e46bb9abf30ee4b817c8a4a065bd9c0511b83a9134a106e9acba7799b61",
+              "current_sha256": "76f0574f21605a16a29b6679b029f6f0b9bb30f45228cec3b30d4e3af2ec08a1",
+              "overwritten_by": "city_c3"
+            }
+          ],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 1859,
+          "reduced_texinfos_to": 1060,
+          "reduced_texdatas_from": 182,
+          "reduced_texdatas_to": 147,
+          "texdata_bytes_from": 7590,
+          "texdata_bytes_to": 6208,
+          "line_texinfo": "Reduced 1859 texinfos to 1060",
+          "line_texdata": "Reduced 182 texdatas to 147 (7590 bytes to 6208)",
+          "bsp_exists": true,
+          "bsp_size": 8193688,
+          "bsp_expected": 8193688,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 1859,
+          "reduced_texinfos_to": 1060,
+          "reduced_texdatas_from": 182,
+          "reduced_texdatas_to": 147,
+          "texdata_bytes_from": 7590,
+          "texdata_bytes_to": 6208,
+          "line_texinfo": "Reduced 1859 texinfos to 1060",
+          "line_texdata": "Reduced 182 texdatas to 147 (7590 bytes to 6208)",
+          "bsp_exists": true,
+          "bsp_size": 8193688,
+          "bsp_expected": 8193688,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      },
+      {
+        "id": "city_c2",
+        "campaign": "city",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c2.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c2.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c2.assetdeploy.json",
+        "vmf": {
+          "out_size": 10460543,
+          "formal_size": 10460543,
+          "out_sha256": "88759c114cb72104acaf932f9bbe4c9f8f69b18e253ea2b9ba890058c0b109a4",
+          "formal_sha256": "88759c114cb72104acaf932f9bbe4c9f8f69b18e253ea2b9ba890058c0b109a4",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "city_c2 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_city_compile_r642b\\city_c2.bsp",
+          "out_size": 42393336,
+          "baseline_size": 42393336,
+          "out_sha256": "e58d0c5e27fbf00e0bb5eeb34ef4ed9595b39e7d188c09e8c0f8342d95531731",
+          "baseline_sha256": "0f14d5aae1794295364bc7c7b43e3bfecc49c935c9adb8e1e0ce8d3bb82e4c91",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 1442556,
+              "baseline_length": 1442556,
+              "byte_diff_count": 67067,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 64796,
+              "baseline_length": 64796,
+              "byte_diff_count": 2060,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 73512,
+          "texdata_lump_bytes": 4704,
+          "texinfo_lump_bytes_baseline": 73512,
+          "texdata_lump_bytes_baseline": 4704,
+          "expected_final_size": 42393336,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 59,
+            "vmf_custom_material_refs": 51,
+            "vmf_model_refs_total": 121,
+            "vmf_custom_model_refs": 1,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_city_night2_hdr"
+            ],
+            "custom_vmt_files": 51,
+            "custom_vtf_files": 76,
+            "custom_model_refs": 1,
+            "custom_model_files": 4,
+            "custom_script_files": 1,
+            "custom_skybox_files": 6,
+            "assets_files_total": 32,
+            "files_planned": 137,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 1,
+            "files_unchanged": 136,
+            "files_verified": 137,
+            "bytes_total": 221044840,
+            "repo_files": 105,
+            "assets_files": 32,
+            "materials_files": 132,
+            "models_files": 4,
+            "scripts_files": 1
+          },
+          "manifest_files": 137,
+          "target_checked": 137,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [
+            {
+              "rel": "scripts/vscripts/urban_random.nut",
+              "manifest_sha256": "cf55f9eef8fe2ce804e362d38ab332fa90c522c906266afadb7c97650ea0ad82",
+              "current_sha256": "76f0574f21605a16a29b6679b029f6f0b9bb30f45228cec3b30d4e3af2ec08a1",
+              "overwritten_by": "city_c3"
+            }
+          ],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 1830,
+          "reduced_texinfos_to": 1021,
+          "reduced_texdatas_from": 181,
+          "reduced_texdatas_to": 147,
+          "texdata_bytes_from": 7547,
+          "texdata_bytes_to": 6214,
+          "line_texinfo": "Reduced 1830 texinfos to 1021",
+          "line_texdata": "Reduced 181 texdatas to 147 (7547 bytes to 6214)",
+          "bsp_exists": true,
+          "bsp_size": 7832600,
+          "bsp_expected": 7832600,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 1830,
+          "reduced_texinfos_to": 1021,
+          "reduced_texdatas_from": 181,
+          "reduced_texdatas_to": 147,
+          "texdata_bytes_from": 7547,
+          "texdata_bytes_to": 6214,
+          "line_texinfo": "Reduced 1830 texinfos to 1021",
+          "line_texdata": "Reduced 181 texdatas to 147 (7547 bytes to 6214)",
+          "bsp_exists": true,
+          "bsp_size": 7832600,
+          "bsp_expected": 7832600,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      },
+      {
+        "id": "city_c3",
+        "campaign": "city",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c3.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c3.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c3.assetdeploy.json",
+        "vmf": {
+          "out_size": 12327880,
+          "formal_size": 12327880,
+          "out_sha256": "619b277cff4775393227307cb67b2ca458ef729a80351be7a6eecabb2130525a",
+          "formal_sha256": "619b277cff4775393227307cb67b2ca458ef729a80351be7a6eecabb2130525a",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "city_c3 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643\\city_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_city_compile_r642b\\city_c3.bsp",
+          "out_size": 34484016,
+          "baseline_size": 34484016,
+          "out_sha256": "fd76950e24f8269bc998dfda2304240bc7c5f68637ef7646646fb13ed9dc37c4",
+          "baseline_sha256": "dc1b787f68a6e573f155809d2eccb0ae11a69cbcbd082b9ee0b11fba0b747deb",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 1613463,
+              "baseline_length": 1613463,
+              "byte_diff_count": 66258,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 70998,
+              "baseline_length": 70998,
+              "byte_diff_count": 1285,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 70776,
+          "texdata_lump_bytes": 4608,
+          "texinfo_lump_bytes_baseline": 70776,
+          "texdata_lump_bytes_baseline": 4608,
+          "expected_final_size": 34484016,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 59,
+            "vmf_custom_material_refs": 51,
+            "vmf_model_refs_total": 126,
+            "vmf_custom_model_refs": 1,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_city_night2_hdr"
+            ],
+            "custom_vmt_files": 51,
+            "custom_vtf_files": 76,
+            "custom_model_refs": 1,
+            "custom_model_files": 4,
+            "custom_script_files": 1,
+            "custom_skybox_files": 6,
+            "assets_files_total": 32,
+            "files_planned": 137,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 1,
+            "files_unchanged": 136,
+            "files_verified": 137,
+            "bytes_total": 221044840,
+            "repo_files": 105,
+            "assets_files": 32,
+            "materials_files": 132,
+            "models_files": 4,
+            "scripts_files": 1
+          },
+          "manifest_files": 137,
+          "target_checked": 137,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 1784,
+          "reduced_texinfos_to": 983,
+          "reduced_texdatas_from": 176,
+          "reduced_texdatas_to": 144,
+          "texdata_bytes_from": 7248,
+          "texdata_bytes_to": 6010,
+          "line_texinfo": "Reduced 1784 texinfos to 983",
+          "line_texdata": "Reduced 176 texdatas to 144 (7248 bytes to 6010)",
+          "bsp_exists": true,
+          "bsp_size": 7511756,
+          "bsp_expected": 7511756,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 1784,
+          "reduced_texinfos_to": 983,
+          "reduced_texdatas_from": 176,
+          "reduced_texdatas_to": 144,
+          "texdata_bytes_from": 7248,
+          "texdata_bytes_to": 6010,
+          "line_texinfo": "Reduced 1784 texinfos to 983",
+          "line_texdata": "Reduced 176 texdatas to 144 (7248 bytes to 6010)",
+          "bsp_exists": true,
+          "bsp_size": 7511756,
+          "bsp_expected": 7511756,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      },
+      {
+        "id": "metro_c1",
+        "campaign": "metro",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c1.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c1.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c1.assetdeploy.json",
+        "vmf": {
+          "out_size": 4917493,
+          "formal_size": 4917493,
+          "out_sha256": "0027984bf22705b0102a940fa754e252db39c792b4ec9299867624885c369748",
+          "formal_sha256": "0027984bf22705b0102a940fa754e252db39c792b4ec9299867624885c369748",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "metro_c1 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_metro_compile_r642c\\metro_c1.bsp",
+          "out_size": 14630944,
+          "baseline_size": 14630944,
+          "out_sha256": "0018f355cc2433322db267848d5cae2630e2c9a37e345c8d5f3519c724ff912e",
+          "baseline_sha256": "538f0c6ee8595f792de449495d16702d9776bc9e8c7f25f346cdba9b5e1c2307",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 61,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 730563,
+              "baseline_length": 730563,
+              "byte_diff_count": 37989,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 2694,
+              "baseline_length": 2694,
+              "byte_diff_count": 13,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 40,
+              "name": "PAKFILE",
+              "out_length": 174780,
+              "baseline_length": 174780,
+              "byte_diff_count": 492,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 19224,
+          "texdata_lump_bytes": 1536,
+          "texinfo_lump_bytes_baseline": 19224,
+          "texdata_lump_bytes_baseline": 1536,
+          "expected_final_size": 14630944,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 50,
+            "vmf_custom_material_refs": 30,
+            "vmf_model_refs_total": 22,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_l4d_predawn02_hdr"
+            ],
+            "custom_vmt_files": 30,
+            "custom_vtf_files": 39,
+            "custom_model_refs": 0,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 74,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 70,
+            "files_unchanged": 4,
+            "files_verified": 74,
+            "bytes_total": 56284123,
+            "repo_files": 69,
+            "assets_files": 5,
+            "materials_files": 73,
+            "models_files": 0,
+            "scripts_files": 1
+          },
+          "manifest_files": 74,
+          "target_checked": 74,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [
+            {
+              "rel": "scripts/vscripts/urban_random.nut",
+              "manifest_sha256": "2caa29c3457c8ed869f97bc91cd378d8c7bef7b9f9bf3d7cafaf5ea613135a7f",
+              "current_sha256": "435777e873a5ebc671c69f397885ef39c0bf0792ac0570ff6fc03bb5ddfb9818",
+              "overwritten_by": "metro_c3"
+            }
+          ],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 316,
+          "reduced_texinfos_to": 267,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 316 texinfos to 267",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4104996,
+          "bsp_expected": 4104996,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 316,
+          "reduced_texinfos_to": 267,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 316 texinfos to 267",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4104996,
+          "bsp_expected": 4104996,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      },
+      {
+        "id": "metro_c2",
+        "campaign": "metro",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c2.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c2.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c2.assetdeploy.json",
+        "vmf": {
+          "out_size": 4863542,
+          "formal_size": 4863542,
+          "out_sha256": "0513e478aae6f39f3ce8551b3459869158728da6f05f06b622fbe38c7a449f08",
+          "formal_sha256": "0513e478aae6f39f3ce8551b3459869158728da6f05f06b622fbe38c7a449f08",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "metro_c2 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_metro_compile_r642c\\metro_c2.bsp",
+          "out_size": 14780980,
+          "baseline_size": 14780980,
+          "out_sha256": "6e74eb197913774949cfc06ef74a8a512dd9bde1c088d0eb3f690c05fb0d8d3b",
+          "baseline_sha256": "fadcdc541984cfe378e7bdf2256251a7dae4792d2a1f5772c55003e8d183256f",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 61,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 722739,
+              "baseline_length": 722739,
+              "byte_diff_count": 12784,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 2690,
+              "baseline_length": 2690,
+              "byte_diff_count": 15,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 40,
+              "name": "PAKFILE",
+              "out_length": 174780,
+              "baseline_length": 174780,
+              "byte_diff_count": 574,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 19224,
+          "texdata_lump_bytes": 1536,
+          "texinfo_lump_bytes_baseline": 19224,
+          "texdata_lump_bytes_baseline": 1536,
+          "expected_final_size": 14780980,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 50,
+            "vmf_custom_material_refs": 30,
+            "vmf_model_refs_total": 21,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_l4d_predawn02_hdr"
+            ],
+            "custom_vmt_files": 30,
+            "custom_vtf_files": 39,
+            "custom_model_refs": 0,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 74,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 1,
+            "files_unchanged": 73,
+            "files_verified": 74,
+            "bytes_total": 56284123,
+            "repo_files": 69,
+            "assets_files": 5,
+            "materials_files": 73,
+            "models_files": 0,
+            "scripts_files": 1
+          },
+          "manifest_files": 74,
+          "target_checked": 74,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [
+            {
+              "rel": "scripts/vscripts/urban_random.nut",
+              "manifest_sha256": "411ff4562db79a5f6691f520a7557bbfb7a6d118332e79345c787495b68bf53b",
+              "current_sha256": "435777e873a5ebc671c69f397885ef39c0bf0792ac0570ff6fc03bb5ddfb9818",
+              "overwritten_by": "metro_c3"
+            }
+          ],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 316,
+          "reduced_texinfos_to": 267,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 316 texinfos to 267",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4101972,
+          "bsp_expected": 4101972,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 316,
+          "reduced_texinfos_to": 267,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 316 texinfos to 267",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4101972,
+          "bsp_expected": 4101972,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      },
+      {
+        "id": "metro_c3",
+        "campaign": "metro",
+        "out_vmf": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c3.vmf",
+        "out_bsp": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c3.bsp",
+        "manifest": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c3.assetdeploy.json",
+        "vmf": {
+          "out_size": 4942699,
+          "formal_size": 4942699,
+          "out_sha256": "0f833f624d7403da8f9cd397932300eeb7b5d31badfe36e5e975de4443d9a145",
+          "formal_sha256": "0f833f624d7403da8f9cd397932300eeb7b5d31badfe36e5e975de4443d9a145",
+          "byte_identical": true
+        },
+        "bsp": {
+          "label": "metro_c3 vs R642 baseline compile",
+          "out_path": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643\\metro_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r642_work\\out_metro_compile_r642c\\metro_c3.bsp",
+          "out_size": 14847068,
+          "baseline_size": 14847068,
+          "out_sha256": "9f52027510766b63f45ab7d75a974eb1cfcfc480169adce62ef110132dfcea07",
+          "baseline_sha256": "8f15d89e693d4613d52a4fd713e08d78eb0aebe552f6360c763747b08c23a376",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 61,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 732347,
+              "baseline_length": 732347,
+              "byte_diff_count": 50700,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 3074,
+              "baseline_length": 3074,
+              "byte_diff_count": 20,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 40,
+              "name": "PAKFILE",
+              "out_length": 174780,
+              "baseline_length": 174780,
+              "byte_diff_count": 742,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "texinfo_lump_bytes": 19008,
+          "texdata_lump_bytes": 1536,
+          "texinfo_lump_bytes_baseline": 19008,
+          "texdata_lump_bytes_baseline": 1536,
+          "expected_final_size": 14847068,
+          "final_size_match": true
+        },
+        "asset_deploy": {
+          "ok": true,
+          "summary": {
+            "vmf_material_refs_total": 50,
+            "vmf_custom_material_refs": 30,
+            "vmf_model_refs_total": 22,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "vmf_skyname_refs": [
+              "sky_l4d_predawn02_hdr"
+            ],
+            "custom_vmt_files": 30,
+            "custom_vtf_files": 39,
+            "custom_model_refs": 0,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 74,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            },
+            "files_copied": 1,
+            "files_unchanged": 73,
+            "files_verified": 74,
+            "bytes_total": 56284123,
+            "repo_files": 69,
+            "assets_files": 5,
+            "materials_files": 73,
+            "models_files": 0,
+            "scripts_files": 1
+          },
+          "manifest_files": 74,
+          "target_checked": 74,
+          "target_missing": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "source_hash_mismatch": 0,
+          "target_exists_ratio": 1
+        },
+        "vbsp_probe_r643": {
+          "exists": true,
+          "reduced_texinfos_from": 313,
+          "reduced_texinfos_to": 264,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 313 texinfos to 264",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4095848,
+          "bsp_expected": 4095848,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_r642": {
+          "exists": true,
+          "reduced_texinfos_from": 313,
+          "reduced_texinfos_to": 264,
+          "reduced_texdatas_from": 54,
+          "reduced_texdatas_to": 48,
+          "texdata_bytes_from": 1435,
+          "texdata_bytes_to": 1229,
+          "line_texinfo": "Reduced 313 texinfos to 264",
+          "line_texdata": "Reduced 54 texdatas to 48 (1435 bytes to 1229)",
+          "bsp_exists": true,
+          "bsp_size": 4095848,
+          "bsp_expected": 4095848,
+          "bsp_size_match": true,
+          "exit_code": 0
+        },
+        "vbsp_probe_match": {
+          "texinfos_equal": true,
+          "texdatas_equal": true,
+          "bsp_size_equal": true
+        }
+      }
+    ],
+    "logs": {
+      "city": {
+        "log": "D:\\L4D2_Work\\_r643_work\\logs\\city_compile_r643.out.log",
+        "exists": true,
+        "bytes": 37393,
+        "error_log_bytes": 0,
+        "complete_marker": true,
+        "failure_pattern_hits": [],
+        "lenient_warning_count": 0,
+        "deploy_lines": [
+          "  [资产部署] city_c1.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_city\\left4dead2  材质引用=51（VMT 51/VTF 76） 模型=1（文件 4） 脚本=1  资产包=32  计划=137 复制=106 已存在=31 校验=137 缺失=0  流量=210.80 MiB",
+          "  [资产部署] city_c2.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_city\\left4dead2  材质引用=51（VMT 51/VTF 76） 模型=1（文件 4） 脚本=1  资产包=32  计划=137 复制=1 已存在=136 校验=137 缺失=0  流量=210.80 MiB",
+          "  [资产部署] city_c3.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_city\\left4dead2  材质引用=51（VMT 51/VTF 76） 模型=1（文件 4） 脚本=1  资产包=32  计划=137 复制=1 已存在=136 校验=137 缺失=0  流量=210.80 MiB"
+        ],
+        "vbsp_sizes": [
+          8193688,
+          7832600,
+          7511756
+        ],
+        "final_sizes": [
+          {
+            "map": "city_c1",
+            "size": 46020788
+          },
+          {
+            "map": "city_c2",
+            "size": 42393336
+          },
+          {
+            "map": "city_c3",
+            "size": 34484016
+          }
+        ]
+      },
+      "metro": {
+        "log": "D:\\L4D2_Work\\_r643_work\\logs\\metro_compile_r643.out.log",
+        "exists": true,
+        "bytes": 29783,
+        "error_log_bytes": 0,
+        "complete_marker": true,
+        "failure_pattern_hits": [],
+        "lenient_warning_count": 3,
+        "deploy_lines": [
+          "  [资产部署] metro_c1.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_metro\\left4dead2  材质引用=30（VMT 30/VTF 39） 模型=0（文件 0） 脚本=1  资产包=5  计划=74 复制=70 已存在=4 校验=74 缺失=0  流量=53.68 MiB",
+          "  [资产部署] metro_c2.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_metro\\left4dead2  材质引用=30（VMT 30/VTF 39） 模型=0（文件 0） 脚本=1  资产包=5  计划=74 复制=1 已存在=73 校验=74 缺失=0  流量=53.68 MiB",
+          "  [资产部署] metro_c3.vmf -> D:\\L4D2_Work\\_r643_work\\final_game_metro\\left4dead2  材质引用=30（VMT 30/VTF 39） 模型=0（文件 0） 脚本=1  资产包=5  计划=74 复制=1 已存在=73 校验=74 缺失=0  流量=53.68 MiB"
+        ],
+        "vbsp_sizes": [
+          4104996,
+          4101972,
+          4095848
+        ],
+        "final_sizes": [
+          {
+            "map": "metro_c1",
+            "size": 14630944
+          },
+          {
+            "map": "metro_c2",
+            "size": 14780980
+          },
+          {
+            "map": "metro_c3",
+            "size": 14847068
+          }
+        ]
+      }
+    },
+    "reports": {
+      "city": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\shadow_repo\\reports\\r148_campaign_city.json",
+        "type": "highrise",
+        "base": "city",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          {
+            "map": "city_c1",
+            "missing": 0,
+            "planned": 137,
+            "verified": 137
+          },
+          {
+            "map": "city_c2",
+            "missing": 0,
+            "planned": 137,
+            "verified": 137
+          },
+          {
+            "map": "city_c3",
+            "missing": 0,
+            "planned": 137,
+            "verified": 137
+          }
+        ],
+        "levels": [
+          {
+            "name": "city_c1",
+            "vmf": 11118622,
+            "bsp": 46020788,
+            "status": "OK"
+          },
+          {
+            "name": "city_c2",
+            "vmf": 10460543,
+            "bsp": 42393336,
+            "status": "OK"
+          },
+          {
+            "name": "city_c3",
+            "vmf": 12327880,
+            "bsp": 34484016,
+            "status": "OK"
+          }
+        ]
+      },
+      "metro": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\shadow_repo\\reports\\r148_campaign_metro.json",
+        "type": "metro",
+        "base": "metro",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          {
+            "map": "metro_c1",
+            "missing": 0,
+            "planned": 74,
+            "verified": 74
+          },
+          {
+            "map": "metro_c2",
+            "missing": 0,
+            "planned": 74,
+            "verified": 74
+          },
+          {
+            "map": "metro_c3",
+            "missing": 0,
+            "planned": 74,
+            "verified": 74
+          }
+        ],
+        "levels": [
+          {
+            "name": "metro_c1",
+            "vmf": 4917493,
+            "bsp": 14630944,
+            "status": "OK"
+          },
+          {
+            "name": "metro_c2",
+            "vmf": 4863542,
+            "bsp": 14780980,
+            "status": "OK"
+          },
+          {
+            "name": "metro_c3",
+            "vmf": 4942699,
+            "bsp": 14847068,
+            "status": "OK"
+          }
+        ]
+      }
+    },
+    "clean_before": {
+      "city": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\final_game_city_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "00b5d47eb71e4443548e7f77f014dd096ca6804f55eae8ced0b7e0b897c5a37c"
+      },
+      "metro": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r643_work\\final_game_metro_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "00b5d47eb71e4443548e7f77f014dd096ca6804f55eae8ced0b7e0b897c5a37c"
+      }
+    },
+    "real_game_snapshot": {
+      "before_exists": true,
+      "after_exists": true,
+      "before_rows": 84441,
+      "after_rows": 84441,
+      "before_sha256": "21b51db50869e2074f8d2d9c28b7e78fcb497409ccb7b4ec9fb3f3fd1a56b41d",
+      "after_sha256": "21b51db50869e2074f8d2d9c28b7e78fcb497409ccb7b4ec9fb3f3fd1a56b41d",
+      "rows_equal": true,
+      "removed_rows": [],
+      "added_rows": [],
+      "changed_count": 0
+    },
+    "guard_condition_check": {
+      "round": "R643",
+      "note": "按 build_type_campaign.ps1 同式复算；真实游戏目录仅做条件仿真，未执行写入",
+      "cases": [
+        {
+          "game": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+          "real_default": true,
+          "compile": true,
+          "package": false,
+          "reuse": false,
+          "deploy_switch": false,
+          "requested": true,
+          "asset_deploy_active": false,
+          "asset_deploy_skipped_real_game": true
+        },
+        {
+          "game": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+          "real_default": true,
+          "compile": true,
+          "package": false,
+          "reuse": false,
+          "deploy_switch": true,
+          "requested": true,
+          "asset_deploy_active": true,
+          "asset_deploy_skipped_real_game": false
+        },
+        {
+          "game": "D:\\L4D2_Work\\_r643_work\\final_game_city",
+          "real_default": false,
+          "compile": true,
+          "package": false,
+          "reuse": false,
+          "deploy_switch": false,
+          "requested": true,
+          "asset_deploy_active": true,
+          "asset_deploy_skipped_real_game": false
+        },
+        {
+          "game": "D:\\L4D2_Work\\_r643_work\\final_game_city",
+          "real_default": false,
+          "compile": false,
+          "package": false,
+          "reuse": false,
+          "deploy_switch": false,
+          "requested": false,
+          "asset_deploy_active": false,
+          "asset_deploy_skipped_real_game": false
+        },
+        {
+          "game": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+          "real_default": true,
+          "compile": false,
+          "package": true,
+          "reuse": true,
+          "deploy_switch": false,
+          "requested": true,
+          "asset_deploy_active": false,
+          "asset_deploy_skipped_real_game": false
+        }
+      ]
+    },
+    "negative_missing_test": {
+      "round": "R643",
+      "test": "missing custom material must fail",
+      "exit_code": 1,
+      "manifest_ok": false,
+      "missing_custom_total": 1,
+      "missing": {
+        "custom_materials": [
+          "coord2map/r643_missing_material（缺 materials/coord2map/r643_missing_material.vmt）"
+        ],
+        "custom_textures": [],
+        "custom_models": [],
+        "custom_scripts": [],
+        "custom_skybox": []
+      },
+      "expected_fail": true,
+      "output": [
+        "[资产部署] 编译前自制资产缺件 1 项",
+        "- custom_materials: coord2map/r643_missing_material（缺 materials/coord2map/r643_missing_material.vmt）"
+      ]
+    }
+  },
+  "verification_sources": {
+    "verify_script": "D:\\L4D2_Work\\_r643_work\\verify_r643.mjs",
+    "verify_json": "D:\\L4D2_Work\\_r643_work\\r643_verify.json",
+    "guard_condition_check": "D:\\L4D2_Work\\_r643_work\\guard_condition_check.json",
+    "negative_missing_test": "D:\\L4D2_Work\\_r643_work\\negative_missing_test.json",
+    "real_snapshot_before": "D:\\L4D2_Work\\_r643_work\\real_game_snapshot_before.txt",
+    "real_snapshot_after": "D:\\L4D2_Work\\_r643_work\\real_game_snapshot_after.txt",
+    "outputs_city": "D:\\L4D2_Work\\_r643_work\\out_city_compile_r643",
+    "outputs_metro": "D:\\L4D2_Work\\_r643_work\\out_metro_compile_r643",
+    "vbsp_probes_r643": "D:\\L4D2_Work\\_r643_work\\vbsp_probe_r643",
+    "vbsp_probes_r642": "D:\\L4D2_Work\\_r643_work\\vbsp_probe_r642",
+    "shadow_reports": "D:\\L4D2_Work\\_r643_work\\shadow_repo\\reports"
+  }
+}
