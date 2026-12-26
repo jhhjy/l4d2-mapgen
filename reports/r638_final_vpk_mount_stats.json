@@ -1,0 +1,696 @@
+{
+  "round": "R638",
+  "title": "六套最终 VPK 实机挂载与自制材质渲染验收",
+  "timestamp": "2026-12-26",
+  "authorization": {
+    "user": "用户 2026-12-26 提出“制定计划继续推进”，并要求持续精修自动巡航；沿用已授权：仅本机 Windows、质量优先、不设时间/额度上限、技术问题主代理直接裁定、可上传 GitHub。",
+    "main_agent_ruling": [
+      "R636 重打六包并入库 172 VTF 后未再实机挂载，最终交付 VPK 能否正常加载与渲染自制材质必须实机验收，列为 R638（P0）。",
+      "R638 只做挂载验材，不改地图、不重打 VPK；每次仅放一个最终 VPK 并暂存其余 addons 与同名松散地图，确保单包独立可用。",
+      "验材取景复用各类 c1 既有正式实拍计划的已验证机位（测试瞬移，非正式美术实拍），每类 2 张桌面截屏并逐张主代理 Read 目检。",
+      "同时排定 R639 桌面控制台端到端回归、R640 构建脚本可移植与干净克隆全六类 18 图冷生成复现。"
+    ],
+    "subagent_suggestions": []
+  },
+  "aggregate": {
+    "types_total": 6,
+    "strict_pass_count": 6,
+    "all_pass": true,
+    "total_pack_bytes": 1121879026,
+    "total_entries": 418,
+    "total_shots": 12,
+    "total_shot_bytes": 6320500,
+    "ready_after_s_min": 16.4,
+    "ready_after_s_max": 22.5,
+    "ready_after_s_avg": 19.533,
+    "all_pack_match": true,
+    "all_ready": true,
+    "all_alive": true,
+    "total_fatal_delta": 0,
+    "total_asset_hits": 0
+  },
+  "types": [
+    {
+      "type": "island",
+      "map": "island_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\island\\island_r631_campaign.vpk",
+      "pack_bytes": 223394673,
+      "pack_sha256": "40B9A565B87AE7DD06AD5FD1639FEDE15B57A4AA37E88CEDC0F87EF13AD68248",
+      "summary_bytes": 223394673,
+      "summary_sha256": "40B9A565B87AE7DD06AD5FD1639FEDE15B57A4AA37E88CEDC0F87EF13AD68248",
+      "summary_entries": 66,
+      "summary_kinds": {
+        "meta": 3,
+        "credits": 1,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 18,
+        "vtf": 33,
+        "asset": 5
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 20,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 60,
+      "benign_warn_lines": [
+        "Invalid counterterrorist spawnpoint at (1908.7,427.0,427.0)",
+        "Invalid counterterrorist spawnpoint at (1924.7,427.0,427.0)",
+        "Invalid counterterrorist spawnpoint at (1940.7,427.0,427.0)",
+        "SCRIPT PERF WARNING --- \"WeatherThink\" ran long at 1.646853ms",
+        "CStaticProp::Init:  Map error, static_prop with bogus SOLID_ flag (1)! (models/props_foliage/swamp_rock02.mdl)",
+        "CStaticProp::Init:  Map error, static_prop with bogus SOLID_ flag (1)! (models/props_foliage/swamp_rock01_grass.mdl)",
+        "CStaticProp::Init:  Map error, static_prop with bogus SOLID_ flag (1)! (models/props_foliage/swamp_rock01.mdl)",
+        "CStaticProp::Init:  Map error, static_prop with bogus SOLID_ flag (1)! (models/props_foliage/swamp_rock02_grass.mdl)",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.251603ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.953955ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.430746ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.658894ms",
+        "SCRIPT PERF WARNING --- \"WeatherThink\" ran long at 2.100895ms",
+        "Invalid counterterrorist spawnpoint at (1862.0,609.0,609.0)",
+        "Invalid counterterrorist spawnpoint at (-2484.3,677.7,677.7)",
+        "Invalid counterterrorist spawnpoint at (-1757.3,687.6,687.6)",
+        "Invalid counterterrorist spawnpoint at (1347.3,590.6,590.6)",
+        "Invalid counterterrorist spawnpoint at (3136.2,623.2,623.2)",
+        "Invalid counterterrorist spawnpoint at (-3391.2,765.6,765.6)",
+        "Invalid counterterrorist spawnpoint at (2844.4,316.4,316.4)",
+        "Invalid counterterrorist spawnpoint at (-1324.5,735.1,735.1)",
+        "Invalid counterterrorist spawnpoint at (-469.3,725.7,725.7)",
+        "Invalid counterterrorist spawnpoint at (260.0,858.2,858.2)",
+        "Invalid counterterrorist spawnpoint at (-260.0,737.8,737.8)",
+        "Invalid counterterrorist spawnpoint at (3057.4,294.0,294.0)",
+        "Invalid counterterrorist spawnpoint at (2391.6,360.0,360.0)",
+        "Invalid counterterrorist spawnpoint at (2407.6,360.0,360.0)",
+        "Invalid counterterrorist spawnpoint at (2423.6,360.0,360.0)",
+        "Invalid counterterrorist spawnpoint at (2439.6,360.0,360.0)",
+        "Invalid counterterrorist spawnpoint at (2267.9,381.0,381.0)",
+        "Invalid counterterrorist spawnpoint at (2283.9,381.0,381.0)",
+        "Invalid counterterrorist spawnpoint at (2299.9,381.0,381.0)",
+        "Invalid counterterrorist spawnpoint at (2315.9,381.0,381.0)",
+        "Invalid counterterrorist spawnpoint at (913.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (929.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (945.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (961.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (977.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (993.4,583.0,583.0)",
+        "Invalid counterterrorist spawnpoint at (416.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (432.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (448.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (464.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (480.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (496.5,654.0,654.0)",
+        "Invalid counterterrorist spawnpoint at (-71.3,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (-55.3,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (-39.3,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (-23.3,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (-7.3,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (8.7,705.0,705.0)",
+        "Invalid counterterrorist spawnpoint at (-563.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-547.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-531.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-515.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-499.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-483.6,697.0,697.0)",
+        "Invalid counterterrorist spawnpoint at (-1009.3,717.0,717.0)",
+        "Invalid counterterrorist spawnpoint at (-993.3,717.0,717.0)",
+        "Invalid counterterrorist spawnpoint at (-977.3,717.0,717.0)"
+      ],
+      "shots": [
+        {
+          "name": "b00_lighthouse",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_island\\b00_lighthouse.jpg",
+          "bytes": 378672,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_village_plaza",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_island\\b01_village_plaza.jpg",
+          "bytes": 572351,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "lighthouse",
+          "pitch": 1.22,
+          "yaw": 134.38,
+          "pos": "3762 2125 767",
+          "fov": 90
+        },
+        {
+          "label": "village_plaza",
+          "pitch": 4,
+          "yaw": 0,
+          "pos": "687.5 837.5 653.6",
+          "fov": 90
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_island\\archive\\console.log",
+        "bytes": 14270,
+        "map_lines": [
+          "island_c1",
+          "island_c2"
+        ],
+        "host_changelevel_count": 1
+      },
+      "notes": "第二张 c1 截图后游戏内换关触发器自然转入 island_c2；c1 就绪/两张截图均在前，console 无缺材质/缺模型/致命错误。",
+      "strict_pass": true
+    },
+    {
+      "type": "wheat",
+      "map": "wheat_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\wheat\\wheat_r631_campaign.vpk",
+      "pack_bytes": 196860092,
+      "pack_sha256": "1F5F2FDB765FD41043019EE8CB2C52E60699709B45451BFD6EECEAAC100124E4",
+      "summary_bytes": 196860092,
+      "summary_sha256": "1F5F2FDB765FD41043019EE8CB2C52E60699709B45451BFD6EECEAAC100124E4",
+      "summary_entries": 75,
+      "summary_kinds": {
+        "meta": 3,
+        "credits": 1,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 11,
+        "vtf": 21,
+        "asset": 18,
+        "model": 15
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 19.8,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 18,
+      "benign_warn_lines": [
+        "Unable to load plugin \"addons/metamod/bin/win64/server\"",
+        "Couldn't find custom font file 'resource/marlett.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-BoldOblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Oblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Regular.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationMono-Regular.ttf'",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.217594ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 4.724644ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 8.428241ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.693442ms",
+        "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerInvalid counterterrorist spawnpoint at (-1050.3,328.0,328.0)",
+        "Invalid counterterrorist spawnpoint at (473.9,419.4,419.4)",
+        "Invalid counterterrorist spawnpoint at (392.7,414.6,414.6)",
+        "Invalid counterterrorist spawnpoint at (260.0,388.5,388.5)",
+        "SCRIPT PERF WARNING --- \"WeatherThink\" ran long at 1.733341ms"
+      ],
+      "shots": [
+        {
+          "name": "b00_F1_field",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_wheat\\b00_F1_field.jpg",
+          "bytes": 670701,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_F2_field",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_wheat\\b01_F2_field.jpg",
+          "bytes": 492912,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "F1_field",
+          "pitch": 4,
+          "yaw": 0,
+          "pos": "-1746.8 1771.5 496",
+          "fov": 75
+        },
+        {
+          "label": "F2_field",
+          "pitch": 4,
+          "yaw": 0,
+          "pos": "-1764.3 -2391.7 513",
+          "fov": 75
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_wheat\\archive\\console.log",
+        "bytes": 5415,
+        "map_lines": [
+          "wheat_c1"
+        ],
+        "host_changelevel_count": 0
+      },
+      "notes": "",
+      "strict_pass": true
+    },
+    {
+      "type": "maze",
+      "map": "maze_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\maze\\maze_r631_campaign.vpk",
+      "pack_bytes": 97848906,
+      "pack_sha256": "708EF8BA0E63139F0CDBFC44737BA7A34D065FBE740D7F41AAC9365152C8E4A9",
+      "summary_bytes": 97848906,
+      "summary_sha256": "708EF8BA0E63139F0CDBFC44737BA7A34D065FBE740D7F41AAC9365152C8E4A9",
+      "summary_entries": 22,
+      "summary_kinds": {
+        "meta": 3,
+        "credits": 1,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 4,
+        "vtf": 8
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 16.4,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 21,
+      "benign_warn_lines": [
+        "Unable to load plugin \"addons/metamod/bin/win64/server\"",
+        "Couldn't find custom font file 'resource/marlett.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-BoldOblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Oblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Regular.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationMono-Regular.ttf'",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.406270ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 4.683196ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.723908ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.295096ms",
+        "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerInvalid counterterrorist spawnpoint at (1920.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (1920.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (640.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (128.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (1850.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (1860.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (1980.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (2944.0,4.0,4.0)"
+      ],
+      "shots": [
+        {
+          "name": "b00_ENTRY",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_maze\\b00_ENTRY.jpg",
+          "bytes": 570537,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_BRANCH",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_maze\\b01_BRANCH.jpg",
+          "bytes": 553955,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "ENTRY",
+          "pitch": 2,
+          "yaw": 135,
+          "pos": "1920 128 72",
+          "fov": 75
+        },
+        {
+          "label": "BRANCH",
+          "pitch": 2,
+          "yaw": 203.12,
+          "pos": "697.02 1432.35 72",
+          "fov": 75
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_maze\\archive\\console.log",
+        "bytes": 6292,
+        "map_lines": [
+          "maze_c1"
+        ],
+        "host_changelevel_count": 0
+      },
+      "notes": "",
+      "strict_pass": true
+    },
+    {
+      "type": "metro",
+      "map": "metro_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+      "pack_bytes": 110619233,
+      "pack_sha256": "C4071415CBF8385D777761A32E5153BA5065F2C98AC817EEC08BBC9ADD64AC7F",
+      "summary_bytes": 110619233,
+      "summary_sha256": "C4071415CBF8385D777761A32E5153BA5065F2C98AC817EEC08BBC9ADD64AC7F",
+      "summary_entries": 84,
+      "summary_kinds": {
+        "meta": 3,
+        "credits": 1,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 30,
+        "vtf": 39,
+        "asset": 5
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 19.9,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 33,
+      "benign_warn_lines": [
+        "Unable to load plugin \"addons/metamod/bin/win64/server\"",
+        "Couldn't find custom font file 'resource/marlett.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-BoldOblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Oblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Regular.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationMono-Regular.ttf'",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.133942ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 5.266405ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.206473ms",
+        "CNavArea::PostLoad: Corrupt navigation data. Missing Hiding Spot",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.445028ms",
+        "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerInvalid counterterrorist spawnpoint at (-4784.7,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-4640.4,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (544.4,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (635.0,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-516.4,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-4648.2,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-1261.8,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (669.8,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (4363.5,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-4371.2,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (311.4,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (728.1,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (1369.7,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-1262.1,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (2420.0,-760.0,-760.0)",
+        "Invalid counterterrorist spawnpoint at (4357.8,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (1196.4,-716.0,-716.0)",
+        "Invalid counterterrorist spawnpoint at (-1127.7,-760.0,-760.0)",
+        "SCRIPT PERF WARNING --- \"WeatherThink\" ran long at 2.028187ms"
+      ],
+      "shots": [
+        {
+          "name": "b00_HUB_B1",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_metro\\b00_HUB_B1.jpg",
+          "bytes": 597116,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_H2_02",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_metro\\b01_H2_02.jpg",
+          "bytes": 573294,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "HUB_B1",
+          "pitch": 4,
+          "yaw": 0,
+          "pos": "529.33 2002.59 -300",
+          "fov": 75
+        },
+        {
+          "label": "H2_02",
+          "pitch": 4,
+          "yaw": 0,
+          "pos": "-600.15 -1498.32 -660",
+          "fov": 75
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_metro\\archive\\console.log",
+        "bytes": 166709,
+        "map_lines": [
+          "metro_c1"
+        ],
+        "host_changelevel_count": 0
+      },
+      "notes": "",
+      "strict_pass": true
+    },
+    {
+      "type": "bridge",
+      "map": "bridge_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\bridge\\bridge_r631_campaign.vpk",
+      "pack_bytes": 50164147,
+      "pack_sha256": "97CCCF7DFA633A11E337979A5418DB98017FB26766CDF659E4BC6DEFAAA707A6",
+      "summary_bytes": 50164147,
+      "summary_sha256": "97CCCF7DFA633A11E337979A5418DB98017FB26766CDF659E4BC6DEFAAA707A6",
+      "summary_entries": 24,
+      "summary_kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "credits": 1,
+        "vmt": 5,
+        "vtf": 9
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 18.6,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 16,
+      "benign_warn_lines": [
+        "Unable to load plugin \"addons/metamod/bin/win64/server\"",
+        "Couldn't find custom font file 'resource/marlett.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-BoldOblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Oblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Regular.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationMono-Regular.ttf'",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.663528ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 5.231563ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.710033ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.658669ms",
+        "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerInvalid counterterrorist spawnpoint at (5576.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (6216.0,4.0,4.0)",
+        "Invalid counterterrorist spawnpoint at (8456.0,4.0,4.0)"
+      ],
+      "shots": [
+        {
+          "name": "b00_DECK_START",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_bridge\\b00_DECK_START.jpg",
+          "bytes": 337856,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_ARENA",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_bridge\\b01_ARENA.jpg",
+          "bytes": 404800,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "DECK_START",
+          "pitch": 0,
+          "yaw": 0,
+          "pos": "2400 266 72",
+          "fov": 75
+        },
+        {
+          "label": "ARENA",
+          "pitch": 0,
+          "yaw": 0,
+          "pos": "5400 440 72",
+          "fov": 75
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_bridge\\archive\\console.log",
+        "bytes": 5349,
+        "map_lines": [
+          "bridge_c1"
+        ],
+        "host_changelevel_count": 0
+      },
+      "notes": "",
+      "strict_pass": true
+    },
+    {
+      "type": "city",
+      "map": "city_c1",
+      "pack_path": "D:\\L4D2_Work\\_r631_pack\\city\\city_r631_campaign.vpk",
+      "pack_bytes": 442991975,
+      "pack_sha256": "316985BEE2CFC470AB20DF9999E24AB9C22A7AA7189D6648E171E2BF2BAAC02E",
+      "summary_bytes": 442991975,
+      "summary_sha256": "316985BEE2CFC470AB20DF9999E24AB9C22A7AA7189D6648E171E2BF2BAAC02E",
+      "summary_entries": 147,
+      "summary_kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "credits": 1,
+        "asset": 13,
+        "vmt": 51,
+        "vtf": 69,
+        "model": 4
+      },
+      "summary_all_match": true,
+      "summary_warnings_clean": true,
+      "pack_match": true,
+      "ready": true,
+      "ready_after_s": 22.5,
+      "alive_mid": true,
+      "alive_now": true,
+      "fatal_delta": 0,
+      "asset_hits_count": 0,
+      "benign_warn_count": 29,
+      "benign_warn_lines": [
+        "Unable to load plugin \"addons/metamod/bin/win64/server\"",
+        "Couldn't find custom font file 'resource/marlett.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-BoldOblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/DejaVuSans-Oblique.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Regular.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationSans-Bold.ttf'",
+        "Couldn't find custom font file 'resource/linux_fonts/LiberationMono-Regular.ttf'",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 3.720594ms",
+        "SCRIPT PERF WARNING --- \"main\" ran long at 4.787866ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.361422ms",
+        "SCRIPT PERF WARNING --- \"ScriptMode_Init\" ran long at 7.217494ms",
+        "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLControllerInvalid counterterrorist spawnpoint at (495.2,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (58.2,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-2481.5,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-2649.4,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-347.6,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-1390.8,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-2297.0,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-2251.3,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-785.5,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (2285.3,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-1942.9,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-546.6,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-294.5,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (-260.0,428.0,428.0)",
+        "Invalid counterterrorist spawnpoint at (260.0,428.0,428.0)",
+        "SCRIPT PERF WARNING --- \"WeatherThink\" ran long at 2.625200ms"
+      ],
+      "shots": [
+        {
+          "name": "b00_main_street",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_city\\b00_main_street.jpg",
+          "bytes": 564890,
+          "exists": true,
+          "manual_visual_read": true
+        },
+        {
+          "name": "b01_neon_hotel",
+          "path": "D:\\L4D2_Work\\_r638_work\\logs\\mount_city\\b01_neon_hotel.jpg",
+          "bytes": 603416,
+          "exists": true,
+          "manual_visual_read": true
+        }
+      ],
+      "cameras": [
+        {
+          "label": "main_street",
+          "pitch": -8,
+          "yaw": 140,
+          "pos": "200 0 563",
+          "fov": 100
+        },
+        {
+          "label": "neon_hotel",
+          "pitch": -11,
+          "yaw": 124,
+          "pos": "-2450 750 560",
+          "fov": 95
+        }
+      ],
+      "console_archive": {
+        "archive_file": "D:\\L4D2_Work\\_r638_work\\logs\\mount_city\\archive\\console.log",
+        "bytes": 5701,
+        "map_lines": [
+          "city_c1"
+        ],
+        "host_changelevel_count": 0
+      },
+      "notes": "",
+      "strict_pass": true
+    }
+  ],
+  "fixture_check": {
+    "checked_at": "2026-12-26 21:59:38",
+    "game_dir": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+    "addons_vpk_count": 9,
+    "addons_vpk_names": [
+      "all15_cruise_r472v_campaign.vpk",
+      "all15_highrise_r423h_campaign.vpk",
+      "all15_island_r429i_campaign.vpk",
+      "all15_metro_r426m_campaign.vpk",
+      "all15_skyisle_r354full_campaign.vpk",
+      "all15_wheat_r425w_campaign.vpk",
+      "overgrowth_assets.vpk",
+      "zz_theme_sky.vpk",
+      "zzz_wheat_tone.vpk"
+    ],
+    "addons_old_builds_present": true,
+    "addons_metamod_present": true,
+    "addons_readme_present": true,
+    "addons_temp_r638_count": 0,
+    "cfg_r638_residue_count": 0,
+    "loose_nav_baseline": [
+      "island_c1_nav.txt",
+      "island_c1.nav01",
+      "island_c2_nav.txt",
+      "island_c2.nav01"
+    ],
+    "loose_bsp_count": 0,
+    "game_process_count": 0,
+    "steam_screenshots_file_count": 0,
+    "held_outside_game_items": 0
+  },
+  "method": {
+    "script": "D:\\L4D2_Work\\_r638_work\\run_vpk_mount_r638.ps1",
+    "isolation": "每类运行前把 left4dead2\\addons 下全部既有 9 个 VPK 与 _old_builds 暂存到 _r638_work\\held_outside_game，并暂存 maps 下同名 c1/c2/c3 .bsp/.nav；仅放入该类最终 VPK 为 <type>_r638_final.vpk，跑完 finally 还原。",
+    "launch": "PowerShell 5.1 门禁后以 -insecure +sv_lan 1 -console -condebug -novid +sv_cheats 1 +cl_drawhud 1 +cl_showpos 1 +r_drawviewmodel 0 +exec r638_<type>_mount +map <type>_c1 启动；就绪判定为 console 同时含 Host_NewGame on map <map>、NextBot tickrate changed、Map: <map>。",
+    "screenshots": "就绪后按 Z 冻结导演/无敌，F3/F4 传送至两类既有 c1 机位并分别等待 1.8s，使用 System.Drawing CopyFromScreen 抓 1920 宽 JPG 桌面截屏；未调用游戏内 screenshot。",
+    "console_check": "逐类解析 console.log：致命/缺材质/缺模型正则命中计入 fatal_delta/asset_hits；已知官方/metamod/字体/脚本性能/无效 CT 出生点等良性项单列 benign_warn_lines。"
+  },
+  "boundaries": [
+    "本轮未修改地图/生成器/打包器，未重编 BSP/NAV，未重打六套最终 VPK；验收对象即 R636 终验六包。",
+    "取景采用测试瞬移复用既有实拍机位，仅用于验证挂载与材质渲染，不替代正式美术实拍。",
+    "island 在第二张 c1 截图后由地图自身换关触发器自然进入 island_c2；c2 正常加载，4 类 swamp_rock 的 static_prop SOLID_ flag 属既有地图告警，非缺材质/缺模型。",
+    "metro 首跑第二机位 H3_03 触发换关且截屏被抓到控制台遮罩，已改 H2_02 重跑；首跑证据归档在 logs\\_attempts_archive，不进入最终统计。",
+    "wheat 首跑为原地行走机位（墙角近景），第二跑 F1+F3 机位其中 F3 在玉米叶内，第三跑改为 F1+F2 后进入最终证据；前两次均在 logs\\_attempts_archive。",
+    "未派子代理；所有验收截图由主代理逐张 Read 目检。"
+  ]
+}
