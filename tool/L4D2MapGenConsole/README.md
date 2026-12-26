@@ -128,7 +128,9 @@ new MapType("key", "中文显示名", new[] { "图名c1", "图名c2", "图名c3"
 ## 三、使用说明
 
 启动后顶部先确认「工作区根」（默认自动向上探测含 `tool\build_all_15maps.ps1` 的目录，
-可手改或浏览），Shell 默认 `pwsh`（与旧 GUI 一致；没有 pwsh 可改填 `powershell.exe`）。
+可手改或浏览），Shell 默认 `powershell.exe`（Windows 自带，与脚本兼容；若确需 PowerShell 7，
+请填 `pwsh.exe` 的真实安装路径，不要填只有应用执行别名的 `pwsh`，否则重定向 stdio 启动可能报
+“系统无法访问此文件”）。
 
 界面分两种模式（页签切换）：
 

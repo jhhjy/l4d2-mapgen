@@ -156,7 +156,10 @@ namespace L4D2MapGenConsole
             // 启动时定位仓库根
             string detectedRoot = DetectRepoRoot();
             _txtRoot.Text = detectedRoot != null ? detectedRoot : @"C:\Users\<user>\Documents\agent-workspace\default-workspace";
-            _txtExe.Text = "pwsh";
+            // 默认用 Windows 自带 powershell.exe：本机若 pwsh 仅由 Microsoft Store 应用别名提供，
+            // BuildLauncher 以 UseShellExecute=false + 重定向 stdio 启动时会报“系统无法访问此文件”；
+            // 需要 PowerShell 7 时可在界面改为 pwsh 的真实安装路径。
+            _txtExe.Text = "powershell.exe";
 
             // 天气/时段下拉填充（取值域来自 Catalog，核对自 tool\lib\weather.mjs）
             foreach (KeyValuePair<string, string> kv in Catalog.WeatherOptions) _cmbWeather.Items.Add(kv);
