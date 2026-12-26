@@ -45,6 +45,8 @@
 
 # ===== 五、通用二进制产物与日志（双保险，防止将来放行目录时误收）=====
 *.bsp
+# 【R649】控制台 -Package 的 credits.bsp 官方夹具随源码入库，保证干净克隆也能打出含终局地图的 VPK
+!/tool/fixtures/credits.bsp
 *.nav
 *.vpk
 # R636：materials 下自制 .vtf 已放行入库；其他目录的 .vtf 仍由顶部白名单与 /tool/*.vtf、/tool/generated/ 排除

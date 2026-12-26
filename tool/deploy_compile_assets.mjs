@@ -12,10 +12,14 @@
 //      materials/models/scripts 或 .assets 定位自制资产及其 VTF 依赖闭包；
 //   3) 逐个复制到目标 left4dead2，并做 SHA256 复核与“缺失=0”校验；
 //   4) 输出机器可读 manifest 供构建报告与验收统计引用。
+// 【R649】新增可选 `--stage-dir`：同一份 VMF/.assets/仓库闭包解析逻辑可直接把
+// 三关打包所需的全部自制素材复制进 `-Package` 的 staging 目录，避免旧流程只拷
+// `.assets` 并依赖仓库中不存在的 `maps/_pack_island`。该模式只写显式 staging，
+// 不读写真实游戏，也不改变默认编译前部署到 `<GameDir>\left4dead2` 的行为。
 //
-// 安全边界：只允许写入传入的 <GameDir>\left4dead2 目录，拒绝 .. 与绝对路径；
-// 是否允许写默认真实游戏由 build_type_campaign.ps1 的开关与目标判断控制。
-// 所有代码注释使用中文；只读仓库，不改仓库源文件。
+// 安全边界：只允许写入传入的 <GameDir>\left4dead2（或显式 `--stage-dir`）目录，
+// 拒绝 .. 与绝对路径；是否允许写默认真实游戏由 build_type_campaign.ps1 的开关与
+// 目标判断控制。所有代码注释使用中文；只读仓库，不改仓库源文件。
 // =====================================================================
 
 import fs from 'node:fs';
@@ -49,6 +53,10 @@ const assetsDir = path.resolve(args.assets);
 const repoRoot = path.resolve(args.repo);
 const l4d2Root = path.resolve(args.l4d2);
 const manifestPath = path.resolve(args.manifest);
+// 【R649】可选打包 staging 模式：传入 --stage-dir 时全部闭包文件复制到该目录，
+// 供 build_type_campaign.ps1 的 -Package 生成 VPK；未传入时保持原有编译前部署路径。
+const stageDir = args['stage-dir'] ? path.resolve(args['stage-dir']) : null;
+const targetRoot = stageDir || l4d2Root;
 
 // 目标目录必须是 ...\left4dead2，防止路径误传造成越界写入。
 if (path.basename(l4d2Root).toLowerCase() !== 'left4dead2') {
@@ -61,6 +69,10 @@ if (!fs.existsSync(vmfPath) || !fs.statSync(vmfPath).isFile()) {
 }
 if (!fs.existsSync(l4d2Root) || !fs.statSync(l4d2Root).isDirectory()) {
   console.error(`[资产部署] 找不到目标 left4dead2 目录：${l4d2Root}`);
+  process.exit(2);
+}
+if (stageDir && (!fs.existsSync(stageDir) || !fs.statSync(stageDir).isDirectory())) {
+  console.error(`[资产部署] 找不到打包 staging 目录：${stageDir}`);
   process.exit(2);
 }
 
@@ -319,9 +331,14 @@ for (const [k, v] of assetsPlan) plan.set(k, v);
 let missingTotal = 0;
 for (const arr of Object.values(missing)) missingTotal += arr.length;
 
+// 【R649】记录 stage 模式遇到的同名异内容冲突（保留已有版本，不覆盖）。
+const stageConflicts = [];
+
 function writeManifest(ok, files, summary, error = '') {
   const doc = {
-    round: 'R644',
+    // 编译前部署沿用 R644 口径；打包 staging 使用 R649 标识，便于验收脚本区分两种目标。
+    round: stageDir ? 'R649' : 'R644',
+    mode: stageDir ? 'package-stage' : 'compile-deploy',
     generated_at: new Date().toISOString(),
     ok,
     error,
@@ -330,8 +347,12 @@ function writeManifest(ok, files, summary, error = '') {
       assets_dir: assetsDir,
       repo_root: repoRoot,
       target_left4dead2: l4d2Root,
+      package_stage_dir: stageDir || '',
+      write_root: targetRoot,
     },
     summary,
+    // 【R649】stage 模式同名异内容冲突：保留先入（首图）版本，不静默覆盖，交由构建器校验白名单。
+    stage_conflicts: stageConflicts,
     files,
   };
   fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
@@ -371,8 +392,12 @@ if (missingTotal > 0) {
 // ------------------------------ 第五步：复制并逐文件复核 -------------------
 const summary = {
   ...baseSummary,
+  // 【R649】打包 staging 模式标记：编译部署为 false，三关 VPK 打包为 true。
+  package_stage: Boolean(stageDir),
   files_copied: 0,
   files_unchanged: 0,
+  // 【R649】stage 模式保留已有版本的同名异内容文件数（不计入复制/已存在）。
+  files_conflict_kept: 0,
   files_verified: 0,
   bytes_total: 0,
   repo_files: 0,
@@ -385,9 +410,10 @@ const fileRows = [];
 
 for (const item of [...plan.values()].sort((a, b) => a.rel.localeCompare(b.rel))) {
   const rel = cleanRel(item.rel);
-  const dest = path.join(l4d2Root, ...rel.split('/'));
-  // 防御路径逃逸：解析后的目标必须严格位于目标 left4dead2 目录内。
-  const relCheck = path.relative(l4d2Root, dest);
+  // 【R649】stageDir 存在时复制到打包 staging 根目录；否则仍复制到 GameDir\left4dead2。
+  const dest = path.join(targetRoot, ...rel.split('/'));
+  // 防御路径逃逸：解析后的目标必须严格位于当前写入根目录内。
+  const relCheck = path.relative(targetRoot, dest);
   if (relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
     console.error(`[资产部署] 拒绝越界写入：${dest}`);
     process.exit(1);
@@ -395,51 +421,71 @@ for (const item of [...plan.values()].sort((a, b) => a.rel.localeCompare(b.rel))
   const srcHash = sha256File(item.abs);
   let action = 'copied';
   let unchanged = false;
+  let conflictKept = false;
+  let existingHash = '';
   if (fs.existsSync(dest) && fs.statSync(dest).isFile()) {
-    const oldHash = sha256File(dest);
-    if (oldHash === srcHash) {
+    existingHash = sha256File(dest);
+    if (existingHash === srcHash) {
       unchanged = true;
       action = 'unchanged';
+    } else if (stageDir) {
+      // 【R649】打包 staging 同名文件来自不同关卡且内容不同：保留先入（首图）版本，
+      // 不静默覆盖，并写入 stage_conflicts 交由构建器做差异白名单校验。
+      conflictKept = true;
+      action = 'conflict_kept_existing';
+      stageConflicts.push({
+        rel,
+        kept_sha256: existingHash,
+        incoming_sha256: srcHash,
+        incoming_source: item.abs,
+      });
     }
   }
-  if (!unchanged) {
+  if (!unchanged && !conflictKept) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(item.abs, dest);
   }
   const destHash = sha256File(dest);
-  if (destHash !== srcHash) {
-    const msg = `复制后校验失败：${rel}`;
+  const expectedHash = conflictKept ? existingHash : srcHash;
+  if (destHash !== expectedHash) {
+    const msg = conflictKept ? `保留已有版本后校验失败：${rel}` : `复制后校验失败：${rel}`;
     console.error(`[资产部署] ${msg}`);
     writeManifest(false, fileRows, summary, msg);
     process.exit(1);
   }
   if (unchanged) summary.files_unchanged++;
+  else if (conflictKept) summary.files_conflict_kept++;
   else summary.files_copied++;
   summary.files_verified++;
   summary.bytes_total += fs.statSync(item.abs).size;
-  if (item.source === 'assets') summary.assets_files++;
-  else summary.repo_files++;
-  if (item.category === 'materials') summary.materials_files++;
-  else if (item.category === 'models') summary.models_files++;
-  else if (item.category === 'scripts') summary.scripts_files++;
-  fileRows.push({
+  if (!conflictKept) {
+    if (item.source === 'assets') summary.assets_files++;
+    else summary.repo_files++;
+    if (item.category === 'materials') summary.materials_files++;
+    else if (item.category === 'models') summary.models_files++;
+    else if (item.category === 'scripts') summary.scripts_files++;
+  }
+  const row = {
     rel,
     source: item.source,
     category: item.category,
-    bytes: fs.statSync(item.abs).size,
-    sha256: srcHash,
+    bytes: conflictKept ? fs.statSync(dest).size : fs.statSync(item.abs).size,
+    sha256: conflictKept ? existingHash : srcHash,
     action,
-  });
+  };
+  // 【R649】冲突行同时保留来件哈希，验收时能同时核对 staging 现有内容与来件原文。
+  if (conflictKept) row.incoming_sha256 = srcHash;
+  fileRows.push(row);
 }
 
 writeManifest(true, fileRows, summary);
 
 console.log(
-  `[资产部署] ${path.basename(vmfPath)} -> ${l4d2Root}  ` +
+  `[资产部署] ${path.basename(vmfPath)} -> ${targetRoot}${stageDir ? '（打包 staging）' : ''}  ` +
   `材质引用=${summary.vmf_custom_material_refs}（VMT ${summary.custom_vmt_files}/VTF ${summary.custom_vtf_files}） ` +
   `模型=${summary.vmf_custom_model_refs}（文件 ${summary.custom_model_files}） ` +
   `脚本=${summary.vmf_custom_script_refs}  资产包=${summary.assets_files_total}  ` +
   `计划=${summary.files_planned} 复制=${summary.files_copied} 已存在=${summary.files_unchanged} ` +
-  `校验=${summary.files_verified} 缺失=${summary.missing_custom_total}  ` +
+  `冲突保留=${summary.files_conflict_kept} 校验=${summary.files_verified} 缺失=${summary.missing_custom_total}  ` +
   `流量=${(summary.bytes_total / 1048576).toFixed(2)} MiB`
 );

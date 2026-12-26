@@ -164,6 +164,12 @@ $CoordMapNoGameWrite = $IsRealGameTarget -and (-not [bool]$DeployAssets) -and (-
 $CoordMapAllowGameWrite = $IsRealGameTarget -and (-not $CoordMapNoGameWrite)
 $AssetDeployResults = @()
 $AssetDeploySkipLogged = $false
+# 【R649】打包 staging 的逐图素材闭包清单与已校验的同名冲突记录。
+$PackAssetResults = @()
+$PackResolvedConflicts = @()
+$PackStageRoot = ''
+# 【R649】记录本次打包所用 credits.bsp 来源（游戏侧 loose 或仓库夹具；未找到为空）。
+$CreditsBspSource = ''
 
 # 【R506 A1】编译前统一 VMF 的 "id"（幂等）：历史上多份 VmfDoc / 注入脚本各从 1 发号，
 # 一个 VMF 里 id 1..1601 会各出现 3 次。vbsp 容忍，但 Hammer/HammeRR 会拒收
@@ -414,6 +420,74 @@ function Invoke-DeployCompileAssets([string]$Vmf, [string]$Label) {
             Write-Host ("  [资产部署] 警告：manifest 读取失败（不影响已校验产物）：{0}" -f $manifest) -ForegroundColor Yellow
         }
     }
+}
+
+# 【R649】校验同名 VScript 冲突是否只差生成器写入的 Seed hint 两行：
+# 三关共用同一个 VPK 内脚本，若出现其他差异必须拒绝打包，不能静默保留首图版本。
+function Test-SeedHintOnlyScriptDiff([string]$KeptFile, [string]$IncomingFile) {
+    if (-not (Test-Path -LiteralPath $KeptFile) -or -not (Test-Path -LiteralPath $IncomingFile)) { return $false }
+    $a = [System.IO.File]::ReadAllLines($KeptFile)
+    $b = [System.IO.File]::ReadAllLines($IncomingFile)
+    if ($a.Length -ne $b.Length) { return $false }
+    for ($i = 0; $i -lt $a.Length; $i++) {
+        if ($a[$i] -ceq $b[$i]) { continue }
+        $isSeedA = ($a[$i] -match '^\s*// Seed hint: \d+\s*$') -or ($a[$i] -match '^\s*SEED_HINT\s*<-\s*\d+;\s*$')
+        $isSeedB = ($b[$i] -match '^\s*// Seed hint: \d+\s*$') -or ($b[$i] -match '^\s*SEED_HINT\s*<-\s*\d+;\s*$')
+        if (-not ($isSeedA -and $isSeedB)) { return $false }
+    }
+    return $true
+}
+
+# 【R649】三关战役 VPK 的打包 staging：复用部署器的同一套 VMF/.assets/仓库闭包解析，
+# 把每个 VMF 实际引用的自制 VMT/VTF/模型/脚本全部复制进 staging（.assets 优先、仓库兜底）。
+# 旧流程只拷 .assets 并尝试读取仓库中不存在的 maps/_pack_island，会漏掉大量自制材质。
+function Invoke-StagePackageAssets([string]$Vmf, [string]$Label, [string]$StageRoot) {
+    $deployer = Join-Path $Tool 'deploy_compile_assets.mjs'
+    if (-not (Test-Path -LiteralPath $deployer)) { throw "找不到打包素材闭包工具：$deployer" }
+    $vmfDir = Split-Path -Parent $Vmf
+    $stem = [IO.Path]::GetFileNameWithoutExtension($Vmf)
+    $assetsDir = Join-Path $vmfDir ($stem + '.assets')
+    # 每图单独写清单到输出目录，验收时可逐项核对 VPK 条目与 stage 文件哈希。
+    $manifest = Join-Path $vmfDir ($stem + '.packassets.json')
+    $res = Invoke-Native -Exe $Node -Argv @(
+        $deployer, '--vmf', $Vmf, '--assets', $assetsDir, '--repo', $Work,
+        '--l4d2', (Join-Path $Game 'left4dead2'), '--manifest', $manifest,
+        '--stage-dir', $StageRoot
+    ) -Capture -Quiet
+    foreach ($line in $res.Lines) {
+        if ("$line".Trim()) { Write-Host ("  " + "$line".Trim()) -ForegroundColor DarkGray }
+    }
+    if ($res.Code -ne 0) {
+        $tail = ($res.Lines | Where-Object { "$_".Trim() } | Select-Object -Last 3) -join ' | '
+        throw ("打包素材闭包 staging 失败（exit={0}）：{1}；{2}" -f $res.Code, $Label, $(if ($tail) { $tail } else { '无输出' }))
+    }
+    if (-not (Test-Path -LiteralPath $manifest)) { throw "打包素材清单未生成：$manifest" }
+    $m = Get-Content -LiteralPath $manifest -Raw -Encoding utf8 | ConvertFrom-Json
+    if ($m.ok -ne $true) { throw "打包素材清单 ok!=true：$manifest" }
+    if (-not $m.summary.package_stage -or [int]$m.summary.missing_custom_total -ne 0) {
+        throw ("打包素材清单状态异常：{0}（package_stage={1} missing={2}）" -f $manifest, $m.summary.package_stage, $m.summary.missing_custom_total)
+    }
+    if ([int]$m.summary.files_planned -ne ([int]$m.summary.files_copied + [int]$m.summary.files_unchanged + [int]$m.summary.files_conflict_kept)) {
+        throw ("打包素材清单计数不闭合：{0}（planned={1} copied={2} unchanged={3} conflict={4}）" -f $manifest, $m.summary.files_planned, $m.summary.files_copied, $m.summary.files_unchanged, $m.summary.files_conflict_kept)
+    }
+    # 【R649】逐条校验 staging 保留的同名冲突（仅允许三关 VScript 的 Seed hint 两行差异）。
+    foreach ($c in @($m.stage_conflicts)) {
+        $conflictRel = [string]$c.rel
+        if ($conflictRel -ne 'scripts/vscripts/urban_random.nut') {
+            throw ("打包 staging 出现未授权同名冲突：{0} -> {1}（保留 {2} / 来件 {3}）" -f $Label, $conflictRel, $c.kept_sha256, $c.incoming_sha256)
+        }
+        $keptFile = Join-Path $StageRoot ($conflictRel -replace '/', '\')
+        $incomingFile = [string]$c.incoming_source
+        if (-not (Test-SeedHintOnlyScriptDiff -KeptFile $keptFile -IncomingFile $incomingFile)) {
+            throw ("打包 staging VScript 冲突不止 Seed hint 差异，拒绝打包：{0}（{1} -> {2}）" -f $Label, $conflictRel, $incomingFile)
+        }
+        $script:PackResolvedConflicts += [pscustomobject]@{
+            map = $Label; rel = $conflictRel
+            kept_sha256 = [string]$c.kept_sha256; incoming_sha256 = [string]$c.incoming_sha256
+            incoming_source = $incomingFile
+        }
+    }
+    $script:PackAssetResults += [pscustomobject]@{ map = $Label; manifest = $manifest; summary = $m.summary }
 }
 
 # 【R510】带缓存与崩溃重试的三阶段编译（vbsp → vvis -fast → vrad -fast -LDR + HDR 补齐）。
@@ -1412,18 +1486,32 @@ if ($Package) {
     } else {
         Join-Path $Out ('_pack_{0}_{1}' -f $Base, (Get-Date -Format 'yyyyMMddHHmmss'))
     }
+    # 【R649】记录本轮 staging 根目录，报告与验收脚本可直接定位；素材复制改由闭包工具负责。
+    $PackStageRoot = $stageRoot
+    $PackAssetResults = @()
+    $PackResolvedConflicts = @()
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'maps') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'missions') -Force | Out-Null
 
-    # 【R346】c3 的结局触发是 `changelevel credits`（VMF 里 finale_endcmd 写的）。
-    # 旧包一直把游戏侧的 maps\credits.bsp 一起塞进 VPK（1,398,632 B，正好解释旧包
-    # 比新包大 1.4 MB）。重打时漏掉这一步，只装 VPK 的玩家机器上通关就会卡结局，
-    # 所以这里显式补一份；游戏侧没有该文件时只警告，不阻断打包。
+    # 【R649】优先用游戏侧 loose credits.bsp；真实 Steam 安装通常没有 loose 副本，
+    # 回退到仓库随源码分发的官方夹具 tool\fixtures\credits.bsp，保证干净克隆也能自包含打包。
     $gameCredits = Join-Path $Game 'left4dead2\maps\credits.bsp'
-    if (Test-Path -LiteralPath $gameCredits) {
-        Copy-Item -LiteralPath $gameCredits -Destination (Join-Path $stageRoot 'maps\credits.bsp') -Force
+    $repoCredits = Join-Path $Work 'tool\fixtures\credits.bsp'
+    $creditsSource = ''
+    if (Test-Path -LiteralPath $gameCredits) { $creditsSource = $gameCredits }
+    elseif (Test-Path -LiteralPath $repoCredits) { $creditsSource = $repoCredits }
+    if ($creditsSource) {
+        # 复制前校验 VBSP 魔数，防止坏夹具或错误文件混进 VPK。
+        $credHead = New-Object byte[] 4
+        $credFs = [IO.File]::OpenRead($creditsSource)
+        try { $null = $credFs.Read($credHead, 0, 4) } finally { $credFs.Close() }
+        if ([Text.Encoding]::ASCII.GetString($credHead) -ne 'VBSP') {
+            throw ("credits.bsp 魔数不是 VBSP：{0}" -f $creditsSource)
+        }
+        Copy-Item -LiteralPath $creditsSource -Destination (Join-Path $stageRoot 'maps\credits.bsp') -Force
+        $CreditsBspSource = $creditsSource
     } else {
-        Write-Host '  ⚠ 游戏侧没有 maps\credits.bsp，c3 结局可能找不到 credits 地图' -ForegroundColor Yellow
+        Write-Host '  ⚠ 游戏侧与仓库夹具都没有 maps\credits.bsp，c3 结局可能找不到 credits 地图' -ForegroundColor Yellow
     }
 
     foreach ($L in $Levels) {
@@ -1449,37 +1537,32 @@ if ($Package) {
             $navPacked += 1
         }
 
-        # 每关编译时同步出来的本地材质/脚本，合并进同一个 staging。
-        $assets = Join-Path $Out ($L.Name + '.assets')
-        if (Test-Path -LiteralPath $assets) {
-            Copy-Item -Path (Join-Path $assets '*') -Destination $stageRoot -Recurse -Force
-        }
+        # 【R649】每关按 VMF 实际引用把 .assets 与仓库自制素材闭包一起复制到打包 staging；
+        # 取代旧版只 Copy-Item .assets 的逻辑，确保 VMT/VTF/模型/脚本完整入包。
+        $vmfForPack = Join-Path $Out ($L.Name + '.vmf')
+        if (-not (Test-Path -LiteralPath $vmfForPack)) { throw "打包缺少 VMF，无法解析素材闭包：$vmfForPack" }
+        Invoke-StagePackageAssets $vmfForPack $L.Name $stageRoot
     }
 
-    # 【R351】三个关卡的 assets 共用同一个 staging 根目录，scripts/vscripts 这类同名文件会
-    # 被「最后一关」的副本覆盖——只改一关的脚本等于没改（R351 实测踩过）。
-    # 打包前强制校验三份脚本逐字节一致，不一致直接拒绝打包。
+    # 【R649】三关共用一份 VPK 内全局 VScript：闭包 staging 采用先入（首图）规范版，
+    # 此处确认 staging 的实际脚本与首图一致；其余同名差异已在 staging 阶段逐条白名单校验。
     $nutPaths = @()
     foreach ($L in $Levels) {
         $p = Join-Path $Out ($L.Name + '.assets\scripts\vscripts\urban_random.nut')
         if (Test-Path -LiteralPath $p) { $nutPaths += $p }
     }
-    if ($nutPaths.Count -gt 1) {
+    $stageNut = Join-Path $stageRoot 'scripts\vscripts\urban_random.nut'
+    if ($nutPaths.Count -ge 1 -and (Test-Path -LiteralPath $stageNut)) {
         $hash0 = (Get-FileHash -LiteralPath $nutPaths[0] -Algorithm SHA256).Hash
-        for ($i = 1; $i -lt $nutPaths.Count; $i++) {
-            $h = (Get-FileHash -LiteralPath $nutPaths[$i] -Algorithm SHA256).Hash
-            if ($h -ne $hash0) {
-                throw ("三关 VScript 不一致，拒绝打包：{0} 与 {1} 内容不同（同名文件进同一个 staging 会互相覆盖）" -f $nutPaths[0], $nutPaths[$i])
-            }
+        $hashStage = (Get-FileHash -LiteralPath $stageNut -Algorithm SHA256).Hash
+        if ($hashStage -ne $hash0) {
+            throw ("打包 staging 的 VScript 与首图规范版不一致：{0}（staging {1} / 首图 {2}）" -f $nutPaths[0], $hashStage, $hash0)
         }
-        Write-Host ("  VScript 一致性：三关 {0} 份逐字节相同" -f $nutPaths.Count) -ForegroundColor DarkGray
+        Write-Host ("  VScript 一致化：staging 采用首图规范版；已校验 Seed hint 冲突 {0} 项" -f @($PackResolvedConflicts).Count) -ForegroundColor DarkGray
     }
 
-    # 生成器公共材质从现有 pack 里补一份，避免新 BSP 缺 VMT/VTF。
-    $commonPack = Join-Path $Work 'maps\_pack_island'
-    if (Test-Path -LiteralPath (Join-Path $commonPack 'materials')) {
-        Copy-Item -LiteralPath (Join-Path $commonPack 'materials') -Destination $stageRoot -Recurse -Force
-    }
+    # 【R649】已由 Invoke-StagePackageAssets 从仓库 materials/models/scripts 补齐三关全部
+    # 自制素材闭包，不再读取历史遗留的 maps/_pack_island（干净克隆中并不存在该目录）。
 
     $levelBlocks = @()
     for ($i = 0; $i -lt $Levels.Count; $i++) {
@@ -1579,6 +1662,12 @@ $report = [ordered]@{
     coord2map_no_game_write = [bool]$CoordMapNoGameWrite
     coord2map_allow_game_write = [bool]$CoordMapAllowGameWrite
     asset_deploy_results = $AssetDeployResults
+    # 【R649】打包 staging 素材闭包逐图摘要与 staging 根目录（仅 -Package 时非空）。
+    pack_asset_results = $PackAssetResults
+    pack_resolved_conflicts = $PackResolvedConflicts
+    pack_stage_root = $PackStageRoot
+    # 【R649】credits.bsp 实际来源：游戏侧 loose 或仓库夹具（空表示未打入）。
+    credits_bsp_source = $CreditsBspSource
     levels = $Results
     campaign_vpk = $CampaignVpk
     campaign_vpk_size = $CampaignVpkSize
