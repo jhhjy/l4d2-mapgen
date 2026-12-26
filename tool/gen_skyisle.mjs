@@ -31,10 +31,11 @@ import { urbanRandomNut } from "./lib/vscript.mjs";
 // R358：程序化日间天空盒（官方 8 套天空盒全是夜/黄昏/黎明，没有白天可用）
 import { ensureSkyMaterials, DAY_SKY_NAME } from "./lib/skybox.mjs";
 
-const GAME = "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2";
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const has = (k) => args.includes(k);
+// 【R640】游戏根支持 --game / L4D2_GAME 覆盖，默认仍是真实安装路径；便于隔离 fake game 冷生成回归。
+const GAME = resolve(arg("--game", process.env.L4D2_GAME || "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"));
 
 const LEVEL = Math.max(1, Math.min(3, Number(arg("--level", "1")) | 0));
 const NAME = arg("--name", `all15_skyisle_r354full_c${LEVEL}`);

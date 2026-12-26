@@ -98,7 +98,11 @@ param(
 
     # 【R510】vbsp 崩溃重试次数：32 位 vbsp 在堆压力下会随机 0xC0000005（R508 已定案），
     # 只对这一种退出码重试；其它非 0 立刻抛错，避免掩盖真问题。
-    [int]$VbspRetries = 3
+    [int]$VbspRetries = 3,
+
+    # 【R640】可选 L4D2 游戏根目录：默认仍是本机真实安装路径，行为完全不变；
+    # 传入隔离的 fake game 目录即可在无 bin/旧 loose 文件的干净环境里复现全链生成（只出 VMF）。
+    [string]$GameDir = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,7 +112,12 @@ $Work = Split-Path -Parent $PSScriptRoot
 $Tool = Join-Path $Work 'tool'
 $Out = if ([IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $Work $OutDir }
 $Out = [IO.Path]::GetFullPath($Out)
-$Game = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
+# 【R640】游戏根改为可由 -GameDir 覆盖，并透传给所有生成器（coord2map --game、
+# 迷宫/桥 L4D2_GAME 环境变量、cruise/skyisle --game），默认值保持真实游戏不变。
+$Game = [IO.Path]::GetFullPath($GameDir)
+if (-not (Test-Path -LiteralPath $Game -PathType Container)) {
+    throw ("找不到游戏目录：{0}（用 -GameDir 指定 L4D2 安装根目录）" -f $Game)
+}
 $Vbsp = Join-Path $Game 'bin\vbsp.exe'
 $Vrad = Join-Path $Game 'bin\vrad.exe'
 # 【R325 生成器修复】vvis 也必须是独立可执行文件（原来整条构建链都没跑 vvis）
@@ -685,12 +694,19 @@ if ($Type -eq 'maze') {
             $env:MAZE_THEME = $themes[$i]
             $env:MAZE_SHAPE = $shapes[$i]
             $env:MAZE_COMPILE = '0'
+            # 【R640】迷宫生成器通过 L4D2_GAME 读取游戏根；在子进程前后保存/恢复，避免污染调用者环境。
+        $oldL4d2Game = $env:L4D2_GAME
+        try {
+            $env:L4D2_GAME = $Game
             Push-Location $Work
             try {
                 # 【R390】不再写死 'python'：用解析出的真实解释器（可能带 -3 前置参数）
                 $pyRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + @($py))
                 if ($pyRes.Code -ne 0) { throw "迷宫生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
             } finally { Pop-Location }
+        } finally {
+            $env:L4D2_GAME = $oldL4d2Game
+        }
         } finally {
             $env:MAZE_OUT = $oldOut
             $env:MAZE_SEED = $oldSeed
@@ -788,11 +804,18 @@ if ($Type -eq 'maze') {
 
         $start = Get-Date
         $argv = @($py, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out)
-        Push-Location $Tool
+        # 【R640】桥类当前不读游戏文件，也统一设置 L4D2_GAME，保持六类生成器的游戏根契约一致。
+        $oldL4d2Game = $env:L4D2_GAME
         try {
-            $pyRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + $argv)
-            if ($pyRes.Code -ne 0) { throw "桥类生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
-        } finally { Pop-Location }
+            $env:L4D2_GAME = $Game
+            Push-Location $Tool
+            try {
+                $pyRes = Invoke-Native -Exe $pyExe -Argv (@($pyPre) + $argv)
+                if ($pyRes.Code -ne 0) { throw "桥类生成失败（exit=$($pyRes.Code)）：$($L.Name)" }
+            } finally { Pop-Location }
+        } finally {
+            $env:L4D2_GAME = $oldL4d2Game
+        }
         if (-not (Test-Path -LiteralPath $vmf)) { throw "桥类 VMF 未生成：$vmf" }
 
         # 非末关：把出口的 changelevel 指向下一关（生成器按 --next 写，这里兜底校验）；
@@ -888,7 +911,7 @@ if ($Type -eq 'maze') {
             Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force
         }
 
-        $argv = @($genName, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out)
+        $argv = @($genName, '--level', "$($L.Id)", '--name', $L.Name, '--out', $Out, '--game', $Game)
         if ($L.Next -ne '') { $argv += @('--next', $L.Next) }
         # 【R507b 实验】天空岛生成器支持 --vvispp；邮轮暂不支持，保持原版。
         if ($VisPP -ne '' -and $Type -eq 'skyisle') { $argv += @('--vvispp', $VvisExe) }
@@ -966,6 +989,7 @@ if ($Type -eq 'maze') {
             '--radius', "$Radius",
             '--name', $L.Name,
             '--out-dir', $Out,
+            '--game', $Game,
             '--weather', $Weather,
             '--time-of-day', $TimeOfDay
         )
