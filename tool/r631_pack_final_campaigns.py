@@ -36,6 +36,62 @@ R627 = ROOT / "_r627_work"
 R624 = ROOT / "_r624_work"
 R626 = ROOT / "_r626_work"
 R633 = ROOT / "_r633_work"  # 【R633】终局/换关链路修复后的 city/metro 正式产物根目录
+R634 = ROOT / "_r634_work"  # 【R634】运行时冒烟发现六包缺 maps/credits.bsp，从旧包/新工作区提取后作为必备条目打入
+
+
+def resolve_credits_bsp() -> tuple[Path, str]:
+    """查找终局 `credits` 地图依赖的 maps/credits.bsp，返回 (路径, 来源说明)。
+
+    【R634 修复】R633 重打时游戏侧 `left4dead2\\maps\\credits.bsp` 已缺失，旧打包器只在
+    Test-Path 成功时才拷贝，于是六套正式 VPK 全部漏掉 credits.bsp；实机测试发现
+    `credits` 地图不存在/不在包内时终局会找不到目标地图。这里强制解析并校验 VBSP
+    魔数：优先游戏侧，其次 R634 从旧 addon 提取并经六包同哈希验证的副本，再次本地
+    共享缓存；都没有时最后尝试从旧 `all15_*_campaign.vpk` 内的 `maps/credits.bsp`
+    （1,398,632 B，六旧包 SHA256 一致）提取到 `_r631_pack\\_shared`。
+    仍然找不到时直接抛错，绝不静默打出缺失终局地图的交付包。
+
+    【R634 实测边界】本机游戏本体未自带 credits 地图，且实测三章地图后继续加载第 4 张
+    地图会触发引擎 VPK 512 上限（Host_Changelevel 与 Host_NewGame 均复现）；因此
+    `credits.bsp` 只保证终局目标地图可寻址，不等于本机 4 连图实机链已通过，详见
+    `reports\\r634_runtime_smoke.md`。
+    """
+    candidates = [
+        (GAME / "left4dead2" / "maps" / "credits.bsp", "game_side_maps"),
+        (R634 / "credits_src" / "credits.bsp", "r634_extracted_from_legacy_addon"),
+        (OUT / "_shared" / "credits.bsp", "r631_pack_shared"),
+    ]
+    for path, source in candidates:
+        if path.is_file():
+            with path.open("rb") as fh:
+                if fh.read(4) != b"VBSP":
+                    raise RuntimeError(f"credits.bsp 魔数不是 VBSP：{path}")
+            return path, source
+    # 兜底：从旧 all15 战役包中提取同一份官方 credits 地图，写入共享缓存供后续复用
+    addons_dir = GAME / "left4dead2" / "addons"
+    for old_vpk in sorted(addons_dir.glob("all15_*_campaign.vpk")):
+        try:
+            vpk = VPK(str(old_vpk))
+        except Exception:
+            continue
+        hit = None
+        for fi in vpk:
+            name = str(getattr(fi, "filename", fi)).replace("\\", "/").lower()
+            if name == "maps/credits.bsp":
+                hit = fi
+                break
+        if hit is None:
+            continue
+        data = hit.read() if hasattr(hit, "read") else bytes(hit)
+        if data[:4] != b"VBSP":
+            continue
+        shared = OUT / "_shared" / "credits.bsp"
+        shared.parent.mkdir(parents=True, exist_ok=True)
+        shared.write_bytes(data)
+        return shared, f"extracted_from_{old_vpk.name}"
+    raise FileNotFoundError(
+        "缺少 maps/credits.bsp：游戏侧、_r634_work\\credits_src 与旧 all15 addon 均未找到；"
+        "拒绝打出缺少终局目标地图的交付包"
+    )
 
 # 六类战役配置：标题/地图顺序/章节展示名沿用 R624 发布口径
 TYPES = {
@@ -238,7 +294,7 @@ def norm_script_seed(text: str) -> str:
     return SEED_HINT_RE.sub("SEED_HINT = <resolved-r631>", text.replace("\r\n", "\n"))
 
 
-def pack_type(t: str, cfg: dict, official_index: set[str]):
+def pack_type(t: str, cfg: dict, official_index: set[str], credits_path: Path, credits_src: str):
     """打包单个战役：找闭包→解决已知冲突→校验官方依赖→vpk.exe→逐字节核对。"""
     print(f"==== PACK {t} ====", flush=True)
     out_dir = OUT / t
@@ -304,6 +360,12 @@ def pack_type(t: str, cfg: dict, official_index: set[str]):
                     conflicts.append({"rel": rel, "kept": str(kept), "dropped": str(p)})
                     continue
                 entries[rel] = (p, "asset")
+
+    # 【R634】末关 c3 的终局目标是 `credits` 地图，必须随每套 VPK 自带
+    # maps/credits.bsp；否则只装单个 VPK 的玩家机在 c3 终局会找不到目标地图。
+    if "maps/credits.bsp" in entries:
+        raise RuntimeError("maps/credits.bsp 与地图资产条目冲突，需人工核查")
+    entries["maps/credits.bsp"] = (credits_path, "credits")
 
     # 2) VMF 实际引用的自定义材质闭包（.assets 优先，其次 repo/materials）
     asset_roots = []
@@ -471,6 +533,7 @@ def pack_type(t: str, cfg: dict, official_index: set[str]):
         f"其他 {sum(v for k, v in counts.items() if k not in ('bsp', 'nav', 'vmt', 'vtf'))}\n"
         f"- 安装：把 {base}.vpk 复制到 `addons` 目录；missions 文本已随包挂载，无需手动复制。\n"
         f"- 卸载：移除 `addons\\{base}.vpk` 即可。\n"
+        f"- 终局收尾：包内自带 `maps\\credits.bsp`（1,398,632 B），不依赖游戏侧或外部旧 addon 的 credits 地图。\n"
         + dep_note + resolved_note
     )
     meta["README_INSTALL.txt"] = readme
@@ -497,6 +560,9 @@ def pack_type(t: str, cfg: dict, official_index: set[str]):
     manifest_obj = {
         "type": t,
         "base": base,
+        "credits_bsp": {"vpk_path": "maps/credits.bsp", "source": str(credits_path),
+                        "origin": credits_src, "bytes": credits_path.stat().st_size,
+                        "sha256": sha256_file(credits_path)[1]},
         "entries": manifest,
         "conflicts": conflicts,
         "resolved_conflicts": resolved_conflicts,
@@ -555,6 +621,7 @@ def pack_type(t: str, cfg: dict, official_index: set[str]):
     summary = {
         "type": t, "vpk": str(old_vpk), "bytes": vbytes, "sha256": vsha,
         "entries": len(manifest), "kinds": dict(Counter(e["kind"] for e in manifest)),
+        "credits_sha256": sha256_file(credits_path)[1], "credits_source": credits_src,
         "conflicts": len(conflicts), "resolved_conflicts": len(resolved_conflicts),
         "missing_texture_refs": len(missing_refs),
         "official_texture_refs": sorted(official_textures),
@@ -584,9 +651,11 @@ def main():
             raise SystemExit(f"未知类型：{t}")
     OUT.mkdir(parents=True, exist_ok=True)
     official_index = load_official_index()
+    credits_path, credits_src = resolve_credits_bsp()
+    print(f"[R634] credits.bsp = {credits_path} ({credits_path.stat().st_size} B, source={credits_src})", flush=True)
     rows = []
     for t in ts:
-        rows.append(pack_type(t, TYPES[t], official_index))
+        rows.append(pack_type(t, TYPES[t], official_index, credits_path, credits_src))
     # --only 时只更新对应类型的 summary 行；全量时重写总表
     summary_path = OUT / "six_pack_summary_r631.json"
     if args.only and summary_path.is_file():
