@@ -1,0 +1,535 @@
+{
+  "round": "R633",
+  "purpose": "六类 18 图终局 relay / 换关链路静态复核与受影响旧 BSP 重编收口",
+  "audit_before": {
+    "path": "D:\\L4D2_Work\\_r633_work\\audit_before_rebuild.json",
+    "summary": {
+      "total": 18,
+      "pass": 13,
+      "fail": 5,
+      "affected": [
+        "metro_c1",
+        "metro_c2",
+        "city_c1",
+        "city_c2",
+        "city_c3"
+      ],
+      "by_mechanism": {
+        "changelevel_trigger": {
+          "total": 8,
+          "pass": 6,
+          "fail": 2
+        },
+        "finale_relay": {
+          "total": 4,
+          "pass": 1,
+          "fail": 3
+        },
+        "maze_exit": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "bridge_exit": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        }
+      },
+      "all_pass": false
+    }
+  },
+  "audit_after": {
+    "path": "D:\\L4D2_Work\\repo\\reports\\r633_finale_relay_audit.json",
+    "summary": {
+      "total": 18,
+      "pass": 18,
+      "fail": 0,
+      "affected": [],
+      "by_mechanism": {
+        "changelevel_trigger": {
+          "total": 8,
+          "pass": 8,
+          "fail": 0
+        },
+        "finale_relay": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0
+        },
+        "maze_exit": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "bridge_exit": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        }
+      },
+      "all_pass": true
+    },
+    "by_mechanism": {
+      "changelevel_trigger": {
+        "total": 8,
+        "pass": 8,
+        "fail": 0
+      },
+      "finale_relay": {
+        "total": 4,
+        "pass": 4,
+        "fail": 0
+      },
+      "maze_exit": {
+        "total": 3,
+        "pass": 3,
+        "fail": 0
+      },
+      "bridge_exit": {
+        "total": 3,
+        "pass": 3,
+        "fail": 0
+      }
+    }
+  },
+  "city": {
+    "city_c1": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.vmf",
+        "bytes": 11118622,
+        "sha256": "5C30B9F1551AF5C1DDD102B24A59DFC0DB99C31199AB2D6175727627AE3474A9"
+      },
+      "bsp_final_baked": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.bsp",
+        "bytes": 65865496,
+        "sha256": "0B5B1CD7ACFF507749B37DD9E07C1B38C06C1740F6D65C4C2B4DECB4C67C7E9B"
+      },
+      "bsp_prebake": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.prebake.bsp",
+        "bytes": 46020788,
+        "sha256": "5F1C936B6B87194F3ACC579F1737950F786700ABBB1B59C6AE5BC25D8C9DD0C4"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.nav",
+        "bytes": 9371796,
+        "sha256": "9ACE27AE8024A28A63C034C6E394864DBC439FA4B499FDF071B87A98742C1289"
+      },
+      "compile": {
+        "vbsp_s": 11.37,
+        "vbsp_tries": 6,
+        "vvis_s": 6.57,
+        "vrad_s": 388.32,
+        "total_s": 406.26
+      },
+      "bake": {
+        "elapsed_s": 22
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0
+      }
+    },
+    "city_c2": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c2\\gen\\city_c2.vmf",
+        "bytes": 10460543,
+        "sha256": "88759C114CB72104ACAF932F9BBE4C9F8F69B18E253EA2B9BA890058C0B109A4"
+      },
+      "bsp_final_baked": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c2\\gen\\city_c2.bsp",
+        "bytes": 62238316,
+        "sha256": "11166FC79FC1C931B1B27C40D2EA0F92A7951CDF4F04C4037A2521BF8BFDC48C"
+      },
+      "bsp_prebake": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c2\\gen\\city_c2.prebake.bsp",
+        "bytes": 42393336,
+        "sha256": "0F9DBFFD5BAFD50C1C89002383ECE0BD3C3E9C67E9780DFD9B72E83E8D4F2CDB"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c2\\gen\\city_c2.nav",
+        "bytes": 17581327,
+        "sha256": "6D12BEBFDD2FF9310006FFDCC5ACB44C786C7BCD8199DE2D9365E0D28ED307CA"
+      },
+      "compile": {
+        "vbsp_s": 10.22,
+        "vbsp_tries": 6,
+        "vvis_s": 4.87,
+        "vrad_s": 243.95,
+        "total_s": 259.03999999999996
+      },
+      "bake": {
+        "elapsed_s": 20
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0
+      }
+    },
+    "city_c3": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c3\\gen\\city_c3.vmf",
+        "bytes": 12327880,
+        "sha256": "619B277CFF4775393227307CB67B2CA458EF729A80351BE7A6EECABB2130525A"
+      },
+      "bsp_final_baked": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c3\\gen\\city_c3.bsp",
+        "bytes": 54329000,
+        "sha256": "3E3B20DE7A5A7641240B0A0A6936545F6DD7B6FC4EB0FBA710C3012AEF545574"
+      },
+      "bsp_prebake": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c3\\gen\\city_c3.prebake.bsp",
+        "bytes": 34484016,
+        "sha256": "2C9623E5FCAF148D27FD54405314B5C8CC5144CC8BDAAAA4F7A0ED5EBD410A1C"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\city\\c3\\gen\\city_c3.nav",
+        "bytes": 11155126,
+        "sha256": "EA9D781D9D2CF04D8E89E1CDECD0296AB8C0CDD7B14DD318ACDEDF1BEEC2AAC2"
+      },
+      "compile": {
+        "vbsp_s": 9.79,
+        "vbsp_tries": 6,
+        "vvis_s": 2.09,
+        "vrad_s": 237.81,
+        "total_s": 249.69
+      },
+      "bake": {
+        "elapsed_s": 21
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0
+      }
+    }
+  },
+  "metro": {
+    "metro_c1": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c1.vmf",
+        "bytes": 4917493,
+        "sha256": "0027984BF22705B0102A940FA754E252DB39C792B4EC9299867624885C369748"
+      },
+      "bsp_compiled": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c1.bsp",
+        "bytes": 14630944,
+        "sha256": "3EBA21D4386E2A7FF531EF04B39ED0AEEAA244B261444DAB2ABC3CCAD292CA32"
+      },
+      "bsp_dictfix": {
+        "path": "D:\\L4D2_Work\\_r633_work\\dictfix\\bsp\\metro_c1.bsp",
+        "bytes": 16124328,
+        "sha256": "CD527F39388FCDB735F0B635C1B832825ACFEC6EEA0953980F7984F28D255822"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c1.nav",
+        "bytes": 1361092,
+        "sha256": "EEBECF70ADF2D9A8C5D3539CAEB8B04E41D597D355D03ACB8EE6B549F4E98CFF"
+      },
+      "compile": {
+        "exit": 0,
+        "sec": 106.6,
+        "stage": {
+          "vbsp_s": 1.86,
+          "vbsp_tries": 6,
+          "vvis_s": 35.96,
+          "vrad_s": 56.84,
+          "total_s": 94.66
+        }
+      },
+      "dictfix": {
+        "new_bytes": 16124328,
+        "delta": 1493384,
+        "dict": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      }
+    },
+    "metro_c2": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c2.vmf",
+        "bytes": 4863542,
+        "sha256": "0513E478AAE6F39F3CE8551B3459869158728DA6F05F06B622FBE38C7A449F08"
+      },
+      "bsp_compiled": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c2.bsp",
+        "bytes": 14780980,
+        "sha256": "97A956BC51ACAFB0420E422CAB7AFFE274CB4384371F6398136C69F2BED4D6A8"
+      },
+      "bsp_dictfix": {
+        "path": "D:\\L4D2_Work\\_r633_work\\dictfix\\bsp\\metro_c2.bsp",
+        "bytes": 16274364,
+        "sha256": "16BBF4ADD3710CAE14E7E3E743637B2CEFA112AFB5DD54C4F3297F66CD0939B4"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c2.nav",
+        "bytes": 1280257,
+        "sha256": "3D1839B88E68E7C46A2D792D42B973539E6D6FA00B121FAE60F730B81C7682B9"
+      },
+      "compile": {
+        "exit": 0,
+        "sec": 108.2,
+        "stage": {
+          "vbsp_s": 1.97,
+          "vbsp_tries": 6,
+          "vvis_s": 42.13,
+          "vrad_s": 51.64,
+          "total_s": 95.74000000000001
+        }
+      },
+      "dictfix": {
+        "new_bytes": 16274364,
+        "delta": 1493384,
+        "dict": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      }
+    },
+    "metro_c3": {
+      "vmf": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c3.vmf",
+        "bytes": 4942716,
+        "sha256": "0E55765BAB29DAF738A440440CF75CBEAAF4323BFDCB218221ADBD1EA1CCA225"
+      },
+      "bsp_compiled": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\metro_c3.bsp",
+        "bytes": 14847088,
+        "sha256": "BFA35A0A4D633D52AA26AD2C94D922AB31AC35798A6E333FF56E415F7AE8F496"
+      },
+      "bsp_dictfix": {
+        "path": "D:\\L4D2_Work\\_r633_work\\dictfix\\bsp\\metro_c3.bsp",
+        "bytes": 16340472,
+        "sha256": "3ABBA62E26F737961EFDFFB8852280E6F3AB2F1FE032F414707537A87186CA92"
+      },
+      "nav": {
+        "path": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c3.nav",
+        "bytes": 1550536,
+        "sha256": "EFD0407C8C550FAA6637646F3B53FDC6C182120F70B21D1F686072EF54062506"
+      },
+      "compile": {
+        "exit": 0,
+        "sec": 106.8,
+        "stage": {
+          "vbsp_s": 1.95,
+          "vbsp_tries": 6,
+          "vvis_s": 35.18,
+          "vrad_s": 57.26,
+          "total_s": 94.39
+        }
+      },
+      "dictfix": {
+        "new_bytes": 16340472,
+        "delta": 1493384,
+        "dict": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        }
+      }
+    }
+  },
+  "nav_gate": [
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.nav",
+      "pass": true,
+      "areas": 6388,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\city\\c2\\gen\\city_c2.nav",
+      "pass": true,
+      "areas": 8531,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\city\\c3\\gen\\city_c3.nav",
+      "pass": true,
+      "areas": 6761,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c1.nav",
+      "pass": true,
+      "areas": 1591,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c2.nav",
+      "pass": true,
+      "areas": 1514,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r633_work\\metro\\nav\\metro_c3.nav",
+      "pass": true,
+      "areas": 1685,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "worst_blocks": [],
+      "reason": "通过"
+    }
+  ],
+  "six_pack": {
+    "packs": [
+      {
+        "type": "island",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\island\\island_r631_campaign.vpk",
+        "bytes": 221995888,
+        "sha256": "A7EAE6EBC051BBF556014F7B2AB5B8EC9171431E3E68F932680899D375D20B18",
+        "entries": 65,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      },
+      {
+        "type": "wheat",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\wheat\\wheat_r631_campaign.vpk",
+        "bytes": 195461327,
+        "sha256": "CF499F51DE042C138B769BCEC8941AF5F6E9C2AFCD57635832336F13F9EE0A13",
+        "entries": 74,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      },
+      {
+        "type": "maze",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\maze\\maze_r631_campaign.vpk",
+        "bytes": 96450065,
+        "sha256": "B41690EE157C6E302D1CA884B9FEB8662ECAACDB0095883B07CC9FEE241732A4",
+        "entries": 21,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      },
+      {
+        "type": "metro",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+        "bytes": 109220468,
+        "sha256": "06A1F168AF8001CB2A5E2EC9D6DB8F9F9684507C1A174715D3FAE06DE3B353D3",
+        "entries": 83,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      },
+      {
+        "type": "bridge",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\bridge\\bridge_r631_campaign.vpk",
+        "bytes": 48765302,
+        "sha256": "A3DE50B08B18B8D9D504B0A533ACDEB33A5DEAAAECAC132AC3CC4F4927334570",
+        "entries": 23,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      },
+      {
+        "type": "city",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\city\\city_r631_campaign.vpk",
+        "bytes": 441593190,
+        "sha256": "A9DBCA0FB5F5DED99A1E639186C3B0215074E508580D72D5D1D28D0BDCE58899",
+        "entries": 146,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "ALL_MATCH": true,
+        "warnings_clean": true
+      }
+    ],
+    "total_bytes": 1113486240,
+    "total_entries": 412,
+    "all_match_count": 6
+  }
+}

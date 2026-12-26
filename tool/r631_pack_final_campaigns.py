@@ -35,6 +35,7 @@ OUT = ROOT / "_r631_pack"
 R627 = ROOT / "_r627_work"
 R624 = ROOT / "_r624_work"
 R626 = ROOT / "_r626_work"
+R633 = ROOT / "_r633_work"  # 【R633】终局/换关链路修复后的 city/metro 正式产物根目录
 
 # 六类战役配置：标题/地图顺序/章节展示名沿用 R624 发布口径
 TYPES = {
@@ -136,20 +137,23 @@ def load_official_index() -> set[str]:
 
 
 def map_paths(t: str, m: str):
-    """返回 (VMF, BSP, NAV, 资产目录列表)：metro 取 R629/R630 最终产物，其余沿用 R628 终态。"""
-    # 【R631 最终口径】metro 在 R629/R630 完成 M26 收口：c1/c3 最终字典修复 BSP 与剪枝 NAV
-    # 在 _r629_work；c2 在 R630 降灯后重建了 BSP/NAV（VMF 仅 8 行灯光变化），故单独取 _r630_work。
+    """返回 (VMF, BSP, NAV, 资产目录列表)：city/metro 取 R633 终局与换关链路修复后的正式产物，其余沿用 R628/R618 终态。"""
+    # 【R633 修复口径】metro_c1/c2 补齐 --next-map 换关、全三图重新编译并字典回写；
+    # BSP 取 _r633_work\dictfix\bsp，NAV 用原终审拓扑仅对齐 BSP 大小头，VMF 为 R633 最终修补版；
+    # 资产目录沿用 R629/R630（仅终局命令字符串变化，材质/脚本资产不变）。
     if t == "metro":
-        if m == "metro_c2":
-            base = ROOT / "_r630_work" / "metro"
-            bsp = ROOT / "_r630_work" / "dictfix" / "bsp" / f"{m}.bsp"
-            nav = ROOT / "_r630_work" / "nav" / f"{m}.nav"
-        else:
-            base = ROOT / "_r629_work" / "metro"
-            bsp = ROOT / "_r629_work" / "dictfix" / "bsp" / f"{m}.bsp"
-            nav = ROOT / "_r629_work" / "nav" / f"{m}.nav"
+        old_base = (ROOT / "_r630_work" / "metro") if m == "metro_c2" else (ROOT / "_r629_work" / "metro")
+        base = R633 / "metro"
         vmf = base / f"{m}.vmf"
-        assets = [base / f"{m}.assets"]
+        bsp = R633 / "dictfix" / "bsp" / f"{m}.bsp"
+        nav = base / "nav" / f"{m}.nav"
+        assets = [old_base / f"{m}.assets"]
+        return vmf, bsp, nav, assets
+    # 【R633 修复口径】city 三图用当前生成器重建 VMF（c1/c2 仅去 FinaleRelay StartDisabled，
+    # c3 自动搜索净空撤离车道恢复 TruckProp/TruckPath01–06），R633 重编 + 烘焙 + NAV 对齐。
+    if t == "city":
+        base = R633 / "city" / f"c{m[-1]}" / "gen"
+        vmf, bsp, nav, assets = base / f"{m}.vmf", base / f"{m}.bsp", base / f"{m}.nav", [base / f"{m}.assets"]
         return vmf, bsp, nav, assets
     # 【R618 收口】海岛 c3 终局灯塔空心化与码头迁至东南登陆滩后重建：
     # VMF/素材取 _r618_work\build 新生成物，BSP/NAV 取 _r618_work\dictfix 的最终字典修复版；
@@ -168,9 +172,6 @@ def map_paths(t: str, m: str):
     fixed_nav = ROOT / "_r628_work" / "dictfix" / "nav" / f"{m}.nav"
     if t == "island":
         base = R624 / "island"
-        vmf, bsp, nav, assets = base / f"{m}.vmf", base / f"{m}.bsp", R627 / "nav" / f"{m}.nav", [base / f"{m}.assets"]
-    elif t == "city":
-        base = R626 / "city" / f"c{m[-1]}" / "gen"
         vmf, bsp, nav, assets = base / f"{m}.vmf", base / f"{m}.bsp", R627 / "nav" / f"{m}.nav", [base / f"{m}.assets"]
     elif t == "wheat":
         # 【R628】wheat_c2 修复晾晒亭立柱非法材质 "[object Object]" 后重建；

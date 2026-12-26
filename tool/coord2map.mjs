@@ -7654,8 +7654,61 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 海岛 c3 的特殊撤离：无线电在灯塔室内，救生艇停在码头末端；
       // 触发无线电后开放码头登船检测，玩家走到码头末端触发结局，而不是在内陆叫来一辆卡车。
       const _dock = opt._islandDock || _site;
-      const tx = _isIslandBoat ? _dock.x : ex + 360;
-      const ty = _isIslandBoat ? _dock.y : ey;
+      // 【R633 终局链路修复】城市 c3（wide 形状）终点贴近东边界，旧版固定 tx=ex+360 会把载具刷到
+      // 可玩区外：path_track01/02 与 TruckProp 被出界/埋实体过滤丢弃，TruckCheck 也在玩家到不了的
+      // 边界外。这里改为在终点周围寻找完全位于 inRegion 内、沿街净空的 6 节点直线撤离车道；
+      // 第一候选严格复刻旧版正东口径（c1/c2 车道通畅时坐标逐位不变），旧口径失效才搜索 8 方向。
+      let _evacDx = 1, _evacDy = 0, _evacStep = 0;
+      let _evacTx = ex + 360, _evacTy = ey;
+      let _evacLaneFound = false;
+      let _evacLegacy = false; // true=沿用旧版正东均分公式，保证 c1/c2 节点坐标逐位复刻
+      const _evacClear = 96; // 车道两侧净空：车体半宽 16u + 建筑 AABB/边界安全余量
+      const _evacLaneAt = (px, py) => inRegion([px, py])
+        && inRegion([px - _evacClear, py]) && inRegion([px + _evacClear, py])
+        && inRegion([px, py - _evacClear]) && inRegion([px, py + _evacClear]);
+      const _evacLaneOk = (sx, sy, dx, dy, step, segs) => {
+        if (!_evacLaneAt(sx, sy)) return false;
+        // 6 节点 + 每段中点均检：既不出可玩区，也不压建筑占地 AABB（occAt）
+        for (let k = 0; k <= segs * 2; k++) {
+          const d = (step * k) / 2;
+          const px = sx + dx * d, py = sy + dy * d;
+          if (!_evacLaneAt(px, py) || occAt(px, py, _evacClear)) return false;
+        }
+        return true;
+      };
+      if (!_isIslandBoat && !_useLhFinale) {
+        const _legacyX1 = RECT[2] - 512;
+        const _legacyStep = (_legacyX1 - (ex + 360)) / 5;
+        // 候选 1：旧版正东方向原坐标，保证 c1/c2 行为/几何逐位不变。
+        // 注意 c1/c2 的终点已贴近东缘，旧步长只有约 31.5/17.4u，阈值须低于 17.4 才不会被误判。
+        if (_legacyStep > 4 && _evacLaneOk(ex + 360, ey, 1, 0, _legacyStep, 5)) {
+          _evacDx = 1; _evacDy = 0; _evacStep = _legacyStep;
+          _evacTx = ex + 360; _evacTy = ey; _evacLaneFound = true; _evacLegacy = true;
+        } else {
+          // 候选 2：8 个方向 × 半径 360/420/480/540 × 步长 158.4→96 递减，选第一条完整净空直线车道
+          const _dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+          const _steps = [158.4, 144, 128, 112, 96];
+          let _bestLane = null;
+          for (const [ux, uy] of _dirs) {
+            const L = Math.hypot(ux, uy), dx = ux / L, dy = uy / L;
+            for (const rad of [360, 420, 480, 540]) {
+              const sx = ex + dx * rad, sy = ey + dy * rad;
+              let st = 0;
+              for (const candStep of _steps) {
+                if (_evacLaneOk(sx, sy, dx, dy, candStep, 5)) { st = candStep; break; }
+              }
+              if (st > 0) { _bestLane = { dx, dy, st, sx, sy, rad }; break; }
+            }
+            if (_bestLane) break;
+          }
+          if (_bestLane) {
+            _evacDx = _bestLane.dx; _evacDy = _bestLane.dy; _evacStep = _bestLane.st;
+            _evacTx = _bestLane.sx; _evacTy = _bestLane.sy; _evacLaneFound = true;
+          }
+        }
+      }
+      const tx = _isIslandBoat ? _dock.x : _evacTx;
+      const ty = _isIslandBoat ? _dock.y : _evacTy;
       const tz = _isIslandBoat ? (_dock.z + 22) : H(tx, ty);
       // 非海岛才铺 path_track；日志里也会引用节点数，所以这里先给出 0/6。
       const nodes = _isIslandBoat ? 0 : 6;
@@ -7735,17 +7788,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           origin: `${r2(tx)} ${r2(ty)} ${r2(tz)}`, angles: "0 0 0",
           StartDisabled: "1", disableshadows: "1", solid: "6",
         });
-        // 4) path_track 链：从载具起点到地图东侧边缘
+        // 4) path_track 链：旧版从载具起点沿正东到地图东缘；R633 起改用上面搜索到的
+        //    净空直线撤离车道（legacy 模式公式逐位等价旧版；fallback 模式按方向/步长铺设）。
         const nodes = 6;
-        const x1 = RECT[2] - 512;
         for (let i = 0; i < nodes; i++) {
-          const px = tx + ((x1 - tx) * i) / (nodes - 1);
-          const pz = H(px, ty);
+          const px = _evacLegacy ? tx + (((RECT[2] - 512) - tx) * i) / (nodes - 1) : tx + _evacDx * _evacStep * i;
+          const py = _evacLegacy ? ty : ty + _evacDy * _evacStep * i;
+          const pz = H(px, py);
           const kv = {
             targetname: `TruckPath${String(i + 1).padStart(2, "0")}`,
             // path_track 的 origin 会成为 func_train 的**原点位置**，必须和刷体中心同高，
             // 否则车一启动就往上跳 40 单位（原来写的 pz+48 就是悬空的）。
-            origin: `${r2(px)} ${r2(ty)} ${r2(pz + 8)}`,
+            origin: `${r2(px)} ${r2(py)} ${r2(pz + 8)}`,
             speed: "300",
           };
           if (i < nodes - 1) kv.target = `TruckPath${String(i + 2).padStart(2, "0")}`;
@@ -7753,6 +7807,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.entity("path_track", kv, i === nodes - 1 ? [["OnPass", "FinaleRelay2", "Trigger"]] : null);
           stats.finaleEntities.path_track++;
         }
+        // 【R633】把最终撤离车道写入生成统计，便于 R633 静态审计/报告核对是否走旧口径或自动搜索
+        stats.finaleRoute = {
+          mode: _evacLegacy ? "legacy_east" : (_evacLaneFound ? "auto_lane" : "legacy_unchecked"),
+          tx: Number(r2(tx)), ty: Number(r2(ty)), dx: Number(_evacDx.toFixed(4)), dy: Number(_evacDy.toFixed(4)),
+          step: Number((_evacStep || 0).toFixed(2)), nodes,
+        };
+        log(`终局撤离车道：${stats.finaleRoute.mode} 起点=(${Math.round(tx)},${Math.round(ty)}) 方向=(${_evacDx.toFixed(2)},${_evacDy.toFixed(2)}) 步长=${stats.finaleRoute.step}u`);
       } else {
         // 海岛救援船已经在 island 图层放在码头末端（prop_static，静态小船模型）。
         // 不再生成第二个 prop_dynamic：boat001 / 救援拖船在这个位置都会让引擎拿
