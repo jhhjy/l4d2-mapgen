@@ -7,7 +7,8 @@
 #   - 输入地图名 base_name，产出 base_name_c1 / _c2 / _c3；不覆盖现有 15 图资产。
 #   - 非迷宫类型调用 tool/coord2map.mjs，三关各跑一次，用 --next-map 写换关。
 #   - 迷宫调用 tool/make_maze_alone.py，三关用不同主题/种子，生成后把
-#     出口的 changelevel credits 改成下一关；c3 保持 credits。
+#     出口的 changelevel credits 改成下一关；c3 改为同图 game_end.EndGame 原地收尾。
+#   - 桥类同理：c1/c2 指向下一关，c3 改为同图 game_end.EndGame，不再依赖第 4 张 credits。
 #   - 默认只出 VMF；加 -Compile 才编译 BSP，加 -Package 才打包 VPK。
 #   - 加 -ReuseArtifacts（必须配 -Package/-Install）则跳过生成与编译，直接打包输出目录里
 #     现成的 BSP/NAV（R326 M1-05b：解决 -Package 重跑生成器、把刚做好的 NAV 作废的老问题）。
@@ -160,6 +161,37 @@ function Invoke-EnsureEnvSun([string]$Path) {
     $res = & $Node $sun --apply $Path 2>&1
     if ($LASTEXITCODE -ne 0) { throw ("env_sun 补齐失败：{0}" -f (($res | Out-String).Trim())) }
     foreach ($line in @($res)) { if ("$line".Trim()) { Write-Host ("  " + $line) -ForegroundColor DarkGray } }
+}
+
+# 【R635】迷宫/桥类末关收尾转换：把 point_servercommand 的 changelevel credits 输出
+# 替换为同图 game_end.EndGame（VMF 连接用 0x1B 分隔），并补一个唯一 id 的 game_end 实体。
+# 这样战役第三关踩出口后原地进入终局结算，不再加载第 4 张 credits 地图。
+function Convert-FinaleExitToGameEnd {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$CommandName,
+        [Parameter(Mandatory = $true)][string]$EndName
+    )
+    $raw = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $esc = [string][char]0x1b
+    $oldConn = $CommandName + $esc + 'Command' + $esc + 'changelevel credits' + $esc + '0' + $esc + '-1'
+    $newConn = $EndName + $esc + 'EndGame' + $esc + $esc + '0' + $esc + '-1'
+    if ($raw.Contains($newConn)) { return }
+    if (-not $raw.Contains($oldConn)) { throw ("终局 VMF 未找到预期的 changelevel credits 连接：{0}（{1}）" -f $Path, $CommandName) }
+    # 确认同图 game_end 实体存在；不存在则取当前最大 id + 1 追加到 cameras 段之前
+    if ($raw -notmatch ('"targetname"\s+"' + [regex]::Escape($EndName) + '"')) {
+        $ids = [regex]::Matches($raw, '"id"\s+"(\d+)"') | ForEach-Object { [int]$_.Groups[1].Value }
+        $maxId = 0
+        if ($ids.Count -gt 0) { $maxId = ($ids | Measure-Object -Maximum).Maximum }
+        $newId = $maxId + 1
+        $block = "entity`n{`n`t`"id`" `"$newId`"`n`t`"classname`" `"game_end`"`n`t`"targetname`" `"$EndName`"`n}`n"
+        $m = [regex]::Match($raw, '(?m)^cameras\r?\n\{')
+        if (-not $m.Success) { throw ("终局 VMF 未找到 cameras 段，无法插入 game_end：{0}" -f $Path) }
+        $raw = $raw.Insert($m.Index, $block)
+    }
+    $raw = $raw.Replace($oldConn, $newConn)
+    if ($raw -match 'changelevel credits') { throw ("终局 VMF 仍残留 changelevel credits：{0}" -f $Path) }
+    [IO.File]::WriteAllText($Path, $raw, (New-Object System.Text.UTF8Encoding($false)))
 }
 
 # ---------------------------------------------------------------------
@@ -678,7 +710,7 @@ if ($Type -eq 'maze') {
             if (Test-Path -LiteralPath $srcStats) { Move-Item -LiteralPath $srcStats -Destination (Join-Path $Out ($L.Name + '.gen.stats.json')) -Force }
         }
 
-        # 非末关把出口的 credits 改成下一关；这是迷宫生成器当前唯一的换关点。
+        # 非末关把出口的 credits 改成下一关；末关改为同图 game_end.EndGame 原地收尾（R635）。
         if ($L.Next -ne '') {
             $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
             if ($raw -notmatch 'changelevel credits') { throw "迷宫 VMF 未找到 changelevel credits：$($L.Name)" }
@@ -686,6 +718,8 @@ if ($Type -eq 'maze') {
             # R621：VMF 必须写 UTF-8 无 BOM（Windows PowerShell 5 的 Set-Content -Encoding utf8 会写 BOM，
         # 实测 vbsp 遇到 BOM 会卡在 Loading VMF 阶段空转；WriteAllText 在 PS5/PS7 行为一致）。
         [IO.File]::WriteAllText($vmf, $raw, (New-Object System.Text.UTF8Encoding($false)))
+        } else {
+            Convert-FinaleExitToGameEnd -Path $vmf -CommandName 'maze_exit_cmd' -EndName 'maze_game_end'
         }
 
         # 【R506 A1】Python 生成的迷宫 VMF 由多段拼接，必须在这里做全局 id 归一（幂等）。
@@ -761,7 +795,8 @@ if ($Type -eq 'maze') {
         } finally { Pop-Location }
         if (-not (Test-Path -LiteralPath $vmf)) { throw "桥类 VMF 未生成：$vmf" }
 
-        # 非末关：把出口的 changelevel 指向下一关（生成器按 --next 写，这里兜底校验）
+        # 非末关：把出口的 changelevel 指向下一关（生成器按 --next 写，这里兜底校验）；
+        # 末关：改为同图 game_end.EndGame 原地收尾，不再 changelevel credits（R635）。
         if ($L.Next -ne '') {
             $raw = Get-Content -LiteralPath $vmf -Raw -Encoding utf8
             if ($raw -notmatch ('changelevel ' + [regex]::Escape($L.Next))) {
@@ -770,6 +805,8 @@ if ($Type -eq 'maze') {
         # 实测 vbsp 遇到 BOM 会卡在 Loading VMF 阶段空转；WriteAllText 在 PS5/PS7 行为一致）。
         [IO.File]::WriteAllText($vmf, $raw, (New-Object System.Text.UTF8Encoding($false)))
             }
+        } else {
+            Convert-FinaleExitToGameEnd -Path $vmf -CommandName 'bridge_exit_cmd' -EndName 'bridge_game_end'
         }
 
         Invoke-VmfNormalize $vmf

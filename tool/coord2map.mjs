@@ -7326,8 +7326,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _trig = opt.metro
         ? [_ex - 300, _ey - 300, _ez + 8, _ex + 300, _ey + 300, _ez + 400]
         : [_ex - 700, _ey - 700, _ez + 8, _ex + 700, _ey + 700, _ez + 400];
+      // 【R635】终局关（无有效下一关）不再 changelevel credits 依赖第 4 张地图，
+      // 直接向同图 game_end 发 EndGame 原地进入终局结算；非末关继续换到下一关。
+      const _hasNextMap = Boolean(opt.nextMap) && opt.nextMap !== "credits";
+      const _finaleTouchOut = _hasNextMap
+        ? ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap}`, "0", "-1"]
+        : ["OnStartTouch", "finale_game_end", "EndGame", "", "0", "-1"];
       doc.brushEntity("trigger_multiple", { targetname: "finale_end_trigger", wait: "0", spawnflags: "1" }, _trig, "TOOLS/TOOLSTRIGGER", [
-        ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
+        _finaleTouchOut,
       ]);
       stats.finaleEndTrigger = 1;
     }
@@ -7560,7 +7566,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             : opt.farm
               ? [vx - 250, vy - 250, vz + 4, vx + 250, vy + 250, vz + 280]
               : [vx - 620, vy - 340, vz + 4, vx + 620, vy + 340, vz + 280], "TOOLS/TOOLSNODRAW", [
-            ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
+            // 【R635】末关登车触发同样直接触发同图 game_end.EndGame，避免再换到 credits；
+            // island 的 --finale-rescue 路线不创建 finale_game_end，保持原来的换关命令不变。
+            (!opt.finaleRescue && (!opt.nextMap || opt.nextMap === "credits"))
+              ? ["OnStartTouch", "finale_game_end", "EndGame", "", "0", "-1"]
+              : ["OnStartTouch", "finale_endcmd", "Command", `changelevel ${opt.nextMap || "credits"}`, "0", "-1"],
           ]);
         // 载具灯：给金属一点反射，别让它在夜里变成一块黑板
         doc.entity("light", {

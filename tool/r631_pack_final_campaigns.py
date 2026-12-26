@@ -6,6 +6,9 @@
      暖白高光收口后的最终字典修复 BSP 与剪枝 NAV（均含 M26 双废车厢/真锁钥/监控室）；
   2) city 沿用 R626 正式 BSP + R627 最终 NAV，island/bridge/maze/wheat 沿用 R628
      字典修复后的最终 BSP/NAV 与正式 VMF/assets，全部校验 NAV 头 bsp_size；
+  【R635 终局口径】wheat/maze/bridge/metro 四类 c3 不再依赖第 4 张 credits 地图，
+  改为同图 game_end.EndGame 原地收尾；c3 的 VMF/字典 BSP/对齐 NAV 改取 _r635_work
+  正式产物（四图重编、实机触发与门禁均通过），c1/c2 与其余两类地图保持既有终态。
   3) 输出 `_r631_pack\\<type>\\<type>_r631_campaign.vpk`，元数据/安装说明同步 R631，
      srctools 逐条目 SHA256 核对；冲突/缺贴图/缺模型/字节不一致一律非 0。
 
@@ -37,6 +40,7 @@ R624 = ROOT / "_r624_work"
 R626 = ROOT / "_r626_work"
 R633 = ROOT / "_r633_work"  # 【R633】终局/换关链路修复后的 city/metro 正式产物根目录
 R634 = ROOT / "_r634_work"  # 【R634】运行时冒烟发现六包缺 maps/credits.bsp，从旧包/新工作区提取后作为必备条目打入
+R635 = ROOT / "_r635_work"  # 【R635】wheat/maze/bridge/metro 四类 c3 改为同图 game_end.EndGame 原地终局的正式产物根目录
 
 
 def resolve_credits_bsp() -> tuple[Path, str]:
@@ -193,12 +197,20 @@ def load_official_index() -> set[str]:
 
 
 def map_paths(t: str, m: str):
-    """返回 (VMF, BSP, NAV, 资产目录列表)：city/metro 取 R633 终局与换关链路修复后的正式产物，其余沿用 R628/R618 终态。"""
+    """返回 (VMF, BSP, NAV, 资产目录列表)：四类 c3 取 R635 原地 EndGame 终局产物，其余沿用各图既定终态。"""
     # 【R633 修复口径】metro_c1/c2 补齐 --next-map 换关、全三图重新编译并字典回写；
     # BSP 取 _r633_work\dictfix\bsp，NAV 用原终审拓扑仅对齐 BSP 大小头，VMF 为 R633 最终修补版；
     # 资产目录沿用 R629/R630（仅终局命令字符串变化，材质/脚本资产不变）。
     if t == "metro":
         old_base = (ROOT / "_r630_work" / "metro") if m == "metro_c2" else (ROOT / "_r629_work" / "metro")
+        # 【R635】metro_c3 改用同图 EndGame 原地终局的新产物，c1/c2 保持 R633 换关链路终态
+        if m == "metro_c3":
+            base = R635 / "metro"
+            vmf = base / f"{m}.vmf"
+            bsp = R635 / "dictfix" / m / f"{m}.bsp"
+            nav = R635 / "dictfix" / m / "nav" / f"{m}.nav"
+            assets = [old_base / f"{m}.assets"]
+            return vmf, bsp, nav, assets
         base = R633 / "metro"
         vmf = base / f"{m}.vmf"
         bsp = R633 / "dictfix" / "bsp" / f"{m}.bsp"
@@ -244,6 +256,14 @@ def map_paths(t: str, m: str):
     else:
         base = R627 / t
         vmf, bsp, nav, assets = base / f"{m}.vmf", base / f"{m}.bsp", R627 / "nav" / f"{m}.nav", [base / f"{m}.assets"]
+    # 【R635】wheat/maze/bridge 末关 c3 改为同图 game_end.EndGame 原地终局：
+    # VMF、字典 BSP 与已对齐 bsp_size 的 NAV 统一取 _r635_work 的实机/门禁验收产物；
+    # 三类的 .assets 仍沿用各自 R627/R628 终态，避免无关资产漂移。
+    if m in ("wheat_c3", "maze_c3", "bridge_c3"):
+        vmf = R635 / t / f"{m}.vmf"
+        bsp = R635 / "dictfix" / m / f"{m}.bsp"
+        nav = R635 / "dictfix" / m / "nav" / f"{m}.nav"
+        return vmf, bsp, nav, assets
     # 字典修复产物存在则覆盖 BSP/NAV（city 三图本身已带字典，无 dictfix 文件）
     if fixed_bsp.is_file() and fixed_nav.is_file():
         bsp, nav = fixed_bsp, fixed_nav

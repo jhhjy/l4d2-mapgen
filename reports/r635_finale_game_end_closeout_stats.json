@@ -1,0 +1,533 @@
+{
+  "round": "R635",
+  "title": "四类三关战役 c3 原地 EndGame 终局闭环",
+  "generated": "2026-12-26T18:44:22+0800",
+  "user_requirement": [
+    "wheat/maze/metro/bridge 四类 c3 终局不依赖第 4 张 credits 地图，改用同图 game_end.EndGame 原地收尾",
+    "四类 c3 重编/字典回写/NAV 对齐/门禁/重打包/实机验证/报告/提交",
+    "用户中途授权：允许自制材质上传和使用（本轮记录为 R636 后续项，不混入 R635 提交）"
+  ],
+  "main_agent_ruling": [
+    "四类 c3 触发后调用 game_end.EndGame 进入结算，不执行 changelevel credits",
+    "打包器不再以 credits.bsp 作为必要换关依据（包内仍保留可寻址的 credits.bsp，兼容既有六包口径）",
+    "实机图沿用既有实拍作为门禁曝光证据，因为本轮 VMF 只改实体连接/补 game_end，几何与光照不变，并在报告中披露"
+  ],
+  "subagent": "本轮未派子代理",
+  "vmf_patch": {
+    "wheat": {
+      "vmf_bytes": 4274533,
+      "vmf_sha256": "A4D70ACC3A5AE6F2834D948A5C643A4022D505DD17587043CBC0F552F32445A8",
+      "old_vmf_bytes": 4274550,
+      "vmf_diff_lines": 2,
+      "changelevel_credits_count": 0,
+      "EndGame_count": 1,
+      "game_end_entities": 1
+    },
+    "maze": {
+      "vmf_bytes": 4884805,
+      "vmf_sha256": "F702154B6B884A10999E8D54E0879E1DF459DFE32ADA65C9BCC2877ED3EEA9D8",
+      "old_vmf_bytes": 4884745,
+      "vmf_diff_lines": 8,
+      "changelevel_credits_count": 0,
+      "EndGame_count": 1,
+      "game_end_entities": 1
+    },
+    "bridge": {
+      "vmf_bytes": 471952,
+      "vmf_sha256": "1316FAFD21DA6762270F9916734BCE3B12F9C578F87F1DC1F6ACAA3E344F7AE4",
+      "old_vmf_bytes": 471891,
+      "vmf_diff_lines": 8,
+      "changelevel_credits_count": 0,
+      "EndGame_count": 1,
+      "game_end_entities": 1
+    },
+    "metro": {
+      "vmf_bytes": 4942699,
+      "vmf_sha256": "0F833F624D7403DA8F9CD397932300EEB7B5D31BADFE36E5E975DE4443D9A145",
+      "old_vmf_bytes": 4942716,
+      "vmf_diff_lines": 2,
+      "changelevel_credits_count": 0,
+      "EndGame_count": 1,
+      "game_end_entities": 1
+    }
+  },
+  "compile": {
+    "wheat": {
+      "raw_bsp": "D:\\L4D2_Work\\_r635_work\\wheat\\wheat_c3.bsp",
+      "raw_bsp_bytes": 22879392,
+      "vbsp_s": 3.36,
+      "vbsp_tries": 6,
+      "vvis_s": 8.36,
+      "vrad_s": 276.06,
+      "total_s": 287.78,
+      "report": "D:\\L4D2_Work\\_r635_work\\wheat\\logs\\stage_wheat_c3\\stage_compile_report.json"
+    },
+    "maze": {
+      "raw_bsp": "D:\\L4D2_Work\\_r635_work\\maze\\maze_c3.bsp",
+      "raw_bsp_bytes": 25868744,
+      "vbsp_s": 1.39,
+      "vbsp_tries": 6,
+      "vvis_s": 1.46,
+      "vrad_s": 38.97,
+      "total_s": 41.82,
+      "report": "D:\\L4D2_Work\\_r635_work\\maze\\logs\\stage_maze_c3\\stage_compile_report.json"
+    },
+    "bridge": {
+      "raw_bsp": "D:\\L4D2_Work\\_r635_work\\bridge\\bridge_c3.bsp",
+      "raw_bsp_bytes": 2564376,
+      "vbsp_s": 0.53,
+      "vbsp_tries": 6,
+      "vvis_s": 0.28,
+      "vrad_s": 12.58,
+      "total_s": 13.39,
+      "report": "D:\\L4D2_Work\\_r635_work\\bridge\\logs\\stage_bridge_c3\\stage_compile_report.json"
+    },
+    "metro": {
+      "raw_bsp": "D:\\L4D2_Work\\_r635_work\\metro\\metro_c3.bsp",
+      "raw_bsp_bytes": 14847068,
+      "vbsp_s": 2.03,
+      "vbsp_tries": 6,
+      "vvis_s": 34.33,
+      "vrad_s": 57.54,
+      "total_s": 93.9,
+      "report": "D:\\L4D2_Work\\_r635_work\\metro\\logs\\stage_metro_c3\\stage_compile_report.json"
+    }
+  },
+  "dictfix": {
+    "wheat": {
+      "bsp": "_r635_work\\dictfix\\wheat_c3\\wheat_c3.bsp",
+      "bsp_bytes": 24370644,
+      "bsp_sha256": "AC478F40143D13D528356B4548C67F67422469B614313D151452D07343CDDE36",
+      "nav": "_r635_work\\dictfix\\wheat_c3\\nav\\wheat_c3.nav",
+      "nav_bytes": 2118800,
+      "nav_sha256": "EF4B785AEA09380DF49D4E2A846ED6D5FF04F6078E2B17B578267DAD4CE85D8E",
+      "dict_true": true,
+      "vpk_restored": true,
+      "log": "_r635_work\\dictfix\\wheat_c3\\logs\\dictfix_wheat_c3_20261226_182722.log"
+    },
+    "maze": {
+      "bsp": "_r635_work\\dictfix\\maze_c3\\maze_c3.bsp",
+      "bsp_bytes": 27360576,
+      "bsp_sha256": "38EB2A80BCBD9DBF8B775D9D621B904255E053E18DC4B6F34527C565059B8D83",
+      "nav": "_r635_work\\dictfix\\maze_c3\\nav\\maze_c3.nav",
+      "nav_bytes": 197732,
+      "nav_sha256": "4CF4393861E3F30A55C5038CEA3E80EC4BB8143EE1C0CF8D4AA5D9E2AAE303A3",
+      "dict_true": true,
+      "vpk_restored": true,
+      "log": "_r635_work\\dictfix\\maze_c3\\logs\\dictfix_maze_c3_20261226_182803.log"
+    },
+    "bridge": {
+      "bsp": "_r635_work\\dictfix\\bridge_c3\\bridge_c3.bsp",
+      "bsp_bytes": 4055168,
+      "bsp_sha256": "1E05F65BD5EC86C08C9C264CF237E2C10C93C770386F956972904A70B25960EF",
+      "nav": "_r635_work\\dictfix\\bridge_c3\\nav\\bridge_c3.nav",
+      "nav_bytes": 71408,
+      "nav_sha256": "CEEEF0E568FF9E4303B0FA79B497984CCA3FE99202E7F126CA2BA7F0CDD64FC3",
+      "dict_true": true,
+      "vpk_restored": true,
+      "log": "_r635_work\\dictfix\\bridge_c3\\logs\\dictfix_bridge_c3_20261226_182831.log"
+    },
+    "metro": {
+      "bsp": "_r635_work\\dictfix\\metro_c3\\metro_c3.bsp",
+      "bsp_bytes": 16340452,
+      "bsp_sha256": "6B33A96422B54E53E3204186E2AADAB7D78DE3651A1C58A4F050DD82E66ED219",
+      "nav": "_r635_work\\dictfix\\metro_c3\\nav\\metro_c3.nav",
+      "nav_bytes": 1550536,
+      "nav_sha256": "CC338676C14FA64E2E90DE79BEBAE18E12E90616680832A7FE65C5E6B063E4D4",
+      "dict_true": true,
+      "vpk_restored": true,
+      "log": "_r635_work\\dictfix\\metro_c3\\logs\\dictfix_metro_c3_20261226_180823.log"
+    }
+  },
+  "gate": {
+    "wheat": {
+      "json": "_r635_work\\wheat\\logs\\final_gate_wheat_c3.json",
+      "score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key": {
+        "mat.dominant<=45%": [
+          "PASS",
+          "18.32% (nature/ground_grass02)"
+        ],
+        "mat.top3<=75%": [
+          "PASS",
+          "51.24%"
+        ],
+        "mat.distinct>=18": [
+          "PASS",
+          "28"
+        ],
+        "visual.family_ok>=5": [
+          "PASS",
+          "5 类 (glass/metal/ground/facade/structure)"
+        ],
+        "nav.main_ratio>=0.95": [
+          "PASS",
+          "areas=3061 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        ],
+        "light.brush_luma(零<=30%,均亮>=60)": [
+          "PASS",
+          "零 21.2% / 面均亮 111.5 / 9246 面（纯黑 1139）"
+        ],
+        "shot.overexposed<=0.25": [
+          "PASS",
+          "worst=1.02% (r627_wheat_c3_shot_F2_b_327.2_2425.2_544.7_后.png) / 12 张 / 整组 mean 83.34"
+        ],
+        "shot.too_dark(mean>=40)": [
+          "PASS",
+          "暗片 0/12 张；最暗 r627_wheat_c3_shot_F2_u_327.2_2425.2_544.7_上.png mean=63.31"
+        ]
+      }
+    },
+    "maze": {
+      "json": "_r635_work\\maze\\logs\\final_gate_maze_c3.json",
+      "score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key": {
+        "mat.dominant<=45%": [
+          "PASS",
+          "26.21% (metal/metalfloor001a)"
+        ],
+        "mat.top3<=75%": [
+          "PASS",
+          "68.95%"
+        ],
+        "mat.distinct>=18": [
+          "PASS",
+          "21"
+        ],
+        "visual.family_ok>=5": [
+          "PASS",
+          "5 类 (glass/metal/ground/facade/structure)"
+        ],
+        "nav.main_ratio>=0.95": [
+          "PASS",
+          "areas=464 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        ],
+        "light.brush_luma(零<=30%,均亮>=60)": [
+          "PASS",
+          "零 5.7% / 面均亮 114.0 / 15557 面（纯黑 325）"
+        ],
+        "shot.overexposed<=0.25": [
+          "PASS",
+          "worst=6.64% (r627_maze_c3_shot_DECK_f_1596.0_1916.0_168.0_前.png) / 66 张 / 整组 mean 80.56"
+        ],
+        "shot.too_dark(mean>=40)": [
+          "PASS",
+          "暗片 0/66 张；最暗 r627_maze_c3_shot_PATH_TURN_u_1920.0_384.0_72.0_上.png mean=54.57"
+        ]
+      }
+    },
+    "bridge": {
+      "json": "_r635_work\\bridge\\logs\\final_gate_bridge_c3.json",
+      "score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key": {
+        "mat.dominant<=45%": [
+          "PASS",
+          "35.08% (concrete/blend_sidewalk_01)"
+        ],
+        "mat.top3<=75%": [
+          "PASS",
+          "72.97%"
+        ],
+        "mat.distinct>=18": [
+          "PASS",
+          "21"
+        ],
+        "visual.family_ok>=5": [
+          "PASS",
+          "5 类 (glass/metal/ground/facade/structure)"
+        ],
+        "nav.main_ratio>=0.95": [
+          "PASS",
+          "areas=177 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        ],
+        "light.brush_luma(零<=30%,均亮>=60)": [
+          "PASS",
+          "零 0.5% / 面均亮 155.7 / 1424 面（纯黑 1）"
+        ],
+        "shot.overexposed<=0.25": [
+          "PASS",
+          "worst=0.05% (r627_bridge_c3_shot_GAP_E_l_4980.0_266.0_72.0_左.png) / 66 张 / 整组 mean 113.73"
+        ],
+        "shot.too_dark(mean>=40)": [
+          "PASS",
+          "暗片 0/66 张；最暗 r627_bridge_c3_shot_HIGH_START_d_200.0_266.0_650.0_下.png mean=68.36"
+        ]
+      }
+    },
+    "metro": {
+      "json": "_r635_work\\metro\\logs\\final_gate_metro_c3.json",
+      "score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "key": {
+        "mat.dominant<=45%": [
+          "PASS",
+          "18.73% (concrete/concrete_floor_01)"
+        ],
+        "mat.top3<=75%": [
+          "PASS",
+          "44.83%"
+        ],
+        "mat.distinct>=18": [
+          "PASS",
+          "47"
+        ],
+        "visual.family_ok>=5": [
+          "PASS",
+          "5 类 (glass/metal/ground/facade/structure)"
+        ],
+        "nav.main_ratio>=0.95": [
+          "PASS",
+          "areas=1685 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        ],
+        "light.brush_luma(零<=30%,均亮>=60)": [
+          "PASS",
+          "零 6.1% / 面均亮 161.8 / 12230 面（纯黑 122）"
+        ],
+        "shot.overexposed<=0.25": [
+          "PASS",
+          "worst=16.46% (r627_metro_c3_shot_H1_01_b_-4771.65_-2747.64_-660.0_后.png) / 66 张 / 整组 mean 116.51"
+        ],
+        "shot.too_dark(mean>=40)": [
+          "PASS",
+          "暗片 0/66 张；最暗 r627_metro_c3_shot_H1_01_r_-4771.65_-2747.64_-660.0_右.png mean=64.60"
+        ]
+      }
+    }
+  },
+  "functional": {
+    "wheat": {
+      "log": "_r635_work\\logs\\func_wheat_c3_r635_run1\\func_c3_progress.log",
+      "shots_dir": "_r635_work\\logs\\func_wheat_c3_r635_run1",
+      "shots": 6,
+      "ready_s": 19.7,
+      "inter_delta": 1,
+      "credits_delta": 0,
+      "exceed_delta": 0,
+      "fatal_delta": 0,
+      "alive_now": true,
+      "pass": true,
+      "summary_lines": [
+        "18:34:27 READY map=wheat_c3=True after=19.7s",
+        "18:35:15 C3_CHECK map=wheat_c3 inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_mid=True alive_now=True",
+        "18:35:15 FUNC_wheat_C3_R635_SUMMARY ready=True inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_now=True PASS=True"
+      ],
+      "vmf_test_vpk_matches_final_vpk_sha256": true
+    },
+    "maze": {
+      "log": "_r635_work\\logs\\func_maze_c3_r635_run1\\func_c3_progress.log",
+      "shots_dir": "_r635_work\\logs\\func_maze_c3_r635_run1",
+      "shots": 6,
+      "ready_s": 16.0,
+      "inter_delta": 1,
+      "credits_delta": 0,
+      "exceed_delta": 0,
+      "fatal_delta": 0,
+      "alive_now": true,
+      "pass": true,
+      "summary_lines": [
+        "18:35:41 READY map=maze_c3=True after=16.0s",
+        "18:36:30 C3_CHECK map=maze_c3 inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_mid=True alive_now=True",
+        "18:36:30 FUNC_maze_C3_R635_SUMMARY ready=True inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_now=True PASS=True"
+      ],
+      "vmf_test_vpk_matches_final_vpk_sha256": true
+    },
+    "bridge": {
+      "log": "_r635_work\\logs\\func_bridge_c3_r635_run1\\func_c3_progress.log",
+      "shots_dir": "_r635_work\\logs\\func_bridge_c3_r635_run1",
+      "shots": 6,
+      "ready_s": 18.2,
+      "inter_delta": 1,
+      "credits_delta": 0,
+      "exceed_delta": 0,
+      "fatal_delta": 0,
+      "alive_now": true,
+      "pass": true,
+      "summary_lines": [
+        "18:37:04 READY map=bridge_c3=True after=18.2s",
+        "18:37:52 C3_CHECK map=bridge_c3 inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_mid=True alive_now=True",
+        "18:37:52 FUNC_bridge_C3_R635_SUMMARY ready=True inter_delta=1 credits_delta=0 exceed_delta=0 fatal_delta=0 alive_now=True PASS=True"
+      ],
+      "vmf_test_vpk_matches_final_vpk_sha256": true
+    },
+    "metro": {
+      "log": "_r635_work\\logs\\func_metro_r635_endgame_run4\\func_metro_progress.log",
+      "shots_dir": "_r635_work\\logs\\func_metro_r635_endgame_run4",
+      "shots": 9,
+      "ready_s": 20.1,
+      "inter_delta": 1,
+      "credits_delta": 0,
+      "exceed_delta": 0,
+      "fatal_delta": 0,
+      "alive_now": true,
+      "pass": true,
+      "summary_lines": [
+        "18:31:38 READY map=metro_c1=True after=20.1s",
+        "18:33:01 C3_CHECK intermission_seen=True inter_delta=1 credits_delta=0 exceeded=False changelevel_cmd=0 alive_mid=True alive_now=True fatal_delta=0 fatal_all=0",
+        "18:33:01 FUNC_METRO_R635_SUMMARY c1=True c2=True c3=True dt12=7.05s dt23=6.38s credits_after_c3=0 intermission_delta=1 exceeded=False alive_now=True fatal_delta=0"
+      ],
+      "ready_map": "metro_c1",
+      "dt12_s": 7.05,
+      "dt23_s": 6.38,
+      "vmf_test_vpk": "_r635_work\\metro\\stage_r635_clean.vpk",
+      "vmf_test_vpk_maps_entries_match_final_vpk": true
+    }
+  },
+  "pack": {
+    "six_pack_summary": "D:\\L4D2_Work\\_r631_pack\\six_pack_summary_r631.json",
+    "total_bytes": 1121879022,
+    "total_entries": 418,
+    "types": {
+      "island": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\island\\island_r631_campaign.vpk",
+        "bytes": 223394671,
+        "sha256": "E1B37265D759733183D8C3A6E2D3C8EE4C12D3C8A5F4C93C316045065EAD3913",
+        "entries": 66,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      "wheat": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\wheat\\wheat_r631_campaign.vpk",
+        "bytes": 196860092,
+        "sha256": "1F5F2FDB765FD41043019EE8CB2C52E60699709B45451BFD6EECEAAC100124E4",
+        "entries": 75,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      "maze": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\maze\\maze_r631_campaign.vpk",
+        "bytes": 97848906,
+        "sha256": "708EF8BA0E63139F0CDBFC44737BA7A34D065FBE740D7F41AAC9365152C8E4A9",
+        "entries": 22,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      "metro": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+        "bytes": 110619233,
+        "sha256": "C4071415CBF8385D777761A32E5153BA5065F2C98AC817EEC08BBC9ADD64AC7F",
+        "entries": 84,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      "bridge": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\bridge\\bridge_r631_campaign.vpk",
+        "bytes": 50164147,
+        "sha256": "97CCCF7DFA633A11E337979A5418DB98017FB26766CDF659E4BC6DEFAAA707A6",
+        "entries": 24,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      "city": {
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\city\\city_r631_campaign.vpk",
+        "bytes": 442991973,
+        "sha256": "853C0423A7FC6B37C22FB3DE428DF0860A4B4015DA7C12D03C1F59FEB706C992",
+        "entries": 147,
+        "ALL_MATCH": true,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      }
+    },
+    "c3_vpk_hash_match": {
+      "wheat_c3": true,
+      "maze_c3": true,
+      "metro_c3": true,
+      "bridge_c3": true
+    },
+    "note": "四个 c3 的 BSP/NAV 已用 srctools 从最终 VPK 逐字节读取并与 _r635_work\\dictfix 正式文件 SHA256 比对一致"
+  },
+  "real_machine_screenshots_reviewed": {
+    "wheat": [
+      "b00_loaded_before_trigger.jpg",
+      "b01_after_trigger_t35.jpg"
+    ],
+    "maze": [
+      "b01_after_trigger_t35.jpg"
+    ],
+    "bridge": [
+      "b00_loaded_before_trigger.jpg",
+      "b01_after_trigger_t3.jpg",
+      "b01_after_trigger_t35.jpg"
+    ],
+    "metro": [
+      "run4 m02_c3_loaded.jpg / m03_after_c3_trigger_t*（此前已核对，run4 日志同源）"
+    ]
+  },
+  "material_question": {
+    "github": {
+      "tracked_materials_vmt_total": 125,
+      "tracked_materials_vtf_total": 0,
+      "coord2map_disk_vmt": 118,
+      "coord2map_disk_vtf": 155,
+      "coord2map_disk_vtf_bytes": 470319926,
+      "gitignore_rule": "第37-38、44行忽略 *.vtf",
+      "wheat_assets_files": 42,
+      "wheat_assets_bytes": 61586860,
+      "wheat_assets_missing_in_repo": 33,
+      "push_status": "本轮按 QUEUE 最新授权推送 R635 commit；VTF 入库留 R636"
+    },
+    "vpk_coord2map_material_entries": {
+      "wheat": 39,
+      "maze": 12,
+      "metro": 73,
+      "bridge": 14,
+      "city": 125,
+      "island": 55
+    },
+    "user_authorization": "2026-12-26 用户消息：允许自制的材质上传和使用",
+    "follow_up": "R636 READY：将自制 VTF 与缺失材质源收口入库并推送，同时让打包源从仓库可复现"
+  }
+}
