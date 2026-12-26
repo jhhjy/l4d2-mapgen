@@ -1522,6 +1522,8 @@ if (opt.webTextures && hasWeb) {
         tilt,
         onProgress: (pct, msg) => prog(14 + Math.round((pct / 100) * 11), msg),
       });
+      // 【R647】把仓库离线夹具命中数写入日志，干净克隆验收可直接确认未走网络
+      if (dem.fixtureHits > 0) log(`DEM 瓦片命中仓库离线夹具 ${dem.fixtureHits} 张`);
       if (heights) {
         log(`高程范围 ${heights.minElev.toFixed(1)} ~ ${heights.maxElev.toFixed(1)} m，落差 ${(heights.maxElev - heights.minElev).toFixed(1)} m（放大 ${opt.terrainExagg}×）`);
       } else {
@@ -1762,7 +1764,7 @@ if (opt.webTextures && hasWeb) {
     log(`向 OpenStreetMap 查询（${(bbox.maxLat - bbox.minLat).toFixed(5)}° × ${(bbox.maxLon - bbox.minLon).toFixed(5)}°）…`);
     try {
       scene = await fetchScene(bbox, { cacheDir: "tool/.cache" });
-      log(`建筑 ${scene.buildings.length} / 道路 ${scene.roads.length} / 绿地 ${scene.greens.length} / 水面 ${scene.waters.length} / 树 ${scene.trees.length} / 路灯 ${scene.lamps.length}${scene.cached ? "（缓存）" : ""}`);
+      log(`建筑 ${scene.buildings.length} / 道路 ${scene.roads.length} / 绿地 ${scene.greens.length} / 水面 ${scene.waters.length} / 树 ${scene.trees.length} / 路灯 ${scene.lamps.length}${scene.fixture ? "（仓库离线夹具）" : scene.cached ? "（缓存）" : ""}`);
     } catch (e) {
       // Overpass 挂掉（504/超时/限流）不应该让整张图失败：自动退回合成模式，照样出可玩地图
       log(`⚠ OSM 抓取失败（${String(e.message).split("\n")[0]}）—— 自动切换为合成模式（--no-osm），内容按路径程序化生成`);

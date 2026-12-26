@@ -1,7 +1,12 @@
 // tool/lib/osm.mjs —— 从 OpenStreetMap 取真实图层（Overpass API，磁盘缓存 + 多镜像重试）
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// 【R647】仓库内置离线复现夹具：默认中心与正式 18 图参数命中的文件名与 tool/.cache 相同。
+// 夹具随源码交付、只读且优先于未跟踪缓存，确保干净克隆断网时仍能复现 wheat 三图 canonical VMF。
+const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "offline-cache");
 
 const MIRRORS = [
   "https://overpass-api.de/api/interpreter",
@@ -13,11 +18,20 @@ function cacheKey(q) {
   return createHash("sha256").update(q).digest("hex").slice(0, 16);
 }
 
-export async function overpass(query, { cacheDir = "tool/.cache", useCache = true, timeoutMs = 120000 } = {}) {
+export async function overpass(query, { cacheDir = "tool/.cache", useCache = true, timeoutMs = 120000, preferFixture = true, fixtureDir = FIXTURE_DIR } = {}) {
   const key = cacheKey(query);
   const file = join(cacheDir, `osm-${key}.json`);
+  const fixtureFile = join(fixtureDir, `osm-${key}.json`);
+  // 【R647】canonical 离线夹具优先：同一默认查询不再受机器上过期缓存或外网数据漂移影响
+  if (preferFixture && existsSync(fixtureFile)) {
+    try {
+      return { data: JSON.parse(readFileSync(fixtureFile, "utf8")), cached: true, fixture: true };
+    } catch (e) {
+      throw new Error(`仓库 OSM 离线夹具损坏：${fixtureFile}（${e.message}）`);
+    }
+  }
   if (useCache && existsSync(file)) {
-    return { data: JSON.parse(readFileSync(file, "utf8")), cached: true };
+    return { data: JSON.parse(readFileSync(file, "utf8")), cached: true, fixture: false };
   }
   mkdirSync(cacheDir, { recursive: true });
 
@@ -71,8 +85,8 @@ export async function fetchScene(bbox, opts = {}) {
 );
 out geom tags;`;
 
-  const { data, cached } = await overpass(q, opts);
-  const scene = { buildings: [], roads: [], waters: [], greens: [], trees: [], lamps: [], barriers: [], stations: [], cached };
+  const { data, cached, fixture = false } = await overpass(q, opts);
+  const scene = { buildings: [], roads: [], waters: [], greens: [], trees: [], lamps: [], barriers: [], stations: [], cached, fixture };
   for (const el of data.elements || []) {
     const tags = el.tags || {};
     if (el.type === "way" && Array.isArray(el.geometry)) {

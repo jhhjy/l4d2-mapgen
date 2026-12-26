@@ -8,11 +8,15 @@
 // 同一瓦片只下一次；内存里只保留当前用到的瓦片（按需加载、LRU 上限）。
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { decodePng, pixelAt } from "./png.mjs";
 
 const TILE = 256;
 const CACHE = "tool/.cache/dem";
+// 【R647】随仓库分发的默认中心离线 DEM 夹具（只读）：干净克隆断网也能复现正式 18 图的真实高程。
+// 文件名与 tool/.cache/dem 一致，命中时优先于未跟踪缓存，且不会在工作区补写 .cache。
+const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "offline-cache", "dem");
 const MAX_TILES = 128; // 内存里最多保留多少张瓦片（256×256×4 ≈ 256KB/张 ≈ 32MB 上限）
 
 function lonLatToTile(lat, lon, z) {
@@ -41,21 +45,38 @@ export class DemSampler {
     this.order = [];
     this.fetched = 0;
     this.failed = 0;
+    this.fixtureHits = 0; // 【R647】命中仓库离线夹具的瓦片次数，供日志与验收识别
   }
 
   tilePath(x, y) {
     return join(this.cacheDir, `${this.z}_${x}_${y}.png`);
   }
 
+  // 【R647】仓库离线夹具路径：与缓存同样的 z_x_y.png 命名
+  fixturePath(x, y) {
+    return join(FIXTURE_DIR, `${this.z}_${x}_${y}.png`);
+  }
+
   async ensureTile(x, y) {
     const key = `${this.z}/${x}/${y}`;
     if (this.tiles.has(key)) return this.tiles.get(key);
     const file = this.tilePath(x, y);
-    mkdirSync(this.cacheDir, { recursive: true });
     let buf = null;
-    if (existsSync(file) && readFileSync(file).length > 100) {
+    const fixtureFile = this.fixturePath(x, y);
+    // 【R647】canonical 离线瓦片优先，避免干净克隆或无网络环境退回 0m 或下载到漂移数据
+    if (existsSync(fixtureFile)) {
+      const fb = readFileSync(fixtureFile);
+      if (fb.length <= 100 || fb[0] !== 0x89 || fb[1] !== 0x50) {
+        throw new Error(`仓库 DEM 离线夹具损坏：${fixtureFile}（${fb.length} B）`);
+      }
+      buf = fb;
+      this.fixtureHits++;
+    }
+    if (!buf && existsSync(file) && readFileSync(file).length > 100) {
       buf = readFileSync(file);
-    } else {
+    }
+    if (!buf) {
+      mkdirSync(this.cacheDir, { recursive: true });
       const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${this.z}/${x}/${y}.png`;
       // 【R642】下载失败必须重试，不能一次失败就把瓦片当 0m：
       // 实测城市默认中心一次瞬时失败导致半幅地形 0m、整图 topZ 偏移 +2933、VMF 与正式终版不一致。
