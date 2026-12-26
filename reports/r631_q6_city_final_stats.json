@@ -1,0 +1,1435 @@
+{
+  "round": "R631_Q6",
+  "city": {
+    "city_c1": {
+      "plan": {
+        "plan_file": "city_c1_plan36_v3.json",
+        "check": {
+          "points": 36,
+          "shots": 216,
+          "dup_points": false,
+          "min_sep_u": 300.0,
+          "min_sep_pair": [
+            "D3_01",
+            "D3_06"
+          ],
+          "dirs_per_point_ok": true,
+          "wall_ok": true,
+          "nav_ok": true,
+          "high_low_count": 8,
+          "high_low_tags": [
+            "D5_03",
+            "D5_04",
+            "D6_01",
+            "D6_02",
+            "D6_03",
+            "D6_04",
+            "D6_05",
+            "D6_06"
+          ],
+          "violations": [],
+          "pass": true
+        },
+        "resolution": "2560 1440（主屏物理口径，与 R626 key54 一致）",
+        "dim_points": {
+          "D1": 1,
+          "D2": 9,
+          "D3": 8,
+          "D4": 6,
+          "D5": 6,
+          "D6": 6
+        },
+        "probe_verified_tail": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "shots_dir": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c1\\key216_final",
+        "criteria": {
+          "mat.dominant<=45%": {
+            "status": "PASS",
+            "value": "11.89% (coord2map/ground_plaza_city_b)"
+          },
+          "mat.top3<=75%": {
+            "status": "PASS",
+            "value": "34.39%"
+          },
+          "mat.distinct>=18": {
+            "status": "PASS",
+            "value": "56"
+          },
+          "mat.crosscheck<=3pp": {
+            "status": "PASS",
+            "value": "mat.mjs 11.89/34.39 vs qprobe 11.89/34.39"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "status": "PASS",
+            "value": "2.34% / 249 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "status": "PASS",
+            "value": "0.11%"
+          },
+          "roof.flat_ratio<=5%": {
+            "status": "PASS",
+            "value": "0.00% / 0 张可走面 / 36,645,816 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "status": "PASS",
+            "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "status": "PASS",
+            "value": "0.948 (fogend 8,956u / farz 9,444u)"
+          },
+          "fog.end>=0.55*短边": {
+            "status": "PASS",
+            "value": "0.600 (fogend 8,956u / 短边 14,926u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "status": "PASS",
+            "value": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "status": "PASS",
+            "value": "6 类 (glass/metal/ground/facade/interior/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "status": "PASS",
+            "value": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "status": "INFO",
+            "value": "97%（28/29 栋）"
+          },
+          "nav.main_ratio>=0.95": {
+            "status": "PASS",
+            "value": "areas=6388 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "status": "PASS",
+            "value": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "status": "PASS",
+            "value": "零 11.8% / 面均亮 128.8 / 17560 面（纯黑 489）"
+          },
+          "gen.brush_planes_unique": {
+            "status": "PASS",
+            "value": "dupPlanes=0 / solids=6067"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "status": "PASS",
+            "value": "maxCoord=7,463u / faces=36222"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "status": "PASS",
+            "value": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "status": "PASS",
+            "value": "numportals=15802 (余量 16966)"
+          },
+          "shot.overexposed<=0.25": {
+            "status": "PASS",
+            "value": "worst=0.88% (r631c1v2_city_c1_shot_D2_l_1925_2250_520_左.png) / 216 张 / 整组 mean 87.17"
+          },
+          "shot.too_dark(mean>=40)": {
+            "status": "PASS",
+            "value": "暗片 0/216 张；最暗 r631c1v2_city_c1_shot_D2_b_3587.5_3975_524_后.png mean=42.16"
+          },
+          "determinism.golden": {
+            "status": "PASS",
+            "value": "match=3 mismatch=0"
+          },
+          "drawings.r603(street/podium/storefront/lobby)": {
+            "status": "PASS",
+            "value": "pass=25/25 fail=0"
+          }
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "results": [
+          {
+            "pid": "P1",
+            "name": "可玩楼层",
+            "status": "PASS",
+            "current": 8
+          },
+          {
+            "pid": "P2",
+            "name": "可进房间/空间",
+            "status": "PASS",
+            "current": 38
+          },
+          {
+            "pid": "P3",
+            "name": "环路数 cycle rank",
+            "status": "PASS",
+            "current": 3
+          },
+          {
+            "pid": "P4",
+            "name": "竖向通道",
+            "status": "PASS",
+            "current": "3 条 / 电梯停靠 6"
+          },
+          {
+            "pid": "P5",
+            "name": "单向落差捷径",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P6",
+            "name": "锁钥/闸门",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P7",
+            "name": "绕行断点",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P8",
+            "name": "主线步行长度",
+            "status": "PASS",
+            "current": "≈15020u（下界估算）"
+          },
+          {
+            "pid": "P9",
+            "name": "门净宽",
+            "status": "PASS",
+            "current": "56u / gate=PASS"
+          },
+          {
+            "pid": "P10",
+            "name": "nav 连通 + gate_full",
+            "status": "PASS",
+            "current": "nav=1.0 gate=100 not_met=0"
+          },
+          {
+            "pid": "P10b",
+            "name": "塔内分层并入主分量（F1–F8）",
+            "status": "PASS",
+            "current": "主分量 area：F1=178 / F2=231 / F3=84 / F4=161 / F5=113 / F6=148 / F7=104 / F8=113"
+          },
+          {
+            "pid": "X3",
+            "name": "主分量塔内楼层覆盖",
+            "status": "PASS",
+            "current": "主分量覆盖 9/9 层；缺：无"
+          },
+          {
+            "pid": "P11",
+            "name": "电梯实拍序列",
+            "status": "PASS",
+            "current": "12 张"
+          },
+          {
+            "pid": "P12",
+            "name": "楼层主题互异",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X1",
+            "name": "楼层平面布局不同构",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X2",
+            "name": "1F 挑高 288u 楼层关系",
+            "status": "PASS",
+            "current": "1F 标高 0–288（净高 288 挑高）; 2F 标高 288–432 coreOpen=False（核心铺板）"
+          }
+        ]
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 216,
+          "ok": 216,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 42.0,
+          "mean_max": 168.7,
+          "name_prefix": "r631c1final_city_c1",
+          "plan_json": "D:\\L4D2_Work\\_r631_work\\plans\\city_c1_plan36_v3.json",
+          "plan_cams": 216,
+          "expect_shots": 216,
+          "shot_at": "2026-12-26 08:11:53",
+          "official_ok": 216,
+          "too_dark": 0,
+          "too_dark_list": [],
+          "official_threshold": "mean>=40.0 且 p_any250<=0.25 且 fg=True"
+        },
+        "dim_range": {
+          "D1": {
+            "n": 6,
+            "min_mean": 64.1,
+            "max_mean": 89.7,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D2": {
+            "n": 54,
+            "min_mean": 42.3,
+            "max_mean": 141.7,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D3": {
+            "n": 48,
+            "min_mean": 51.0,
+            "max_mean": 141.6,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D4": {
+            "n": 36,
+            "min_mean": 56.9,
+            "max_mean": 168.7,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D5": {
+            "n": 36,
+            "min_mean": 43.1,
+            "max_mean": 108.9,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D6": {
+            "n": 36,
+            "min_mean": 42.0,
+            "max_mean": 117.0,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          }
+        },
+        "darkest5": [
+          {
+            "tag": "D6_01",
+            "dir": "上",
+            "mean": 42.0,
+            "p_any250": 0.002,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D2_09",
+            "dir": "后",
+            "mean": 42.3,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D5_04",
+            "dir": "上",
+            "mean": 43.1,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D6_06",
+            "dir": "上",
+            "mean": 44.1,
+            "p_any250": 0.001,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D6_04",
+            "dir": "上",
+            "mean": 44.9,
+            "p_any250": 0.004,
+            "verdict": "ok"
+          }
+        ],
+        "shots_json": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c1\\key216_final\\run_wide.json"
+      },
+      "files": {
+        "vmf": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c1\\gen\\city_c1.vmf",
+          "bytes": 11118644,
+          "sha256": "9C5E61F1C44BDB1467EA1DE95AFC5C0341551F6D7DC1CCB4ED0C84CF0891555D"
+        },
+        "bsp": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c1\\gen\\city_c1.bsp",
+          "bytes": 65865516,
+          "sha256": "13530F81382CFF3A854305743FE7F9C0FF3C4F42CFD78EE009A48AE956304F3F"
+        },
+        "nav": {
+          "path": "D:\\L4D2_Work\\_r627_work\\nav\\city_c1.nav",
+          "bytes": 9371796,
+          "sha256": "38ABE106BD995ADF199F1A4865A4CA0703F8C541C121F1B69DF467CD289ECC9A"
+        }
+      },
+      "nav_audit_r627": {
+        "file": "D:\\L4D2_Work\\_r627_work\\nav\\city_c1.nav",
+        "areas": 6388,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "ladders": 0,
+        "detail": [
+          {
+            "areas": 6388,
+            "z_min": 380.03,
+            "z_max": 2806.49,
+            "z_span": 2426.45,
+            "x_min": -4900.0,
+            "x_max": 4900.0,
+            "y_min": -4862.5,
+            "y_max": 4737.5,
+            "seed_area_id": 1
+          }
+        ]
+      },
+      "nav_stats_r631": {
+        "main_ratio": 1.0,
+        "areas": 6388,
+        "components": 1,
+        "outside_main": 0
+      }
+    },
+    "city_c2": {
+      "plan": {
+        "plan_file": "city_c2_plan36_v4.json",
+        "check": {
+          "points": 36,
+          "shots": 216,
+          "dup_points": false,
+          "min_sep_u": 257.4,
+          "min_sep_pair": [
+            "D3_04",
+            "D6_01"
+          ],
+          "dirs_per_point_ok": true,
+          "wall_ok": true,
+          "nav_ok": true,
+          "high_low_count": 8,
+          "high_low_tags": [
+            "D5_03",
+            "D5_04",
+            "D6_01",
+            "D6_02",
+            "D6_03",
+            "D6_04",
+            "D6_05",
+            "D6_06"
+          ],
+          "violations": [],
+          "pass": true,
+          "min_sep": 257.4
+        },
+        "resolution": "2560 1440（主屏物理口径，与 R626 key54 一致）",
+        "dim_points": {
+          "D1": 1,
+          "D2": 9,
+          "D3": 8,
+          "D4": 6,
+          "D5": 6,
+          "D6": 6
+        },
+        "probe_verified_tail": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "shots_dir": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c2\\key216_final",
+        "criteria": {
+          "mat.dominant<=45%": {
+            "status": "PASS",
+            "value": "13.22% (coord2map/ground_plaza_city_b)"
+          },
+          "mat.top3<=75%": {
+            "status": "PASS",
+            "value": "35.12%"
+          },
+          "mat.distinct>=18": {
+            "status": "PASS",
+            "value": "56"
+          },
+          "mat.crosscheck<=3pp": {
+            "status": "PASS",
+            "value": "mat.mjs 13.22/35.12 vs qprobe 13.22/35.12"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "status": "PASS",
+            "value": "1.81% / 278 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "status": "PASS",
+            "value": "0.14%"
+          },
+          "roof.flat_ratio<=5%": {
+            "status": "PASS",
+            "value": "0.00% / 0 张可走面 / 31,294,206 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "status": "PASS",
+            "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "status": "PASS",
+            "value": "0.948 (fogend 8,956u / farz 9,444u)"
+          },
+          "fog.end>=0.55*短边": {
+            "status": "PASS",
+            "value": "0.600 (fogend 8,956u / 短边 14,926u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "status": "PASS",
+            "value": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "status": "PASS",
+            "value": "6 类 (glass/metal/ground/facade/interior/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "status": "PASS",
+            "value": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "status": "INFO",
+            "value": "100%（23/23 栋）"
+          },
+          "nav.main_ratio>=0.95": {
+            "status": "PASS",
+            "value": "areas=8531 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "status": "PASS",
+            "value": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "status": "PASS",
+            "value": "零 12.5% / 面均亮 128.3 / 16370 面（纯黑 529）"
+          },
+          "gen.brush_planes_unique": {
+            "status": "PASS",
+            "value": "dupPlanes=0 / solids=5731"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "status": "PASS",
+            "value": "maxCoord=7,463u / faces=34158"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "status": "PASS",
+            "value": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "status": "PASS",
+            "value": "numportals=14351 (余量 18417)"
+          },
+          "shot.overexposed<=0.25": {
+            "status": "PASS",
+            "value": "worst=1.96% (r631c2v3_city_c2_shot_D2_r_2525_1650_600_右.png) / 216 张 / 整组 mean 80.41"
+          },
+          "shot.too_dark(mean>=40)": {
+            "status": "PASS",
+            "value": "暗片 0/216 张；最暗 r631c2v3_city_c2_shot_D2_f_3762.5_4662.5_580_前.png mean=40.82"
+          },
+          "determinism.golden": {
+            "status": "PASS",
+            "value": "match=3 mismatch=0"
+          },
+          "drawings.r603(street/podium/storefront/lobby)": {
+            "status": "PASS",
+            "value": "pass=25/25 fail=0"
+          }
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "results": [
+          {
+            "pid": "P1",
+            "name": "可玩楼层",
+            "status": "PASS",
+            "current": 8
+          },
+          {
+            "pid": "P2",
+            "name": "可进房间/空间",
+            "status": "PASS",
+            "current": 38
+          },
+          {
+            "pid": "P3",
+            "name": "环路数 cycle rank",
+            "status": "PASS",
+            "current": 3
+          },
+          {
+            "pid": "P4",
+            "name": "竖向通道",
+            "status": "PASS",
+            "current": "3 条 / 电梯停靠 6"
+          },
+          {
+            "pid": "P5",
+            "name": "单向落差捷径",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P6",
+            "name": "锁钥/闸门",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P7",
+            "name": "绕行断点",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P8",
+            "name": "主线步行长度",
+            "status": "PASS",
+            "current": "≈15020u（下界估算）"
+          },
+          {
+            "pid": "P9",
+            "name": "门净宽",
+            "status": "PASS",
+            "current": "56u / gate=PASS"
+          },
+          {
+            "pid": "P10",
+            "name": "nav 连通 + gate_full",
+            "status": "PASS",
+            "current": "nav=1.0 gate=100 not_met=0"
+          },
+          {
+            "pid": "P10b",
+            "name": "塔内分层并入主分量（F1–F8）",
+            "status": "PASS",
+            "current": "主分量 area：F1=153 / F2=203 / F3=82 / F4=157 / F5=95 / F6=142 / F7=78 / F8=110"
+          },
+          {
+            "pid": "X3",
+            "name": "主分量塔内楼层覆盖",
+            "status": "PASS",
+            "current": "主分量覆盖 9/9 层；缺：无"
+          },
+          {
+            "pid": "P11",
+            "name": "电梯实拍序列",
+            "status": "PASS",
+            "current": "12 张"
+          },
+          {
+            "pid": "P12",
+            "name": "楼层主题互异",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X1",
+            "name": "楼层平面布局不同构",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X2",
+            "name": "1F 挑高 288u 楼层关系",
+            "status": "PASS",
+            "current": "1F 标高 0–288（净高 288 挑高）; 2F 标高 288–432 coreOpen=False（核心铺板）"
+          }
+        ]
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 216,
+          "ok": 216,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 40.3,
+          "mean_max": 156.6,
+          "name_prefix": "r631c2final_city_c2_shot_",
+          "plan_json": "D:\\L4D2_Work\\_r631_work\\plans\\city_c2_plan36_v4.json",
+          "plan_cams": 216,
+          "expect_shots": 216,
+          "shot_at": "2026-12-26 09:05:09",
+          "official_ok": 216,
+          "too_dark": 0,
+          "too_dark_list": [],
+          "official_threshold": "mean>=40.0 且 p_any250<=0.25 且 fg=True"
+        },
+        "dim_range": {
+          "D1": {
+            "n": 6,
+            "min_mean": 66.3,
+            "max_mean": 95.3,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D2": {
+            "n": 54,
+            "min_mean": 40.3,
+            "max_mean": 156.6,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D3": {
+            "n": 48,
+            "min_mean": 48.7,
+            "max_mean": 145.0,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D4": {
+            "n": 36,
+            "min_mean": 48.1,
+            "max_mean": 125.9,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D5": {
+            "n": 36,
+            "min_mean": 43.0,
+            "max_mean": 89.6,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D6": {
+            "n": 36,
+            "min_mean": 40.6,
+            "max_mean": 119.6,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          }
+        },
+        "darkest5": [
+          {
+            "tag": "D2_09",
+            "dir": "前",
+            "mean": 40.3,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D6_04",
+            "dir": "上",
+            "mean": 40.6,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D2_09",
+            "dir": "上",
+            "mean": 41.9,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D5_05",
+            "dir": "上",
+            "mean": 43.0,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D5_04",
+            "dir": "上",
+            "mean": 43.2,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          }
+        ],
+        "shots_json": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c2\\key216_final\\run_wide.json"
+      },
+      "files": {
+        "vmf": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c2\\gen\\city_c2.vmf",
+          "bytes": 10460565,
+          "sha256": "1E9AE585B047E609F0ED13A6EEC43819791F0BA4A32ABE5F701799E3317D81CC"
+        },
+        "bsp": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c2\\gen\\city_c2.bsp",
+          "bytes": 62238336,
+          "sha256": "FC322CEA6CF62F02DCF0FF323201307E6D6DFD2A86ED14E50AAAA3DA4F64D9DE"
+        },
+        "nav": {
+          "path": "D:\\L4D2_Work\\_r627_work\\nav\\city_c2.nav",
+          "bytes": 17581327,
+          "sha256": "5FB5C2DEC7C232644E0C0DD6CA716C130CD03AAAFD9CF7619F65D258B692B86E"
+        }
+      },
+      "nav_audit_r627": {
+        "file": "D:\\L4D2_Work\\_r627_work\\nav\\city_c2.nav",
+        "areas": 8531,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "ladders": 0,
+        "detail": [
+          {
+            "areas": 8531,
+            "z_min": 440.03,
+            "z_max": 2866.49,
+            "z_span": 2426.45,
+            "x_min": -4900.0,
+            "x_max": 4912.5,
+            "y_min": -4912.5,
+            "y_max": 4887.5,
+            "seed_area_id": 1
+          }
+        ]
+      },
+      "nav_stats_r631": {
+        "main_ratio": 1.0,
+        "areas": 8531,
+        "components": 1,
+        "outside_main": 0
+      }
+    },
+    "city_c3": {
+      "plan": {
+        "plan_file": "city_c3_plan36_v4.json",
+        "check": {
+          "points": 36,
+          "shots": 216,
+          "dup_points": false,
+          "min_sep_u": 287.5,
+          "min_sep_pair": [
+            "D3_04",
+            "D3_06"
+          ],
+          "dirs_per_point_ok": true,
+          "wall_ok": true,
+          "nav_ok": true,
+          "high_low_count": 8,
+          "high_low_tags": [
+            "D5_03",
+            "D5_04",
+            "D6_01",
+            "D6_02",
+            "D6_03",
+            "D6_04",
+            "D6_05",
+            "D6_06"
+          ],
+          "violations": [],
+          "pass": true,
+          "min_sep": 287.5
+        },
+        "resolution": "2560 1440（主屏物理口径，与 R626 key54 一致）",
+        "dim_points": {
+          "D1": 1,
+          "D2": 9,
+          "D3": 8,
+          "D4": 6,
+          "D5": 6,
+          "D6": 6
+        },
+        "probe_verified_tail": true
+      },
+      "gate": {
+        "quality_score": 100,
+        "score_breakdown": {
+          "nav": 25,
+          "mat": 20,
+          "expo": 15,
+          "door": 15,
+          "vrad": 10,
+          "roof": 15
+        },
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "shots_dir": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c3\\key216_final",
+        "criteria": {
+          "mat.dominant<=45%": {
+            "status": "PASS",
+            "value": "13.94% (coord2map/ground_plaza_city_b)"
+          },
+          "mat.top3<=75%": {
+            "status": "PASS",
+            "value": "39.59%"
+          },
+          "mat.distinct>=18": {
+            "status": "PASS",
+            "value": "56"
+          },
+          "mat.crosscheck<=3pp": {
+            "status": "PASS",
+            "value": "mat.mjs 13.94/39.59 vs qprobe 13.94/39.59"
+          },
+          "corridor.repeat_adjacent<=30%": {
+            "status": "PASS",
+            "value": "7.73% / 731 组"
+          },
+          "corridor.repeat_max_group<=10%": {
+            "status": "PASS",
+            "value": "0.24%"
+          },
+          "roof.flat_ratio<=5%": {
+            "status": "PASS",
+            "value": "0.00% / 0 张可走面 / 18,681,302 u²"
+          },
+          "geometry.door_clear>=56±0.5u": {
+            "status": "PASS",
+            "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门"
+          },
+          "fog.end<=0.95*farz": {
+            "status": "PASS",
+            "value": "0.948 (fogend 8,912u / farz 9,398u)"
+          },
+          "fog.end>=0.55*短边": {
+            "status": "PASS",
+            "value": "0.600 (fogend 8,912u / 短边 14,854u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+          },
+          "fog.maxdensity<=0.85": {
+            "status": "PASS",
+            "value": "0.85"
+          },
+          "visual.family_ok>=5": {
+            "status": "PASS",
+            "value": "6 类 (glass/metal/ground/facade/interior/structure)"
+          },
+          "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+            "status": "PASS",
+            "value": "ridge=2 slope=2 mat=3"
+          },
+          "visual.facade_coverage>=60%（INFO）": {
+            "status": "INFO",
+            "value": "100%（14/14 栋）"
+          },
+          "nav.main_ratio>=0.95": {
+            "status": "PASS",
+            "value": "areas=6761 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+          },
+          "light.vrad_parallel_warns<=0": {
+            "status": "PASS",
+            "value": "0"
+          },
+          "light.brush_luma(零<=30%,均亮>=60)": {
+            "status": "PASS",
+            "value": "零 14.3% / 面均亮 125.1 / 13819 面（纯黑 630）"
+          },
+          "gen.brush_planes_unique": {
+            "status": "PASS",
+            "value": "dupPlanes=0 / solids=6740"
+          },
+          "gen.bbox_in_range(±32768u)": {
+            "status": "PASS",
+            "value": "maxCoord=7,427u / faces=40204"
+          },
+          "vbsp.dup_plane+bounds+notloaded=0": {
+            "status": "PASS",
+            "value": "dup=0 bounds=0 notloaded=0"
+          },
+          "vvis.portal<=32768": {
+            "status": "PASS",
+            "value": "numportals=10914 (余量 21854)"
+          },
+          "shot.overexposed<=0.25": {
+            "status": "PASS",
+            "value": "worst=2.12% (r631c3v3_city_c3_shot_D4_r_-2050_-1925_583_右.png) / 216 张 / 整组 mean 83.27"
+          },
+          "shot.too_dark(mean>=40)": {
+            "status": "PASS",
+            "value": "暗片 0/216 张；最暗 r631c3v3_city_c3_shot_D3_f_-4825_3250_563_前.png mean=40.54"
+          },
+          "determinism.golden": {
+            "status": "PASS",
+            "value": "match=3 mismatch=0"
+          },
+          "drawings.r603(street/podium/storefront/lobby)": {
+            "status": "PASS",
+            "value": "pass=25/25 fail=0"
+          }
+        }
+      },
+      "probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "results": [
+          {
+            "pid": "P1",
+            "name": "可玩楼层",
+            "status": "PASS",
+            "current": 8
+          },
+          {
+            "pid": "P2",
+            "name": "可进房间/空间",
+            "status": "PASS",
+            "current": 38
+          },
+          {
+            "pid": "P3",
+            "name": "环路数 cycle rank",
+            "status": "PASS",
+            "current": 3
+          },
+          {
+            "pid": "P4",
+            "name": "竖向通道",
+            "status": "PASS",
+            "current": "3 条 / 电梯停靠 6"
+          },
+          {
+            "pid": "P5",
+            "name": "单向落差捷径",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P6",
+            "name": "锁钥/闸门",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P7",
+            "name": "绕行断点",
+            "status": "PASS",
+            "current": 2
+          },
+          {
+            "pid": "P8",
+            "name": "主线步行长度",
+            "status": "PASS",
+            "current": "≈15020u（下界估算）"
+          },
+          {
+            "pid": "P9",
+            "name": "门净宽",
+            "status": "PASS",
+            "current": "56u / gate=PASS"
+          },
+          {
+            "pid": "P10",
+            "name": "nav 连通 + gate_full",
+            "status": "PASS",
+            "current": "nav=1.0 gate=100 not_met=0"
+          },
+          {
+            "pid": "P10b",
+            "name": "塔内分层并入主分量（F1–F8）",
+            "status": "PASS",
+            "current": "主分量 area：F1=199 / F2=231 / F3=82 / F4=161 / F5=113 / F6=148 / F7=104 / F8=115"
+          },
+          {
+            "pid": "X3",
+            "name": "主分量塔内楼层覆盖",
+            "status": "PASS",
+            "current": "主分量覆盖 9/9 层；缺：无"
+          },
+          {
+            "pid": "P11",
+            "name": "电梯实拍序列",
+            "status": "PASS",
+            "current": "12 张"
+          },
+          {
+            "pid": "P12",
+            "name": "楼层主题互异",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X1",
+            "name": "楼层平面布局不同构",
+            "status": "PASS",
+            "current": "8/8"
+          },
+          {
+            "pid": "X2",
+            "name": "1F 挑高 288u 楼层关系",
+            "status": "PASS",
+            "current": "1F 标高 0–288（净高 288 挑高）; 2F 标高 288–432 coreOpen=False（核心铺板）"
+          }
+        ]
+      },
+      "shots": {
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 216,
+          "ok": 216,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 40.7,
+          "mean_max": 156.5,
+          "name_prefix": "r631c3final_city_c3_shot_",
+          "plan_json": "D:\\L4D2_Work\\_r631_work\\plans\\city_c3_plan36_v4.json",
+          "plan_cams": 216,
+          "expect_shots": 216,
+          "shot_at": "2026-12-26 09:08:37",
+          "official_ok": 216,
+          "too_dark": 0,
+          "too_dark_list": [],
+          "official_threshold": "mean>=40.0 且 p_any250<=0.25 且 fg=True"
+        },
+        "dim_range": {
+          "D1": {
+            "n": 6,
+            "min_mean": 71.4,
+            "max_mean": 92.3,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D2": {
+            "n": 54,
+            "min_mean": 41.3,
+            "max_mean": 152.6,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D3": {
+            "n": 48,
+            "min_mean": 40.7,
+            "max_mean": 156.5,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D4": {
+            "n": 36,
+            "min_mean": 42.1,
+            "max_mean": 147.2,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D5": {
+            "n": 36,
+            "min_mean": 43.1,
+            "max_mean": 115.9,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          },
+          "D6": {
+            "n": 36,
+            "min_mean": 51.1,
+            "max_mean": 142.1,
+            "dark_lt40": 0,
+            "anyp250_gt25": 0
+          }
+        },
+        "darkest5": [
+          {
+            "tag": "D3_01",
+            "dir": "前",
+            "mean": 40.7,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D2_07",
+            "dir": "左",
+            "mean": 41.3,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D2_05",
+            "dir": "上",
+            "mean": 41.7,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D4_06",
+            "dir": "上",
+            "mean": 42.1,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          },
+          {
+            "tag": "D2_05",
+            "dir": "后",
+            "mean": 42.7,
+            "p_any250": 0.0,
+            "verdict": "ok"
+          }
+        ],
+        "shots_json": "D:\\L4D2_Work\\_r631_work\\shots\\city\\city_c3\\key216_final\\run_wide.json"
+      },
+      "files": {
+        "vmf": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c3\\gen\\city_c3.vmf",
+          "bytes": 12327311,
+          "sha256": "0FECC856E0142002E8E468409D5F0F8AAB8FB9CAE066C1521E5663428D1C279F"
+        },
+        "bsp": {
+          "path": "D:\\L4D2_Work\\_r626_work\\city\\c3\\gen\\city_c3.bsp",
+          "bytes": 54328448,
+          "sha256": "B917F0FA04637B2C379E8123905A3847098AB9BCBF290D142FDCCBDBF403C1A5"
+        },
+        "nav": {
+          "path": "D:\\L4D2_Work\\_r627_work\\nav\\city_c3.nav",
+          "bytes": 11155126,
+          "sha256": "1136A25BCF4033FE1EE0ADBE590D34C65546A843EB05E196F09C609B61144A0A"
+        }
+      },
+      "nav_audit_r627": {
+        "file": "D:\\L4D2_Work\\_r627_work\\nav\\city_c3.nav",
+        "areas": 6761,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "ladders": 0,
+        "detail": [
+          {
+            "areas": 6761,
+            "z_min": 463.03,
+            "z_max": 2849.49,
+            "z_span": 2386.45,
+            "x_min": -4887.5,
+            "x_max": 4887.5,
+            "y_min": -3337.5,
+            "y_max": 3337.5,
+            "seed_area_id": 1
+          }
+        ]
+      },
+      "nav_stats_r631": {
+        "main_ratio": 1.0,
+        "areas": 6761,
+        "components": 1,
+        "outside_main": 0
+      }
+    }
+  },
+  "pack": {
+    "island": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\island\\island_r631_campaign.vpk",
+      "bytes": 222203704,
+      "sha256": "009CAF1AF096F817745F1EC666AD91E02C3991D81C7829C72D7EA89B184D643E",
+      "entries": 65,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 18,
+        "vtf": 33,
+        "asset": 5
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 0,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 65,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    },
+    "wheat": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\wheat\\wheat_r631_campaign.vpk",
+      "bytes": 195461327,
+      "sha256": "CF499F51DE042C138B769BCEC8941AF5F6E9C2AFCD57635832336F13F9EE0A13",
+      "entries": 74,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 11,
+        "vtf": 21,
+        "asset": 18,
+        "model": 15
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 0,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 74,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    },
+    "maze": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\maze\\maze_r631_campaign.vpk",
+      "bytes": 96450065,
+      "sha256": "B41690EE157C6E302D1CA884B9FEB8662ECAACDB0095883B07CC9FEE241732A4",
+      "entries": 21,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 4,
+        "vtf": 8
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 0,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 21,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    },
+    "metro": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+      "bytes": 109220468,
+      "sha256": "6D245EE027989B1E978F0B976D41BF751E81CB291162FB4D97476AD2B298901B",
+      "entries": 83,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 30,
+        "vtf": 39,
+        "asset": 5
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 2,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 83,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    },
+    "bridge": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\bridge\\bridge_r631_campaign.vpk",
+      "bytes": 48765302,
+      "sha256": "A3DE50B08B18B8D9D504B0A533ACDEB33A5DEAAAECAC132AC3CC4F4927334570",
+      "entries": 23,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "vmt": 5,
+        "vtf": 9
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 0,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 23,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    },
+    "city": {
+      "vpk": "D:\\L4D2_Work\\_r631_pack\\city\\city_r631_campaign.vpk",
+      "bytes": 441592678,
+      "sha256": "F9EDCDC1D7EA7678594F1CA6A947194B0B6FC0E43EAABFF2A0685BEA93ABCEBC",
+      "entries": 146,
+      "kinds": {
+        "meta": 3,
+        "bsp": 3,
+        "nav": 3,
+        "asset": 13,
+        "vmt": 51,
+        "vtf": 69,
+        "model": 4
+      },
+      "ALL_MATCH": true,
+      "warnings_clean": true,
+      "conflicts": 0,
+      "resolved_conflicts": 2,
+      "missing_texture_refs": 0,
+      "missing_material_refs": 0,
+      "missing_model_refs": 0,
+      "entries_actual": 146,
+      "missing": [],
+      "extra": [],
+      "mismatch": []
+    }
+  },
+  "pack_totals": {
+    "vpk_count": 6,
+    "total_bytes": 1113693544,
+    "total_entries": 412,
+    "all_match": true,
+    "warnings_clean": true
+  }
+}
