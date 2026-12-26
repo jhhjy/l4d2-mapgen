@@ -5,6 +5,8 @@
 // 【R643】背景：干净 GameDir（只有官方 VPK + 编译器 bin + 根配置）里没有仓库的
 // 自制材质/模型/脚本。vbsp 在缺自制材质时会静默缩减材质表/texinfo，导致控制台
 // `-Compile` 产出与正式终版口径不一致。本脚本在每次编译前执行：
+// 【R644】该部署器已覆盖六类地图：island/wheat/highrise/metro 与 maze/bridge
+// 的首次编译都经 build_type_campaign.ps1 的 Invoke-StageCompileCached 先调用本脚本。
 //   1) 复制本轮产出 <map>.assets 全部文件到 <GameDir>\left4dead2（地图私有资产优先）；
 //   2) 解析终版 VMF 的 material / model / vscripts / skyname 引用，从仓库
 //      materials/models/scripts 或 .assets 定位自制资产及其 VTF 依赖闭包；
@@ -319,7 +321,7 @@ for (const arr of Object.values(missing)) missingTotal += arr.length;
 
 function writeManifest(ok, files, summary, error = '') {
   const doc = {
-    round: 'R643',
+    round: 'R644',
     generated_at: new Date().toISOString(),
     ok,
     error,

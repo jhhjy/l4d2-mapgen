@@ -1,0 +1,2595 @@
+{
+  "round": "R644",
+  "title": "六类 -Compile 干净 GameDir 统一先部署后编译：island/wheat/maze/bridge 12 图验收",
+  "generated_at": "2026-12-26T17:35:46.015Z",
+  "conclusion": "PASS",
+  "environment": {
+    "source": "本机 Windows（本地执行环境）",
+    "repo": "D:\\L4D2_Work\\repo",
+    "shadow_repo": "D:\\L4D2_Work\\_r644_work\\shadow_repo",
+    "shadow_repo_source": "git archive HEAD f7c0cee2cae899c79f514605605a006f78de3b37 + R644 两个代码文件工作区版本",
+    "shadow_repo_files": 675,
+    "shadow_repo_has_tool_generated": false,
+    "compilegame_clean": "D:\\L4D2_Work\\_r644_work\\compilegame_clean",
+    "final_games": [
+      "D:\\L4D2_Work\\_r644_work\\final_game_island",
+      "D:\\L4D2_Work\\_r644_work\\final_game_wheat",
+      "D:\\L4D2_Work\\_r644_work\\final_game_maze",
+      "D:\\L4D2_Work\\_r644_work\\final_game_bridge"
+    ],
+    "real_game_root": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"
+  },
+  "clean_compilegame": {
+    "template_files": 146,
+    "template_bytes": 5153255882,
+    "official_vpk_hardlinks": 82,
+    "compiler_bin_files": 59,
+    "root_config_files": 5,
+    "materials_models_scripts_dirs_before": false,
+    "template_before_sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395",
+    "clones_before": {
+      "island": {
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "wheat": {
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "maze": {
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "bridge": {
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      }
+    },
+    "note": "由 _r643_work/compilegame_clean 硬链接克隆出 _r644_work/compilegame_clean，再分别硬链接出四个独立游戏目录；跑前均为 146 文件、82 官方 VPK、无自制 loose 资产，模板只读未污染"
+  },
+  "code_changes": [
+    {
+      "file": "tool/build_type_campaign.ps1",
+      "summary": "coord2map 分支四类（island/wheat/highrise/metro）统一 $DeferCompile=$true：不再向生成器传 --compile/--light，删除旧的 vmfHashBefore 追加重编分支，全部在后处理完成后由 Invoke-BspCompile → Invoke-StageCompileCached 先部署资产再首次编译；更新全中文注释",
+      "checks": {
+        "powershell51_ast_errors": 0
+      }
+    },
+    {
+      "file": "tool/deploy_compile_assets.mjs",
+      "summary": "部署器覆盖六类地图，manifest round 更新为 R644；四类正式 VMF 全部非官方材质仍在既有 coord2map/ 命名空间，无需新增命名空间规则",
+      "checks": {
+        "node_check_exit": 0
+      }
+    }
+  ],
+  "commands": {
+    "island": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type island -Name island -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r644_work\\out_island_compile_r644 -GameDir D:\\L4D2_Work\\_r644_work\\final_game_island -Compile -Weather auto -TimeOfDay auto",
+    "wheat": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type wheat -Name wheat -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644 -GameDir D:\\L4D2_Work\\_r644_work\\final_game_wheat -Compile -Weather auto -TimeOfDay auto",
+    "maze": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type maze -Name maze -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644 -GameDir D:\\L4D2_Work\\_r644_work\\final_game_maze -Compile -Weather auto -TimeOfDay auto",
+    "bridge": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File shadow_repo\\tool\\build_type_campaign.ps1 -Type bridge -Name bridge -Center 22.8170,108.3665 -OutDir D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644 -GameDir D:\\L4D2_Work\\_r644_work\\final_game_bridge -Compile -Weather auto -TimeOfDay auto",
+    "note": "除隔离所需 -OutDir/-GameDir 外，类型、名称、中心、-Compile、Weather auto、TimeOfDay auto 与控制台单类默认命令一致；未传 -DeployAssets（隔离目标自动启用部署），未传 -Radius（默认 0 不传）"
+  },
+  "timings": {
+    "bridge": {
+      "start": "01:21:05",
+      "end": "01:21:27",
+      "elapsed_seconds": 21.3
+    },
+    "maze": {
+      "start": "01:21:45",
+      "end": "01:22:36",
+      "elapsed_seconds": 51.4
+    },
+    "island": {
+      "start": "01:22:58",
+      "end": "01:24:49",
+      "elapsed_seconds": 111.4
+    },
+    "wheat": {
+      "start": "01:25:33",
+      "end": "01:32:28",
+      "elapsed_seconds": 414.7
+    },
+    "total_elapsed_seconds": 598.8,
+    "logs": {
+      "island": {
+        "path": "D:\\L4D2_Work\\_r644_work\\logs\\island_compile_r644.out.log",
+        "bytes": 29795,
+        "err_bytes": 0,
+        "exit_code": 0
+      },
+      "wheat": {
+        "path": "D:\\L4D2_Work\\_r644_work\\logs\\wheat_compile_r644.out.log",
+        "bytes": 29471,
+        "err_bytes": 0,
+        "exit_code": 0
+      },
+      "maze": {
+        "path": "D:\\L4D2_Work\\_r644_work\\logs\\maze_compile_r644.out.log",
+        "bytes": 10992,
+        "err_bytes": 0,
+        "exit_code": 0
+      },
+      "bridge": {
+        "path": "D:\\L4D2_Work\\_r644_work\\logs\\bridge_compile_r644.out.log",
+        "bytes": 5133,
+        "err_bytes": 0,
+        "exit_code": 0
+      }
+    }
+  },
+  "wheat_known_drift": {
+    "note": "与 R641 同口径：wheat_c1/c2 属 R624–R628 历史生成器漂移（笔刷数相同，实体数差 1/3），非 R644 引入；R644 的部署与编译路径对全部 12 图 TEXINFO/TEXDATA 材质表 lump 长度与内容均与各自正式基线一致",
+    "wheat_c1": {
+      "vmf_out_size": 3997598,
+      "vmf_formal_size": 3997879,
+      "vmf_size_delta": -281,
+      "id_dropped_unified_diff_lines": 370,
+      "bsp_out_size": 22429016,
+      "bsp_baseline_size": 22429572,
+      "bsp_size_delta": -556,
+      "texinfo_equal": true,
+      "texdata_equal": true
+    },
+    "wheat_c2": {
+      "vmf_out_size": 4419148,
+      "vmf_formal_size": 4419710,
+      "vmf_size_delta": -562,
+      "id_dropped_unified_diff_lines": 27,
+      "bsp_out_size": 40587292,
+      "bsp_baseline_size": 40587588,
+      "bsp_size_delta": -296,
+      "texinfo_equal": true,
+      "texdata_equal": true
+    }
+  },
+  "verification": {
+    "generated_at": "2026-12-26T17:35:00.971Z",
+    "round": "R644",
+    "counts": {
+      "vmf_identical": 8,
+      "vmf_newline_only": 2,
+      "vmf_known_drift": 2,
+      "bsp_present": 12,
+      "bsp_size_identical": 10,
+      "bsp_same_content_vmf_size_identical": 10,
+      "bsp_texinfo_lump_equal": 12,
+      "bsp_texdata_lump_equal": 12,
+      "bsp_lump_ge_61": 7,
+      "bsp_lump_64": 0,
+      "asset_missing_total": 0,
+      "asset_target_missing_total": 0,
+      "asset_source_missing_total": 0,
+      "asset_source_hash_mismatch_total": 0,
+      "asset_target_hash_mismatch_total": 0,
+      "asset_superseded_total": 0,
+      "asset_manifests_ok": 12,
+      "deploy_events_total": 12,
+      "vbsp_events_total": 12,
+      "type_order_all_ok": 4,
+      "type_error_hits_total": 0,
+      "type_exit_zero": 4,
+      "type_err_bytes_total": 0,
+      "report_deploy_active": 4,
+      "clean_template_146": 4,
+      "real_game_snapshot_changed": 0
+    },
+    "items": [
+      {
+        "id": "island_c1",
+        "type": "island",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c1.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r624_work\\island\\island_c1.vmf",
+          "out_size": 9424164,
+          "formal_size": 9424164,
+          "size_delta": 0,
+          "out_sha256": "180d41af16a46706713f05ffb18abfacc8c8b4e1360e8db77198b13921e69978",
+          "formal_sha256": "180d41af16a46706713f05ffb18abfacc8c8b4e1360e8db77198b13921e69978",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 281059,
+          "formal_lines": 281059,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r624_work\\island\\island_c1.bsp",
+          "out_size": 22602200,
+          "baseline_size": 22602200,
+          "size_delta": 0,
+          "out_sha256": "eec4f083b04b3ee979d513dccf1b0f25004ec2fbf66b8dce6f4c5dbff2f256a8",
+          "baseline_sha256": "4cb25044bd81a9638ec71b6357e6c681224f95ad467b6bd8aae430ab7aa2ab3e",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 60,
+          "diff_lumps": [
+            {
+              "index": 26,
+              "name": "DETAIL_SPRITE_KINDS",
+              "out_length": 214368,
+              "baseline_length": 214368,
+              "byte_diff_count": 1864,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 28,
+              "name": "AMB_INDEXES",
+              "out_length": 334518,
+              "baseline_length": 334518,
+              "byte_diff_count": 122774,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 365632,
+              "baseline_length": 365632,
+              "byte_diff_count": 25908,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 25610,
+              "baseline_length": 25610,
+              "byte_diff_count": 1500,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 49030,
+              "baseline_length": 49030,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 1248,
+              "baseline_length": 1248,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 23832,
+              "baseline_length": 23832,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 397376,
+              "baseline_length": 397376,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 5232,
+              "baseline_length": 5232,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 365632,
+              "baseline_length": 365632,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 25610,
+              "baseline_length": 25610,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 959701,
+              "baseline_length": 959701,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 6146148,
+              "baseline_length": 6146148,
+              "equal": true
+            }
+          },
+          "baseline_note": "R624 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c1.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 29,
+            "vmf_custom_material_refs": 18,
+            "vmf_model_refs_total": 58,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 18,
+            "custom_vtf_files": 37,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 56,
+            "files_copied": 52,
+            "files_unchanged": 4,
+            "files_verified": 56,
+            "bytes_total": 138430913,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 56,
+          "target_matched": 56,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "island_c2",
+        "type": "island",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c2.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r624_work\\island\\island_c2.vmf",
+          "out_size": 9669314,
+          "formal_size": 9669314,
+          "size_delta": 0,
+          "out_sha256": "49a8ed1f2c5e7e213c6b321744e0232f76dac5fba2dc70d76ad99708977c83f8",
+          "formal_sha256": "49a8ed1f2c5e7e213c6b321744e0232f76dac5fba2dc70d76ad99708977c83f8",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 293848,
+          "formal_lines": 293848,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r624_work\\island\\island_c2.bsp",
+          "out_size": 23228876,
+          "baseline_size": 23228876,
+          "size_delta": 0,
+          "out_sha256": "ecdbbd498549f144b6c32fbccd041e666cdbc47cd2ce90350f7ddbd5031f32d9",
+          "baseline_sha256": "f86a04ad5010ed3632dcea9da7b99bc4b3736c70e8fd69100bf0064a43249cfd",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 60,
+          "diff_lumps": [
+            {
+              "index": 26,
+              "name": "DETAIL_SPRITE_KINDS",
+              "out_length": 214368,
+              "baseline_length": 214368,
+              "byte_diff_count": 1729,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 28,
+              "name": "AMB_INDEXES",
+              "out_length": 175576,
+              "baseline_length": 175576,
+              "byte_diff_count": 43119,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 420376,
+              "baseline_length": 420376,
+              "byte_diff_count": 22608,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 35412,
+              "baseline_length": 35412,
+              "byte_diff_count": 2569,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 57886,
+              "baseline_length": 57886,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 1248,
+              "baseline_length": 1248,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 23976,
+              "baseline_length": 23976,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 434896,
+              "baseline_length": 434896,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 5232,
+              "baseline_length": 5232,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 420376,
+              "baseline_length": 420376,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 35412,
+              "baseline_length": 35412,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 786183,
+              "baseline_length": 786183,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 6243052,
+              "baseline_length": 6243052,
+              "equal": true
+            }
+          },
+          "baseline_note": "R624 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c2.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 30,
+            "vmf_custom_material_refs": 18,
+            "vmf_model_refs_total": 56,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 18,
+            "custom_vtf_files": 37,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 56,
+            "files_copied": 0,
+            "files_unchanged": 56,
+            "files_verified": 56,
+            "bytes_total": 138430913,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 56,
+          "target_matched": 56,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "island_c3",
+        "type": "island",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c3.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r618_work\\build\\island_c3.vmf",
+          "out_size": 9373050,
+          "formal_size": 9373050,
+          "size_delta": 0,
+          "out_sha256": "bf3ff3e61f77068b88a0bd8b95c5cd94cc12b9e562539bc78e719bec73c8a9dc",
+          "formal_sha256": "bf3ff3e61f77068b88a0bd8b95c5cd94cc12b9e562539bc78e719bec73c8a9dc",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 280395,
+          "formal_lines": 280395,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r618_work\\build\\island_c3.bsp",
+          "out_size": 21616564,
+          "baseline_size": 21616564,
+          "size_delta": 0,
+          "out_sha256": "c9e44ae0187d7d91c75546a338ed1ab362f77a5146b25ffff086406d1c751354",
+          "baseline_sha256": "24d6ff13e1e86cd802ce54e9995fa1194d605a54929d7ea44e9f9d97ef06d32b",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 59,
+          "diff_lumps": [
+            {
+              "index": 8,
+              "name": "LIGHTING",
+              "out_length": 5780676,
+              "baseline_length": 5780676,
+              "byte_diff_count": 82,
+              "out_fourcc": "\u0002\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0002\u0000\u0000\u0000"
+            },
+            {
+              "index": 26,
+              "name": "DETAIL_SPRITE_KINDS",
+              "out_length": 214368,
+              "baseline_length": 214368,
+              "byte_diff_count": 2257,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 28,
+              "name": "AMB_INDEXES",
+              "out_length": 176206,
+              "baseline_length": 176206,
+              "byte_diff_count": 64410,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 357897,
+              "baseline_length": 357897,
+              "byte_diff_count": 19359,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 36142,
+              "baseline_length": 36142,
+              "byte_diff_count": 2365,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 60889,
+              "baseline_length": 60889,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 1024,
+              "baseline_length": 1024,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 22824,
+              "baseline_length": 22824,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 397208,
+              "baseline_length": 397208,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 5136,
+              "baseline_length": 5136,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 357897,
+              "baseline_length": 357897,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 36142,
+              "baseline_length": 36142,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 436810,
+              "baseline_length": 436810,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 5780676,
+              "baseline_length": 5780676,
+              "equal": true
+            }
+          },
+          "baseline_note": "R618 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644\\island_c3.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 29,
+            "vmf_custom_material_refs": 18,
+            "vmf_model_refs_total": 61,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 18,
+            "custom_vtf_files": 37,
+            "custom_model_files": 0,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 5,
+            "files_planned": 56,
+            "files_copied": 0,
+            "files_unchanged": 56,
+            "files_verified": 56,
+            "bytes_total": 138430913,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 56,
+          "target_matched": 56,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "wheat_c1",
+        "type": "wheat",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c1.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r628_work\\wheat\\wheat_c1.vmf",
+          "out_size": 3997598,
+          "formal_size": 3997879,
+          "size_delta": -281,
+          "out_sha256": "684d7c9292dede988704ae51a6c487be785f219c9fdc973b45a61f61a76a9536",
+          "formal_sha256": "593e1bafb0696a3174e894864b9892c57b65e6070f7b80ef549c2f9014394498",
+          "byte_identical": false,
+          "newline_only_equal": false,
+          "out_lines": 178869,
+          "formal_lines": 178882,
+          "id_normalized_equal": false,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null,
+          "id_dropped_unified_diff_lines": 370
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r627_work\\wheat\\wheat_c1.bsp",
+          "out_size": 22429016,
+          "baseline_size": 22429572,
+          "size_delta": -556,
+          "out_sha256": "36c987007b5343bac24e176b861c8cf7124b787785a723dc96686212b8b2ec45",
+          "baseline_sha256": "9bcf7d7f5d0ebb392f0736166227311ca0d3ccc1e5630d0f67418974a7b53a10",
+          "byte_identical": false,
+          "size_identical": false,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 54,
+          "diff_lumps": [
+            {
+              "index": 0,
+              "name": "ENTITIES",
+              "out_length": 31116,
+              "baseline_length": 31038,
+              "byte_diff_count": 24394,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 8,
+              "name": "LIGHTING",
+              "out_length": 6581108,
+              "baseline_length": 6581108,
+              "byte_diff_count": 212939,
+              "out_fourcc": "\u0002\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0002\u0000\u0000\u0000"
+            },
+            {
+              "index": 11,
+              "name": "FACEIDS",
+              "out_length": 19538,
+              "baseline_length": 19538,
+              "byte_diff_count": 1762,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 627371,
+              "baseline_length": 627371,
+              "byte_diff_count": 46576,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 53646,
+              "baseline_length": 54056,
+              "byte_diff_count": 38250,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 51,
+              "name": "PHYSICS_COLLIDE",
+              "out_length": 31568,
+              "baseline_length": 31568,
+              "byte_diff_count": 3314,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 52,
+              "name": "VERTEX_NORMALS",
+              "out_length": 31568,
+              "baseline_length": 31568,
+              "byte_diff_count": 3314,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 53,
+              "name": "LIGHTING_HDR",
+              "out_length": 6581108,
+              "baseline_length": 6581108,
+              "byte_diff_count": 212939,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 55,
+              "name": "LIGHTMAP_HEADER_HDR2",
+              "out_length": 835016,
+              "baseline_length": 835128,
+              "byte_diff_count": 539159,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 56,
+              "name": "UNUSED_56",
+              "out_length": 835016,
+              "baseline_length": 835128,
+              "byte_diff_count": 539159,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 31116,
+              "baseline_length": 31038,
+              "equal": false
+            },
+            "TEXDATA": {
+              "out_length": 928,
+              "baseline_length": 928,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 45216,
+              "baseline_length": 45216,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 547064,
+              "baseline_length": 547064,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 480,
+              "baseline_length": 480,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 627371,
+              "baseline_length": 627371,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 53646,
+              "baseline_length": 54056,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 175592,
+              "baseline_length": 175592,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 6581108,
+              "baseline_length": 6581108,
+              "equal": false
+            }
+          },
+          "baseline_note": "R627 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c1.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 29,
+            "vmf_custom_material_refs": 8,
+            "vmf_model_refs_total": 27,
+            "vmf_custom_model_refs": 3,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 8,
+            "custom_vtf_files": 15,
+            "custom_model_files": 15,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 42,
+            "files_planned": 65,
+            "files_copied": 24,
+            "files_unchanged": 41,
+            "files_verified": 65,
+            "bytes_total": 99078983,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 65,
+          "target_matched": 65,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "wheat_c2",
+        "type": "wheat",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c2.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r628_work\\wheat\\wheat_c2.vmf",
+          "out_size": 4419148,
+          "formal_size": 4419710,
+          "size_delta": -562,
+          "out_sha256": "c9bfe6f7da0c5f3de335fb4c44e9a1af0da824e93a7c83fe3bd0b98aa0f1e569",
+          "formal_sha256": "ac517161053742458ef71131f072849d2423bc90cc91472b2f7f9369cc84265b",
+          "byte_identical": false,
+          "newline_only_equal": false,
+          "out_lines": 198885,
+          "formal_lines": 198915,
+          "id_normalized_equal": false,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null,
+          "id_dropped_unified_diff_lines": 27
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r628_work\\wheat\\wheat_c2.bsp",
+          "out_size": 40587292,
+          "baseline_size": 40587588,
+          "size_delta": -296,
+          "out_sha256": "fcad90480a32e683af356c376111fb5cd33d4573fa37a199ca3415a4bd68bf97",
+          "baseline_sha256": "192935f77f2cc0d1de6c09c9af49d957f8dcef72619ddd7ebe6ecf8746e8c3dd",
+          "byte_identical": false,
+          "size_identical": false,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 54,
+          "diff_lumps": [
+            {
+              "index": 0,
+              "name": "ENTITIES",
+              "out_length": 39429,
+              "baseline_length": 39604,
+              "byte_diff_count": 30187,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 8,
+              "name": "LIGHTING",
+              "out_length": 11824984,
+              "baseline_length": 11824984,
+              "byte_diff_count": 493515,
+              "out_fourcc": "\u0002\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0002\u0000\u0000\u0000"
+            },
+            {
+              "index": 11,
+              "name": "FACEIDS",
+              "out_length": 29378,
+              "baseline_length": 29378,
+              "byte_diff_count": 2163,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 662376,
+              "baseline_length": 662376,
+              "byte_diff_count": 49460,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 131866,
+              "baseline_length": 132272,
+              "byte_diff_count": 92174,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 51,
+              "name": "PHYSICS_COLLIDE",
+              "out_length": 50040,
+              "baseline_length": 50040,
+              "byte_diff_count": 6199,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 52,
+              "name": "VERTEX_NORMALS",
+              "out_length": 50040,
+              "baseline_length": 50040,
+              "byte_diff_count": 6199,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 53,
+              "name": "LIGHTING_HDR",
+              "out_length": 11824984,
+              "baseline_length": 11824984,
+              "byte_diff_count": 493515,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 55,
+              "name": "LIGHTMAP_HEADER_HDR2",
+              "out_length": 942060,
+              "baseline_length": 941920,
+              "byte_diff_count": 714752,
+              "out_fourcc": "\u0001\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0001\u0000\u0000\u0000"
+            },
+            {
+              "index": 56,
+              "name": "UNUSED_56",
+              "out_length": 942060,
+              "baseline_length": 941920,
+              "byte_diff_count": 714752,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 39429,
+              "baseline_length": 39604,
+              "equal": false
+            },
+            "TEXDATA": {
+              "out_length": 928,
+              "baseline_length": 928,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 55368,
+              "baseline_length": 55368,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 822584,
+              "baseline_length": 822584,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 2064,
+              "baseline_length": 2064,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 662376,
+              "baseline_length": 662376,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 131866,
+              "baseline_length": 132272,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 175592,
+              "baseline_length": 175592,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 11824984,
+              "baseline_length": 11824984,
+              "equal": false
+            }
+          },
+          "baseline_note": "R628 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c2.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 29,
+            "vmf_custom_material_refs": 7,
+            "vmf_model_refs_total": 30,
+            "vmf_custom_model_refs": 1,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 7,
+            "custom_vtf_files": 14,
+            "custom_model_files": 15,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 42,
+            "files_planned": 54,
+            "files_copied": 0,
+            "files_unchanged": 54,
+            "files_verified": 54,
+            "bytes_total": 95144818,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 54,
+          "target_matched": 54,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "wheat_c3",
+        "type": "wheat",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c3.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r635_work\\wheat\\wheat_c3.vmf",
+          "out_size": 4274533,
+          "formal_size": 4274533,
+          "size_delta": 0,
+          "out_sha256": "a4d70acc3a5ae6f2834d948a5c643a4022d505dd17587043cbc0f552f32445a8",
+          "formal_sha256": "a4d70acc3a5ae6f2834d948a5c643a4022d505dd17587043cbc0f552f32445a8",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 191727,
+          "formal_lines": 191727,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r635_work\\wheat\\wheat_c3.bsp",
+          "out_size": 22879392,
+          "baseline_size": 22879392,
+          "size_delta": 0,
+          "out_sha256": "6616c1432ca7159218123bf1071111377fdc157c70871837f9ea58cda17903b5",
+          "baseline_sha256": "af094fe74fff2217de4f09baa48735627d87d0af24d8459f2f019513ac03af31",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 654723,
+              "baseline_length": 654723,
+              "byte_diff_count": 48720,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 78896,
+              "baseline_length": 78896,
+              "byte_diff_count": 6742,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 53436,
+              "baseline_length": 53436,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 960,
+              "baseline_length": 960,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 48024,
+              "baseline_length": 48024,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 579768,
+              "baseline_length": 579768,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 480,
+              "baseline_length": 480,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 654723,
+              "baseline_length": 654723,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 78896,
+              "baseline_length": 78896,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 176051,
+              "baseline_length": 176051,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 6577448,
+              "baseline_length": 6577448,
+              "equal": true
+            }
+          },
+          "baseline_note": "R635 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644\\wheat_c3.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 31,
+            "vmf_custom_material_refs": 8,
+            "vmf_model_refs_total": 35,
+            "vmf_custom_model_refs": 3,
+            "vmf_script_refs_total": 1,
+            "vmf_custom_script_refs": 1,
+            "custom_vmt_files": 8,
+            "custom_vtf_files": 15,
+            "custom_model_files": 15,
+            "custom_script_files": 1,
+            "custom_skybox_files": 0,
+            "assets_files_total": 42,
+            "files_planned": 65,
+            "files_copied": 0,
+            "files_unchanged": 65,
+            "files_verified": 65,
+            "bytes_total": 99078983,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 65,
+          "target_matched": 65,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "maze_c1",
+        "type": "maze",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c1.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r627_work\\maze\\maze_c1.vmf",
+          "out_size": 2119014,
+          "formal_size": 2119014,
+          "size_delta": 0,
+          "out_sha256": "c37691dabd8500d3de55d6b10a146804e5a58eab09729b9e50cd2ab8f28891fe",
+          "formal_sha256": "c37691dabd8500d3de55d6b10a146804e5a58eab09729b9e50cd2ab8f28891fe",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 95473,
+          "formal_lines": 95473,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r627_work\\maze\\maze_c1.bsp",
+          "out_size": 15619076,
+          "baseline_size": 15619076,
+          "size_delta": 0,
+          "out_sha256": "8de302758a32cf585abdec4c0a85cf108089bb857e5cffe71d80379353a4a273",
+          "baseline_sha256": "47da7d60200cc89b99c42340ce4f86d91b6a417eb00ca18c9bcc0c936c5c6646",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 405783,
+              "baseline_length": 405783,
+              "byte_diff_count": 22686,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 8198,
+              "baseline_length": 8198,
+              "byte_diff_count": 338,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 53582,
+              "baseline_length": 53582,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 768,
+              "baseline_length": 768,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 9288,
+              "baseline_length": 9288,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 458528,
+              "baseline_length": 458528,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 2064,
+              "baseline_length": 2064,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 405783,
+              "baseline_length": 405783,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 8198,
+              "baseline_length": 8198,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 174300,
+              "baseline_length": 174300,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 5291184,
+              "baseline_length": 5291184,
+              "equal": true
+            }
+          },
+          "baseline_note": "R627 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c1.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 25,
+            "vmf_custom_material_refs": 4,
+            "vmf_model_refs_total": 19,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 4,
+            "custom_vtf_files": 8,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 12,
+            "files_copied": 12,
+            "files_unchanged": 0,
+            "files_verified": 12,
+            "bytes_total": 33557958,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 12,
+          "target_matched": 12,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "maze_c2",
+        "type": "maze",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c2.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r627_work\\maze\\maze_c2.vmf",
+          "out_size": 2874534,
+          "formal_size": 2874534,
+          "size_delta": 0,
+          "out_sha256": "8b8b915d9c2daf0db23c9dd64807408acde12a83cbb2d5a5fec627d46e09835a",
+          "formal_sha256": "8b8b915d9c2daf0db23c9dd64807408acde12a83cbb2d5a5fec627d46e09835a",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 120544,
+          "formal_lines": 120544,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r627_work\\maze\\maze_c2.bsp",
+          "out_size": 16096676,
+          "baseline_size": 16096676,
+          "size_delta": 0,
+          "out_sha256": "1bcc7cabecf44ce13bb349fd6c9426e9881374ad451f7679d13414044681c986",
+          "baseline_sha256": "5dc5e3c518c0602251f7b3f2e3996d293738fcb621066038ea8d995edb768cea",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 497145,
+              "baseline_length": 497145,
+              "byte_diff_count": 27237,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 620,
+              "baseline_length": 620,
+              "byte_diff_count": 17,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 64332,
+              "baseline_length": 64332,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 800,
+              "baseline_length": 800,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 8208,
+              "baseline_length": 8208,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 548184,
+              "baseline_length": 548184,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 1680,
+              "baseline_length": 1680,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 497145,
+              "baseline_length": 497145,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 620,
+              "baseline_length": 620,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 175128,
+              "baseline_length": 175128,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 4752572,
+              "baseline_length": 4752572,
+              "equal": true
+            }
+          },
+          "baseline_note": "R627 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c2.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 27,
+            "vmf_custom_material_refs": 4,
+            "vmf_model_refs_total": 13,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 4,
+            "custom_vtf_files": 8,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 12,
+            "files_copied": 0,
+            "files_unchanged": 12,
+            "files_verified": 12,
+            "bytes_total": 33557958,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 12,
+          "target_matched": 12,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "maze_c3",
+        "type": "maze",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c3.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r635_work\\maze\\maze_c3.vmf",
+          "out_size": 4884811,
+          "formal_size": 4884805,
+          "size_delta": 6,
+          "out_sha256": "58b47ca7b8cd2ef386dcb812b0ec4291dd836252bdbeca4a1d77d3eb09fe2a89",
+          "formal_sha256": "f702154b6b884a10999e8d54e0879e1df459dfe32ada65c9bcc2877ed3eea9d8",
+          "byte_identical": false,
+          "newline_only_equal": true,
+          "out_lines": 219318,
+          "formal_lines": 219318,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r635_work\\maze\\maze_c3.bsp",
+          "out_size": 25868744,
+          "baseline_size": 25868744,
+          "size_delta": 0,
+          "out_sha256": "03d7de7ba3c52385acdacf6e9d0269f234a3e0ab0cdec28c728a4bdd5adfe5c3",
+          "baseline_sha256": "fa283acadec272fd54b684f07afeb593dea4c5011ac6047c616ac5eda0e63718",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 730539,
+              "baseline_length": 730539,
+              "byte_diff_count": 53548,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 612,
+              "baseline_length": 612,
+              "byte_diff_count": 18,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 71498,
+              "baseline_length": 71498,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 800,
+              "baseline_length": 800,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 11376,
+              "baseline_length": 11376,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 880992,
+              "baseline_length": 880992,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 2880,
+              "baseline_length": 2880,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 730539,
+              "baseline_length": 730539,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 612,
+              "baseline_length": 612,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 174300,
+              "baseline_length": 174300,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 7864256,
+              "baseline_length": 7864256,
+              "equal": true
+            }
+          },
+          "baseline_note": "R635 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644\\maze_c3.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 25,
+            "vmf_custom_material_refs": 4,
+            "vmf_model_refs_total": 12,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 4,
+            "custom_vtf_files": 8,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 12,
+            "files_copied": 0,
+            "files_unchanged": 12,
+            "files_verified": 12,
+            "bytes_total": 33557958,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 12,
+          "target_matched": 12,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "bridge_c1",
+        "type": "bridge",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c1.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r627_work\\bridge\\bridge_c1.vmf",
+          "out_size": 549575,
+          "formal_size": 549575,
+          "size_delta": 0,
+          "out_sha256": "b53519563a328a630f6eab96e3f523a2976aed704be7817777afe4657d8c2327",
+          "formal_sha256": "b53519563a328a630f6eab96e3f523a2976aed704be7817777afe4657d8c2327",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 24136,
+          "formal_lines": 24136,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c1.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r627_work\\bridge\\bridge_c1.bsp",
+          "out_size": 3079048,
+          "baseline_size": 3079048,
+          "size_delta": 0,
+          "out_sha256": "799109845faa70d1982594f5692ef851c52317ec373d85a1f18d7093816d2c6b",
+          "baseline_sha256": "3a150739ccf6c7c0c6ad8d405dbf809301c7c1defc524ad1d5eb19f0f3dfc586",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 112992,
+              "baseline_length": 112992,
+              "byte_diff_count": 5862,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 60,
+              "baseline_length": 60,
+              "byte_diff_count": 6,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 5835,
+              "baseline_length": 5835,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 704,
+              "baseline_length": 704,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 6264,
+              "baseline_length": 6264,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 116312,
+              "baseline_length": 116312,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 240,
+              "baseline_length": 240,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 112992,
+              "baseline_length": 112992,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 60,
+              "baseline_length": 60,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 174332,
+              "baseline_length": 174332,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 905496,
+              "baseline_length": 905496,
+              "equal": true
+            }
+          },
+          "baseline_note": "R627 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c1.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 23,
+            "vmf_custom_material_refs": 5,
+            "vmf_model_refs_total": 1,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 5,
+            "custom_vtf_files": 9,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 14,
+            "files_copied": 14,
+            "files_unchanged": 0,
+            "files_verified": 14,
+            "bytes_total": 33820320,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 14,
+          "target_matched": 14,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "bridge_c2",
+        "type": "bridge",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c2.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r627_work\\bridge\\bridge_c2.vmf",
+          "out_size": 693226,
+          "formal_size": 693226,
+          "size_delta": 0,
+          "out_sha256": "135f58fe18d6d3272840d5c79deefca8cce304af8766281a7858cfd818b2e2dc",
+          "formal_sha256": "135f58fe18d6d3272840d5c79deefca8cce304af8766281a7858cfd818b2e2dc",
+          "byte_identical": true,
+          "newline_only_equal": false,
+          "out_lines": 30716,
+          "formal_lines": 30716,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c2.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r627_work\\bridge\\bridge_c2.bsp",
+          "out_size": 4377932,
+          "baseline_size": 4377932,
+          "size_delta": 0,
+          "out_sha256": "35330a0962f09c41db45a70035d7e49bdf70fe5f0910a1d334c435deeee99c76",
+          "baseline_sha256": "20345ab683507a221d76465a67921a62032d9aa0d1df34faa358b6b39c6ae1b9",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 144097,
+              "baseline_length": 144097,
+              "byte_diff_count": 10020,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 60,
+              "baseline_length": 60,
+              "byte_diff_count": 6,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 7912,
+              "baseline_length": 7912,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 768,
+              "baseline_length": 768,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 12168,
+              "baseline_length": 12168,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 193536,
+              "baseline_length": 193536,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 240,
+              "baseline_length": 240,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 144097,
+              "baseline_length": 144097,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 60,
+              "baseline_length": 60,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 174332,
+              "baseline_length": 174332,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 1149568,
+              "baseline_length": 1149568,
+              "equal": true
+            }
+          },
+          "baseline_note": "R627 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c2.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 25,
+            "vmf_custom_material_refs": 5,
+            "vmf_model_refs_total": 1,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 5,
+            "custom_vtf_files": 9,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 14,
+            "files_copied": 0,
+            "files_unchanged": 14,
+            "files_verified": 14,
+            "bytes_total": 33820320,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 14,
+          "target_matched": 14,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      },
+      {
+        "id": "bridge_c3",
+        "type": "bridge",
+        "vmf": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c3.vmf",
+          "formal_path": "D:\\L4D2_Work\\_r635_work\\bridge\\bridge_c3.vmf",
+          "out_size": 471958,
+          "formal_size": 471952,
+          "size_delta": 6,
+          "out_sha256": "38c29c5e6d8e5fbafd39f81633b54d66724da8f757de5b429a9bddd806650cf3",
+          "formal_sha256": "1316fafd21da6762270f9916734bce3b12f9c578f87f1dc1f6acaa3e344f7ae4",
+          "byte_identical": false,
+          "newline_only_equal": true,
+          "out_lines": 20777,
+          "formal_lines": 20777,
+          "id_normalized_equal": true,
+          "id_normalized_diff_lines": null,
+          "first_diff_line": null
+        },
+        "bsp": {
+          "exists": true,
+          "out_path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c3.bsp",
+          "baseline_path": "D:\\L4D2_Work\\_r635_work\\bridge\\bridge_c3.bsp",
+          "out_size": 2564376,
+          "baseline_size": 2564376,
+          "size_delta": 0,
+          "out_sha256": "762a19bbf0ecab86c2cb4c34fe528eca1f4269b275343c5ae41ec3aa00fb13be",
+          "baseline_sha256": "e55085ef161dfdd3e28dd469ec2abb89fed6a1784bb3351f9cd9097f73d73ddf",
+          "byte_identical": false,
+          "size_identical": true,
+          "version_out": 21,
+          "version_baseline": 21,
+          "lump_total": 64,
+          "lump_identical": 62,
+          "diff_lumps": [
+            {
+              "index": 29,
+              "name": "PHYSICS",
+              "out_length": 93184,
+              "baseline_length": 93184,
+              "byte_diff_count": 6032,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            },
+            {
+              "index": 35,
+              "name": "GAME_LUMP",
+              "out_length": 60,
+              "baseline_length": 60,
+              "byte_diff_count": 6,
+              "out_fourcc": "\u0000\u0000\u0000\u0000",
+              "baseline_fourcc": "\u0000\u0000\u0000\u0000"
+            }
+          ],
+          "key_lumps": {
+            "ENTITIES": {
+              "out_length": 7445,
+              "baseline_length": 7445,
+              "equal": true
+            },
+            "TEXDATA": {
+              "out_length": 768,
+              "baseline_length": 768,
+              "equal": true
+            },
+            "TEXINFO": {
+              "out_length": 7056,
+              "baseline_length": 7056,
+              "equal": true
+            },
+            "FACES": {
+              "out_length": 85064,
+              "baseline_length": 85064,
+              "equal": true
+            },
+            "MODELS": {
+              "out_length": 240,
+              "baseline_length": 240,
+              "equal": true
+            },
+            "PHYSICS": {
+              "out_length": 93184,
+              "baseline_length": 93184,
+              "equal": false
+            },
+            "GAME_LUMP": {
+              "out_length": 60,
+              "baseline_length": 60,
+              "equal": false
+            },
+            "PAKFILE": {
+              "out_length": 174332,
+              "baseline_length": 174332,
+              "equal": true
+            },
+            "LIGHTING_HDR": {
+              "out_length": 783960,
+              "baseline_length": 783960,
+              "equal": true
+            }
+          },
+          "baseline_note": "R635 原始编译"
+        },
+        "manifest": {
+          "exists": true,
+          "path": "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644\\bridge_c3.assetdeploy.json",
+          "round": "R644",
+          "ok": true,
+          "error": "",
+          "summary": {
+            "vmf_material_refs_total": 24,
+            "vmf_custom_material_refs": 5,
+            "vmf_model_refs_total": 1,
+            "vmf_custom_model_refs": 0,
+            "vmf_script_refs_total": 0,
+            "vmf_custom_script_refs": 0,
+            "custom_vmt_files": 5,
+            "custom_vtf_files": 9,
+            "custom_model_files": 0,
+            "custom_script_files": 0,
+            "custom_skybox_files": 0,
+            "assets_files_total": 0,
+            "files_planned": 14,
+            "files_copied": 0,
+            "files_unchanged": 14,
+            "files_verified": 14,
+            "bytes_total": 33820320,
+            "missing_custom_total": 0,
+            "missing": {
+              "custom_materials": [],
+              "custom_textures": [],
+              "custom_models": [],
+              "custom_scripts": [],
+              "custom_skybox": []
+            }
+          },
+          "entries_total": 14,
+          "target_matched": 14,
+          "target_missing": 0,
+          "source_missing": 0,
+          "source_hash_mismatch": 0,
+          "target_hash_mismatch": 0,
+          "target_superseded_by_later_stage": [],
+          "unexplained_mismatch": []
+        }
+      }
+    ],
+    "logs": {
+      "island": {
+        "exists": true,
+        "log_path": "D:\\L4D2_Work\\_r644_work\\logs\\island_compile_r644.out.log",
+        "log_bytes": 29795,
+        "err_bytes": 0,
+        "exit_code": 0,
+        "done_marker_count": 1,
+        "prog100_count": 4,
+        "error_hits": [],
+        "error_hit_count": 0,
+        "deploy_count": 3,
+        "compile_cmd_count": 3,
+        "vbsp_ok_count": 3,
+        "deploy_missing_zero_count": 3,
+        "compile_maps": [
+          "island_c1",
+          "island_c2",
+          "island_c3"
+        ],
+        "deploy_maps": [
+          "island_c1",
+          "island_c2",
+          "island_c3"
+        ],
+        "order": [
+          {
+            "k": 0,
+            "compile_map": "island_c1",
+            "deploy_map": "island_c1",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 1,
+            "compile_map": "island_c2",
+            "deploy_map": "island_c2",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 2,
+            "compile_map": "island_c3",
+            "deploy_map": "island_c3",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          }
+        ],
+        "order_all_ok": true
+      },
+      "wheat": {
+        "exists": true,
+        "log_path": "D:\\L4D2_Work\\_r644_work\\logs\\wheat_compile_r644.out.log",
+        "log_bytes": 29471,
+        "err_bytes": 0,
+        "exit_code": 0,
+        "done_marker_count": 1,
+        "prog100_count": 4,
+        "error_hits": [],
+        "error_hit_count": 0,
+        "deploy_count": 3,
+        "compile_cmd_count": 3,
+        "vbsp_ok_count": 3,
+        "deploy_missing_zero_count": 3,
+        "compile_maps": [
+          "wheat_c1",
+          "wheat_c2",
+          "wheat_c3"
+        ],
+        "deploy_maps": [
+          "wheat_c1",
+          "wheat_c2",
+          "wheat_c3"
+        ],
+        "order": [
+          {
+            "k": 0,
+            "compile_map": "wheat_c1",
+            "deploy_map": "wheat_c1",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 1,
+            "compile_map": "wheat_c2",
+            "deploy_map": "wheat_c2",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 2,
+            "compile_map": "wheat_c3",
+            "deploy_map": "wheat_c3",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          }
+        ],
+        "order_all_ok": true
+      },
+      "maze": {
+        "exists": true,
+        "log_path": "D:\\L4D2_Work\\_r644_work\\logs\\maze_compile_r644.out.log",
+        "log_bytes": 10992,
+        "err_bytes": 0,
+        "exit_code": 0,
+        "done_marker_count": 1,
+        "prog100_count": 1,
+        "error_hits": [],
+        "error_hit_count": 0,
+        "deploy_count": 3,
+        "compile_cmd_count": 3,
+        "vbsp_ok_count": 3,
+        "deploy_missing_zero_count": 3,
+        "compile_maps": [
+          "maze_c1",
+          "maze_c2",
+          "maze_c3"
+        ],
+        "deploy_maps": [
+          "maze_c1",
+          "maze_c2",
+          "maze_c3"
+        ],
+        "order": [
+          {
+            "k": 0,
+            "compile_map": "maze_c1",
+            "deploy_map": "maze_c1",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 1,
+            "compile_map": "maze_c2",
+            "deploy_map": "maze_c2",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 2,
+            "compile_map": "maze_c3",
+            "deploy_map": "maze_c3",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          }
+        ],
+        "order_all_ok": true
+      },
+      "bridge": {
+        "exists": true,
+        "log_path": "D:\\L4D2_Work\\_r644_work\\logs\\bridge_compile_r644.out.log",
+        "log_bytes": 5133,
+        "err_bytes": 0,
+        "exit_code": 0,
+        "done_marker_count": 1,
+        "prog100_count": 1,
+        "error_hits": [],
+        "error_hit_count": 0,
+        "deploy_count": 3,
+        "compile_cmd_count": 3,
+        "vbsp_ok_count": 3,
+        "deploy_missing_zero_count": 3,
+        "compile_maps": [
+          "bridge_c1",
+          "bridge_c2",
+          "bridge_c3"
+        ],
+        "deploy_maps": [
+          "bridge_c1",
+          "bridge_c2",
+          "bridge_c3"
+        ],
+        "order": [
+          {
+            "k": 0,
+            "compile_map": "bridge_c1",
+            "deploy_map": "bridge_c1",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 1,
+            "compile_map": "bridge_c2",
+            "deploy_map": "bridge_c2",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          },
+          {
+            "k": 2,
+            "compile_map": "bridge_c3",
+            "deploy_map": "bridge_c3",
+            "compile_before_deploy": true,
+            "deploy_before_vbsp": true,
+            "deploy_missing_zero": true
+          }
+        ],
+        "order_all_ok": true
+      }
+    },
+    "reports": {
+      "island": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\shadow_repo\\reports\\r148_campaign_island.json",
+        "type": "island",
+        "base": "island",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          "island_c1",
+          "island_c2",
+          "island_c3"
+        ],
+        "levels": [
+          {
+            "name": "island_c1",
+            "vmf": 9424164,
+            "bsp": 22602200,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "island_c2",
+            "vmf": 9669314,
+            "bsp": 23228876,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "island_c3",
+            "vmf": 9373050,
+            "bsp": 21616564,
+            "vpk": 0,
+            "status": "OK"
+          }
+        ]
+      },
+      "wheat": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\shadow_repo\\reports\\r148_campaign_wheat.json",
+        "type": "wheat",
+        "base": "wheat",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          "wheat_c1",
+          "wheat_c2",
+          "wheat_c3"
+        ],
+        "levels": [
+          {
+            "name": "wheat_c1",
+            "vmf": 3997598,
+            "bsp": 22429016,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "wheat_c2",
+            "vmf": 4419148,
+            "bsp": 40587292,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "wheat_c3",
+            "vmf": 4274533,
+            "bsp": 22879392,
+            "vpk": 0,
+            "status": "OK"
+          }
+        ]
+      },
+      "maze": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\shadow_repo\\reports\\r148_campaign_maze.json",
+        "type": "maze",
+        "base": "maze",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          "maze_c1",
+          "maze_c2",
+          "maze_c3"
+        ],
+        "levels": [
+          {
+            "name": "maze_c1",
+            "vmf": 2119014,
+            "bsp": 15619076,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "maze_c2",
+            "vmf": 2874534,
+            "bsp": 16096676,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "maze_c3",
+            "vmf": 4884811,
+            "bsp": 25868744,
+            "vpk": 0,
+            "status": "OK"
+          }
+        ]
+      },
+      "bridge": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\shadow_repo\\reports\\r148_campaign_bridge.json",
+        "type": "bridge",
+        "base": "bridge",
+        "compile": true,
+        "deploy_assets_requested": false,
+        "asset_deploy_active": true,
+        "asset_deploy_skipped_real_game": false,
+        "deploy_results_count": 3,
+        "deploy_maps": [
+          "bridge_c1",
+          "bridge_c2",
+          "bridge_c3"
+        ],
+        "levels": [
+          {
+            "name": "bridge_c1",
+            "vmf": 549575,
+            "bsp": 3079048,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "bridge_c2",
+            "vmf": 693226,
+            "bsp": 4377932,
+            "vpk": 0,
+            "status": "OK"
+          },
+          {
+            "name": "bridge_c3",
+            "vmf": 471958,
+            "bsp": 2564376,
+            "vpk": 0,
+            "status": "OK"
+          }
+        ]
+      }
+    },
+    "clean_before": {
+      "island": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\final_game_island_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "wheat": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\final_game_wheat_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "maze": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\final_game_maze_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      },
+      "bridge": {
+        "exists": true,
+        "path": "D:\\L4D2_Work\\_r644_work\\final_game_bridge_before.txt",
+        "rows": 146,
+        "vpk_count": 82,
+        "loose_asset_rows": 0,
+        "sha256": "ed20e949bfb391bfa9615c934269332cda5faf3e3e89797b6220e9ca208fa395"
+      }
+    },
+    "real_game_snapshot": {
+      "before_exists": true,
+      "after_exists": true,
+      "before_rows": 84441,
+      "after_rows": 84441,
+      "before_sha256": "0cedaa8d248f9cfe6c33e1d66013eeecbe2bcda41eb9256c99989e31ffa1987f",
+      "after_sha256": "0cedaa8d248f9cfe6c33e1d66013eeecbe2bcda41eb9256c99989e31ffa1987f",
+      "rows_equal": true,
+      "removed_rows": [],
+      "added_rows": [],
+      "changed_count": 0
+    }
+  },
+  "verification_sources": {
+    "prepare_script": "D:\\L4D2_Work\\_r644_work\\prepare_r644.ps1",
+    "run_wrapper": "D:\\L4D2_Work\\_r644_work\\run_type_r644.ps1",
+    "verify_script": "D:\\L4D2_Work\\_r644_work\\verify_r644.mjs",
+    "verify_json": "D:\\L4D2_Work\\_r644_work\\r644_verify.json",
+    "wheat_diff_script": "D:\\L4D2_Work\\_r644_work\\diff_wheat.py",
+    "wheat_diff_json": "D:\\L4D2_Work\\_r644_work\\wheat_diff.json",
+    "snapshot_after_script": "D:\\L4D2_Work\\_r644_work\\snapshot_real_after.ps1",
+    "real_snapshot_before": "D:\\L4D2_Work\\_r644_work\\real_game_snapshot_before.txt",
+    "real_snapshot_after": "D:\\L4D2_Work\\_r644_work\\real_game_snapshot_after.txt",
+    "outputs": [
+      "D:\\L4D2_Work\\_r644_work\\out_island_compile_r644",
+      "D:\\L4D2_Work\\_r644_work\\out_wheat_compile_r644",
+      "D:\\L4D2_Work\\_r644_work\\out_maze_compile_r644",
+      "D:\\L4D2_Work\\_r644_work\\out_bridge_compile_r644"
+    ],
+    "logs": "D:\\L4D2_Work\\_r644_work\\logs",
+    "shadow_reports": "D:\\L4D2_Work\\_r644_work\\shadow_repo\\reports"
+  }
+}

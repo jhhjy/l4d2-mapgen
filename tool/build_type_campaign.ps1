@@ -22,6 +22,9 @@
 #     自制材质（含 VTF 闭包）/模型/脚本复制到目标 GameDir\left4dead2 并校验缺失=0；
 #     目标为隔离/其他 -GameDir 时 -Compile 默认自动部署；目标为默认真实游戏目录时
 #     默认跳过写入，确需写入必须显式加 -DeployAssets。
+#   - 【R644】island/wheat 也改为延迟统一编译：四类 coord2map 分支均不再把 --compile
+#     交给生成器提前编译；六类地图首次编译前都经 Invoke-StageCompileCached 先部署资产，
+#     保证干净 GameDir 下的材质表、texinfo 与正式口径一致，且不改变生成 VMF 与默认参数。
 #
 # 用法示例：
 #   pwsh -File tool/build_type_campaign.ps1 -Type highrise -Name nanning_hr -NoCompile
@@ -1139,8 +1142,11 @@ if ($Type -eq 'maze') {
         # 【R642】metro 也必须延迟编译：正式终版 VMF 是「不加 --compile 生成 → 后处理 → 单独编译」，
         # 若把 --compile 交给 coord2map，其内部编译前的白色顶板清理会改写 VMF（mapversion=2、体积与终版不一致），
         # 且编译发生在切洞/门面固化等后置步骤之前，导致 VMF 与 BSP 不同源；改为与 highrise 同一延迟编译路径。
-        $DeferCompile = ($Type -eq 'highrise' -or $Type -eq 'metro')
-        if (($Compile -or $Package) -and -not $SkipUnchanged -and -not $DeferCompile) { $argv += '--compile'; $argv += '--light' }
+        # 【R644】island/wheat 同样统一延迟编译：旧路径在 coord2map 内先编译，早于 R643 的
+        # 编译前资产部署钩子；改为生成/后处理完成后由 Invoke-BspCompile 先部署再编译一次。
+        # 该分支只会进入 island/wheat/highrise/metro 四类，因此四类全部走同一条延迟编译路径。
+        $DeferCompile = $true
+        # 不再向 coord2map 传 --compile/--light；编译与部署统一由下方 Invoke-BspCompile 入口负责。
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
         # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。
         if ($Install) { $argv += '--install-addon' }
@@ -1237,9 +1243,8 @@ if ($Type -eq 'maze') {
                 Write-Host ("  电梯竖井已固化：{0}" -f $L.Name) -ForegroundColor Green
             }
         }
-        # 【R507 提速】先记下生成器编译完成时的 VMF 内容哈希，后置步骤之后再比一次，
-        # 内容没变就不重编（normalize 幂等重写不会改变内容）。
-        $vmfHashBefore = (Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash
+        # 【R644】island/wheat/highrise/metro 四类统一在下方向后处理完成后延迟编译一次，
+        # 不再需要“先记 VMF 哈希、后置改动才重编”的分支；全中文注释保留历史背景便于追溯。
         # 【R506 A1】注入脚本各自从 1 发号，这里收尾再归一一次，保证交给 vbsp 的 VMF 全局唯一。
         # 【R506 P3/C2】highrise c3 / island c3 缺 env_sun，电梯固化完成后补，再统一归一。
         if ($EnsureEnvSun) { Invoke-EnsureEnvSun $vmf }
@@ -1252,22 +1257,10 @@ if ($Type -eq 'maze') {
             $cachedAll = Invoke-StageCompileCached $vmf $bspPath $L.Name
             if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
         }
-        # 【R506 P3/C2 修正】生成器编译发生在这些后置步骤之前，VMF 一改就必须重编，
-        # 否则 BSP 里没有 env_sun / 静态化结果（实测 island c3 就是这样丢的）。
-        # 【R507 提速】但后置步骤多数时候什么都没改（normalize 幂等也会重写文件），
-        # 原来按开关无条件重编，等于每张图白跑一遍 vbsp→vvis→vrad（约 40–120 秒/张）。
-        # 现在用 VMF 内容哈希判定：只有内容真的变了才重编。
-        # 【R641】highrise 延迟编译：注入 cubemap 与归一后统一在这里编译一次（未开 SkipUnchanged 时）。
-        # 【R642】metro 同走延迟编译：正式终版 VMF 不加 --compile 生成，待后处理后由这里统一编译一次。
+        # 【R644】四类 coord2map 延迟编译：注入 cubemap/切洞/门面固化/归一/补 sun/静态化全部
+        # 完成后，由 Invoke-BspCompile 统一走“先部署资产再编译一次”；不再存在生成器内提前编译路径。
         if ($DeferCompile -and -not $SkipUnchanged -and ($Compile -or $Package)) {
             Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
-        }
-        elseif (-not $SkipUnchanged -and ($EnsureEnvSun -or $StaticizeProps) -and ($Compile -or $Package)) {
-            if ((Get-FileHash -LiteralPath $vmf -Algorithm SHA256).Hash -ne $vmfHashBefore) {
-                Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
-            } else {
-                Write-Host '  后置步骤未改动 VMF，跳过重编' -ForegroundColor DarkGray
-            }
         }
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
