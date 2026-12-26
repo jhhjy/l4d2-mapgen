@@ -1,0 +1,880 @@
+{
+ "generatedAt": "2026-10-20T15:42:47.519Z",
+ "counts": {
+  "bench": 21,
+  "trash": 66,
+  "hydrant": 2,
+  "light": 3,
+  "planter": 13,
+  "sign": 49,
+  "fence": 78,
+  "shelter": 19,
+  "car": 15,
+  "crate": 25,
+  "tree": 64,
+  "plant": 31,
+  "rock": 6
+ },
+ "index": {
+  "bench": [
+   "models/props_fairgrounds/stadium_bench.mdl",
+   "models/props_fairgrounds/stadium_bench3.mdl",
+   "models/props_fairgrounds/stadium_bench4.mdl",
+   "models/props_fairgrounds/stadium_bench5.mdl",
+   "models/props_fairgrounds/stadium_bench6.mdl",
+   "models/props_fairgrounds/stadium_bench7.mdl",
+   "models/props_fairgrounds/stadium_bench7_left.mdl",
+   "models/props_fairgrounds/stadium_bench8.mdl",
+   "models/props_fairgrounds/stadium_bench8_left.mdl",
+   "models/props_fairgrounds/stadium_bench_customa.mdl",
+   "models/props_fairgrounds/stadium_bench_customb.mdl",
+   "models/props_fairgrounds/stadium_bench_customc.mdl",
+   "models/props_fairgrounds/stadium_bench_customd.mdl",
+   "models/props_fairgrounds/stadium_bench_custome.mdl",
+   "models/props_fairgrounds/stadium_bench_customf.mdl",
+   "models/props_fairgrounds/stadium_bench_customg.mdl",
+   "models/props_fairgrounds/stadium_bench_customh.mdl",
+   "models/props_fairgrounds/stadium_bench_customi.mdl",
+   "models/props_fairgrounds/stadium_bench_customj.mdl",
+   "models/props_urban/bench002.mdl",
+   "models/props_urban/bench001.mdl"
+  ],
+  "trash": [
+   "models/props_fairgrounds/garbage_drinks_container.mdl",
+   "models/props_fairgrounds/garbage_drinks_container_crushed.mdl",
+   "models/props_fairgrounds/garbage_hamburger_container.mdl",
+   "models/props_fairgrounds/garbage_paper_plate.mdl",
+   "models/props_fairgrounds/garbage_pile01.mdl",
+   "models/props_fairgrounds/garbage_pile02.mdl",
+   "models/props_fairgrounds/garbage_pile03.mdl",
+   "models/props_fairgrounds/garbage_pile_corner01.mdl",
+   "models/props_fairgrounds/garbage_pile_corner02.mdl",
+   "models/props_fairgrounds/garbage_pile_straight01.mdl",
+   "models/props_fairgrounds/garbage_pile_straight02.mdl",
+   "models/props_fairgrounds/garbage_pizza_box.mdl",
+   "models/props_fairgrounds/garbage_popcorn_box.mdl",
+   "models/props_fairgrounds/garbage_popcorn_tub.mdl",
+   "models/props_junk/garbage128_composite001d.mdl",
+   "models/props_junk/garbage256_composite002a.mdl",
+   "models/props_junk/garbage_beancan01a.mdl",
+   "models/props_junk/garbage_beercan01a.mdl",
+   "models/props_junk/garbage_beercan01a_crushed.mdl",
+   "models/props_junk/garbage_cerealbox02a_fullsheet.mdl",
+   "models/props_junk/garbage_coffeemug001a.mdl",
+   "models/props_junk/garbage_coffeemug001a_fullsheet.mdl",
+   "models/props_junk/garbage_frenchfrycup01a_fullsheet.mdl",
+   "models/props_junk/garbage_glassbottle001a.mdl",
+   "models/props_junk/garbage_glassbottle001a_chunk01.mdl",
+   "models/props_junk/garbage_glassbottle001a_chunk02.mdl",
+   "models/props_junk/garbage_glassbottle001a_chunk03.mdl",
+   "models/props_junk/garbage_glassbottle001a_chunk04.mdl",
+   "models/props_junk/garbage_glassbottle003a.mdl",
+   "models/props_junk/garbage_hubcap01a.mdl",
+   "models/props_junk/garbage_metalcan002a.mdl",
+   "models/props_junk/garbage_milkcarton002a_fullsheet.mdl",
+   "models/props_junk/garbage_pizzabox01a.mdl",
+   "models/props_junk/garbage_plasticbottle001a.mdl",
+   "models/props_junk/garbage_plasticbottle001a_fullsheet.mdl",
+   "models/props_junk/garbage_plasticbottle002a.mdl",
+   "models/props_junk/garbage_plasticbottle003a.mdl",
+   "models/props_junk/garbage_sodacan01a.mdl",
+   "models/props_junk/garbage_spraypaintcan01a_fullsheet.mdl",
+   "models/props_junk/trashcluster01a_corner.mdl",
+   "models/props_junk/garbage_beancan01a_fullsheet.mdl",
+   "models/props_junk/garbage_cleanercan01a_fullsheet.mdl",
+   "models/props_junk/garbage_cerealbox01a_fullsheet.mdl",
+   "models/props_junk/garbage_plasticbottle002a_fullsheet.mdl",
+   "models/props_junk/garbage_smallbox01a_fullsheet.mdl",
+   "models/props_junk/garbage_pizzabox01a_fullsheet.mdl",
+   "models/props_junk/garbage_sodacan01a_fullsheet.mdl",
+   "models/props_junk/trashbin01a.mdl",
+   "models/props_junk/garbage_sixpackbox01a_fullsheet.mdl",
+   "models/props_junk/garbage_sodacan01a_crushed_fullsheet.mdl",
+   "models/props_junk/garbage_coffeecup01a_fullsheet.mdl",
+   "models/props_junk/garbage_sodacup01a_fullsheet.mdl",
+   "models/props_junk/garbage_beercan01a_fullsheet.mdl",
+   "models/props_junk/garbage_fastfoodcontainer01a.mdl",
+   "models/props_junk/garbage256_composite002b.mdl",
+   "models/props_junk/trashcluster01b_corner.mdl",
+   "models/props_junk/trashcluster01b.mdl",
+   "models/props_junk/dumpster_2.mdl",
+   "models/props_junk/trashcluster01a.mdl",
+   "models/props_urban/ashtray_stand001.mdl",
+   "models/props_urban/dumpster001.mdl",
+   "models/props_urban/garbage_can002.mdl",
+   "models/props_urban/garbage_can001.mdl",
+   "models/props_interiors/trashcan01.mdl",
+   "models/props_interiors/trashcankitchen01.mdl",
+   "models/props_street/trashbin01.mdl"
+  ],
+  "hydrant": [
+   "models/props_urban/fire_hydrant001.mdl",
+   "models/props_street/firehydrant.mdl"
+  ],
+  "light": [
+   "models/props_urban/streetlight001.mdl",
+   "models/props_urban/telephone_streetlight001.mdl",
+   "models/props_street/trafficlight01.mdl"
+  ],
+  "planter": [
+   "models/props_urban/planter001_128.mdl",
+   "models/props_urban/planter001_192.mdl",
+   "models/props_urban/planter001_320.mdl",
+   "models/props_urban/planter001_256.mdl",
+   "models/props_foliage/mall_pot_large01.mdl",
+   "models/props_foliage/mall_pot_large02.mdl",
+   "models/props_foliage/mall_pot_square01.mdl",
+   "models/props_foliage/mall_pot_square02.mdl",
+   "models/props_foliage/mall_pot_squarexl01.mdl",
+   "models/props_foliage/urban_pot_square01.mdl",
+   "models/props_foliage/urban_pot_large01.mdl",
+   "models/props_foliage/urban_balcony_planter01.mdl",
+   "models/props_foliage/urban_balcony_planter02.mdl"
+  ],
+  "sign": [
+   "models/props_signs/beef_boy_stew.mdl",
+   "models/props_signs/big_fashion_girl.mdl",
+   "models/props_signs/burgersign_beacon.mdl",
+   "models/props_signs/clipps_classic_cuts.mdl",
+   "models/props_signs/disco_pants.mdl",
+   "models/props_signs/fancy_tramp.mdl",
+   "models/props_signs/game_country.mdl",
+   "models/props_signs/gas_station_banner.mdl",
+   "models/props_signs/georgia_pork_barrell.mdl",
+   "models/props_signs/jazz_club.mdl",
+   "models/props_signs/just_4_kidz.mdl",
+   "models/props_signs/just_4_kidz_small.mdl",
+   "models/props_signs/kappels_store_128.mdl",
+   "models/props_signs/kappels_store_exterior.mdl",
+   "models/props_signs/ladyshoes.mdl",
+   "models/props_signs/leamington_diamonds.mdl",
+   "models/props_signs/liberty_mall.mdl",
+   "models/props_signs/liberty_mall_interior_128.mdl",
+   "models/props_signs/liberty_mall_interior_64.mdl",
+   "models/props_signs/pole_horizontal_05.mdl",
+   "models/props_signs/potato_safari.mdl",
+   "models/props_signs/sign_diner01.mdl",
+   "models/props_signs/sign_horizontal_02.mdl",
+   "models/props_signs/sign_horizontal_09.mdl",
+   "models/props_signs/sign_horizontal_10.mdl",
+   "models/props_signs/sign_street_01.mdl",
+   "models/props_signs/sign_street_02.mdl",
+   "models/props_signs/sign_street_04.mdl",
+   "models/props_signs/sign_street_05.mdl",
+   "models/props_signs/sign_truckstop_01.mdl",
+   "models/props_signs/sign_truckstop_01_lettera.mdl",
+   "models/props_signs/sign_vannah_hotel.mdl",
+   "models/props_signs/sign_vannah_hotel_256.mdl",
+   "models/props_signs/sign_vannah_hotel_interior.mdl",
+   "models/props_signs/sign_wall_01.mdl",
+   "models/props_signs/taco_bucket.mdl",
+   "models/props_signs/trebled_times_music.mdl",
+   "models/props_signs/wok_on_the_wild_side.mdl",
+   "models/props_signs/sign_horizontal_04.mdl",
+   "models/props_signs/sign_horizontal_03.mdl",
+   "models/props_signs/sign_quarter_02.mdl",
+   "models/props_signs/sign_horizontal_05.mdl",
+   "models/props_signs/sign_street_03.mdl",
+   "models/props_signs/pole_horizontal_03.mdl",
+   "models/props_signs/pole_horizontal_04.mdl",
+   "models/props_signs/pole_horizontal_01.mdl",
+   "models/props_signs/pole_horizontal_02.mdl",
+   "models/props_signs/waterfront_market.mdl",
+   "models/props_downtown/sign_stop.mdl"
+  ],
+  "fence": [
+   "models/props_unique/park_gazebo_railing_01.mdl",
+   "models/props_urban/fence001_256.mdl",
+   "models/props_urban/fence001_64.mdl",
+   "models/props_urban/fence002_256.mdl",
+   "models/props_urban/fence003_128.mdl",
+   "models/props_urban/fence003_64.mdl",
+   "models/props_urban/fence004_128.mdl",
+   "models/props_urban/fence_768_collapsed.mdl",
+   "models/props_urban/fence_barbwire001_128.mdl",
+   "models/props_urban/fence_barbwire001_256.mdl",
+   "models/props_urban/fence_barbwire001_64.mdl",
+   "models/props_urban/fence_cover001_128.mdl",
+   "models/props_urban/fence_gate001_256.mdl",
+   "models/props_urban/fence_gate003.mdl",
+   "models/props_urban/fence_gate_post003.mdl",
+   "models/props_urban/fence_post003.mdl",
+   "models/props_urban/fence_post_barbwire001.mdl",
+   "models/props_urban/hotel_railing001.mdl",
+   "models/props_urban/wood_fence001_256.mdl",
+   "models/props_urban/wood_fence002_128.mdl",
+   "models/props_urban/wood_fence002_256.mdl",
+   "models/props_urban/wood_fence002_64.mdl",
+   "models/props_urban/wood_railing001_128.mdl",
+   "models/props_urban/wood_railing002_128.mdl",
+   "models/props_urban/wood_railing002_64.mdl",
+   "models/props_urban/wood_railing_post002.mdl",
+   "models/props_urban/fence002_128.mdl",
+   "models/props_urban/fence002_64.mdl",
+   "models/props_urban/fence_post002.mdl",
+   "models/props_urban/wood_railing_post001.mdl",
+   "models/props_urban/wood_railing001_64.mdl",
+   "models/props_urban/fence_gate002_256.mdl",
+   "models/props_urban/fence001_128.mdl",
+   "models/props_urban/fence_cover001_64.mdl",
+   "models/props_urban/fence004_64.mdl",
+   "models/props_urban/fence_cover001_256.mdl",
+   "models/props_urban/fence_post001.mdl",
+   "models/props_urban/fence004_256.mdl",
+   "models/props_urban/fence_gate_post001.mdl",
+   "models/props_urban/fence_gate001_128.mdl",
+   "models/props_urban/wood_fence001_128.mdl",
+   "models/props_urban/wood_fence001_64.mdl",
+   "models/props_interiors/railing_32.mdl",
+   "models/props_interiors/railing_64.mdl",
+   "models/props_interiors/railing_post.mdl",
+   "models/props_interiors/railing_post_bottom.mdl",
+   "models/props_interiors/railing_post_top.mdl",
+   "models/props_interiors/railing_trim_64.mdl",
+   "models/props_interiors/stair_railing_damage_01.mdl",
+   "models/props_interiors/stair_railing_damage_02.mdl",
+   "models/props_interiors/stair_railing_damage_04.mdl",
+   "models/props_interiors/stair_railing_single.mdl",
+   "models/props_downtown/railing03_256.mdl",
+   "models/props_downtown/railing03_62.mdl",
+   "models/props_downtown/railing_154_left.mdl",
+   "models/props_downtown/railing_brace01.mdl",
+   "models/props_downtown/railing_mansion01.mdl",
+   "models/props_downtown/railing_mansion_steps01.mdl",
+   "models/props_downtown/railing_mansion_steps01_left.mdl",
+   "models/props_downtown/railing02_256.mdl",
+   "models/props_downtown/bollards_ornate.mdl",
+   "models/props_downtown/railing01_94.mdl",
+   "models/props_downtown/railing04_94.mdl",
+   "models/props_downtown/railing01_128.mdl",
+   "models/props_downtown/railing_brace03.mdl",
+   "models/props_downtown/railing04_128.mdl",
+   "models/props_downtown/railing04_62.mdl",
+   "models/props_downtown/railing04_256.mdl",
+   "models/props_downtown/railing_brace02.mdl",
+   "models/props_downtown/railing_frame_curved.mdl",
+   "models/props_downtown/railing_frame_154_94.mdl",
+   "models/props_downtown/railing_frame_154.mdl",
+   "models/props_downtown/railing03_94.mdl",
+   "models/props_downtown/railing03_128.mdl",
+   "models/props_downtown/railing01_62.mdl",
+   "models/props_downtown/railing01_256.mdl",
+   "models/props_downtown/railing_brace.mdl",
+   "models/props_street/bollards_512.mdl"
+  ],
+  "shelter": [
+   "models/props_fairgrounds/ticketbooth_01.mdl",
+   "models/props_fairgrounds/ticketbooth_02.mdl",
+   "models/props_unique/airport/phone_booth_airport.mdl",
+   "models/props_buildings/bus_stop.mdl",
+   "models/props_equipment/phone_booth_indoor.mdl",
+   "models/props_equipment/phone_booth.mdl",
+   "models/props_urban/mega_phone001.mdl",
+   "models/props_urban/telephone_connector_bracket001.mdl",
+   "models/props_urban/telephone_pole001.mdl",
+   "models/props_urban/telephone_pole002.mdl",
+   "models/props_urban/telephone_pole003.mdl",
+   "models/props_interiors/phone.mdl",
+   "models/props_interiors/phone_motel.mdl",
+   "models/props_interiors/phone_p1.mdl",
+   "models/props_interiors/phone_p2.mdl",
+   "models/props_downtown/booth01.mdl",
+   "models/props_downtown/booth02.mdl",
+   "models/props_downtown/booth_table.mdl",
+   "models/props_downtown/phone_book.mdl"
+  ],
+  "car": [
+   "models/props_fairgrounds/bumper_car01.mdl",
+   "models/props_fairgrounds/bumper_car01_pole.mdl",
+   "models/props_fairgrounds/bumpercar_pole.mdl",
+   "models/props_fairgrounds/bumpercar_wpole.mdl",
+   "models/props_fairgrounds/coaster_car01.mdl",
+   "models/props_unique/coaster_car01.mdl",
+   "models/props_urban/concrete_car_stop001.mdl",
+   "models/props_vehicles/cara_69sedan_glass.mdl",
+   "models/props_vehicles/cara_95sedan_glass_alarm.mdl",
+   "models/props_vehicles/cara_84sedan_glass.mdl",
+   "models/props_vehicles/cara_84sedan.mdl",
+   "models/props_vehicles/cara_69sedan.mdl",
+   "models/props_vehicles/cara_95sedan.mdl",
+   "models/props_vehicles/cara_95sedan_glass.mdl",
+   "models/props_vehicles/van_glass.mdl"
+  ],
+  "crate": [
+   "models/props_crates/static_crate_40.mdl",
+   "models/props_fairgrounds/drum_riser.mdl",
+   "models/props_fairgrounds/traffic_barrel.mdl",
+   "models/props_junk/plasticcrate01a.mdl",
+   "models/props_junk/wood_crate001a_chunk01.mdl",
+   "models/props_junk/wood_crate001a_chunk02.mdl",
+   "models/props_junk/wood_crate001a_chunk03.mdl",
+   "models/props_junk/wood_crate001a_chunk04.mdl",
+   "models/props_junk/wood_crate001a_chunk05.mdl",
+   "models/props_junk/wood_crate001a_chunk07.mdl",
+   "models/props_junk/wood_crate001a_chunk09.mdl",
+   "models/props_junk/wood_crate002a.mdl",
+   "models/props_junk/wood_pallet001a_chunkb3.mdl",
+   "models/props_junk/wood_pallet001a_chunka3.mdl",
+   "models/props_junk/wood_pallet001a_shard01.mdl",
+   "models/props_junk/wood_pallet001a_chunka1.mdl",
+   "models/props_junk/wood_pallet001a_chunkb2.mdl",
+   "models/props_junk/wood_pallet001a_chunka4.mdl",
+   "models/props_junk/wood_pallet001a_chunka.mdl",
+   "models/props_junk/wood_pallet001a.mdl",
+   "models/props_junk/barrel_fire.mdl",
+   "models/props_urban/highway_barrel001.mdl",
+   "models/props_urban/oil_drum001.mdl",
+   "models/props_urban/pontoon_drum001.mdl",
+   "models/props_foliage/flower_barrel.mdl"
+  ],
+  "tree": [
+   "models/props_foliage/mall_bush01.mdl",
+   "models/props_foliage/mall_bush02.mdl",
+   "models/props_foliage/mall_fern01.mdl",
+   "models/props_foliage/mall_grass_bush01.mdl",
+   "models/props_foliage/mall_grass_bush01_dirt.mdl",
+   "models/props_foliage/mall_tree_large01.mdl",
+   "models/props_foliage/mall_tree_medium01.mdl",
+   "models/props_foliage/old_tree01.mdl",
+   "models/props_foliage/swamp_cypress_large_grnd_grass01.mdl",
+   "models/props_foliage/swamp_cypress_medium_grnd_grass01.mdl",
+   "models/props_foliage/swamp_cypress_small_grnd_grass01.mdl",
+   "models/props_foliage/swamp_fallentree01.mdl",
+   "models/props_foliage/swamp_fallentree01_bare.mdl",
+   "models/props_foliage/swamp_fallentree_dry01.mdl",
+   "models/props_foliage/swamp_grass01.mdl",
+   "models/props_foliage/swamp_grass_row01.mdl",
+   "models/props_foliage/swamp_rock01_grass.mdl",
+   "models/props_foliage/swamp_rock02_grass.mdl",
+   "models/props_foliage/swamp_trees_small01.mdl",
+   "models/props_foliage/swamp_trees_small_row01.mdl",
+   "models/props_foliage/swamp_trees_small_row02.mdl",
+   "models/props_foliage/tree_city01.mdl",
+   "models/props_foliage/tree_trunk_fallen.mdl",
+   "models/props_foliage/trees_cluster01.mdl",
+   "models/props_foliage/urban_bush_angled_128.mdl",
+   "models/props_foliage/urban_bush_angled_256.mdl",
+   "models/props_foliage/urban_bush_angled_64.mdl",
+   "models/props_foliage/urban_streetpalm01.mdl",
+   "models/props_foliage/urban_streetpalm01_medium.mdl",
+   "models/props_foliage/urban_streetpalm01_small.mdl",
+   "models/props_foliage/urban_streettree01_medium.mdl",
+   "models/props_foliage/urban_streettree01_small.mdl",
+   "models/props_foliage/urban_tree01_medium.mdl",
+   "models/props_foliage/urban_tree_base_bushes01_large.mdl",
+   "models/props_foliage/urban_tree_base_bushes02.mdl",
+   "models/props_foliage/urban_tree_giant01_a.mdl",
+   "models/props_foliage/urban_tree_giant01_medium.mdl",
+   "models/props_foliage/urban_tree_giant01_skysphere.mdl",
+   "models/props_foliage/urban_tree_giant01_small.mdl",
+   "models/props_foliage/urban_tree_giant02.mdl",
+   "models/props_foliage/urban_tree_giant02_medium.mdl",
+   "models/props_foliage/urban_tree_giant02_small.mdl",
+   "models/props_foliage/urban_tree_giant_dario.mdl",
+   "models/props_foliage/urban_trees_cluster01.mdl",
+   "models/props_foliage/urban_trees_cluster02.mdl",
+   "models/props_foliage/urban_trees_dryleaves01.mdl",
+   "models/props_foliage/urban_trees_small01.mdl",
+   "models/props_foliage/tree_trunk_chunk06.mdl",
+   "models/props_foliage/tree_trunk_chunk05.mdl",
+   "models/props_foliage/tree_trunk_chunk04.mdl",
+   "models/props_foliage/tree_trunk_chunk03.mdl",
+   "models/props_foliage/tree_trunk_chunk02.mdl",
+   "models/props_foliage/tree_trunk_chunk01.mdl",
+   "models/props_foliage/tree_trunk.mdl",
+   "models/props_foliage/urban_fern01.mdl",
+   "models/props_foliage/urban_tree01_small.mdl",
+   "models/props_foliage/urban_tree_giant02_mediuma.mdl",
+   "models/props_foliage/urban_streettree01.mdl",
+   "models/props_foliage/urban_bush02.mdl",
+   "models/props_foliage/urban_tree_giant01.mdl",
+   "models/props_foliage/urban_bush01.mdl",
+   "models/props_foliage/urban_tree_base_bushes01.mdl",
+   "models/props_foliage/urban_tree01.mdl",
+   "models/props_foliage/urban_grass_bush01.mdl"
+  ],
+  "plant": [
+   "models/props_foliage/mall_big_plant01.mdl",
+   "models/props_foliage/mall_big_plant01_dirt.mdl",
+   "models/props_foliage/mall_bigleaves_plant01.mdl",
+   "models/props_foliage/mall_bigleaves_plant01_medium.mdl",
+   "models/props_foliage/mall_bigleaves_plant02.mdl",
+   "models/props_foliage/mall_bigleaves_plant02_medium.mdl",
+   "models/props_foliage/mall_bigleaves_plant03.mdl",
+   "models/props_foliage/mall_bigleaves_plant03_dirt.mdl",
+   "models/props_foliage/mall_bigleaves_plant03_medium.mdl",
+   "models/props_foliage/mall_palm01.mdl",
+   "models/props_foliage/mall_palm01_medium.mdl",
+   "models/props_foliage/mall_palmplant02.mdl",
+   "models/props_foliage/mall_pot_xlarge01.mdl",
+   "models/props_foliage/mall_pot_xlarge02.mdl",
+   "models/props_foliage/mall_small_palm01.mdl",
+   "models/props_foliage/mall_small_palm01_cluster.mdl",
+   "models/props_foliage/mall_small_palm01_cluster_medium.mdl",
+   "models/props_foliage/mall_small_palm01_medium.mdl",
+   "models/props_foliage/swamp_waterplant01.mdl",
+   "models/props_foliage/urban_bigplant01.mdl",
+   "models/props_foliage/urban_palm01_small.mdl",
+   "models/props_foliage/urban_pot_clay02.mdl",
+   "models/props_foliage/urban_pot_clay03.mdl",
+   "models/props_foliage/urban_pot_fancy01.mdl",
+   "models/props_foliage/urban_pot_xlarge01.mdl",
+   "models/props_foliage/urban_palm01_medium.mdl",
+   "models/props_foliage/urban_pot_xlsquare01.mdl",
+   "models/props_foliage/urban_pot_clay01.mdl",
+   "models/props_foliage/urban_pot_bigplant01.mdl",
+   "models/props_foliage/urban_small_palm01.mdl",
+   "models/props_foliage/urban_palm01.mdl"
+  ],
+  "rock": [
+   "models/props_fairgrounds/kiddyland_riderocket.mdl",
+   "models/props_fairgrounds/kiddyland_riderocket_small.mdl",
+   "models/props_foliage/swamp_rock01.mdl",
+   "models/props_foliage/swamp_rock02.mdl",
+   "models/props_foliage/swamp_rockcypress01.mdl",
+   "models/props_foliage/swamp_rockcypress02.mdl"
+  ]
+ },
+ "rejected": [
+  [
+   "models/props_fairgrounds/barn_truss_02.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_boardwalk.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_frame01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_frame02.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_frame03.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_frame04.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_frame05.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_railing_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/coaster_support_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/concession_sign_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/drum_case.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/drum_case_stack.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/fairgrounds_ashtray001.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/fairgrounds_banner01.mdl",
+   "缺 4"
+  ],
+  [
+   "models/props_fairgrounds/fairgrounds_banner02.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_fairgrounds/fairgrounds_information_frame001.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/fairgrounds_light001.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/split_case.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/stage_cable1.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_fairgrounds/tol_sideroom_painting.mdl",
+   "缺 6"
+  ],
+  [
+   "models/props_fairgrounds/tol_tunnel_heart.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_signs/sign_horizontal_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_unique/bridge_onramp_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_unique/impound_stair_connection.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_unique/skybox_bridge_02.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_unique/skybox_bridge_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_junk/dieselcan.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_junk/explosive_box001.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_junk/gnome.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/ceda_banner.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_misc/fairground_tent_board.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/fairground_tent_closed.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/fairground_tent_open.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/standing_tarp_narrow.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/standing_tarp_short.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/standing_tarp_tall.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/tarp_car.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/tarp_hanging.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/tarp_lean.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/tarp_roof.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/triage_tent.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_misc/gazebo.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_foliage/fallentree01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_foliage/urban_tree_city01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/ceda_easel01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_interiors/railing_128.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/stair_metal_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/stair_metal_02.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/stair_opening_straight.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/stair_railing_damage_03.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_interiors/stair_railing_straight.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_downtown/garden_gate.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_downtown/metal_door_112.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_16_frame.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm01_01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm02_01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm02_02.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm03_01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm03_02.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm03_03.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm03_04.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm04_01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm04_02.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm05_01.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm05_02.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm05_03.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm05_04.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_dm05_05.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_downtown/metal_door_112_frame.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/boat_rescue_tug.mdl",
+   "缺 3"
+  ],
+  [
+   "models/props_vehicles/ceda_door_rotating.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/ceda_door_rotating_dm01_01.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/ceda_trailer_closed.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/ceda_trailer_entrance_door.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/ceda_trailer_exit_door.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/ceda_trailer_exterior.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/ceda_trailer_interior_trim.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/helicopter_rescue.mdl",
+   "缺 3"
+  ],
+  [
+   "models/props_vehicles/helicopter_rescue_smashed.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/hmmwv.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/hmmwv_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/pickup_truck_2004.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/pickup_truck_2004_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/pickup_truck_78.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/pickup_truck_78_glass.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/police_car_rural.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/police_car_rural_trunkopen_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_damaged.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_damaged_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_damaged_glass_outro.mdl",
+   "缺 3"
+  ],
+  [
+   "models/props_vehicles/racecar_fillercap.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_stage.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/racecar_stage_floor.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/radio_generator.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/radio_generator_fillup.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/suv_2001.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/suv_2001_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/taxi_city.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/taxi_city_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/taxi_rural.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/tractor_lever.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/boat_rescue_tug_sunshine.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/police_car_city_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/police_car_city.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/hmmwv_supply_glass.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_vehicles/hmmwv_supply.mdl",
+   "缺 2"
+  ],
+  [
+   "models/props_vehicles/flatnose_truck.mdl",
+   "缺 1"
+  ],
+  [
+   "models/props_street/trafficlight01_off.mdl",
+   "缺 2"
+  ]
+ ]
+}

@@ -1125,16 +1125,18 @@ export class VmfDoc {
 export function normalizeVmfIds(text) {
   // 【重要】保留原文件的换行风格：CRLF 与 LF 差 1 字节/行，几十万行的 VMF 会被整篇改写，
   // 破坏「字节级替换」的审计口径（R506 第一版就踩了这个坑：−87,311 B 全是 CR 被吃掉）。
-  const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  const lines = text.split(/\r\n|\n/);
+  // 【R645】按行保留各自原有的换行符：迷宫/桥 c3 的 Convert-FinaleExitToGameEnd 会插入
+  // 6 行 LF 块，与既有 CRLF 主体混排；旧实现统一按主导换行重写，导致生成件比正式终版多 6 B。
+  // 用捕获组切分：偶数位是行文本、奇数位是原换行，仅替换 "id" 行，其余内容与混合换行原样保留。
+  const parts = text.split(/(\r\n|\n)/);
   let next = 1;
-  for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^(\s*)"id"\s+"(\d+)"\s*$/);
+  for (let i = 0; i < parts.length; i += 2) {
+    const m = parts[i].match(/^(\s*)"id"\s+"(\d+)"\s*$/);
     if (!m) continue;
-    lines[i] = `${m[1]}"id" "${next}"`;
+    parts[i] = `${m[1]}"id" "${next}"`;
     next++;
   }
-  return lines.join(eol);
+  return parts.join('');
 }
 
 

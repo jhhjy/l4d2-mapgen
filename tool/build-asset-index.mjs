@@ -4,9 +4,12 @@
 // 直接用到地图里会显示紫黑格。这里逐个解析 MDL、核对 materials/*.vmt 是否存在，
 // 只把"确认可用"的模型写进索引，供生成器大量调用官方素材。
 //
-// 用法：node tool/build-asset-index.mjs [--out tool/.cache/asset-index.json]
+// 用法：node tool/build-asset-index.mjs [--out tool/asset-index.json]
+// 【R645】默认输出改为入库的 canonical 索引 tool/asset-index.json（由 script 目录定位，不依赖当前工作目录）；
+// coord2map 以该文件为确定性输入，重新扫描后请核对差异再提交，避免生成结果随未跟踪缓存漂移。
 
 import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { listVpk, extractFile } from "./lib/vpk.mjs";
 
@@ -14,7 +17,7 @@ const GAME = process.env.L4D2_DIR || "D:\\SteamLibrary\\steamapps\\common\\Left 
 const DIR_VPK = join(GAME, "left4dead2", "pak01_dir.vpk");
 const args = process.argv.slice(2);
 const outIdx = args.indexOf("--out");
-const OUT = outIdx >= 0 ? args[outIdx + 1] : join("tool", ".cache", "asset-index.json");
+const OUT = outIdx >= 0 ? args[outIdx + 1] : join(dirname(fileURLToPath(import.meta.url)), "asset-index.json");
 
 const SCAN_DIRS = [
   "models/props_urban/", "models/props_street/", "models/props_buildings/", "models/props_fairgrounds/",

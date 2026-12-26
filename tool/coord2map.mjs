@@ -801,12 +801,30 @@ function parseHeightMeters(tags, pos, half) {
   return opt.defaultLevels * opt.floorHeight;
 }
 
-// —— 官方素材索引（tool/build-asset-index.mjs 生成；只含材质齐全的模型）——
+// —— 官方素材索引（tool/build-asset-index.mjs 扫描生成；只含材质齐全的模型）——
+// 【R645】索引会决定 pickFrom() 的候选池，进而影响绿地散件是否落地以及其后的 rng() 消耗次数；
+// 因此它属于生成结果的确定性输入，不能再依赖未入库的 tool/.cache/asset-index.json
+// （干净克隆缺该缓存时 wheat_c1/c2 会少放道具并让 content 随机流整体位移）。
+// 查找顺序：仓库内 canonical tool/asset-index.json → 旧本地缓存兜底（仅兼容历史工作区）。
 let ASSET = null;
-try {
-  const idxPath = join("tool", ".cache", "asset-index.json");
-  if (existsSync(idxPath)) ASSET = JSON.parse(readFileSync(idxPath, "utf8"));
-} catch { ASSET = null; }
+{
+  const toolDir = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    { path: join(toolDir, "asset-index.json"), strict: true, label: "仓库 canonical 索引" },
+    { path: join(toolDir, ".cache", "asset-index.json"), strict: false, label: "旧本地缓存" },
+    { path: join("tool", ".cache", "asset-index.json"), strict: false, label: "旧工作目录缓存" },
+  ];
+  for (const item of candidates) {
+    if (!existsSync(item.path)) continue;
+    try {
+      ASSET = JSON.parse(readFileSync(item.path, "utf8"));
+      break;
+    } catch (err) {
+      // canonical 索引存在但损坏时直接报错，避免静默退回旧缓存造成不可见的输出漂移
+      if (item.strict) throw new Error(`资产索引损坏（${item.label}）：${item.path}：${err.message}`);
+    }
+  }
+}
 const pickFrom = (cat, fallback = []) => {
   const raw = (ASSET && ASSET.index && ASSET.index[cat]) ? ASSET.index[cat] : fallback;
   // 过滤只能用于 prop_physics 的碎片模型（*_chunk*），否则 vbsp 会删实体并刷错误；
