@@ -1511,6 +1511,11 @@ if (opt.webTextures && hasWeb) {
       }
       }
     } catch (e) {
+      // 【R642】DEM 地形失败必须硬失败：旧逻辑静默退回平地，会让默认城市图悄悄变成另一张图
+      // （实测缺一张瓦片使地形 0m、整图基准抬升 2933 units）；类型默认走程序化地形时才允许软回退。
+      if (opt.terrainSource !== "random") {
+        throw new Error(`DEM 高程获取失败（${e.message}）；已中止，禁止静默退回平地导致地图与正式口径不一致`);
+      }
       log(`⚠ 高程获取失败（${e.message}），退回平地`);
     }
   }

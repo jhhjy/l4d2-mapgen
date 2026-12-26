@@ -36,12 +36,17 @@ export async function buildHeights(dem, bbox, rect, opts = {}) {
       minLat: uToLat(y0), maxLat: uToLat(y1),
       minLon: uToLon(x0), maxLon: uToLon(x1),
     };
-    await dem.prefetchRect(rectLL, {
+    const prefetchInfo = await dem.prefetchRect(rectLL, {
       concurrency: 6,
       onProgress: (done, total) => {
         if (opts.onProgress) opts.onProgress(Math.round((done / Math.max(1, total)) * 70), `下载高程瓦片 ${done}/${total}`);
       },
     });
+    // 【R642】只要有一张瓦片缺失败就中止：把缺失瓦片当 0m 会让地形/建筑基准高度整体漂移，
+    // 静默产出与正式交付不同的地图；宁可直接报错让用户重试，也不交半成品。
+    if (prefetchInfo && prefetchInfo.failed > 0) {
+      throw new Error(`DEM 瓦片缺失 ${prefetchInfo.failed}/${prefetchInfo.tiles} 张，禁止以 0m 代替继续生成`);
+    }
   }
 
   for (let j = 0; j < ny; j++) {
@@ -56,6 +61,10 @@ export async function buildHeights(dem, bbox, rect, opts = {}) {
     if (opts.onProgress && (j % 8 === 0 || j === ny - 1)) {
       opts.onProgress(70 + Math.round(((j + 1) / ny) * 30), `采样高程 ${j + 1}/${ny} 行`);
     }
+  }
+  // 【R642】采样点不允许缺失：若仍有 null（例如缓存损坏），直接中止而不是补 0。
+  if (okCount < nx * ny) {
+    throw new Error(`DEM 采样缺失 ${nx * ny - okCount}/${nx * ny} 点，禁止以 0m 代替继续生成`);
   }
   if (okCount === 0) return null;
 

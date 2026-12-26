@@ -16,6 +16,8 @@
 #     桥/邮轮/天空岛 80m（后三者只用于中心偏移）；所有值均已在全链构建中验证。
 #   - 【R641】highrise(城市类) 与 metro 的默认参数/种子/中心/半径/后处理已对齐正式终版，
 #     冷生成 VMF 与正式交付逐字节一致；城市还会自动注入 16 点 env_cubemap。
+#   - 【R642】highrise/metro 加 -Compile 时都不把 --compile 传给 coord2map，而是等
+#     cubemap 注入、切洞、门面固化、归一全部完成后，由本脚本统一编译一次。
 #
 # 用法示例：
 #   pwsh -File tool/build_type_campaign.ps1 -Type highrise -Name nanning_hr -NoCompile
@@ -253,17 +255,45 @@ function Assert-GameLumpOffsets {
 #   再用 tool/bsp_ldr_to_hdr.mjs 把 HDR 块用 LDR 块补齐，成品与 -both 逐字节一致。
 #   若某张图的 HDR 块非空且与 LDR 不同（真的有独立 HDR 光照），
 #   补齐工具会返回 1，这里回退 -fast -both 重跑，绝不拿质量换速度。
+# 【R642】校验 BSP 的 LDR/HDR 光照 lump 非空，防止 vrad 启动失败时静默产出「无光照 BSP」。
+# 背景：旧实现用 `Invoke-Native -Quiet | Out-Null` 丢弃了 vrad 退出码，隔离编译环境因缺根 gameinfo.txt
+# 导致 vrad 立即退出（exit=1），脚本仍打印「编译完成」，但 BSP 的 LIGHTING/WORLDLIGHTS 全为 0 字节。
+function Assert-BspLightingReady([string]$Bsp, [string]$Label) {
+    $bytes = [IO.File]::ReadAllBytes($Bsp)
+    if ($bytes.Length -lt 1040 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 4) -ne 'VBSP') {
+        throw ("BSP 文件头异常，无法校验光照块：{0}" -f $Label)
+    }
+    # Lump 表从偏移 12 开始，每项 16 字节（offset u32 / length u32 / version u32 / fourcc 4B）
+    $ldrLen = [BitConverter]::ToInt32($bytes, 12 + (8 * 16) + 4)
+    $hdrLen = [BitConverter]::ToInt32($bytes, 12 + (53 * 16) + 4)
+    if ($ldrLen -le 0 -or $hdrLen -le 0) {
+        throw ("BSP 光照块为空（LDR={0} B / HDR={1} B），vrad 未真正完成：{2}" -f $ldrLen, $hdrLen, $Label)
+    }
+    Write-Host ("  光照块校验 OK：LDR={0:N0} B / HDR={1:N0} B" -f $ldrLen, $hdrLen) -ForegroundColor DarkGray
+}
+
 function Invoke-VradFast([string]$Bsp, [string]$Label) {
     $ldrTool = Join-Path $Tool 'bsp_ldr_to_hdr.mjs'
-    Invoke-Native -Exe $Vrad -Argv @('-fast', '-LDR', '-game', $Game, $Bsp) -Quiet | Out-Null
+    # 【R642】必须检查 vrad 退出码：失败时立刻抛错并带出最后一行诊断，绝不静默继续产出无光照 BSP。
+    $ldrRes = Invoke-Native -Exe $Vrad -Argv @('-fast', '-LDR', '-game', $Game, $Bsp) -Capture -Quiet
+    if ($ldrRes.Code -ne 0) {
+        $tail = ($ldrRes.Lines | Where-Object { $_.Trim() -ne '' } | Select-Object -Last 1)
+        throw ("vrad -fast -LDR 失败（exit={0}）：{1}；{2}" -f $ldrRes.Code, $Label, $(if ($tail) { $tail.Trim() } else { '无输出' }))
+    }
 
     $ensureRes = Invoke-Native -Exe $Node -Argv @($ldrTool, '--ensure', $Bsp) -Capture
     if ($ensureRes.Code -ne 0) {
         Write-Host ("  HDR 有独立数据，回退 vrad -both：{0}" -f $Label) -ForegroundColor Yellow
-        Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Quiet | Out-Null
+        $bothRes = Invoke-Native -Exe $Vrad -Argv @('-fast', '-both', '-game', $Game, $Bsp) -Capture -Quiet
+        if ($bothRes.Code -ne 0) {
+            $tail = ($bothRes.Lines | Where-Object { $_.Trim() -ne '' } | Select-Object -Last 1)
+            throw ("vrad -fast -both 回退失败（exit={0}）：{1}；{2}" -f $bothRes.Code, $Label, $(if ($tail) { $tail.Trim() } else { '无输出' }))
+        }
     }
     # 【R516】--ensure 会重排 lump，必须立刻校验 game lump 偏移是否已回填
     Assert-GameLumpOffsets -Bsp $Bsp -Label $Label
+    # 【R642】退出码之外再做成品校验：确认 LDR/HDR 光照数据确实写进 BSP。
+    Assert-BspLightingReady -Bsp $Bsp -Label $Label
 }
 
 # ---------------------------------------------------------------------
@@ -356,8 +386,12 @@ function Invoke-StageCompileCached([string]$Vmf, [string]$Bsp, [string]$Label) {
         Write-Host ("  {0} 跳过（内容未变）：{1}" -f $VisTag, $Label) -ForegroundColor DarkGray
     } else {
         $allCached = $false
-        if (Test-Path -LiteralPath $VvisExe) {
-            Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Quiet | Out-Null
+        if (-not (Test-Path -LiteralPath $VvisExe)) { throw ("找不到 vvis 编译器：{0}" -f $VvisExe) }
+        # 【R642】检查 vvis 退出码：失败时不能继续拿未完成 VIS 的 BSP 去跑 vrad。
+        $visRes = Invoke-Native -Exe $VvisExe -Argv @('-fast', '-game', (Join-Path $Game 'left4dead2'), $Bsp) -Capture -Quiet
+        if ($visRes.Code -ne 0) {
+            $tail = ($visRes.Lines | Where-Object { $_.Trim() -ne '' } | Select-Object -Last 1)
+            throw ("vvis -fast 失败（exit={0}）：{1}；{2}" -f $visRes.Code, $Label, $(if ($tail) { $tail.Trim() } else { '无输出' }))
         }
         Set-StageCached $Vmf 'vis'
     }
@@ -367,7 +401,8 @@ function Invoke-StageCompileCached([string]$Vmf, [string]$Bsp, [string]$Label) {
         Write-Host ("  vrad 跳过（内容未变）：{0}" -f $Label) -ForegroundColor DarkGray
     } else {
         $allCached = $false
-        if (Test-Path -LiteralPath $Vrad) { Invoke-VradFast $Bsp $Label }
+        if (-not (Test-Path -LiteralPath $Vrad)) { throw ("找不到 vrad 编译器：{0}" -f $Vrad) }
+        Invoke-VradFast $Bsp $Label
         Set-StageCached $Vmf 'vrad'
     }
     return $allCached
@@ -379,10 +414,11 @@ function Invoke-StageCompileCached([string]$Vmf, [string]$Bsp, [string]$Label) {
 # 所以只要后置步骤开过且本关要编译，就再跑一遍 vbsp→vvis -fast→vrad。
 # 【R510】实现统一走 Invoke-StageCompileCached：VMF 真变了指纹自然不匹配 → 必重编；
 # 没变（normalize 幂等重写）时打开 -SkipUnchanged 可直接命中缓存，连 vbsp 都不用跑。
+# 【R642】highrise/metro 走延迟编译时也会调用本函数；日志改为不假定「已编过一次」的中性表述。
 function Invoke-BspCompile([string]$Vmf, [string]$Bsp, [string]$Label) {
-    Write-Host ("  后置步骤改过 VMF，重编一次：{0}" -f $Label) -ForegroundColor Yellow
+    Write-Host ("  按最终 VMF 执行编译（延迟编译或后置改动）：{0}" -f $Label) -ForegroundColor Yellow
     Invoke-StageCompileCached $Vmf $Bsp $Label | Out-Null
-    Write-Host ("  重编完成 {0}  BSP = {1:N0} B" -f $Label, (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
+    Write-Host ("  编译完成 {0}  BSP = {1:N0} B" -f $Label, (Get-Item -LiteralPath $Bsp).Length) -ForegroundColor Green
 }
 
 # ---------------------------------------------------------------- 外部程序调用
@@ -1039,7 +1075,10 @@ if ($Type -eq 'maze') {
         # 用 Invoke-StageCompileCached（带阶段缓存与 vbsp 崩溃重试）。
         # 【R641】highrise 的 16 点 cubemap 注入属于后置步骤，必须等注入后再编译，否则 BSP 不含采样点；
         # 因此 highrise 延迟编译统一交给下方 Invoke-BspCompile，其他类型保持原路径。
-        $DeferCompile = ($Type -eq 'highrise')
+        # 【R642】metro 也必须延迟编译：正式终版 VMF 是「不加 --compile 生成 → 后处理 → 单独编译」，
+        # 若把 --compile 交给 coord2map，其内部编译前的白色顶板清理会改写 VMF（mapversion=2、体积与终版不一致），
+        # 且编译发生在切洞/门面固化等后置步骤之前，导致 VMF 与 BSP 不同源；改为与 highrise 同一延迟编译路径。
+        $DeferCompile = ($Type -eq 'highrise' -or $Type -eq 'metro')
         if (($Compile -or $Package) -and -not $SkipUnchanged -and -not $DeferCompile) { $argv += '--compile'; $argv += '--light' }
         # 单关 VPK 不再由 coord2map 生成；Package 统一走下面的三关合并包，
         # 否则一个战役会被拆成 _c1/_c2/_c3 三个 addon。
@@ -1158,6 +1197,7 @@ if ($Type -eq 'maze') {
         # 原来按开关无条件重编，等于每张图白跑一遍 vbsp→vvis→vrad（约 40–120 秒/张）。
         # 现在用 VMF 内容哈希判定：只有内容真的变了才重编。
         # 【R641】highrise 延迟编译：注入 cubemap 与归一后统一在这里编译一次（未开 SkipUnchanged 时）。
+        # 【R642】metro 同走延迟编译：正式终版 VMF 不加 --compile 生成，待后处理后由这里统一编译一次。
         if ($DeferCompile -and -not $SkipUnchanged -and ($Compile -or $Package)) {
             Invoke-BspCompile $vmf (Join-Path $Out ($L.Name + '.bsp')) $L.Name
         }

@@ -57,17 +57,42 @@ export class DemSampler {
       buf = readFileSync(file);
     } else {
       const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${this.z}/${x}/${y}.png`;
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-        const r = await fetch(url, { signal: ctrl.signal, headers: { "user-agent": "l4d2-coord2map/1.2" } });
-        clearTimeout(timer);
-        if (r.status !== 200) { this.failed++; return null; }
-        buf = Buffer.from(await r.arrayBuffer());
-        writeFileSync(file, buf);
-        this.fetched++;
-      } catch {
+      // 【R642】下载失败必须重试，不能一次失败就把瓦片当 0m：
+      // 实测城市默认中心一次瞬时失败导致半幅地形 0m、整图 topZ 偏移 +2933、VMF 与正式终版不一致。
+      let lastErr = '';
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), Math.max(this.timeoutMs, 15000));
+          let r;
+          try {
+            r = await fetch(url, { signal: ctrl.signal, headers: { "user-agent": "l4d2-coord2map/1.2" } });
+          } finally {
+            clearTimeout(timer);
+          }
+          if (r.status !== 200) {
+            lastErr = `HTTP ${r.status}`;
+          } else {
+            const candidate = Buffer.from(await r.arrayBuffer());
+            // PNG 签名 + 体积校验，避免把错误页/截断缓存当瓦片写盘
+            if (candidate.length <= 100 || candidate[0] !== 0x89 || candidate[1] !== 0x50) {
+              lastErr = `响应不是有效 PNG（${candidate.length} B）`;
+            } else {
+              buf = candidate;
+              writeFileSync(file, buf);
+              this.fetched++;
+              lastErr = '';
+              break;
+            }
+          }
+        } catch (e) {
+          lastErr = e && e.message ? e.message : String(e);
+        }
+        if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+      }
+      if (!buf) {
         this.failed++;
+        console.warn(`⚠ DEM 瓦片下载失败（已重试 3 次）：${url}（${lastErr}）`);
         return null;
       }
     }
