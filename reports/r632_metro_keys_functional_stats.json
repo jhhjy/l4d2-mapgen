@@ -1,0 +1,214 @@
+{
+  "round": "R632",
+  "generated_at": "2026-12-26 10:19:44",
+  "purpose": "闭合 R629/R630 披露缺口：metro c2/c3 真锁钥门实机功能复核",
+  "deliverable_pack": {
+    "vpk": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+    "vpk_size": 109220468,
+    "vpk_sha256": "6D245EE027989B1E978F0B976D41BF751E81CB291162FB4D97476AD2B298901B"
+  },
+  "maps": {
+    "c2": {
+      "test_map": "sgmb_r632func_c2",
+      "final_bsp_size": 16274364,
+      "final_bsp_sha256": "69455551594A40B140B6B7B8B2AC736142FDA37DEAAFF58BCFBDB6CCB18D2C70",
+      "final_nav_size": 1280257,
+      "final_nav_sha256": "3D1839B88E68E7C46A2D792D42B973539E6D6FA00B121FAE60F730B81C7682B9",
+      "console_lines": 1921,
+      "echo_alley_count": 1,
+      "echo_control_count": 1,
+      "fatal_like": {
+        "FATAL": 0,
+        "Executing command failed": 0,
+        "Error reading map": 0,
+        "Unable to load map": 0,
+        "Host_Error": 0
+      },
+      "ready_true": true,
+      "fg_ready_true": true,
+      "done_line": [
+        "10:17:33 FUNC_KEY_DONE alley_echo=True control_echo=True"
+      ],
+      "shots": {
+        "k00_alley_door_closed.jpg": {
+          "size": 363587,
+          "width": 1920,
+          "height": 1080
+        },
+        "k01_alley_after_locked_use.jpg": {
+          "size": 365059,
+          "width": 1920,
+          "height": 1080
+        },
+        "k02_alley_card_trigger.jpg": {
+          "size": 412476,
+          "width": 1920,
+          "height": 1080
+        },
+        "k03_alley_card_after.jpg": {
+          "size": 408921,
+          "width": 1920,
+          "height": 1080
+        },
+        "k04_alley_door_open.jpg": {
+          "size": 478933,
+          "width": 1920,
+          "height": 1080
+        },
+        "k05_control_door_closed.jpg": {
+          "size": 410212,
+          "width": 1920,
+          "height": 1080
+        },
+        "k06_control_after_locked_use.jpg": {
+          "size": 413426,
+          "width": 1920,
+          "height": 1080
+        },
+        "k07_control_card_trigger.jpg": {
+          "size": 408022,
+          "width": 1920,
+          "height": 1080
+        },
+        "k08_control_card_after.jpg": {
+          "size": 406533,
+          "width": 1920,
+          "height": 1080
+        },
+        "k09_control_door_open.jpg": {
+          "size": 468057,
+          "width": 1920,
+          "height": 1080
+        },
+        "k10_control_room_inside.jpg": {
+          "size": 356082,
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "diff_door_region": {
+        "alley_closed_vs_after_locked_use": {
+          "mean_abs_diff": 3.499,
+          "pct_pixels_diff_gt8": 3.09,
+          "pct_pixels_diff_gt32": 0.0
+        },
+        "alley_closed_vs_open": {
+          "mean_abs_diff": 72.458,
+          "pct_pixels_diff_gt8": 74.192,
+          "pct_pixels_diff_gt32": 65.276
+        },
+        "control_closed_vs_after_locked_use": {
+          "mean_abs_diff": 4.99,
+          "pct_pixels_diff_gt8": 12.42,
+          "pct_pixels_diff_gt32": 0.0
+        },
+        "control_closed_vs_open": {
+          "mean_abs_diff": 84.486,
+          "pct_pixels_diff_gt8": 91.413,
+          "pct_pixels_diff_gt32": 73.162
+        }
+      }
+    },
+    "c3": {
+      "test_map": "sgmb_r632func_c3",
+      "final_bsp_size": 16340472,
+      "final_bsp_sha256": "A4AC9737B73AB84D3A9608418077DDC1BD47E99E36A173E0D1CC82252AC9D631",
+      "final_nav_size": 1550536,
+      "final_nav_sha256": "EFD0407C8C550FAA6637646F3B53FDC6C182120F70B21D1F686072EF54062506",
+      "console_lines": 1061,
+      "echo_alley_count": 1,
+      "echo_control_count": 1,
+      "fatal_like": {
+        "FATAL": 0,
+        "Executing command failed": 0,
+        "Error reading map": 0,
+        "Unable to load map": 0,
+        "Host_Error": 0
+      },
+      "ready_true": true,
+      "fg_ready_true": true,
+      "done_line": [
+        "10:19:02 FUNC_KEY_DONE alley_echo=True control_echo=True"
+      ],
+      "shots": {
+        "k00_alley_door_closed.jpg": {
+          "size": 375965,
+          "width": 1920,
+          "height": 1080
+        },
+        "k01_alley_after_locked_use.jpg": {
+          "size": 376170,
+          "width": 1920,
+          "height": 1080
+        },
+        "k02_alley_card_trigger.jpg": {
+          "size": 413180,
+          "width": 1920,
+          "height": 1080
+        },
+        "k03_alley_card_after.jpg": {
+          "size": 407814,
+          "width": 1920,
+          "height": 1080
+        },
+        "k04_alley_door_open.jpg": {
+          "size": 455766,
+          "width": 1920,
+          "height": 1080
+        },
+        "k05_control_door_closed.jpg": {
+          "size": 430497,
+          "width": 1920,
+          "height": 1080
+        },
+        "k06_control_after_locked_use.jpg": {
+          "size": 430766,
+          "width": 1920,
+          "height": 1080
+        },
+        "k07_control_card_trigger.jpg": {
+          "size": 405040,
+          "width": 1920,
+          "height": 1080
+        },
+        "k08_control_card_after.jpg": {
+          "size": 409212,
+          "width": 1920,
+          "height": 1080
+        },
+        "k09_control_door_open.jpg": {
+          "size": 462938,
+          "width": 1920,
+          "height": 1080
+        },
+        "k10_control_room_inside.jpg": {
+          "size": 354934,
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "diff_door_region": {
+        "alley_closed_vs_after_locked_use": {
+          "mean_abs_diff": 2.354,
+          "pct_pixels_diff_gt8": 1.735,
+          "pct_pixels_diff_gt32": 0.0
+        },
+        "alley_closed_vs_open": {
+          "mean_abs_diff": 63.078,
+          "pct_pixels_diff_gt8": 92.796,
+          "pct_pixels_diff_gt32": 60.328
+        },
+        "control_closed_vs_after_locked_use": {
+          "mean_abs_diff": 9.924,
+          "pct_pixels_diff_gt8": 62.712,
+          "pct_pixels_diff_gt32": 0.0
+        },
+        "control_closed_vs_open": {
+          "mean_abs_diff": 79.793,
+          "pct_pixels_diff_gt8": 92.643,
+          "pct_pixels_diff_gt32": 74.705
+        }
+      }
+    }
+  }
+}
