@@ -1,0 +1,712 @@
+{
+  "schema": "r618_final_closeout_stats/1",
+  "generated": "2026-12-26",
+  "island_c3": {
+    "vmf": {
+      "path": "D:\\L4D2_Work\\_r618_work\\build\\island_c3.vmf",
+      "bytes": 9373050,
+      "sha256": "BF3FF3E61F77068B88A0BD8B95C5CD94CC12B9E562539BC78E719BEC73C8A9DC"
+    },
+    "raw_bsp": {
+      "path": "D:\\L4D2_Work\\_r618_work\\build\\island_c3.bsp",
+      "bytes": 21616564,
+      "sha256": "24D6FF13E1E86CD802CE54E9995FA1194D605A54929D7EA44E9F9D97EF06D32B"
+    },
+    "final_bsp": {
+      "path": "D:\\L4D2_Work\\_r618_work\\dictfix\\bsp\\island_c3.bsp",
+      "bytes": 23108500,
+      "sha256": "2A682A4E7800719AF9582D0A56BF58C04256B7C2E2CA3CC4BFAD213B87E9F865"
+    },
+    "final_nav": {
+      "path": "D:\\L4D2_Work\\_r618_work\\dictfix\\nav\\island_c3.nav",
+      "bytes": 4141321,
+      "sha256": "D1CF74BA836532C32C4FC8758422200B7A125DCDB5EA635E47D41751260F9348"
+    },
+    "dictfix_gain_bytes": 1491936,
+    "stage_compile": {
+      "name": "island_c3",
+      "bsp": "D:\\L4D2_Work\\_r618_work\\build\\island_c3.bsp",
+      "bsp_bytes": 21616564,
+      "vbsp_s": 3.91,
+      "vbsp_tries": 3,
+      "vvis_s": 1.28,
+      "vrad_s": 58.92
+    },
+    "stage_seconds": {
+      "vbsp": 3.91,
+      "vvis": 1.28,
+      "vrad": 58.92,
+      "total": 64.11
+    },
+    "brush_audit": {
+      "solids": 2296,
+      "faces": 13318,
+      "dupPlanes": 0,
+      "boundsOut": 0,
+      "maxCoord": 10554.71,
+      "badIds": []
+    },
+    "island_meta": {
+      "seaZ": 40,
+      "seaTiles": 99,
+      "seaStacks": 3,
+      "rockOutcrops": 13,
+      "cubemaps": 4,
+      "dock": 1,
+      "lighthousePlinth": {
+        "top": 1177,
+        "bottom": 1046,
+        "drop": 83
+      },
+      "lighthouseChamber": {
+        "enabled": true,
+        "floorZ": 1177,
+        "ceilingZ": 1297,
+        "innerRadius": 74,
+        "wallThickness": 16,
+        "doorEdge": 7,
+        "doorYaw": 359,
+        "doorHeight": 96,
+        "steps": 1,
+        "radio": "FinaleTrigger"
+      },
+      "startProp": "dock",
+      "finale": true
+    },
+    "island_outline": {
+      "enabled": true,
+      "name": "cove",
+      "rect": [
+        -4330.71,
+        -2887.14,
+        4330.71,
+        2887.14
+      ],
+      "requestedSquareAreaM2": 48400,
+      "wideBboxAreaM2": 32267,
+      "areaU2": 36141163,
+      "areaM2": 23317,
+      "perimeterU": 31187,
+      "perimeterM": 792,
+      "compactness": 0.467,
+      "capes": 3,
+      "bays": 2,
+      "bboxNorm": {
+        "minU": -0.984,
+        "maxU": 0.995,
+        "minV": -0.964,
+        "maxV": 0.995
+      },
+      "coverageVsWideBbox": 0.7226,
+      "coverageVsRequestedSquare": 0.4818,
+      "savedPercentVsRequested": 51.8,
+      "lighthouseCape": {
+        "label": "西侧三岬之西岬",
+        "angleDeg": 178,
+        "targetS": 0.9,
+        "peakRho": 0.8
+      },
+      "method": "192x192 归一化网格面积/四邻跨岸岸线；72 向岸线突出度≥0.25 统计设计级岬/湾",
+      "lighthouse": {
+        "cape": "西侧三岬之西岬",
+        "angleDeg": 178,
+        "shoreRho": 0.9932,
+        "inwardFactor": 0.923,
+        "fieldS": 0.9351,
+        "groundH": 1136.9,
+        "baseZ": 1129,
+        "ringMinH": 1053.9,
+        "ringMaxS": 0.962,
+        "x": -3967.5,
+        "y": 92.4,
+        "z": 1129,
+        "yaw": 179
+      }
+    },
+    "nav_generated": {
+      "areas": 3373,
+      "components": 14,
+      "main_share": 0.9932,
+      "outside_main": 23,
+      "ladders": 0
+    },
+    "nav_pruned": {
+      "areas": 3350,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "ladders": 0
+    },
+    "nav_final_r494": {
+      "areas": 3350,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "ladders": 0
+    },
+    "vmf_facts_checked": {
+      "entity_blocks": 789,
+      "env_glow_class_count": 0,
+      "finale_entities": {
+        "FinaleTrigger": {
+          "entities": 1,
+          "startdisabled_1": 0
+        },
+        "FinaleRelay": {
+          "entities": 1,
+          "startdisabled_1": 0
+        },
+        "TruckCheck": {
+          "entities": 1,
+          "startdisabled_1": 1
+        },
+        "FinaleRelay2": {
+          "entities": 1,
+          "startdisabled_1": 0
+        },
+        "FinaleEnd": {
+          "entities": 1,
+          "startdisabled_1": 0
+        }
+      },
+      "boat_origin": "1740 -1900 58",
+      "boat_angles": "0 0 0",
+      "warm_lighthouse_lights_255_205_150_90": 1
+    }
+  },
+  "island_c3_gate": {
+    "quality_score": 100,
+    "score_breakdown": {
+      "nav": 25,
+      "mat": 20,
+      "expo": 15,
+      "door": 15,
+      "vrad": 10,
+      "roof": 15
+    },
+    "counts": {
+      "total": 24,
+      "pass": 23,
+      "not_met": 0,
+      "unknown": 0,
+      "mismatch": 0,
+      "info": 1
+    },
+    "non_pass": [
+      {
+        "criterion": "visual.facade_coverage>=60%（INFO）",
+        "status": "INFO",
+        "value": "100%（5/5 栋）"
+      }
+    ],
+    "key_results": {
+      "mat.dominant<=45%": {
+        "status": "PASS",
+        "value": "17.04% (coord2map/brick)"
+      },
+      "mat.top3<=75%": {
+        "status": "PASS",
+        "value": "45.46%"
+      },
+      "mat.distinct>=18": {
+        "status": "PASS",
+        "value": "25"
+      },
+      "corridor.repeat_adjacent<=30%": {
+        "status": "PASS",
+        "value": "9.26% / 136 组"
+      },
+      "corridor.repeat_max_group<=10%": {
+        "status": "PASS",
+        "value": "0.35%"
+      },
+      "roof.flat_ratio<=5%": {
+        "status": "PASS",
+        "value": "0.00% / 0 张可走面 / 5,740,390 u²"
+      },
+      "geometry.door_clear>=56±0.5u": {
+        "status": "PASS",
+        "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 1 门"
+      },
+      "fog.end<=0.95*farz": {
+        "status": "PASS",
+        "value": "0.949 (fogend 12,666u / farz 13,349u)"
+      },
+      "fog.end>=0.55*短边": {
+        "status": "PASS",
+        "value": "0.600 (fogend 12,666u / 短边 21,109u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+      },
+      "fog.maxdensity<=0.85": {
+        "status": "PASS",
+        "value": "0.85"
+      },
+      "visual.family_ok>=5": {
+        "status": "PASS",
+        "value": "5 类 (glass/metal/ground/facade/structure)"
+      },
+      "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+        "status": "PASS",
+        "value": "ridge=2 slope=2 mat=3"
+      },
+      "nav.main_ratio>=0.95": {
+        "status": "PASS",
+        "value": "areas=3350 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+      },
+      "light.vrad_parallel_warns<=0": {
+        "status": "PASS",
+        "value": "0"
+      },
+      "light.brush_luma(零<=30%,均亮>=60)": {
+        "status": "PASS",
+        "value": "零 18.4% / 面均亮 124.7 / 5979 面（纯黑 174）"
+      },
+      "gen.brush_planes_unique": {
+        "status": "PASS",
+        "value": "dupPlanes=0 / solids=2296"
+      },
+      "gen.bbox_in_range(±32768u)": {
+        "status": "PASS",
+        "value": "maxCoord=10,555u / faces=13318"
+      },
+      "vbsp.dup_plane+bounds+notloaded=0": {
+        "status": "PASS",
+        "value": "dup=0 bounds=0 notloaded=0"
+      },
+      "vvis.portal<=32768": {
+        "status": "PASS",
+        "value": "numportals=8678 (余量 24090)"
+      },
+      "shot.overexposed<=0.25": {
+        "status": "PASS",
+        "value": "worst=0.93% (r618_island_c3_shot_r6233_b_-1125_1637.5_771.1_后.png) / 54 张 / 整组 mean 97.66"
+      },
+      "shot.too_dark(mean>=40)": {
+        "status": "PASS",
+        "value": "暗片 0/54 张；最暗 r618_island_c3_shot_r6233_d_-3562.5_-375_1001.7_下.png mean=48.02"
+      },
+      "determinism.golden": {
+        "status": "PASS",
+        "value": "match=3 mismatch=0"
+      }
+    }
+  },
+  "island_c3_shots": {
+    "wrapper_gate": {
+      "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+      "threshold": {
+        "black_mean": 25,
+        "black_p_dark": 0.85,
+        "overexposed_p_any250": 0.25
+      },
+      "total": 54,
+      "ok": 54,
+      "black": 0,
+      "overexposed": 0,
+      "contaminated": 0,
+      "black_list": [],
+      "overexposed_list": [],
+      "contaminated_list": [],
+      "pass": true,
+      "mean_min": 47.0,
+      "mean_max": 161.8,
+      "name_prefix": "r618_island_c3",
+      "plan_json": "D:\\L4D2_Work\\_r618_work\\plans\\island_c3_r618c.json",
+      "plan_cams": 54,
+      "expect_shots": 54,
+      "shot_at": "2026-12-26 15:02:15"
+    },
+    "official_shot_score": {
+      "count": 54,
+      "group_mean": 97.66,
+      "worst_over": 0.0093,
+      "worst_over_name": "r618_island_c3_shot_r6233_b_-1125_1637.5_771.1_后.png",
+      "worst_dark": 48.02,
+      "worst_dark_name": "r618_island_c3_shot_r6233_d_-3562.5_-375_1001.7_下.png",
+      "dark_count": 0
+    },
+    "initial_under_40_wrapper_mean": [
+      {
+        "tag": "glass_house",
+        "dir": "下",
+        "mean_wrapper": 25.4
+      },
+      {
+        "tag": "east_dock",
+        "dir": "左",
+        "mean_wrapper": 35.3
+      },
+      {
+        "tag": "shoreline",
+        "dir": "下",
+        "mean_wrapper": 37.6
+      },
+      {
+        "tag": "high_vista",
+        "dir": "下",
+        "mean_wrapper": 28.4
+      }
+    ],
+    "post_review_fixed_cameras_final_mean": {
+      "glass_house/下": 85.5,
+      "east_dock/左": 56.7,
+      "shoreline/下": 67.7,
+      "high_vista/下": 51.1,
+      "far_slope/下": 59.3
+    },
+    "post_review_fixes": {
+      "reason": "gate shot_score too_dark(mean<40) 5张 → 仅调朝向重拍6张(玻璃屋下两次)",
+      "cameras": [
+        "east_dock/左",
+        "shoreline/下",
+        "high_vista/下",
+        "far_slope/下",
+        "glass_house/下"
+      ],
+      "archived_old_dir": "archive_superseded_iter3_6cam"
+    }
+  },
+  "island_c3_functional": {
+    "log_excerpt": {
+      "READY": "14:37:16 READY=True after=16.8s",
+      "FG_READY": "14:37:23 FG_READY=True",
+      "PRE_DOCK": "14:37:30 PRE_DOCK_ALIVE=True PRE_DOCK_INTERMISSION=0",
+      "AFTER_TRIGGER": "14:37:35 AFTER_TRIGGER_INTERMISSION=0 ALIVE=True",
+      "POST_RADIO_DOCK": "14:37:46 POST_RADIO_DOCK_INTERMISSION=1 ALIVE=True",
+      "FUNC_ISLAND_DONE": "14:37:48 FUNC_ISLAND_DONE pre_dock_alive=True post_dock_alive=True inter_pre=0 inter_trig=0 inter_post=1 PASS=True"
+    },
+    "console_bytes": 11048,
+    "console_fatal_like_hits": 0,
+    "console_intermission_mentions": 1,
+    "probe_images": [
+      "D:\\L4D2_Work\\_r618_work\\logs\\probe_lh\\h1_door_far.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\probe_lh\\h2_door_near.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\probe_lh\\h3_behind_radio.jpg"
+    ],
+    "func_images": [
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g00_dock_outside.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g01_pre_dock_enter.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g02_pre_dock_after_4s.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g03_lighthouse_radio_triggered.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g04_lighthouse_radio_close.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g05_post_radio_dock_2s.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g06_post_radio_dock_5s.jpg",
+      "D:\\L4D2_Work\\_r618_work\\logs\\func_island_r618\\g07_post_radio_dock_9s.jpg"
+    ]
+  },
+  "wheat_final": {
+    "c1": {
+      "gate_quality": 100,
+      "gate_counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "gate_non_pass": [
+        {
+          "criterion": "visual.facade_coverage>=60%（INFO）",
+          "status": "INFO",
+          "value": "-"
+        }
+      ],
+      "nav": "areas=2771 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+      "overexposed": "worst=1.15% (r627_wheat_c1_shot_F2_r_-1764.3_-2391.7_513.0_右.png) / 18 张 / 整组 mean 109.2",
+      "too_dark": "暗片 0/18 张；最暗 r627_wheat_c1_shot_F2_d_-1764.3_-2391.7_513.0_下.png mean=77.97",
+      "farm": {
+        "barns": 2,
+        "houses": 1,
+        "silos": 4,
+        "fields": 4,
+        "bales": 6,
+        "fences": 0,
+        "cropMode": "dry",
+        "cropCounts": {
+          "wheat": 410,
+          "corn": 72,
+          "sugarcane": 72
+        },
+        "paddyFields": 0,
+        "paddyTiers": 0,
+        "wheatFields": 2,
+        "paddyWheatCoexist": false
+      },
+      "map_shape": {
+        "requested": "oval",
+        "resolved": "oval",
+        "maskActive": true,
+        "maskRects": 22,
+        "coverageVsRequested": 0.7934,
+        "requestedAreaM2": 48400,
+        "effectiveAreaM2": 38401,
+        "savedPercent": 20.7,
+        "halfExtentsU": [
+          4331,
+          4331
+        ]
+      }
+    },
+    "c2": {
+      "gate_quality": 100,
+      "gate_counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "gate_non_pass": [
+        {
+          "criterion": "visual.facade_coverage>=60%（INFO）",
+          "status": "INFO",
+          "value": "-"
+        }
+      ],
+      "nav": "areas=3036 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+      "overexposed": "worst=0.01% (r627_wheat_c2_shot_F2_r_1713.4_343.4_690.4_右.png) / 12 张 / 整组 mean 106.41",
+      "too_dark": "暗片 0/12 张；最暗 r627_wheat_c2_shot_F1_d_-2472.6_3142.1_641.6_下.png mean=76.84",
+      "farm": {
+        "barns": 0,
+        "houses": 1,
+        "silos": 0,
+        "fields": 3,
+        "bales": 0,
+        "fences": 0,
+        "cropMode": "paddy",
+        "cropCounts": {
+          "rice": 1301
+        },
+        "paddyFields": 3,
+        "paddyTiers": 9,
+        "wheatFields": 0,
+        "paddyWheatCoexist": false
+      },
+      "map_shape": {
+        "requested": "i",
+        "resolved": "i",
+        "maskActive": true,
+        "maskRects": 3,
+        "coverageVsRequested": 0.8598,
+        "requestedAreaM2": 48400,
+        "effectiveAreaM2": 41615,
+        "savedPercent": 14,
+        "halfExtentsU": [
+          4331,
+          4331
+        ]
+      }
+    },
+    "c3": {
+      "gate_quality": 100,
+      "gate_counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "gate_non_pass": [
+        {
+          "criterion": "visual.facade_coverage>=60%（INFO）",
+          "status": "INFO",
+          "value": "-"
+        }
+      ],
+      "nav": "areas=3061 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）",
+      "overexposed": "worst=1.02% (r627_wheat_c3_shot_F2_b_327.2_2425.2_544.7_后.png) / 12 张 / 整组 mean 83.34",
+      "too_dark": "暗片 0/12 张；最暗 r627_wheat_c3_shot_F2_u_327.2_2425.2_544.7_上.png mean=63.31",
+      "farm": {
+        "barns": 1,
+        "houses": 2,
+        "silos": 2,
+        "fields": 4,
+        "bales": 2,
+        "fences": 0,
+        "cropMode": "dry",
+        "cropCounts": {
+          "wheat": 162,
+          "corn": 234,
+          "rapeseed": 162
+        },
+        "paddyFields": 0,
+        "paddyTiers": 0,
+        "wheatFields": 1,
+        "paddyWheatCoexist": false
+      },
+      "map_shape": {
+        "requested": "oval",
+        "resolved": "oval",
+        "maskActive": true,
+        "maskRects": 22,
+        "coverageVsRequested": 0.7934,
+        "requestedAreaM2": 48400,
+        "effectiveAreaM2": 38401,
+        "savedPercent": 20.7,
+        "halfExtentsU": [
+          4331,
+          4331
+        ]
+      }
+    }
+  },
+  "six_pack_summary": {
+    "total_bytes": 1113485728,
+    "total_entries": 412,
+    "all_match_count": 6,
+    "warnings_clean_count": 6,
+    "rows": [
+      {
+        "type": "island",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\island\\island_r631_campaign.vpk",
+        "bytes": 221995888,
+        "sha256": "A7EAE6EBC051BBF556014F7B2AB5B8EC9171431E3E68F932680899D375D20B18",
+        "entries": 65,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "vmt": 18,
+          "vtf": 33,
+          "asset": 5
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      {
+        "type": "wheat",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\wheat\\wheat_r631_campaign.vpk",
+        "bytes": 195461327,
+        "sha256": "CF499F51DE042C138B769BCEC8941AF5F6E9C2AFCD57635832336F13F9EE0A13",
+        "entries": 74,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "vmt": 11,
+          "vtf": 21,
+          "asset": 18,
+          "model": 15
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      {
+        "type": "maze",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\maze\\maze_r631_campaign.vpk",
+        "bytes": 96450065,
+        "sha256": "B41690EE157C6E302D1CA884B9FEB8662ECAACDB0095883B07CC9FEE241732A4",
+        "entries": 21,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "vmt": 4,
+          "vtf": 8
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      {
+        "type": "metro",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\metro\\metro_r631_campaign.vpk",
+        "bytes": 109220468,
+        "sha256": "6D245EE027989B1E978F0B976D41BF751E81CB291162FB4D97476AD2B298901B",
+        "entries": 83,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "vmt": 30,
+          "vtf": 39,
+          "asset": 5
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      {
+        "type": "bridge",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\bridge\\bridge_r631_campaign.vpk",
+        "bytes": 48765302,
+        "sha256": "A3DE50B08B18B8D9D504B0A533ACDEB33A5DEAAAECAC132AC3CC4F4927334570",
+        "entries": 23,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "vmt": 5,
+          "vtf": 9
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      },
+      {
+        "type": "city",
+        "vpk": "D:\\L4D2_Work\\_r631_pack\\city\\city_r631_campaign.vpk",
+        "bytes": 441592678,
+        "sha256": "F9EDCDC1D7EA7678594F1CA6A947194B0B6FC0E43EAABFF2A0685BEA93ABCEBC",
+        "entries": 146,
+        "kinds": {
+          "meta": 3,
+          "bsp": 3,
+          "nav": 3,
+          "asset": 13,
+          "vmt": 51,
+          "vtf": 69,
+          "model": 4
+        },
+        "ALL_MATCH": true,
+        "warnings_clean": true,
+        "conflicts": 0,
+        "resolved_conflicts": 2,
+        "missing_texture_refs": 0,
+        "missing_material_refs": 0,
+        "missing_model_refs": 0
+      }
+    ]
+  },
+  "repo_diff_numstat": [
+    {
+      "added": "5",
+      "deleted": "1",
+      "file": "tool/build_type_campaign.ps1"
+    },
+    {
+      "added": "195",
+      "deleted": "44",
+      "file": "tool/coord2map.mjs"
+    },
+    {
+      "added": "10",
+      "deleted": "0",
+      "file": "tool/r631_pack_final_campaigns.py"
+    }
+  ]
+}

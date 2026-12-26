@@ -319,6 +319,12 @@ const opt = {
   islandSeaPad: Math.max(0, num(args["island-sea-pad"], 6000)),
   islandLighthouse: !flag(args["no-island-lighthouse"], false),
   islandDock: !flag(args["no-island-dock"], false),
+  // 【R618】码头显式落点（世界 x/y + 朝海 yaw 度 + 栈桥长度）：c3 的 cove 西岬高崖会把旧“灯塔朝海”码头
+  // 埋进地形；改由构建参数指定真实可达滩岸，留空/不传则完全沿用旧灯塔外伸算法（c1/c2 不受影响）。
+  islandDockX: args["island-dock-x"] !== undefined ? num(args["island-dock-x"], NaN) : NaN,
+  islandDockY: args["island-dock-y"] !== undefined ? num(args["island-dock-y"], NaN) : NaN,
+  islandDockYaw: args["island-dock-yaw"] !== undefined ? num(args["island-dock-yaw"], NaN) : NaN,
+  islandDockLen: num(args["island-dock-len"], 430),
   // 【R623】海岛有机轮廓：off=沿用旧径向椭圆岛体；peanut/crescent/cove=新海岸线+灯塔锁对应岬角
   islandOutline: str(args["island-outline"], "off"),
   islandStart: str(args["island-start"], "dock"),        // dock=船停靠 / crash=残骸 / breakdown=抛锚
@@ -4377,7 +4383,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _lhZ = Math.round(_lh.h - 8);
       const _lhYaw = Math.round((Math.atan2(_lh.y - _icy, _lh.x - _icx) * 180) / Math.PI);
       // 把灯塔坐标留给后面的救援关：c3 的无线电/救生艇要能落在同一处海岸，不能各摆各的。
-      opt._islandSite = { x: _lh.x, y: _lh.y, z: _lhZ, yaw: _lhYaw };
+      // 【R618 收口】同时记录朝岛内门向与室内地面高度，供可进入灯塔与终局无线电复用。
+      const _lhInYaw = (_lhYaw + 180 + 360) % 360;
+      const _lhFloorZ = _lhZ + 48;
+      opt._islandSite = { x: _lh.x, y: _lh.y, z: _lhZ, yaw: _lhYaw, inwardYaw: _lhInYaw, floorZ: _lhFloorZ };
       if (OUTLINE_ACTIVE && stats.islandOutline && _lh.outlineInfo) {
         stats.islandOutline.lighthouse = {
           ..._lh.outlineInfo,
@@ -4394,6 +4403,27 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 都用独立随机源，避免改变后面灯塔/码头/起点原有的抽签序列。
       if (!opt.noRocks) {
         const _seaRng = mulberry32((masterSeed ^ 0x5a17c0de) >>> 0);
+        // 【R618】显式码头净空走廊：海蚀柱模型带芦苇/蕨类且缩放 3.0~6.6，实测旧落点旁
+        // 一块 swamp_rock01_grass 距艇位仅 48u，枝叶直接穿进船壳和甲板。这里在显式落点启用时，
+        // 沿“陆侧起点→栈桥末端→艇位外伸 140u”的线段两侧各 150u 内不再投海蚀柱，
+        // 只清掉贴着栈桥/艇位穿模的近礁，保留 200u 外作海面远景；同时保留原随机流
+        // （先抽完再跳过），避免影响其余礁石/露头/cubemap 的抽签结果。
+        // 未传显式码头参数的 c1/c2 完全不受影响。
+        let _dockGuard = null;
+        if (Number.isFinite(opt.islandDockX) && Number.isFinite(opt.islandDockY) && Number.isFinite(opt.islandDockYaw)) {
+          const _dgRad = (opt.islandDockYaw * Math.PI) / 180;
+          const _dgDx = Math.cos(_dgRad), _dgDy = Math.sin(_dgRad);
+          const _dgLen = Math.max(120, opt.islandDockLen || 430) + 140;
+          const _dgAx = opt.islandDockX, _dgAy = opt.islandDockY;
+          const _dgVx = _dgDx * _dgLen, _dgVy = _dgDy * _dgLen;
+          const _dgVv = _dgVx * _dgVx + _dgVy * _dgVy || 1;
+          _dockGuard = (px, py) => {
+            let t = ((px - _dgAx) * _dgVx + (py - _dgAy) * _dgVy) / _dgVv;
+            t = Math.max(0, Math.min(1, t));
+            const cx = _dgAx + _dgVx * t, cy = _dgAy + _dgVy * t;
+            return Math.hypot(px - cx, py - cy) < 150;
+          };
+        }
         const _rockPool = [
           "models/props_foliage/swamp_rock01.mdl",
           "models/props_foliage/swamp_rock02.mdl",
@@ -4432,6 +4462,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             if (!_inMap(px, py) || H(px, py) > _seaZ + 4) continue;
             const mdl = _rockPool[Math.floor(_seaRng() * _rockPool.length) % _rockPool.length];
             const s = Number((3.0 + _seaRng() * 3.6).toFixed(2));
+            // 【R618】先完成随机数抽取再剔除码头净空走廊内的海蚀柱，保证其余礁石坐标不漂移
+            if (_dockGuard && _dockGuard(px, py)) continue;
             doc.entity("prop_static", {
               model: mdl,
               origin: `${r2(px)} ${r2(py)} ${r2(groundZ(mdl, px, py, s) - 10)}`,
@@ -4529,9 +4561,80 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         _plinthBot = Math.max(_seaZ - 24, Math.min(_lhZ - 8, Math.max(_plinthBot, _lhZ - 360)));
         stats.islandLighthousePlinth = { top: _lhZ + 48, bottom: Math.round(_plinthBot), drop: Math.round(_lhZ - _plinthBot) };
         doc.prism(_oct(_lh.x, _lh.y, 112), _plinthBot, _lhZ + 48, _mRock);
-        doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 48, _lhZ + 120, _mWhite);
-        doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 120, _lhZ + 144, _mRed);
-        doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 144, _lhZ + 252, _mWhite);
+        // 【R618 收口】终局灯塔可进入：底座上方的首段塔身改为空心八边形墙壳，
+        // 朝岛内方向留 96u 高门洞，并沿门向铺石阶下到地形；c1/c2 保持原实心白塔不变。
+        const _openChamber = opt.finaleRescue === true;
+        if (_openChamber) {
+          const _rOut = 90;
+          const _rIn = 74;                         // 壁厚 16u，内缘门宽约 56.6u，保证玩家可通过
+          const _mWhiteHollow = { top: "coord2map/lighthouse_white", side: "coord2map/lighthouse_white", bottom: "coord2map/lighthouse_white" };
+          const _outer = _oct(_lh.x, _lh.y, _rOut);
+          const _inner = _oct(_lh.x, _lh.y, _rIn);
+          const _chZ0 = _lhZ + 48;                 // 室内地面 = 基座顶面
+          const _chZ1 = _lhZ + 168;                // 室内净高 120u，高于玩家 72u 与门洞 96u
+          const _doorH = 96;
+          const _inRad = (_lhInYaw * Math.PI) / 180;
+          // 八边形边法线角 = (i+1)*45°；取与朝岛内方向点积最大的一条边作为入口。
+          let _doorIdx = 0, _bestDot = -Infinity;
+          for (let i = 0; i < 8; i++) {
+            const a = ((i + 1) * Math.PI) / 4;
+            const dp = Math.cos(a) * Math.cos(_inRad) + Math.sin(a) * Math.sin(_inRad);
+            if (dp > _bestDot) { _bestDot = dp; _doorIdx = i; }
+          }
+          for (let i = 0; i < 8; i++) {
+            const j = (i + 1) % 8;
+            // 外缘→内缘形成凸梯形墙片；ensureCCW 保证 prism 侧面法线朝外。
+            const _panel = ensureCCW([_outer[i], _outer[j], _inner[j], _inner[i]]);
+            if (i === _doorIdx) {
+              // 门洞上方补过梁，保持塔身外观连续并把室内高度封到 120u。
+              doc.prism(_panel, _chZ0 + _doorH, _chZ1, _mWhiteHollow);
+            } else {
+              doc.prism(_panel, _chZ0, _chZ1, _mWhiteHollow);
+            }
+          }
+          // 室内暖灯：避免空心后塔内全黑，也方便看清明黄色电台箱。
+          // 【R618 实测修正】旧亮度 260 叠同位置大号 env_glow 精灵会把白色内墙打成整屏灰白（看不清电台），
+          // 下调为 90 并缩短照明距离；终局光晕精灵在灯塔室内场景不再生成，保证进门即可辨认电台。
+          doc.entity("light", {
+            origin: `${r2(_lh.x)} ${r2(_lh.y)} ${r2(_chZ1 - 26)}`,
+            _light: "255 205 150 90", _distance: "340", _lightHDR: "-1 -1 -1 1",
+          });
+          // 朝岛内方向铺 6 级石阶（每级 8u 高、22u 深），直到台阶接近地形高度。
+          const _dnx = Math.cos(_inRad), _dny = Math.sin(_inRad);
+          const _pnx = -_dny, _pny = _dnx;
+          const _stepStart = 108;                 // 与半径 112u 的基座重叠 4u，避免门阶与基座之间留缝
+          const _stepDepth = 22, _stepHalfW = 34;
+          let _stepCount = 0;
+          for (let s = 1; s <= 6; s++) {
+            const _rmid = _stepStart + (s - 0.5) * _stepDepth;
+            const _mx = _lh.x + _dnx * _rmid, _my = _lh.y + _dny * _rmid;
+            const _top = _chZ0 - s * 8;
+            const _gh = H(_mx, _my);
+            if (_top < _gh + 1) break;             // 地形已接上，不再多铺悬空台阶
+            const _r0 = _stepStart + (s - 1) * _stepDepth;
+            const _r1 = _r0 + _stepDepth;
+            const _quad = ensureCCW([
+              [_lh.x + _dnx * _r0 - _pnx * _stepHalfW, _lh.y + _dny * _r0 - _pny * _stepHalfW],
+              [_lh.x + _dnx * _r1 - _pnx * _stepHalfW, _lh.y + _dny * _r1 - _pny * _stepHalfW],
+              [_lh.x + _dnx * _r1 + _pnx * _stepHalfW, _lh.y + _dny * _r1 + _pny * _stepHalfW],
+              [_lh.x + _dnx * _r0 + _pnx * _stepHalfW, _lh.y + _dny * _r0 + _pny * _stepHalfW],
+            ]);
+            doc.prism(_quad, _gh - 24, _top, _mRock);
+            _stepCount++;
+          }
+          stats.islandLighthouseChamber = {
+            enabled: true, floorZ: _chZ0, ceilingZ: _chZ1, innerRadius: _rIn,
+            wallThickness: _rOut - _rIn, doorEdge: _doorIdx, doorYaw: Math.round(_lhInYaw),
+            doorHeight: _doorH, steps: _stepCount, radio: "FinaleTrigger",
+          };
+          log(`海岛灯塔可进入：朝岛内 ${Math.round(_lhInYaw)}° 开门洞（高 ${_doorH}u），内径 ${_rIn}u，室内 z=${_chZ0}..${_chZ1}，石阶 ${_stepCount} 级`);
+          doc.prism(_oct(_lh.x, _lh.y, 90), _chZ1, _lhZ + 192, _mRed);
+          doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 192, _lhZ + 252, _mWhite);
+        } else {
+          doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 48, _lhZ + 120, _mWhite);
+          doc.prism(_oct(_lh.x, _lh.y, 90), _lhZ + 120, _lhZ + 144, _mRed);
+          doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 144, _lhZ + 252, _mWhite);
+        }
         doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 252, _lhZ + 270, _mRed);
         doc.prism(_oct(_lh.x, _lh.y, 98), _lhZ + 270, _lhZ + 286, _mSteel);
         doc.prism(_oct(_lh.x, _lh.y, 62), _lhZ + 286, _lhZ + 318, _mGlass);
@@ -4565,12 +4668,30 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       if (opt.islandDock) {
         const _dx0 = _lh.x - _icx, _dy0 = _lh.y - _icy;
         const _dl = Math.hypot(_dx0, _dy0) || 1;
-        const _dx = _dx0 / _dl, _dy = _dy0 / _dl;
+        let _dx = _dx0 / _dl, _dy = _dy0 / _dl;
+        let _p0 = [_lh.x + _dx * 54, _lh.y + _dy * 54];
+        let _p1 = [_lh.x + _dx * 430, _lh.y + _dy * 430];
+        let _dockYawDeg = _lhYaw;
+        // 【R618】救生艇默认在栈桥末端正前方 90u；显式滩岸落点改为贴靠栈桥右侧 125u，
+        // 避免船体横占甲板末端把可走 NAV 截短，也避免玩家视角像“船压在木板上”。
+        let _boatAlong = 90, _boatSide = 0;
+        // 【R618】显式滩岸落点：p0 为陆侧起点、沿 yaw 向海伸 len 到 p1；甲板/木桩/救生艇/终局触发全部共用
+        // 这组坐标，避免旧算法把长栈桥伸进西岬岩体内部导致玩家无路可下、NAV 只剩孤立甲板区。
+        if (Number.isFinite(opt.islandDockX) && Number.isFinite(opt.islandDockY) && Number.isFinite(opt.islandDockYaw)) {
+          const _dockRad = (opt.islandDockYaw * Math.PI) / 180;
+          const _dockLen = Math.max(120, opt.islandDockLen || 430);
+          _dx = Math.cos(_dockRad);
+          _dy = Math.sin(_dockRad);
+          _p0 = [opt.islandDockX, opt.islandDockY];
+          _p1 = [_p0[0] + _dx * _dockLen, _p0[1] + _dy * _dockLen];
+          _dockYawDeg = opt.islandDockYaw;
+          _boatAlong = 20;
+          _boatSide = -125;
+          log(`海岛码头显式落点：起点(${r2(_p0[0])},${r2(_p0[1])}) yaw=${_dockYawDeg}° 长 ${_dockLen}u，终点(${r2(_p1[0])},${r2(_p1[1])})`);
+        }
         const _nx = -_dy, _ny = _dx;                 // 朝海方向左转 90°
-        const _p0 = [_lh.x + _dx * 54, _lh.y + _dy * 54];
-        const _p1 = [_lh.x + _dx * 430, _lh.y + _dy * 430];
         // 码头末端坐标留给 c3 救援关：救生艇停在这里，玩家在灯塔电台呼叫后走到码头撤离。
-        opt._islandDock = { x: _p1[0], y: _p1[1], z: _seaZ, yaw: _lhYaw };
+        opt._islandDock = { x: _p1[0], y: _p1[1], z: _seaZ, yaw: _dockYawDeg };
         const _hw = 64;
         // 逆时针矩形，prism 才能生成正确朝外的面
         const _dockPoly = [
@@ -4594,12 +4715,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             });
           }
         }
-        // 救生艇停在码头末端，朝海；即使终局不用船，也给玩家一个“这里能走”的视觉出口。
-        const _boatX = _p1[0] + _dx * 90, _boatY = _p1[1] + _dy * 90;
+        // 救生艇停在码头末端旁；即使终局不用船，也给玩家一个“这里能走”的视觉出口。
+        // 【R618】显式落点走 _boatSide 贴靠栈桥右侧，默认落点仍为末端正前方 90u（c1/c2 不变）。
+        const _boatX = _p1[0] + _dx * _boatAlong + _nx * _boatSide;
+        const _boatY = _p1[1] + _dy * _boatAlong + _ny * _boatSide;
         doc.entity("prop_static", {
           model: "models/props_urban/boat001.mdl",
           origin: `${r2(_boatX)} ${r2(_boatY)} ${r2(_seaZ + 18)}`,
-          angles: `0 ${_lhYaw} 0`, skin: "0",
+          angles: `0 ${_dockYawDeg} 0`, skin: "0",
         });
         stats.islandDock = 1;
         log(`海岛码头：长 ${(_p1[0] - _p0[0]) ? '≈' : ''}${Math.round(Math.hypot(_p1[0] - _p0[0], _p1[1] - _p0[1]) / UNITS_PER_METER)}m，救生艇 1 条`);
@@ -7172,6 +7295,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       }
     }
     // 终点安全屋（同样后撤离开路中线，门朝路；压到建筑里就不建）
+    // 【R618 收口】海岛救援关以灯塔/码头为终点，不再生成会挡路的终点屋与换图门。
     const endP = rp[rp.length - 1];
     {
       const prev = rp[rp.length - 2] || endP;
@@ -7180,7 +7304,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const cand = [endP[0] + (dx / L) * 320, endP[1] + (dy / L) * 320];
       endRoomCenter = inRegion(cand) ? cand : [endP[0], endP[1]];
     }
-    if (!occAt(endRoomCenter[0], endRoomCenter[1], 300)) shed(endRoomCenter[0], endRoomCenter[1], true);
+    if (opt.island && opt.finaleRescue) {
+      stats.shedSkippedFinale = 1;
+    } else if (!occAt(endRoomCenter[0], endRoomCenter[1], 300)) shed(endRoomCenter[0], endRoomCenter[1], true);
     else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
 
     // 终点安全屋：进入即结束战役（换到下一张图 / credits）
@@ -7215,7 +7341,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     {
       const ENDING = String(opt.ending || "door").toLowerCase();
       const ENDING_OK = ["bus", "helicopter", "boat", "plane", "train", "truck"];
-      if (ENDING_OK.includes(ENDING) && endRoomCenter) {
+      // 【R618 收口】海岛救援船的静态艇已在码头末端；不再在终点屋旁叠一台通用木船。
+      const _skipGenericIslandBoat = opt.finaleRescue === true && opt.island === true && ENDING === "boat";
+      if (ENDING_OK.includes(ENDING) && endRoomCenter && !_skipGenericIslandBoat) {
         const _vx0 = endRoomCenter[0], _vy0 = endRoomCenter[1], _vz0 = H(_vx0, _vy0);
         const _prev = rp[rp.length - 2] || rp[rp.length - 1];
         let _dx = _vx0 - _prev[0], _dy = _vy0 - _prev[1];
@@ -7520,10 +7648,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _useLhFinale = !!(opt.island && opt.finaleRescue && opt._islandSite);
       const ex = _useLhFinale ? _site.x : endRoomCenter[0];
       const ey = _useLhFinale ? _site.y : endRoomCenter[1];
-      const ez = H(ex, ey);
+      // 【R618 收口】海岛终局电台放在灯塔室内地面（而非室外地形高度），其余类型保持原口径。
+      const ez = _useLhFinale ? (_site.floorZ ?? H(ex, ey)) : H(ex, ey);
       const trigMat = "TOOLS/TOOLSTRIGGER";
-      // 海岛 c3 的特殊撤离：无线电在灯塔，救生艇停在码头末端；
-      // 触发无线电后船灯亮、船体可见，玩家走到码头触发全员登船，而不是在内陆叫来一辆卡车。
+      // 海岛 c3 的特殊撤离：无线电在灯塔室内，救生艇停在码头末端；
+      // 触发无线电后开放码头登船检测，玩家走到码头末端触发结局，而不是在内陆叫来一辆卡车。
       const _dock = opt._islandDock || _site;
       const tx = _isIslandBoat ? _dock.x : ex + 360;
       const ty = _isIslandBoat ? _dock.y : ey;
@@ -7534,13 +7663,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 2026-11-22】trigger_finale 在这里是笔刷实体，但引擎把它当 CBaseAnimating，
       // 加载时拿 brush model *4 当 studio model，直接崩在
       // "Setting CBaseAnimating to non-studio model *4 (type:1)"。
-      // 改用普通 trigger_multiple：仍然由玩家踩进灯塔电台范围启动救援，
+      // 改用普通 trigger_multiple：仍然由玩家进入电台范围启动救援，
       // 连接 FinaleRelay / 幸存者位置控制不变；不再让引擎碰 trigger_finale 的模型路径。
+      // 【R618 收口】灯塔室内净直径约 136u，触发盒收窄到 ±46u，避免穿出墙体误触。
+      const _finaleTrigHalf = _useLhFinale ? 46 : 96;
+      const _finaleTrigH = _useLhFinale ? 108 : 128;
       doc.brushEntity("trigger_multiple", {
         targetname: "FinaleTrigger",
         wait: "0",
         spawnflags: "1",
-      }, [ex - 96, ey - 96, ez, ex + 96, ey + 96, ez + 128], trigMat, [
+      }, [ex - _finaleTrigHalf, ey - _finaleTrigHalf, ez, ex + _finaleTrigHalf, ey + _finaleTrigHalf, ez + _finaleTrigH], trigMat, [
         ["OnTrigger", "FinaleRelay", "Trigger"],
         ["OnTrigger", "SurvivorPosForce", "Trigger"],
         ["OnTrigger", "SurvivorPosRelease", "Trigger", "", "0.01"],
@@ -7552,11 +7684,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         angles: "0 0 0", solid: "6",
       });
       // 4.5) 救援交互高亮 + 分点出生控制（第12批 P0-4）
-      doc.entity("env_glow", {
-        model: "sprites/glow01.vmt",
-        origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 40)}`,
-        rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
-      });
+      // 【R618 实测修正】灯塔室内空间只有内径 148u，scale=2.5 的 glow01 精灵在近距离会铺满整个视野
+      // 把电台遮成一片白雾；室内改由 90 亮度暖灯照明，不再生成这颗大光晕精灵。
+      if (!_useLhFinale) {
+        doc.entity("env_glow", {
+          model: "sprites/glow01.vmt",
+          origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 40)}`,
+          rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
+        });
+      }
       doc.entity("logic_relay", { targetname: "SurvivorPosForce" }, [
         ["OnTrigger", "MapDirector", "ForceSurvivorPositions"],
       ]);
@@ -7564,18 +7700,25 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         ["OnTrigger", "MapDirector", "ReleaseSurvivorPositions", "", "0.01"],
       ]);
       stats.finaleEntities.logic_relay += 2;
-      // 2) 触发后：载具出现 + 前进 + 封路
-      const _finaleRelayOut = [
-        ["OnTrigger", "TruckCheck", "Enable"],
-        ["OnTrigger", "ReturnBlock", "SolidityOn"],
-        ["OnTrigger", "ReturnNav", "Enable"],
-      ];
-      // 海岛是“船停着等你上船”，不需要 func_train 的 Start；城市/地铁仍有货车驶离。
-      if (!_isIslandBoat) _finaleRelayOut.unshift(["OnTrigger", "TruckProp", "Enable"]);
-      if (!_isIslandBoat) _finaleRelayOut.splice(2, 0, ["OnTrigger", "TruckEngine", "Start"]);
+      // 2) 触发后：载具出现 + 前进 + 封路；海岛船已在码头停好，只开放登船触发。
+      const _finaleRelayOut = [];
+      if (!_isIslandBoat) {
+        _finaleRelayOut.push(["OnTrigger", "TruckProp", "Enable"]);
+        _finaleRelayOut.push(["OnTrigger", "TruckCheck", "Enable"]);
+        _finaleRelayOut.push(["OnTrigger", "TruckEngine", "Start"]);
+        _finaleRelayOut.push(["OnTrigger", "ReturnBlock", "SolidityOn"]);
+        _finaleRelayOut.push(["OnTrigger", "ReturnNav", "Enable"]);
+      } else {
+        // 【R618 收口】旧版把 1408×1408 的 ReturnBlock 套在灯塔四周，一旦触发会把
+        // 玩家连同码头一起罩进实心刷子。海岛船路线不需要封路，只开放码头终点检测。
+        _finaleRelayOut.push(["OnTrigger", "TruckCheck", "Enable"]);
+      }
+      // 【R618 终局实测修复】旧版给 FinaleRelay 设了 StartDisabled=1，但 FinaleTrigger 只给它发
+      // Trigger 不发 Enable；Source 的 logic_relay 在禁用状态会忽略 Trigger，导致玩家进灯塔电台后
+      // TruckCheck 永远不启用、码头终局无法结束。FinaleRelay 本来就只由 FinaleTrigger 驱动，
+      // 无需初始禁用；移除 StartDisabled 后，踩入灯塔电台即可正常放行码头 trigger。
       doc.entity("logic_relay", {
         targetname: "FinaleRelay",
-        StartDisabled: "1",
       }, _finaleRelayOut);
       stats.finaleEntities.logic_relay++;
       // 3) 载具：城市/地铁是 func_train 刷体沿 path_track 驶离；
@@ -7625,14 +7768,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         ["OnStartTouch", "FinaleRelay2", "Trigger"],
       ]);
       stats.finaleEntities.trigger_multiple++;
-      // 6) 封路（固体开关）+ 导航阻挡
-      doc.brushEntity("func_brush", {
-        targetname: "ReturnBlock", solidity: "0", StartDisabled: "1",
-      }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], "TOOLS/TOOLSNODRAW");
-      stats.finaleEntities.func_brush++;
-      doc.brushEntity("func_nav_blocker", {
-        targetname: "ReturnNav", StartDisabled: "1", teamToBlock: "2",
-      }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], trigMat);
+      // 6) 封路（固体开关）+ 导航阻挡：仅非海岛载具撤离需要，海岛船路线不生成。
+      if (!_isIslandBoat) {
+        doc.brushEntity("func_brush", {
+          targetname: "ReturnBlock", solidity: "0", StartDisabled: "1",
+        }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], "TOOLS/TOOLSNODRAW");
+        stats.finaleEntities.func_brush++;
+        doc.brushEntity("func_nav_blocker", {
+          targetname: "ReturnNav", StartDisabled: "1", teamToBlock: "2",
+        }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], trigMat);
+      }
       // 7) 结局：过场降级为直接结束（摄像头/淡出需要 point_viewcontrol，见回报说明）
       doc.entity("logic_relay", {
         targetname: "FinaleRelay2",
@@ -7640,17 +7785,22 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         ["OnTrigger", "FinaleEnd", "EndGame"],
       ]);
       stats.finaleEntities.logic_relay++;
-      // 8) 小黑屋传送位 ×4
+      // 8) 小黑屋传送位 ×4：灯塔室内空间较窄（内半径 74u），收拢到 40u 环上。
+      const _spawnRad = _useLhFinale ? 40 : 96;
+      const _spawnCx = _useLhFinale ? ex : ex - _spawnRad;
+      const _spawnCy = _useLhFinale ? ey : ey - _spawnRad;
       for (let i = 0; i < 4; i++) {
         const ang = (i / 4) * Math.PI * 2;
         doc.entity("info_survivor_position", {
-          origin: `${r2(ex - 96 + Math.cos(ang) * 96)} ${r2(ey - 96 + Math.sin(ang) * 96)} ${r2(ez + 4)}`,
+          origin: `${r2(_spawnCx + Math.cos(ang) * _spawnRad)} ${r2(_spawnCy + Math.sin(ang) * _spawnRad)} ${r2(ez + 4)}`,
           angles: `0 ${Math.round((ang * 180) / Math.PI)} 0`,
         });
         stats.finaleEntities.info_survivor_position++;
       }
       doc.entity("game_end", { targetname: "FinaleEnd" });
-      log(`救援关：无线电 trigger_multiple + ${nodes} 个 path_track + trigger_multiple + 2 个 func_brush + 4 个 info_survivor_position`);
+      log(_isIslandBoat
+        ? `海岛救援关：灯塔室内无线电 trigger_multiple + 码头登船 trigger_multiple + game_end（无封路实体）`
+        : `救援关：无线电 trigger_multiple + ${nodes} 个 path_track + trigger_multiple + 1 个 func_brush + 4 个 info_survivor_position`);
     }
 
     // —— 规格实体：weapon×5 / ammo×3 / pill×2 / trigger_once×2 ——
@@ -11282,6 +11432,7 @@ function removeHallStrayWalls(text, boxes) {
           seaStacks: stats.islandSeaStacks ?? null, rockOutcrops: stats.islandRockOutcrops ?? null,
           cubemaps: stats.cubemaps ?? null, dock: stats.islandDock ?? null,
           lighthousePlinth: stats.islandLighthousePlinth || null,
+          lighthouseChamber: stats.islandLighthouseChamber || null,
           startProp: stats.islandStartProp || null, finale: stats.finale === true,
         } : null,
         regionRects: (SHAPE_ACTIVE ? effectiveRegion.length : (OUTLINE_ACTIVE ? REGION.length : REGION.length)),

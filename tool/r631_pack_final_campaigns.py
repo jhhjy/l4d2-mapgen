@@ -151,6 +151,16 @@ def map_paths(t: str, m: str):
         vmf = base / f"{m}.vmf"
         assets = [base / f"{m}.assets"]
         return vmf, bsp, nav, assets
+    # 【R618 收口】海岛 c3 终局灯塔空心化与码头迁至东南登陆滩后重建：
+    # VMF/素材取 _r618_work\build 新生成物，BSP/NAV 取 _r618_work\dictfix 的最终字典修复版；
+    # c1/c2 继续沿用 R624 正式图与 R628 字典修复产物，不随本次 c3 单关重建改动。
+    if t == "island" and m == "island_c3":
+        base = ROOT / "_r618_work" / "build"
+        vmf = base / f"{m}.vmf"
+        bsp = ROOT / "_r618_work" / "dictfix" / "bsp" / f"{m}.bsp"
+        nav = ROOT / "_r618_work" / "dictfix" / "nav" / f"{m}.nav"
+        assets = [base / f"{m}.assets"]
+        return vmf, bsp, nav, assets
     # 【R628 字典修复】从 VPK 只读包加载 BSP 时，引擎无法回写缺失的
     # stringtable_dictionary 会卡住加载；15 张非 city 图已把引擎回写的字典版 BSP
     # 与同步 bsp_size 的 NAV 放入 _r628_work\dictfix，优先于历史证据目录使用。

@@ -512,7 +512,11 @@ $LevelExtraArgs = @{
     'island' = @{
         1 = @('--tone-min', '0.72', '--island-outline', 'peanut')
         2 = @('--island-outline', 'crescent')
-        3 = @('--island-outline', 'cove')
+        # 【R618 收口】c3 灯塔终局：可进入灯塔室内电台 + 码头救生艇撤离（强制救援关，不靠种子抽签）。
+        # 【R618 码头纠偏】c3 cove 西岬实际是高崖，旧“灯塔朝海”栈桥被埋进地形；改到东南登陆滩可走 NAV 区
+        # （1438,-1788,z62）旁，起点(1420,-1775) 向 +x 伸 300u，甲板顶 z60 与沙滩齐平，艇位落在真实海面。
+        3 = @('--island-outline', 'cove', '--ending', 'boat', '--finale-rescue', '--finale-chance', '0',
+              '--island-dock-x', '1420', '--island-dock-y', '-1775', '--island-dock-yaw', '0', '--island-dock-len', '300')
     }
     # 【R618】田类三关：麦田与水田严格互斥（c1/c3 旱作金色小麦+轮作作物，c2 梯形水田）。
     # 【R619】田类三关用非方形轮廓——110m 探针实测才放得下 69×62m 以上大田（旧 75m 方形 fields=0）。
