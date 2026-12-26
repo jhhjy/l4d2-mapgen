@@ -1,0 +1,178 @@
+{
+  "round": "R637",
+  "title": "仓库优先生成链干净克隆端到端复现",
+  "timestamp": "2026-12-26",
+  "authorization": {
+    "user": "定时巡航轮次要求继续实际推进精修；沿用用户 2026-12-26 已授权质量优先、不设时间/额度上限、可上传 GitHub（QUEUE 顶部口径）、技术问题由主代理直接裁定。",
+    "main_agent_ruling": [
+      "新增 R637：修复 R636 仓库优先生成链在干净克隆（无 tool/generated）下的隐藏依赖；这是主代理复核发现的 R636 遗留质量问题，先列入 QUEUE 再开工。",
+      "验收采用字节级 VMF 对比（R633 city_c1 / R635 wheat_c3 最终 VMF）与 .assets 逐条 SHA256 校验，不以日志无报错代替结果正确。",
+      "隔离环境采用 git archive HEAD 干净影子仓库 + 仅硬链接官方 VPK 的 fake game（无 bin、无旧 loose），确保不污染真实仓库与真实游戏。"
+    ],
+    "subagent_suggestions": []
+  },
+  "base_commit": "1ab145b7063b405d4f9075635586fe7e4168f59f",
+  "root_cause": {
+    "coord2map_before": "田类 _needFarmAssets 只检查 tool/generated/farm/models/props_foliage/*.mdl；干净克隆没有该缓存，即使仓库 models/props_foliage 已有 5 套作物模型仍会调用资产脚本。",
+    "farm_script_before": "make_r618_farm_assets.py 的 compile_crops 在检查仓库模型之前就要求 bin/studiomdl.exe，无 studiomdl 时直接抛错。"
+  },
+  "changes": {
+    "tool/coord2map.mjs": {
+      "diff": "+11/-2",
+      "summary": "田类就绪检查改为仓库 models/props_foliage 三件套（mdl/vvd/dx90.vtx）优先、tool/generated/farm 回退，两处都不齐才调用 make_r618_farm_assets.py；全中文注释。",
+      "syntax": "node --check exit0"
+    },
+    "tool/make_r618_farm_assets.py": {
+      "diff": "+19/-5",
+      "summary": "新增 REPO_MODELS 仓库真源；仓库模型三件套齐全且非 --force 时直接复制到生成缓存与游戏 loose 并跳过 studiomdl，仅真正需要现编译时才检查 studiomdl；全中文注释。",
+      "syntax": "py_compile exit0"
+    },
+    "README.md": "补充 R637 干净克隆田类/城市仓库优先口径。",
+    "docs/roadmap.md": "追加 R637 记录。"
+  },
+  "e2e": {
+    "method": "git archive HEAD 解出 657 文件影子仓库（无 tool/generated），覆盖两份已修改工具源码；fake game 仅硬链接 42 个官方 VPK，无 bin、无旧 loose；真实仓库与真实游戏不参与写操作。",
+    "city_c1": {
+      "exit_code": 0,
+      "pre_cubemap_bytes": 10632495,
+      "post_cubemap_vmf": {
+        "fresh": "D:\\L4D2_Work\\_r637_work\\out_clean\\city\\city_c1.r637post.vmf",
+        "baseline": "D:\\L4D2_Work\\_r633_work\\city\\c1\\gen\\city_c1.vmf",
+        "fresh_bytes": 11118622,
+        "fresh_sha256": "5c30b9f1551af5c1ddd102b24a59dfc0db99c31199ab2d6175727627ae3474a9",
+        "baseline_bytes": 11118622,
+        "baseline_sha256": "5c30b9f1551af5c1ddd102b24a59dfc0db99c31199ab2d6175727627ae3474a9",
+        "exact_match": true
+      },
+      "assets": {
+        "asset_root": "D:\\L4D2_Work\\_r637_work\\out_clean\\city\\city_c1.assets",
+        "total_files": 32,
+        "total_bytes": 12654828,
+        "self_made_files": 25,
+        "self_made_bytes": 12648002,
+        "self_made_repo_overlap": 25,
+        "self_made_repo_hash_match": 25,
+        "self_made_repo_hash_mismatch": [],
+        "self_made_non_repo": [],
+        "auto_skybox_wrappers_files": 6,
+        "auto_skybox_wrappers_bytes": 1194,
+        "auto_skybox_wrappers": [
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrbk.vmt",
+            "bytes": 223,
+            "sha256": "70b1eb985242db55ec9acec906a6a9f4979e210973f1d487b207a4b443dfcf4f",
+            "repo_exists": false
+          },
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrdn.vmt",
+            "bytes": 148,
+            "sha256": "6ab22d87d9a2ec25713da600e22fef3df1ec8f0a2f00fc51e00ed3cd674a9ec4",
+            "repo_exists": false
+          },
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrft.vmt",
+            "bytes": 223,
+            "sha256": "0ac3b8b7b605f6140af586b2330d67fd617162913853e738bc217ea135de3dca",
+            "repo_exists": false
+          },
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrlf.vmt",
+            "bytes": 223,
+            "sha256": "bce8acfed365f524e085e282d3c63ec1d7f7f7e9ae648837198892f4b8143b5a",
+            "repo_exists": false
+          },
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrrt.vmt",
+            "bytes": 223,
+            "sha256": "4fd53ccba6ed042eb7ae922d71043582a6ffb685268b5ac9d442874529b8f503",
+            "repo_exists": false
+          },
+          {
+            "rel": "materials/skybox/sky_city_night2_hdrup.vmt",
+            "bytes": 154,
+            "sha256": "b2f515f97cc46f477210c7272e58394251b34ff6e782b56e315b95ce2676d86d",
+            "repo_exists": false
+          }
+        ],
+        "non_self_made_files": [
+          {
+            "rel": "scripts/vscripts/urban_random.nut",
+            "bytes": 5632,
+            "repo_exists": true
+          }
+        ],
+        "non_self_made_bytes": 5632
+      }
+    },
+    "wheat_c3": {
+      "exit_code": 0,
+      "vmf": {
+        "fresh": "D:\\L4D2_Work\\_r637_work\\out_clean\\wheat\\wheat_c3.vmf",
+        "baseline": "D:\\L4D2_Work\\_r635_work\\wheat\\wheat_c3.vmf",
+        "fresh_bytes": 4274533,
+        "fresh_sha256": "a4d70acc3a5ae6f2834d948a5c643a4022d505dd17587043cbc0f552f32445a8",
+        "baseline_bytes": 4274533,
+        "baseline_sha256": "a4d70acc3a5ae6f2834d948a5c643a4022d505dd17587043cbc0f552f32445a8",
+        "exact_match": true
+      },
+      "assets": {
+        "asset_root": "D:\\L4D2_Work\\_r637_work\\out_clean\\wheat\\wheat_c3.assets",
+        "total_files": 42,
+        "total_bytes": 61586860,
+        "self_made_files": 41,
+        "self_made_bytes": 61581234,
+        "self_made_repo_overlap": 41,
+        "self_made_repo_hash_match": 41,
+        "self_made_repo_hash_mismatch": [],
+        "self_made_non_repo": [],
+        "auto_skybox_wrappers_files": 0,
+        "auto_skybox_wrappers_bytes": 0,
+        "auto_skybox_wrappers": [],
+        "non_self_made_files": [
+          {
+            "rel": "scripts/vscripts/urban_random.nut",
+            "bytes": 5626,
+            "repo_exists": true
+          }
+        ],
+        "non_self_made_bytes": 5626
+      }
+    },
+    "shadow_tool_generated_exists": false,
+    "fakegame_bin_exists": false,
+    "fakegame_vpk_count": 42,
+    "fakegame_model_files": 19,
+    "farm_auto_fail_log_present": false
+  },
+  "direct_farm_script_test": {
+    "exit_code": 0,
+    "fakegame_bin_exists": false,
+    "crop_models_source_repo_count": 5,
+    "crop_models_total": 5,
+    "model_result_line": "[R618] 模型: {'wheat': {'model': 'coord2map_wheat_s01', 'skipped': True, 'source': 'repo'}, 'rice': {'model': 'coord2map_rice_s01', 'skipped': True, 'source': 'repo'}, 'corn': {'model': 'coord2map_corn_s01', 'skipped': True, 'source': 'repo'}, 'rapeseed': {'model': 'coord2map_rapeseed_s01', 'skipped': True, 'source': 'repo'}, 'sugarcane': {'model': 'coord2map_sugarcane_s01', 'skipped': True, 'source': 'repo'}}",
+    "log": "D:\\L4D2_Work\\_r637_work\\logs\\farm_assets_direct.log",
+    "note": "直测运行在首套影子仓库；会写 tool/generated 与影子仓库材质，不涉及真实仓库/真实游戏。"
+  },
+  "side_effects": {
+    "real_game_modified_count": 0,
+    "real_game_files_modified_after_test_start": [],
+    "shadow_clean_tool_generated_exists": false,
+    "fakegame_clean_bin_exists": false,
+    "real_repo_touched_by_generator": false,
+    "game_or_compiler_launched": false,
+    "vpk_or_bsp_rebuilt": false
+  },
+  "disclosures": [
+    "本轮只做生成器冷生成与资产哈希验证，未启动游戏、未编译 BSP/NAV、未重打六套 VPK；两处修改不改变生成结果（VMF 与 R633/R635 最终版逐字节一致）。",
+    "隔离测试采用直接调用 coord2map.mjs 并注入 R610 cubemap（city_c1），未走 build_type_campaign.ps1 全脚本与完整编译链；生成的 VMF 已与历史正式最终版字节一致。",
+    "city_c1 .assets 中 6 个 materials/skybox/sky_city_night2_hdr*.vmt 是 ensureCityNightSky 按官方 night02 贴图现生成的包装材质（共 1,194 B），不在仓库、沿用 R636 kind=asset 口径不计入自制材质；两份 .assets 各含 1 个 VScript urban_random.nut（仓库已跟踪）。",
+    "fake game 使用 42 个指向官方 VPK 的硬链接，仅只读提供官方素材；无 bin/studiomdl，无旧 loose 材质/模型缓存。",
+    "city 首跑漏传 --map-shape oval 在临时目录触发 R626 雾终终检失败（未产出 VMF），补齐正式参数后 exit0；失败尝试未进入最终证据 JSON。",
+    "未派子代理；无子代理建议。"
+  ],
+  "confidence": {
+    "score": 9,
+    "below_7": false,
+    "reason": "冷生成两份 VMF 与历史最终版逐字节一致、资产逐条哈希一致、隔离副作用为零；扣分项为主生成链只验证到 VMF/.assets 层，未编译/实机挂载。"
+  }
+}

@@ -154,7 +154,9 @@ cmd /c build_net48.cmd
   属于既有已知限制（G-06），不是清理引入的问题。
 - 生成器以 L4D2 官方素材为基础，不含第三方地图素材；自制 `.vmt`、`.vtf` 与模型源文件
   （`materials/`、`models/`）自 R636 起随仓库上传，`.bsp/.nav/.vpk` 产物仍不入库，
-  克隆后可按脚本生成或从发布包获取。
+  克隆后可按脚本生成或从发布包获取。R637 起田类生成优先检查仓库 `models/props_foliage`
+  与 `materials/`，干净克隆即使没有 `tool/generated/farm` 或 `bin/studiomdl.exe` 也可直接
+  冷生成（隔离 fake game 已复现 city_c1 / wheat_c3 最终 VMF）。
 - 仓库只保留当前有效文档与 R600–R614 报告；旧报告 / 旧探针已移出当前树，
   引用了旧路径的历史文字只在 git 历史中有效。
 

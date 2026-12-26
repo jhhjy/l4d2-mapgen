@@ -9178,10 +9178,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // ============================================================
     if (opt.farm) {
       prog(92, "田类/农场场景");
-      // 【R618】若本机尚未生成田类作物模型/材质，先自动跑可复现资产脚本（首次约 30s，之后秒级跳过）。
+      // 【R637】田类作物模型就绪检查改为仓库优先：先查仓库真源 models/props_foliage 的
+      //   mdl/vvd/dx90.vtx 三件套，仓库缺失才回退 tool/generated/farm；仅当两处都不齐时
+      //   才调用 make_r618_farm_assets.py 现编译，避免干净克隆已带仓库模型仍误触发 studiomdl。
       try {
+        const _farmMdlExts = ["mdl", "vvd", "dx90.vtx"];
+        const _farmMdlDirs = [
+          resolve("models", "props_foliage"),
+          resolve("tool", "generated", "farm", "models", "props_foliage"),
+        ];
+        const _farmMdlReady = (k) => _farmMdlDirs.some((dir) =>
+          _farmMdlExts.every((ext) => existsSync(join(dir, `coord2map_${k}_s01.${ext}`))));
         const _needFarmAssets = ["wheat", "rice", "corn", "rapeseed", "sugarcane"]
-          .some((k) => !existsSync(resolve("tool", "generated", "farm", "models", "props_foliage", `coord2map_${k}_s01.mdl`)));
+          .some((k) => !_farmMdlReady(k));
         if (_needFarmAssets) runPythonWithSrctools(resolve("tool", "make_r618_farm_assets.py"), ["--game", opt.game]);
       } catch (e) { log(`⚠ 田类资产自动生成失败（将使用已有文件）：${e.message}`); }
       // 【R618】田类作物定义：全部使用自研透明面片模型（金色小麦/水稻/玉米/油菜/甘蔗），

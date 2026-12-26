@@ -43,6 +43,8 @@ GAME_DEFAULT = Path(r"D:\SteamLibrary\steamapps\common\Left 4 Dead 2")
 
 REPO_MAT_GENERIC = REPO / "materials" / "coord2map"
 REPO_MAT_CROPS = REPO / "materials" / "models" / "props_foliage"
+# 【R637】仓库作物模型真源（R636 起随源码分发）；脚本优先从这里取模型，缺失才调 studiomdl。
+REPO_MODELS = REPO / "models" / "props_foliage"
 GEN_MAT_GENERIC = REPO / "tool" / "generated" / "materials" / "coord2map"
 GEN_MAT_CROPS = REPO / "tool" / "generated" / "materials" / "models" / "props_foliage"
 GEN_MODELS = REPO / "tool" / "generated" / "farm" / "models" / "props_foliage"
@@ -712,11 +714,9 @@ def _build_qc(cfg: dict) -> str:
 
 
 def compile_crops(game_root: Path, stage: Path, force: bool) -> dict:
-    """调用 studiomdl 编译 5 套作物模型，并复制到生成缓存区。"""
+    """优先从仓库复制 5 套作物模型，仓库缺失才调用 studiomdl 编译，并复制到生成缓存区。"""
     studiomdl = game_root / "bin" / "studiomdl.exe"
     l4d_game = game_root / "left4dead2"
-    if not studiomdl.exists():
-        raise FileNotFoundError(f"找不到 studiomdl：{studiomdl}")
     GEN_MODELS.mkdir(parents=True, exist_ok=True)
     stage_model_dir = stage / "models" / "props_foliage"
     stage_model_dir.mkdir(parents=True, exist_ok=True)
@@ -725,12 +725,26 @@ def compile_crops(game_root: Path, stage: Path, force: bool) -> dict:
         names = [f'{cfg["model"]}.{ext}' for ext in MODEL_EXTS]
         dst_targets = [GEN_MODELS / nm for nm in names]
         game_targets = [l4d_game / "models" / "props_foliage" / nm for nm in names]
-        # 已存在且非 --force 时跳过，保证重复生成秒级完成
+        repo_targets = [REPO_MODELS / nm for nm in names]
+        # 【R637】仓库真源优先：仓库已有完整三件套时直接复制到生成缓存与游戏 loose，
+        # 不调用 studiomdl，也不要求宿主机安装/存在 bin\studiomdl.exe（干净克隆可复现）。
+        if (not force) and all(p.exists() for p in repo_targets):
+            for src, dst, game_dst in zip(repo_targets, dst_targets, game_targets):
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                game_dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                shutil.copy2(src, game_dst)
+            results[crop] = {"model": cfg["model"], "skipped": True, "source": "repo"}
+            continue
+        # 已存在且非 --force 时跳过，保证重复生成秒级完成（仓库缺失时的旧缓存回退）。
         if (not force) and all(p.exists() for p in dst_targets + game_targets):
-            results[crop] = {"model": cfg["model"], "skipped": True}
+            results[crop] = {"model": cfg["model"], "skipped": True, "source": "generated"}
             continue
         workdir = stage / "qc" / crop
         workdir.mkdir(parents=True, exist_ok=True)
+        # 【R637】仅仓库模型不全、确实需要现编译时才检查 studiomdl。
+        if not studiomdl.exists():
+            raise FileNotFoundError(f"找不到 studiomdl：{studiomdl}")
         smd_path = workdir / f'{cfg["model"]}.smd'
         qc_path = workdir / f'{cfg["model"]}.qc'
         smd_path.write_text(_build_smd(crop, cfg), encoding="ascii", newline="\n")
