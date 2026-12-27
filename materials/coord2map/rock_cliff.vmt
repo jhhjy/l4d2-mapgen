@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	// 【2026-11-24 石山】位移面侧壁专用：cavewallsa 只有 VTF，没有官方 VMT，
+	// 直接写 material 会缺材质；这里包一层灰色岩壁，专补海岸/断崖的垂直断面。
+	"$basetexture" "nature/cavewallsa"
+	"$surfaceprop" "rock"
+}

@@ -78,8 +78,10 @@ const MAT = {
   cloud2: "coord2map/clouds_drift2",
 };
 
-// 云贴图是生成物，先在游戏 materials 目录落一份（loose 文件优先级高于 addon VPK）
-ensureCloudMaterials(join(GAME, "left4dead2", "materials", "coord2map"));
+// 【R653】云贴图是生成物，只落到本关 .assets 固定目录（与天空盒同口径），
+// 由构建器编译前部署、打包时收进 VPK。禁止生成阶段直接写 GAME：真实游戏目录保持只读，
+// 否则绕过 -DeployAssets 权限开关，还会把旧 loose 留在游戏里掩盖包体缺件。
+ensureCloudMaterials(join(OUTDIR, NAME + ".assets", "materials", "coord2map"));
 
 // 【R480】自制天空盒在 HDR 下解码失真（详见 gen_cruise.mjs 同处注释）：贴图 BGR888、
 // sky 着色器按 HDR 取样 → 实拍整片灰白、地平线纯白。天空岛同样换回官方等长天空名
@@ -592,14 +594,13 @@ writeFileSync(OUT, doc.toString(), "utf8");
   writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
   console.log(`[skyisle] VScript：${nutPath}`);
 }
-// R358：日间天空盒。两处都要落：① assets 里进 VPK 让 addon 自带天空；
-// ② 游戏 materials 目录落一份 loose（loose 优先级高于 VPK，方便立即验证）。
+// R358：日间天空盒。R653 起只写 <NAME>.assets/materials/skybox，由构建器统一部署/打包，
+// 不在生成阶段直接写真实游戏 materials 目录（真实游戏保持只读）。
 // 注意：DAY_SKY_NAME 特意取 16 字符，与原来的 sky_l4d_c1_1_hdr 等长，
 // 这样 BSP 实体块长度不变、BSP 体积不变，已生成的 NAV 头 offset12 仍然成立。
 {
   const skyAssets = join(OUTDIR, NAME + ".assets", "materials", "skybox");
   const written = ensureSkyMaterials(skyAssets, DAY_SKY_NAME);
-  ensureSkyMaterials(join(GAME, "left4dead2", "materials", "skybox"), DAY_SKY_NAME);
   console.log(`[skyisle] 天空盒：${DAY_SKY_NAME}（${written.length} 个文件）`);
 }
 console.log(`[skyisle] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);

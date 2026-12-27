@@ -1220,14 +1220,13 @@ writeFileSync(OUT, doc.toString(), "utf8");
   writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
   console.log(`[cruise] VScript：${nutPath}`);
 }
-// R358：自制海面白昼天空盒。两份落盘：
-//   1) <NAME>.assets/materials/skybox —— 构建器会整个 assets 目录复制进 VPK staging，进包；
-//   2) 游戏 loose materials/skybox —— 立即能进图看效果（loose 优先于 VPK）。
+// R358：自制海面白昼天空盒。只落到 <NAME>.assets/materials/skybox，由构建器在编译前
+// 统一部署、打包时收进 VPK。R653：生成阶段禁止直接写 GAME——正式游戏目录只读，
+// 所有写入必须走 build_type_campaign.ps1 的部署链，避免跳过权限开关污染真实游戏。
 // 邮轮用 'ocean' 色标：地平线暖白、低空云堤、天顶深海蓝。
 {
   const skyAssets = join(OUTDIR, NAME + ".assets", "materials", "skybox");
   const written = ensureSkyMaterials(skyAssets, SEA_SKY_NAME, "ocean");
-  ensureSkyMaterials(join(GAME, "left4dead2", "materials", "skybox"), SEA_SKY_NAME, "ocean");
   console.log(`[cruise] 天空盒：${SEA_SKY_NAME}（${written.length} 个文件）`);
 }
 console.log(`[cruise] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);

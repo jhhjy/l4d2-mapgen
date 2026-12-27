@@ -1,0 +1,1237 @@
+{
+  "round": "R653",
+  "title": "实验类邮轮/天空岛自包含素材闭包、统一部署编译链与三关实机基线",
+  "scope_note": "14:08 用户追加“继续推进地图精修，尤其是后面几个”“含实验”；未点名具体图，由主代理裁定先收口实验类可复现构建与实机基线，再进入下一轮材质/设计精修。",
+  "verification_pass": true,
+  "errors": [],
+  "clean_iso_game": {
+    "files": 147,
+    "bytes": 5153461898,
+    "has_loose_materials": false,
+    "has_loose_scripts": false
+  },
+  "build_timings_seconds": {
+    "cruise": 78.5,
+    "skyisle": 38.9
+  },
+  "source_changes": [
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\build_type_campaign.ps1",
+      "added": 8,
+      "deleted": 7,
+      "bytes": 108239,
+      "sha256": "C2F646048A111EA064B15959DF85A332A5A44689B21D23AEADD0E736253A8385"
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\gen_cruise.mjs",
+      "added": 3,
+      "deleted": 4,
+      "bytes": 81870,
+      "sha256": "D27FACD613952CC19F608B65668F217D89268B99A1AFEB5E861805E80A3C6B78"
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\gen_skyisle.mjs",
+      "added": 6,
+      "deleted": 5,
+      "bytes": 36868,
+      "sha256": "638ACF74CE571DC7FC567CBB18BE2783CF5B88DB20110B22A9E8A5E8E601E504"
+    }
+  ],
+  "materials_added": {
+    "count": 15,
+    "total_bytes": 4460829,
+    "files": [
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\ocean_deep.vmt",
+        "bytes": 2097,
+        "sha256": "7A6559B1AEDD0C41897A09939E3BF0DF2844D35BF6657272EA445A65EF7A9FD4",
+        "lines": 52,
+        "name": "ocean_deep.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\ocean_swell_normal.vtf",
+        "bytes": 1048679,
+        "sha256": "EBC3150C08B4ADB0C4929F2CE905D8FF205502E354A913C6941C2295FA7247C1",
+        "name": "ocean_swell_normal.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\hull_plate.vmt",
+        "bytes": 397,
+        "sha256": "F8C4BB158DE20BBC045F10060F7761DC72C395A91F6AD4B6BC731DDCA74E337E",
+        "lines": 13,
+        "name": "hull_plate.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\hull_plate.vtf",
+        "bytes": 2097257,
+        "sha256": "68D809B45AF9B06F629D1F698A171DCDB387C92A1F2A49EFAE2E95B52C358D00",
+        "name": "hull_plate.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\deck_wet.vmt",
+        "bytes": 308,
+        "sha256": "E0E9769787EF938F6A0F0D151AB144066A2EDD841A7DCEA9476DFBA66CAD2259",
+        "lines": 13,
+        "name": "deck_wet.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\deck_wet.vtf",
+        "bytes": 262247,
+        "sha256": "6D3955A8877C718E4519AE8183C8F5F2B546FC7A769CBC06BA5DE0E7840F2E4B",
+        "name": "deck_wet.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\rust_metal.vmt",
+        "bytes": 112,
+        "sha256": "2BF0A66334D7E6E52B1CE3AEF4010EADFC8BBE1879EBC12BCB74973B565A34E3",
+        "lines": 6,
+        "name": "rust_metal.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\rust_metal.vtf",
+        "bytes": 262247,
+        "sha256": "D8E1DCF94899D957611DEAB2D581252A2AB6F72B44689714F021F34B38417966",
+        "name": "rust_metal.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\fabric_cloth.vmt",
+        "bytes": 115,
+        "sha256": "5AE1B5422457971340808B7E06825939ED7BAE18DAC1938EB201B73981B64666",
+        "lines": 6,
+        "name": "fabric_cloth.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\fabric_cloth.vtf",
+        "bytes": 262247,
+        "sha256": "F6A41E992E12F2A028E62E4A394FE2A7F03774628B032319CAB44EF7BF55FB78",
+        "name": "fabric_cloth.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\rock_cliff.vmt",
+        "bytes": 286,
+        "sha256": "137FA13F18FAE2A3B0FC4FF0667AB96023B1CDBDB11B1E4CA862701A85AC1C02",
+        "lines": 7,
+        "name": "rock_cliff.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\clouds_drift.vmt",
+        "bytes": 171,
+        "sha256": "63ABC52237396C8091217874C8FF77A0E4112A57B67E999F2E07D8A996C40CC2",
+        "lines": 7,
+        "name": "clouds_drift.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\clouds_drift.vtf",
+        "bytes": 262247,
+        "sha256": "EB50FDF329A2EE47BCCECAB1ED49D8F0CE31B48189AA6AE3E8E006E23C2086CF",
+        "name": "clouds_drift.vtf"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\clouds_drift2.vmt",
+        "bytes": 172,
+        "sha256": "2E87811D0FF8DD89616F92EE756D6AA13EAEB6AEF12343A89CF1148834E51A44",
+        "lines": 7,
+        "name": "clouds_drift2.vmt"
+      },
+      {
+        "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\clouds_drift2.vtf",
+        "bytes": 262247,
+        "sha256": "7C4CB68286556519DA8AC2BBCDCD89A092548CB5624512B78D30F53A0ADC54D4",
+        "name": "clouds_drift2.vtf"
+      }
+    ]
+  },
+  "baseline": {
+    "cruise": {
+      "log": {
+        "path": "D:\\L4D2_Work\\_r653_work\\build_cruise_baseline.log",
+        "bytes": 7114,
+        "sha256": "66F1233E55B978074A6659BDCAD80349C6B54605BCDB56625CDEA8370F823447",
+        "lines": 104
+      },
+      "old_bsp": {
+        "cruise_c1": {
+          "bytes": 10512552,
+          "sha256": "5C8387A308C209451396A6D24F69CAD53640A0926DCABAD455B317078B75AF71"
+        },
+        "cruise_c2": {
+          "bytes": 10334412,
+          "sha256": "DE1071E37F475DB1D32F2E9C566C9F5CFF1B577F449DB6A3F7B91D4A19301A36"
+        },
+        "cruise_c3": {
+          "bytes": 10208888,
+          "sha256": "796B651E973F47285F9B2E2A642AFE7617EF10730290EA6D802A477FDB3BEFA0"
+        }
+      },
+      "compile_deploy_missing_line": "[资产部署] 编译前自制资产缺件 5 项",
+      "package_failure_line": "打包素材闭包 staging 失败（exit=1）：cruise_c1；  - custom_materials: coord2map/deck_wet（缺 materials/coord2map/deck_wet.vmt） |   -"
+    },
+    "skyisle": {
+      "log": {
+        "path": "D:\\L4D2_Work\\_r653_work\\build_skyisle_baseline.log",
+        "bytes": 7125,
+        "sha256": "A5CB3CBE767D54ED7B5BF16DE036E75EBB3A10CFAF6D9F75709827923FADDBC7",
+        "lines": 102
+      },
+      "old_bsp": {
+        "skyisle_c1": {
+          "bytes": 2794432,
+          "sha256": "718819F910E80EB9B4C9695F4EA32FCD0B5D8820281ADD6022BD32020A19752A"
+        },
+        "skyisle_c2": {
+          "bytes": 2859692,
+          "sha256": "47145AB415E0D445E2872EE016AFC6B56CA595F2BA6AA9BB5EDB62E1D88C1AB3"
+        },
+        "skyisle_c3": {
+          "bytes": 2658904,
+          "sha256": "06D8171C318AA606DDBCCCBF04D4A517CDFC9C5CD17267451EE4C51572EFD16A"
+        }
+      },
+      "compile_deploy_missing_line": "[资产部署] 编译前自制资产缺件 3 项",
+      "package_failure_line": "打包素材闭包 staging 失败（exit=1）：skyisle_c1；  - custom_materials: coord2map/rock_cliff（缺 materials/coord2map/rock_cliff.vmt） |"
+    }
+  },
+  "types": {
+    "cruise": {
+      "vpk": {
+        "path": "D:\\L4D2_Work\\_r653_work\\out_cruise\\cruise_campaign.vpk",
+        "bytes": 39459412,
+        "sha256": "53F0C0A0F1B47BDAB776869B6C939145D76394AEF0BA9DA8F89F1F9A88B0397C",
+        "entries": 34,
+        "categories": {
+          "maps": 4,
+          "materials": 27,
+          "missions": 1,
+          "root": 1,
+          "scripts": 1
+        },
+        "nav_entries": 0,
+        "has_credits": true,
+        "addoninfo_no_bom": true,
+        "mission_no_bom": true,
+        "mission_order": [
+          "cruise_c1",
+          "cruise_c2",
+          "cruise_c3"
+        ],
+        "custom_mats": [
+          "materials/coord2map/barn_red.vmt",
+          "materials/coord2map/barn_red.vtf",
+          "materials/coord2map/barn_red_n.vtf",
+          "materials/coord2map/deck_wet.vmt",
+          "materials/coord2map/deck_wet.vtf",
+          "materials/coord2map/fabric_cloth.vmt",
+          "materials/coord2map/fabric_cloth.vtf",
+          "materials/coord2map/hazard_stripe.vmt",
+          "materials/coord2map/hazard_stripe.vtf",
+          "materials/coord2map/hull_plate.vmt",
+          "materials/coord2map/hull_plate.vtf",
+          "materials/coord2map/ocean_deep.vmt",
+          "materials/coord2map/ocean_swell_normal.vtf",
+          "materials/coord2map/rust_metal.vmt",
+          "materials/coord2map/rust_metal.vtf"
+        ],
+        "skybox_files": 12,
+        "scripts": [
+          "scripts/vscripts/urban_random.nut"
+        ],
+        "required_custom_missing": []
+      },
+      "maps": {
+        "cruise_c1": {
+          "bsp_bytes": 10512552,
+          "bsp_sha256": "69C3D87F63DA4C83A94257770BB1A98DF760110AA4B0064F94895DDC51856528",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 747789,
+            "sha256": "DC5D6DA8C12978F918CDEE8C0CDCC98C47229C0D0C6D5757FDDF01E4C634DF8B",
+            "solid_blocks": 431,
+            "side_blocks": 2697,
+            "material_faces": 2697,
+            "material_distinct_all": 18,
+            "material_distinct_game": 15,
+            "material_top3_all": [
+              [
+                "metal/metal_corrugated03a",
+                769
+              ],
+              [
+                "metal/ceiling_white01",
+                715
+              ],
+              [
+                "coord2map/hull_plate",
+                304
+              ]
+            ],
+            "material_top3_all_pct": 66.2959,
+            "material_top5_game": [
+              [
+                "metal/metal_corrugated03a",
+                769
+              ],
+              [
+                "metal/ceiling_white01",
+                715
+              ],
+              [
+                "coord2map/hull_plate",
+                304
+              ],
+              [
+                "coord2map/rust_metal",
+                206
+              ],
+              [
+                "concrete/cinderwall02",
+                192
+              ]
+            ],
+            "entity_total": 210,
+            "entity_counts": {
+              "color_correction": 1,
+              "env_cubemap": 2,
+              "env_fog_controller": 1,
+              "env_tonemap_controller": 1,
+              "func_detail": 10,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "light": 24,
+              "light_environment": 1,
+              "logic_auto": 2,
+              "logic_relay": 1,
+              "logic_script": 1,
+              "logic_timer": 2,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_physics": 24,
+              "prop_static": 92,
+              "water_lod_control": 1,
+              "weapon_ammo_spawn": 7,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 20,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 117,
+            "model_distinct": 19,
+            "sky": "sky_l4d_c1_2_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": true
+          }
+        },
+        "cruise_c2": {
+          "bsp_bytes": 10334412,
+          "bsp_sha256": "6D36943591DDC5A24F143A268C9935DBB6AFD297DCA41FCFCB5E97F053811224",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 680026,
+            "sha256": "2113048B397D2A75C99BF86231FAD0386A9C577868101013175F274F3D76FCDA",
+            "solid_blocks": 386,
+            "side_blocks": 2427,
+            "material_faces": 2427,
+            "material_distinct_all": 17,
+            "material_distinct_game": 14,
+            "material_top3_all": [
+              [
+                "metal/metal_corrugated03a",
+                757
+              ],
+              [
+                "metal/ceiling_white01",
+                712
+              ],
+              [
+                "coord2map/hull_plate",
+                262
+              ]
+            ],
+            "material_top3_all_pct": 71.3226,
+            "material_top5_game": [
+              [
+                "metal/metal_corrugated03a",
+                757
+              ],
+              [
+                "metal/ceiling_white01",
+                712
+              ],
+              [
+                "coord2map/hull_plate",
+                262
+              ],
+              [
+                "coord2map/rust_metal",
+                194
+              ],
+              [
+                "metal/metalfloor001a",
+                145
+              ]
+            ],
+            "entity_total": 229,
+            "entity_counts": {
+              "color_correction": 1,
+              "env_cubemap": 2,
+              "env_fog_controller": 1,
+              "env_tonemap_controller": 1,
+              "func_detail": 8,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "light": 24,
+              "light_environment": 1,
+              "logic_auto": 2,
+              "logic_relay": 1,
+              "logic_script": 1,
+              "logic_timer": 2,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_physics": 54,
+              "prop_static": 83,
+              "water_lod_control": 1,
+              "weapon_ammo_spawn": 7,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 20,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 138,
+            "model_distinct": 19,
+            "sky": "sky_l4d_c1_2_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": true
+          }
+        },
+        "cruise_c3": {
+          "bsp_bytes": 10208888,
+          "bsp_sha256": "7BB81FE28FFFE51A97329949AB9E15B7C0A296DE89DC788755E0882AD59F1455",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 631675,
+            "sha256": "2EE45305C74264CBB4D3ED5977BEC46C947BBF24ED853497141F1A7F723F6032",
+            "solid_blocks": 366,
+            "side_blocks": 2291,
+            "material_faces": 2291,
+            "material_distinct_all": 18,
+            "material_distinct_game": 15,
+            "material_top3_all": [
+              [
+                "metal/metal_corrugated03a",
+                769
+              ],
+              [
+                "metal/ceiling_white01",
+                701
+              ],
+              [
+                "coord2map/hull_plate",
+                263
+              ]
+            ],
+            "material_top3_all_pct": 75.6438,
+            "material_top5_game": [
+              [
+                "metal/metal_corrugated03a",
+                769
+              ],
+              [
+                "metal/ceiling_white01",
+                701
+              ],
+              [
+                "coord2map/hull_plate",
+                263
+              ],
+              [
+                "coord2map/rust_metal",
+                150
+              ],
+              [
+                "metal/metalfloor001a",
+                145
+              ]
+            ],
+            "entity_total": 148,
+            "entity_counts": {
+              "color_correction": 1,
+              "env_cubemap": 2,
+              "env_fog_controller": 1,
+              "env_tonemap_controller": 1,
+              "func_detail": 8,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "light": 27,
+              "light_environment": 1,
+              "logic_auto": 2,
+              "logic_relay": 1,
+              "logic_script": 1,
+              "logic_timer": 2,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_static": 53,
+              "water_lod_control": 1,
+              "weapon_ammo_spawn": 7,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 20,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 54,
+            "model_distinct": 11,
+            "sky": "sky_l4d_c1_2_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": true
+          }
+        }
+      },
+      "build_log": {
+        "path": "D:\\L4D2_Work\\_r653_work\\build_cruise_r653.log",
+        "bytes": 6279,
+        "sha256": "22E42C1EB3BE4148AC63A77B6AE1BA411CE1D4847B039AEAAC3C291C7EC466DE",
+        "lines": 163,
+        "checks": {
+          "vbsp_ok_count": 3,
+          "light_ok_count": 3,
+          "gamelump_ok_count": 3,
+          "package_missing_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "error_lines": []
+        }
+      },
+      "campaign": {
+        "pass": true,
+        "type": "cruise",
+        "pack_match": true,
+        "addon_copy_sha_match": true,
+        "changelevel1_ok": true,
+        "changelevel2_ok": true,
+        "fatal_lines": 0,
+        "asset_hits": 0,
+        "auth_lines": 0,
+        "bogus_solid_lines": 0,
+        "quit_method": "quit_f12",
+        "runtime_files_restored": true,
+        "runtime_restore_errors": [],
+        "chapters": [
+          {
+            "index": 1,
+            "map": "cruise_c1",
+            "ready": true,
+            "ready_after_s": 19.2,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144433_546.png",
+              "bytes": 640333,
+              "exit_code": 0,
+              "bright": "89.56"
+            }
+          },
+          {
+            "index": 2,
+            "map": "cruise_c2",
+            "ready": true,
+            "ready_after_s": 14.4,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144455_651.png",
+              "bytes": 890015,
+              "exit_code": 0,
+              "bright": "54.55"
+            }
+          },
+          {
+            "index": 3,
+            "map": "cruise_c3",
+            "ready": true,
+            "ready_after_s": 14.5,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144517_816.png",
+              "bytes": 938149,
+              "exit_code": 0,
+              "bright": "161.4"
+            }
+          }
+        ],
+        "console": {
+          "bytes": 9132,
+          "sha256": "B8E67B18B9A8E5A45BAA7F15795C66B1EB99790ED6E97710A9C028C2F1A08997",
+          "lines": 169,
+          "bogus_solid_lines": 0,
+          "fatal_lines": 0,
+          "material_missing_lines": 0,
+          "nav_needs_analyze_lines": 3,
+          "invalid_spawn_lines": 0
+        }
+      }
+    },
+    "skyisle": {
+      "vpk": {
+        "path": "D:\\L4D2_Work\\_r653_work\\out_skyisle\\skyisle_campaign.vpk",
+        "bytes": 14789843,
+        "sha256": "251A30A04D3FFAB399950700914B769198114CF35F510CEB191C762E42AD3122",
+        "entries": 24,
+        "categories": {
+          "maps": 4,
+          "materials": 17,
+          "missions": 1,
+          "root": 1,
+          "scripts": 1
+        },
+        "nav_entries": 0,
+        "has_credits": true,
+        "addoninfo_no_bom": true,
+        "mission_no_bom": true,
+        "mission_order": [
+          "skyisle_c1",
+          "skyisle_c2",
+          "skyisle_c3"
+        ],
+        "custom_mats": [
+          "materials/coord2map/clouds_drift.vmt",
+          "materials/coord2map/clouds_drift.vtf",
+          "materials/coord2map/clouds_drift2.vmt",
+          "materials/coord2map/clouds_drift2.vtf",
+          "materials/coord2map/rock_cliff.vmt"
+        ],
+        "skybox_files": 12,
+        "scripts": [
+          "scripts/vscripts/urban_random.nut"
+        ],
+        "required_custom_missing": []
+      },
+      "maps": {
+        "skyisle_c1": {
+          "bsp_bytes": 3740348,
+          "bsp_sha256": "8BE31F01779114EEAAB361F790D7740788D31438980724D999AB46E505422073",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 360312,
+            "sha256": "55B3750E1BB8111D5660221297A471A1A5FA29D89B71AF504B3764E030AEAD2E",
+            "solid_blocks": 202,
+            "side_blocks": 1230,
+            "material_faces": 1230,
+            "material_distinct_all": 11,
+            "material_distinct_game": 8,
+            "material_top3_all": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ]
+            ],
+            "material_top3_all_pct": 89.8374,
+            "material_top5_game": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ],
+              [
+                "liquids/water_milltown_m2",
+                48
+              ],
+              [
+                "nature/ground_grass02",
+                9
+              ]
+            ],
+            "entity_total": 210,
+            "entity_counts": {
+              "env_fog_controller": 1,
+              "func_detail": 8,
+              "func_rotating": 3,
+              "func_water_analog": 8,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "info_zombie_spawn": 16,
+              "light": 26,
+              "light_environment": 1,
+              "logic_auto": 1,
+              "logic_script": 1,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_static": 107,
+              "weapon_ammo_spawn": 5,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 13,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 108,
+            "model_distinct": 9,
+            "sky": "sky_l4d_c1_1_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": false
+          }
+        },
+        "skyisle_c2": {
+          "bsp_bytes": 3931960,
+          "bsp_sha256": "B72BF8552F6A61E2A61D766E60F5EC87E28D1338D0197DD058936ED7D889CF83",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 360650,
+            "sha256": "447E2BD5F94E55362CBC65D571604B631D281B9FC96E6E1EA4B470EEC99EB576",
+            "solid_blocks": 202,
+            "side_blocks": 1230,
+            "material_faces": 1230,
+            "material_distinct_all": 11,
+            "material_distinct_game": 8,
+            "material_top3_all": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ]
+            ],
+            "material_top3_all_pct": 89.8374,
+            "material_top5_game": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ],
+              [
+                "liquids/water_milltown_m2",
+                48
+              ],
+              [
+                "nature/ground_grass02",
+                9
+              ]
+            ],
+            "entity_total": 210,
+            "entity_counts": {
+              "env_fog_controller": 1,
+              "func_detail": 8,
+              "func_rotating": 3,
+              "func_water_analog": 8,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "info_zombie_spawn": 16,
+              "light": 26,
+              "light_environment": 1,
+              "logic_auto": 1,
+              "logic_script": 1,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_static": 107,
+              "weapon_ammo_spawn": 5,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 13,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 108,
+            "model_distinct": 9,
+            "sky": "sky_l4d_c1_1_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": false
+          }
+        },
+        "skyisle_c3": {
+          "bsp_bytes": 3611120,
+          "bsp_sha256": "F323F37E124D037817F106C9C9F0956F7153737B69918BF10B28EFE82E5F25A0",
+          "bsp_in_vpk_match": true,
+          "nav_in_vpk": null,
+          "vmf": {
+            "bytes": 360072,
+            "sha256": "DCA14EAA752C0BD81132530D9EF33653DCA88DC399718040503342E20E1B5604",
+            "solid_blocks": 202,
+            "side_blocks": 1230,
+            "material_faces": 1230,
+            "material_distinct_all": 11,
+            "material_distinct_game": 8,
+            "material_top3_all": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ]
+            ],
+            "material_top3_all_pct": 89.8374,
+            "material_top5_game": [
+              [
+                "coord2map/rock_cliff",
+                582
+              ],
+              [
+                "concrete/concretewall007a",
+                266
+              ],
+              [
+                "plaster/plaster_ext_03",
+                257
+              ],
+              [
+                "liquids/water_milltown_m2",
+                48
+              ],
+              [
+                "nature/ground_grass02",
+                9
+              ]
+            ],
+            "entity_total": 210,
+            "entity_counts": {
+              "env_fog_controller": 1,
+              "func_detail": 8,
+              "func_rotating": 3,
+              "func_water_analog": 8,
+              "info_changelevel": 1,
+              "info_director": 1,
+              "info_landmark": 2,
+              "info_player_start": 1,
+              "info_survivor_position": 3,
+              "info_zombie_spawn": 16,
+              "light": 26,
+              "light_environment": 1,
+              "logic_auto": 1,
+              "logic_script": 1,
+              "prop_door_rotating_checkpoint": 1,
+              "prop_static": 107,
+              "weapon_ammo_spawn": 5,
+              "weapon_first_aid_kit_spawn": 2,
+              "weapon_item_spawn": 13,
+              "weapon_pumpshotgun": 1,
+              "weapon_pumpshotgun_spawn": 1,
+              "weapon_rifle": 1,
+              "weapon_rifle_spawn": 2,
+              "weapon_smg": 1,
+              "weapon_smg_spawn": 2,
+              "worldspawn": 1
+            },
+            "model_refs": 108,
+            "model_distinct": 9,
+            "sky": "sky_l4d_c1_1_hdr",
+            "has_player_start": true,
+            "has_trigger_changelevel": true,
+            "has_cubemap": false
+          }
+        }
+      },
+      "build_log": {
+        "path": "D:\\L4D2_Work\\_r653_work\\build_skyisle_r653.log",
+        "bytes": 6317,
+        "sha256": "F1EABC528B96A983597DC3AD59C844CC001B069E73726AD2E13A50C702CCC858",
+        "lines": 163,
+        "checks": {
+          "vbsp_ok_count": 3,
+          "light_ok_count": 3,
+          "gamelump_ok_count": 3,
+          "package_missing_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "error_lines": []
+        }
+      },
+      "campaign": {
+        "pass": true,
+        "type": "skyisle",
+        "pack_match": true,
+        "addon_copy_sha_match": true,
+        "changelevel1_ok": true,
+        "changelevel2_ok": true,
+        "fatal_lines": 0,
+        "asset_hits": 0,
+        "auth_lines": 0,
+        "bogus_solid_lines": 0,
+        "quit_method": "quit_f12",
+        "runtime_files_restored": true,
+        "runtime_restore_errors": [],
+        "chapters": [
+          {
+            "index": 1,
+            "map": "skyisle_c1",
+            "ready": true,
+            "ready_after_s": 18.5,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144553_530.png",
+              "bytes": 582030,
+              "exit_code": 0,
+              "bright": "81.61"
+            }
+          },
+          {
+            "index": 2,
+            "map": "skyisle_c2",
+            "ready": true,
+            "ready_after_s": 14.4,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144615_617.png",
+              "bytes": 1013965,
+              "exit_code": 0,
+              "bright": "113.87"
+            }
+          },
+          {
+            "index": 3,
+            "map": "skyisle_c3",
+            "ready": true,
+            "ready_after_s": 14.1,
+            "map_ok": true,
+            "alive": true,
+            "shot": {
+              "path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144637_453.png",
+              "bytes": 1173479,
+              "exit_code": 0,
+              "bright": "83.57"
+            }
+          }
+        ],
+        "console": {
+          "bytes": 10517,
+          "sha256": "D2163FD335C7B69F8EE71DA920821C50008A3730662015BDE8574A01DDEDE6EA",
+          "lines": 192,
+          "bogus_solid_lines": 0,
+          "fatal_lines": 0,
+          "material_missing_lines": 0,
+          "nav_needs_analyze_lines": 3,
+          "invalid_spawn_lines": 25
+        }
+      }
+    }
+  },
+  "shots": {
+    "cruise": [
+      {
+        "map": "cruise_c1",
+        "ready_after_s": 19.2,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 640333,
+        "shot_bright": "89.56",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144433_546.png"
+      },
+      {
+        "map": "cruise_c2",
+        "ready_after_s": 14.4,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 890015,
+        "shot_bright": "54.55",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144455_651.png"
+      },
+      {
+        "map": "cruise_c3",
+        "ready_after_s": 14.5,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 938149,
+        "shot_bright": "161.4",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_cruise\\l4d2_20261227_144517_816.png"
+      }
+    ],
+    "skyisle": [
+      {
+        "map": "skyisle_c1",
+        "ready_after_s": 18.5,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 582030,
+        "shot_bright": "81.61",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144553_530.png"
+      },
+      {
+        "map": "skyisle_c2",
+        "ready_after_s": 14.4,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 1013965,
+        "shot_bright": "113.87",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144615_617.png"
+      },
+      {
+        "map": "skyisle_c3",
+        "ready_after_s": 14.1,
+        "ready": true,
+        "map_ok": true,
+        "alive": true,
+        "shot_bytes": 1173479,
+        "shot_bright": "83.57",
+        "shot_exit_code": 0,
+        "shot_path": "D:\\L4D2_Work\\_r653_work\\logs\\campaign_skyisle\\l4d2_20261227_144637_453.png"
+      }
+    ]
+  },
+  "runtime_backup": [
+    {
+      "rel": "left4dead2\\addonlist.txt",
+      "exists": true,
+      "bytes": 44,
+      "sha256": "1FE1965D028B5F7D74D6730D8A4BE8BC87A608305C18CE96D9DFEB5BF7CD53EB",
+      "mtime_utc": "2026-12-26T13:57:13.0313741Z"
+    },
+    {
+      "rel": "left4dead2\\demoheader.tmp",
+      "exists": true,
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "mtime_utc": "2026-12-26T13:57:24.9487633Z"
+    },
+    {
+      "rel": "left4dead2\\materials\\vgui\\logos\\custom\\04.vmt",
+      "exists": true,
+      "bytes": 126,
+      "sha256": "77F00EE98AA4396C052C3D2F2B2ADF672502F543E1D0ECC6F28E85DB50BBB1B4",
+      "mtime_utc": "2026-12-26T13:57:10.5545803Z"
+    },
+    {
+      "rel": "left4dead2\\materials\\vgui\\logos\\custom\\04.vtf",
+      "exists": true,
+      "bytes": 522304,
+      "sha256": "49EA7466C2477DA7C899A0E6A58CF9E300BC26D7477BB4A27E4CB8ECADDC99CF",
+      "mtime_utc": "2026-12-26T13:57:10.5535809Z"
+    },
+    {
+      "rel": "left4dead2\\serverconfig.vdf",
+      "exists": true,
+      "bytes": 45,
+      "sha256": "D82CA0C5EF705E3B75126EB79C5FA59EEC177F7E0D4112C1122C17EEDAB02B3D",
+      "mtime_utc": "2026-12-26T13:57:13.9931968Z"
+    },
+    {
+      "rel": "steam_appid.txt",
+      "exists": true,
+      "bytes": 5,
+      "sha256": "1463F994F02176B9673387635B82F9E9EF0EB56FA52447EF99422A53E8C65324",
+      "mtime_utc": "2026-12-26T13:57:08.7008298Z"
+    },
+    {
+      "rel": "left4dead2\\voice_ban.dt",
+      "exists": true,
+      "bytes": 4,
+      "sha256": "67ABDD721024F0FF4E0B3F4C2FC13BC5BAD42D0B7851D456D88D203D15AAA450",
+      "mtime_utc": "2026-12-13T09:46:10.7747730Z"
+    },
+    {
+      "rel": "left4dead2\\stats.txt",
+      "exists": true,
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "mtime_utc": "2026-12-13T09:46:11.0016796Z"
+    }
+  ],
+  "real_game_restore": {
+    "before_count": 84441,
+    "before_sha": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "after_count": 84441,
+    "after_sha": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "same_sha": true,
+    "before_sha_file": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "after_sha_file": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "same_snapshot_file": true,
+    "after_process_count": 0
+  },
+  "old_game_addons_after": [
+    {
+      "name": "all15_cruise_r472v_campaign.vpk",
+      "bytes": 24341140,
+      "sha256": "B400DA20ECB6E573F52D2AF6E21F27818235875DF62F2CCAD16B1112691E9FF6"
+    },
+    {
+      "name": "all15_highrise_r423h_campaign.vpk",
+      "bytes": 110920301,
+      "sha256": "90352B5B8D774117FBEC34E4C54148B4AA7E5604F12B950CB7F56B8A561D2950"
+    },
+    {
+      "name": "all15_island_r429i_campaign.vpk",
+      "bytes": 74141346,
+      "sha256": "6F322ECD3CFA1CA26DF3BAC4802631037CCB3EFF9BC070BFF8F915C9F6CB0932"
+    },
+    {
+      "name": "all15_metro_r426m_campaign.vpk",
+      "bytes": 56074990,
+      "sha256": "963A64476850F91667CA4B96BCFAD4C47511E5C99F82372E4927DE9D7AF39B95"
+    },
+    {
+      "name": "all15_skyisle_r354full_campaign.vpk",
+      "bytes": 24980257,
+      "sha256": "DA3DDBE20AAB6A72C79986038F6415E5D6B46B7918E0340FE97963B5ABC27657"
+    },
+    {
+      "name": "all15_wheat_r425w_campaign.vpk",
+      "bytes": 81606065,
+      "sha256": "8EAC9DADB56637ADE8D0C18CACCC4F08D58C880834FF0A62CEBDA84FE36067EB"
+    },
+    {
+      "name": "overgrowth_assets.vpk",
+      "bytes": 13625543,
+      "sha256": "C30319223D2851052ABEBB468EDC85CD199099CBB8A40FC18C48F8414D84FB20"
+    },
+    {
+      "name": "zz_theme_sky.vpk",
+      "bytes": 94078357,
+      "sha256": "75C0B3EF2ECF352EE5DFFCBACFC732750149DEF9474D44F49B747267F5430668"
+    },
+    {
+      "name": "zzz_wheat_tone.vpk",
+      "bytes": 5593359,
+      "sha256": "110E9C7D21015533E14A6E56CF2EA93460309CC96C8EEBB16074B6D8CE39D222"
+    }
+  ],
+  "evidence_files": {
+    "r653_verify.json": {
+      "path": "D:\\L4D2_Work\\_r653_work\\r653_verify.json",
+      "bytes": 26022,
+      "sha256": "CE1366A7E71845E42DE70123986B2FDC3DC69EBE8A6FDFD48C567BDEA36D19CE",
+      "lines": 815
+    },
+    "build_cruise_r653.log": {
+      "path": "D:\\L4D2_Work\\_r653_work\\build_cruise_r653.log",
+      "bytes": 6279,
+      "sha256": "22E42C1EB3BE4148AC63A77B6AE1BA411CE1D4847B039AEAAC3C291C7EC466DE",
+      "lines": 163
+    },
+    "build_skyisle_r653.log": {
+      "path": "D:\\L4D2_Work\\_r653_work\\build_skyisle_r653.log",
+      "bytes": 6317,
+      "sha256": "F1EABC528B96A983597DC3AD59C844CC001B069E73726AD2E13A50C702CCC858",
+      "lines": 163
+    },
+    "build_cruise_baseline.log": {
+      "path": "D:\\L4D2_Work\\_r653_work\\build_cruise_baseline.log",
+      "bytes": 7114,
+      "sha256": "66F1233E55B978074A6659BDCAD80349C6B54605BCDB56625CDEA8370F823447",
+      "lines": 104
+    },
+    "build_skyisle_baseline.log": {
+      "path": "D:\\L4D2_Work\\_r653_work\\build_skyisle_baseline.log",
+      "bytes": 7125,
+      "sha256": "A5CB3CBE767D54ED7B5BF16DE036E75EBB3A10CFAF6D9F75709827923FADDBC7",
+      "lines": 102
+    },
+    "r653_build_manifest.json": {
+      "path": "D:\\L4D2_Work\\_r653_work\\r653_build_manifest.json",
+      "bytes": 1135,
+      "sha256": "90EA10F9E5AB9480C6BB30EA09CBC5F59B231542ECBA226D7D4A07857DE52642",
+      "lines": 34
+    },
+    "runtime_backup_meta.json": {
+      "path": "D:\\L4D2_Work\\_r653_work\\runtime_backup_meta.json",
+      "bytes": 1829,
+      "sha256": "3BAAAF8ADD45CD02B1250B39E92626535396680D4B87F5DF5588238BC34F4C88",
+      "lines": 58
+    },
+    "snapshot_before_meta_r653.json": {
+      "path": "D:\\L4D2_Work\\_r653_work\\snapshot_before_meta_r653.json",
+      "bytes": 389,
+      "sha256": "92125D2A6CF4670E98DEEC29776FC151843CC44A1D2EBE98D70DBDA2B12044AC",
+      "lines": 11
+    },
+    "snapshot_after_meta_r653.json": {
+      "path": "D:\\L4D2_Work\\_r653_work\\snapshot_after_meta_r653.json",
+      "bytes": 388,
+      "sha256": "2930FF47458D4DED7EDB266C1E2A636BBB49FA3E4A6AB088DDBF6CF89A3D2944",
+      "lines": 11
+    }
+  }
+}

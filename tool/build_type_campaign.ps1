@@ -1127,9 +1127,10 @@ if ($Type -eq 'maze') {
         if ($L.Next -ne '') { $argv += @('--next', $L.Next) }
         # 【R507b 实验】天空岛生成器支持 --vvispp；邮轮暂不支持，保持原版。
         if ($VisPP -ne '' -and $Type -eq 'skyisle') { $argv += @('--vvispp', $VvisExe) }
-        # 【R510】缓存模式下不在生成器内部编译：归一化会重写 VMF，统一放到归一之后编，
-        # 让指纹对应「真正交给 vbsp 的那份 VMF」，也才能命中缓存。
-        if (($Compile -or $Package) -and -not $SkipUnchanged) { $argv += '--compile' }
+        # 【R653】实验类不再把 --compile 交给生成器：生成阶段只产出 VMF/.assets，
+        # 先归一，再由本脚本统一走「部署资产 → vbsp → vvis -fast → vrad -fast -LDR/HDR」，
+        # 与六类正式图同一条编译链；否则编译发生在资产部署之前，干净目录会静默缺材质。
+        # 保留生成器自身 --compile 仅作独立命令行兼容，构建入口不再使用。
 
         $start = Get-Date
         Push-Location $Tool
@@ -1140,19 +1141,19 @@ if ($Type -eq 'maze') {
         if ($code -ne 0) { throw ("{0} 失败（exit={1}）：{2}" -f $genName, $code, $L.Name) }
 
         if (-not (Test-Path -LiteralPath $vmf)) { throw "VMF 未生成：$vmf" }
-        # 【R506 A1】生成器若在内部已编译，这里归一不会再改 BSP（id 不参与几何编译），
-        # 但保证落盘的 VMF 是干净可被 Hammer 打开的版本。
+        # 【R506 A1】归一化 id，保证落盘的 VMF 是干净可被 Hammer 打开的版本。
         Invoke-VmfNormalize $vmf
         $vmfSize = (Get-Item -LiteralPath $vmf).Length
         $bspSize = 0
         if ($Compile -or $Package) {
             $bsp = Join-Path $Out ($L.Name + '.bsp')
             if ($SkipUnchanged) {
-                # 【R510】缓存模式：生成器没内编（上面没传 --compile），统一在这里编译。
-                # 三阶段指纹（VMF + <map>.assets）一致就直接跳过，BSP 是上一轮产物，属预期。
+                # 【R510】缓存模式：先部署资产再按三阶段指纹判断是否跳过编译。
                 $cachedAll = Invoke-StageCompileCached $vmf $bsp $L.Name
                 if ($cachedAll) { Write-Host ("  三阶段全部命中缓存：{0}" -f $L.Name) -ForegroundColor DarkGray }
             } else {
+                # 【R653】正式统一编译入口：部署编译期资产后再编，不再是生成器内部提前编译。
+                Invoke-BspCompile $vmf $bsp $L.Name
                 if (-not (Get-FreshFile $bsp $start)) { throw "BSP 未更新（编译可能失败）：$bsp" }
             }
             if (-not (Test-Path -LiteralPath $bsp)) { throw "BSP 不存在：$bsp" }

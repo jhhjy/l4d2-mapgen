@@ -1,0 +1,13 @@
+"LightmappedGeneric"
+{
+    "$basetexture" "coord2map/hull_plate"
+    "$surfaceprop" "metal"
+    // 白漆钢板：低强度窄高光 + 弱立方体反射，读「刷漆的钢」而不是「哑光水泥」
+    "$phong" "1"
+    "$phongexponent" "14"
+    "$phongboost" "0.85"
+    "$phongfresnelranges" "[0 0.45 1]"
+    "$envmap" "env_cubemap"
+    "$envmaptint" "[0.55 0.58 0.62]"
+    "$bumpmap" ""
+}

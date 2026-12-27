@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+    "$basetexture" "coord2map/fabric_cloth"
+    "$surfaceprop" "carpet"
+    "$bumpmap" ""
+}

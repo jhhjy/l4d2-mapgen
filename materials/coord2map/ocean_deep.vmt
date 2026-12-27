@@ -1,0 +1,52 @@
+// 【R478】外海水体第二版：照官方 Water 材质配方补全键值，并把「波纹尺度」从
+// 池水级改到海面级。上一版（R477）浪纹完全看不见，实测原因有两条：
+//   1) $flow_normaluvscale 给到 180，等于把法线贴图铺成一米一格，隔着 1~3km 看就是纯色；
+//   2) $reflectskyboxonly 1 只反射天空盒，船体、烟囱都反射不出来，近处也没有立体感。
+// 官方配方取自 pak01_dir.vpk 内的 Water 材质原文（$abovewater/$refract/$lightmapwaterfog/
+// $flashlighttint 这几个键本机自写 vmt 之前是缺的，缺了会退化）。
+"Water"
+{
+	// —— 波纹：大尺度涌浪 + 小尺度碎浪，靠 flowmap 让两层错速流动 ——
+	"$normalmap" "coord2map/ocean_swell_normal"
+	"$flowmap" "liquids/c5m4_hflowmap"
+	"$flow_normaluvscale" "3.0"          // 关键：从 180 降到 4，一格法线≈1800单位，才有可见涌浪
+	"$flow_worlduvscale" "1.0"
+	"$flow_timeintervalinseconds" "0.5"   // 官方值，流速更自然
+	"$flow_uvscrolldistance" "0.35"
+	"$flow_bumpstrength"		"2.5"
+	"$flow_timescale" "0.55"
+	"$flow_noise_texture" "liquids/water_noise"
+	"$flow_noise_scale" "0.0005"
+
+	// —— 反射/折射：世界反射打开，船体会映进水里 ——
+	"$reflecttexture" "_rt_WaterReflection"
+	"$reflectamount"		"0.50"
+	"$reflecttint" "{ 128 158 172 }"
+	"$reflectskyboxonly" "0"              // 0 = 允许反射世界几何（上一版是 1，只有天空）
+	"$reflect2dskybox" "0"
+	"$reflectentities" "1"
+	"$refract" "1"
+	"$refractamount" "0.30"
+	"$refracttint" "{ 42 66 78 }"
+	"$abovewater" "1"                     // 从水面之上观察，缺这个会走水下分支
+	"$bottommaterial" "nature/water_swamp_beneath"
+	"$lightmapwaterfog" "1"
+	"$flashlighttint" "1"
+
+	// —— 水雾：官方样板的 15 是沼泽「伸手不见五指」，海面放到 1500 保留远处层次 ——
+	"$fogenable" "0"
+	"$fogstart" "0"
+	"$fogend" "7000"
+	"$fogcolor" "{ 40 92 112 }"
+
+	"%tooltexture" "nature/water_frame01_normal"
+	"%compilewater" "1"
+	"$surfaceprop" "water"
+}
+
+
+
+
+
+
+
