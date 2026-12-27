@@ -1,0 +1,2595 @@
+{
+  "generated_at": "2026-12-28T02:57:16",
+  "source": "R657 city 三图两段式裙房/柱网/转换带/平台栏板真实生成/编译/NAV/探针/实拍/门禁事实文件",
+  "summary": {
+    "maps_total": 3,
+    "drawings_checks_total": 75,
+    "drawings_checks_pass": 75,
+    "structure_probe_pass": 36,
+    "structure_probe_total": 36,
+    "two_tier_count_by_map": {
+      "city_c1": 6,
+      "city_c2": 6,
+      "city_c3": 6
+    },
+    "two_tier_count_total": 18,
+    "min_step_back_by_map": {
+      "city_c1": 33,
+      "city_c2": 33,
+      "city_c3": 33
+    },
+    "tower_count_by_map": {
+      "city_c1": 6,
+      "city_c2": 6,
+      "city_c3": 6
+    },
+    "tower_count_total": 18,
+    "adapted_by_map": {
+      "city_c1": 2,
+      "city_c2": 4,
+      "city_c3": 4
+    },
+    "solids_by_map": {
+      "city_c1": 6263,
+      "city_c2": 5927,
+      "city_c3": 6936
+    },
+    "solids_delta_by_map": {
+      "city_c1": 196,
+      "city_c2": 196,
+      "city_c3": 196
+    },
+    "vmf_total_bytes": 34906009,
+    "bsp_total_bytes": 184839652,
+    "nav_total_bytes": 40430555,
+    "compile_sec_by_map": {
+      "city_c1": 483.2,
+      "city_c2": 328.9,
+      "city_c3": 315.3
+    },
+    "compile_sec_total": 1127.4
+  },
+  "maps": {
+    "city_c1": {
+      "seed": 2001,
+      "shape": "oval",
+      "shape_requested": "oval",
+      "shape_resolved": "oval",
+      "maskActive": true,
+      "maskRects": 22,
+      "coverage": 0.7934,
+      "saved": 20.7,
+      "requestedAreaM2": 57600,
+      "effectiveAreaM2": 45700,
+      "halfExtentsU": [
+        4724,
+        4724
+      ],
+      "solids": 6263,
+      "solids_r626": 6067,
+      "solids_delta": 196,
+      "cityTowerPlaced": {
+        "x": -1200,
+        "y": 1200,
+        "gz": 460
+      },
+      "gz": null,
+      "tower_count": 6,
+      "adapted_count": 2,
+      "towers": [
+        {
+          "name": "NE-2",
+          "x": 1600,
+          "y": 1600,
+          "w": 760,
+          "d": 660,
+          "h": 1589,
+          "podiumH": 1164,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": 2800,
+          "anchoredDy": 400,
+          "placedDx": 2800,
+          "placedDy": 400,
+          "entranceFace": "W",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 3,
+          "stepZ": 1034,
+          "terraceDeckZ": 1052,
+          "footprint": [
+            1220,
+            1270,
+            1980,
+            1930
+          ],
+          "upperFootprint": [
+            1267,
+            1310,
+            1933,
+            1890
+          ],
+          "stepBackU": [
+            47,
+            40,
+            47,
+            40
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            253.3,
+            220
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-1",
+          "x": -3400,
+          "y": 1400,
+          "w": 720,
+          "d": 640,
+          "h": 1471,
+          "podiumH": 1012,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": -2200,
+          "anchoredDy": 200,
+          "placedDx": -2200,
+          "placedDy": 200,
+          "entranceFace": "E",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1050,
+          "terraceDeckZ": 1068,
+          "footprint": [
+            -3760,
+            1080,
+            -3040,
+            1720
+          ],
+          "upperFootprint": [
+            -3715,
+            1119,
+            -3084,
+            1681
+          ],
+          "stepBackU": [
+            45,
+            39,
+            44,
+            39
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            240,
+            213.3
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NE-1",
+          "x": -400,
+          "y": 3200,
+          "w": 700,
+          "d": 620,
+          "h": 1353,
+          "podiumH": 980,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": 800,
+          "anchoredDy": 2000,
+          "placedDx": 800,
+          "placedDy": 2000,
+          "entranceFace": "S",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1034,
+          "terraceDeckZ": 1052,
+          "footprint": [
+            -750,
+            2890,
+            -50,
+            3510
+          ],
+          "upperFootprint": [
+            -707,
+            2928,
+            -93,
+            3473
+          ],
+          "stepBackU": [
+            43,
+            38,
+            43,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            233.3,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SW-1",
+          "x": -3000,
+          "y": -1120,
+          "w": 680,
+          "d": 620,
+          "h": 1176,
+          "podiumH": 808,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "near-route:891",
+          "shiftU": 120,
+          "anchoredDx": -1800,
+          "anchoredDy": -2200,
+          "placedDx": -1800,
+          "placedDy": -2320,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1042,
+          "terraceDeckZ": 1060,
+          "footprint": [
+            -3340,
+            -1430,
+            -2660,
+            -810
+          ],
+          "upperFootprint": [
+            -3298,
+            -1392,
+            -2701,
+            -847
+          ],
+          "stepBackU": [
+            42,
+            38,
+            41,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-2",
+          "x": -1800,
+          "y": 3200,
+          "w": 680,
+          "d": 600,
+          "h": 1097,
+          "podiumH": 796,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": -600,
+          "anchoredDy": 2000,
+          "placedDx": -600,
+          "placedDy": 2000,
+          "entranceFace": "S",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1034,
+          "terraceDeckZ": 1052,
+          "footprint": [
+            -2140,
+            2900,
+            -1460,
+            3500
+          ],
+          "upperFootprint": [
+            -2098,
+            2936,
+            -1501,
+            3464
+          ],
+          "stepBackU": [
+            42,
+            36,
+            41,
+            36
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            200
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SE-1",
+          "x": 600,
+          "y": -1840,
+          "w": 600,
+          "d": 560,
+          "h": 1039,
+          "podiumH": 784,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "near-route:132",
+          "shiftU": 840,
+          "anchoredDx": 1800,
+          "anchoredDy": -2200,
+          "placedDx": 1800,
+          "placedDy": -3040,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1026,
+          "terraceDeckZ": 1044,
+          "footprint": [
+            300,
+            -2120,
+            900,
+            -1560
+          ],
+          "upperFootprint": [
+            336,
+            -2087,
+            864,
+            -1593
+          ],
+          "stepBackU": [
+            36,
+            33,
+            36,
+            33
+          ],
+          "structuralBayCount": [
+            3,
+            2
+          ],
+          "baySpacingU": [
+            200,
+            280
+          ],
+          "structuralElements": {
+            "baseBayColumns": 6,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 422,
+          "lobbyClearHeight": 224
+        }
+      ],
+      "cluster_skipped": [
+        {
+          "name": "SW-1",
+          "x": -3000,
+          "y": -1000,
+          "why": "near-route:891",
+          "adapted": {
+            "x": -3000,
+            "y": -1120,
+            "shiftU": 120
+          }
+        },
+        {
+          "name": "SE-1",
+          "x": 600,
+          "y": -1000,
+          "why": "near-route:132",
+          "adapted": {
+            "x": 600,
+            "y": -1840,
+            "shiftU": 840
+          }
+        }
+      ],
+      "cluster_adaptation": {
+        "policy": "anchor-first + shape-footprint-3x3 + deterministic-nearest-grid",
+        "gridStepU": 120,
+        "footprintMarginU": 24,
+        "adaptedTowers": 2,
+        "shiftsU": [
+          {
+            "name": "SW-1",
+            "shiftU": 120
+          },
+          {
+            "name": "SE-1",
+            "shiftU": 840
+          }
+        ]
+      },
+      "podium_twoTier": true,
+      "podium_structureSpec": {
+        "baseFloors": 3,
+        "upperTierRevealU": 6,
+        "minBayCount": 2,
+        "bayMaxSpacingU": 295,
+        "baseColumnU": 24,
+        "finU": 16,
+        "transferBeltH": 36,
+        "transferBeltOut": 14,
+        "parapetH": 44,
+        "parapetGlassU": 6,
+        "parapetRailU": 8
+      },
+      "podium_floors": [
+        6,
+        5,
+        5,
+        4,
+        4,
+        4
+      ],
+      "podium_baseFloors": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "podium_upperFloors": [
+        3,
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "podium_bayCounts": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "podium_stepBackMinU": 33,
+      "podium_washLights": 24,
+      "club_method": "R571j/R603/R657-city-center-cluster(three-tier podium + structural grid + transfer belt + terrace + glass curtain + beacon) + plaza-furniture",
+      "vmf_bytes": 11451638,
+      "prebake_bytes": 46828796,
+      "baked_bsp_bytes": 66673504,
+      "bsp_bytes": 66673504,
+      "nav_bytes": 10101379,
+      "raw_nav_bytes": 10101379,
+      "patched_nav_bytes": 10101379,
+      "vmf_sha256": "8F10CFEF685612C61DD64A7BFD0DA33C32DFC4F298BFA051C0B261DFB8F725D9",
+      "bsp_sha256": "E3919AD79E445801EAEABB2F176FF4D0FBA68C66B1CEF3AA455A5A1338124BC9",
+      "nav_sha256": "A0F70149910D9DB7E902AD325430E74B7F3B112FB6E445A2F2ADB44BCA6EC9B2",
+      "patched_nav_sha256": "9848BAE4F1C7A64199CFCB1D42BE34C6922B6A0FED561F0CAC87130FCB11CDB8",
+      "compile": {
+        "exit": 0,
+        "sec": 483.2,
+        "bsp_report_bytes": 46828796
+      },
+      "drawings": {
+        "total": 25,
+        "pass": 25,
+        "fail": 0,
+        "failed": []
+      },
+      "structure_probe": {
+        "all_pass": true,
+        "pass": 12,
+        "total": 12,
+        "checks": [
+          {
+            "id": "C01",
+            "name": "汇总层两段式裙房标记",
+            "ok": true,
+            "detail": "twoTier=True, towers=6, specKeys=11"
+          },
+          {
+            "id": "C02",
+            "name": "基座/上段层数拆分（3 + 1–3）",
+            "ok": true,
+            "detail": "NE-2:6=3+3, NW-1:5=3+2, NE-1:5=3+2, SW-1:4=3+1, NW-2:4=3+1, SE-1:4=3+1"
+          },
+          {
+            "id": "C03",
+            "name": "四向退台 >=30u 且与平面一致",
+            "ok": true,
+            "detail": "min=33u; NE-2:40..47u, NW-1:39..45u, NE-1:37..43u, SW-1:37..42u, NW-2:36..42u, SE-1:33..36u"
+          },
+          {
+            "id": "C04",
+            "name": "上段裙房=塔楼下段外皮+6u 收边",
+            "ok": true,
+            "detail": "6/6 栋满足"
+          },
+          {
+            "id": "C05",
+            "name": "基座柱网 2–3 跨且跨距 <=7.5m",
+            "ok": true,
+            "detail": "spacing=200.0–280.0u (5.08–7.11m); NE-2:[3, 3]/[253.3, 220], NW-1:[3, 3]/[240, 213.3], NE-1:[3, 3]/[233.3, 206.7], SW-1:[3, 3]/[226.7, 206.7], NW-2:[3, 3]/[226.7, 200], SE-1:[3, 2]/[200, 280]"
+          },
+          {
+            "id": "C06",
+            "name": "结构构件计数与柱网/退台一致",
+            "ok": true,
+            "detail": "per_tower_total=196; NE-2:33, NW-1:33, NE-1:33, SW-1:33, NW-2:33, SE-1:31"
+          },
+          {
+            "id": "C07",
+            "name": "转换带/平台/栏板标高公式",
+            "ok": true,
+            "detail": "stepZ=ceilZ+20+2*story; deck=stepZ+18; parapet=44u; 6/6 栋满足"
+          },
+          {
+            "id": "C08",
+            "name": "R626 基线总高/裙房/大堂字段不变",
+            "ok": true,
+            "detail": "6 栋总高/裙房/大堂字段与 R626 逐项一致"
+          },
+          {
+            "id": "C09",
+            "name": "大堂净高/门洞/平面保持 R603 规格",
+            "ok": true,
+            "detail": "6/6 栋 match"
+          },
+          {
+            "id": "C10",
+            "name": "刷子预算/几何健康",
+            "ok": true,
+            "detail": "solids=6263/8192, faces=37398, dupPlanes=0, boundsOut=0, badIds=0"
+          },
+          {
+            "id": "C11",
+            "name": "VMF 含玻璃栏板/铝构件材质",
+            "ok": true,
+            "detail": "curtain_glass_refs=656, frame_alu_refs=2294"
+          },
+          {
+            "id": "C12",
+            "name": "相对 R626 刷子净增合理",
+            "ok": true,
+            "detail": "baseline_solids=6067, r657_solids=6263, delta=+196"
+          }
+        ]
+      },
+      "city_probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "nonpass": []
+      },
+      "nav_gate": {
+        "pass": false,
+        "areas": 6604,
+        "components": 85,
+        "main_share": 0.9673,
+        "outside_main": 216,
+        "reason": "连通块 85 > 阈值 8"
+      },
+      "nav_stats": {
+        "main_ratio": 0.9673,
+        "areas": 6604,
+        "components": 85,
+        "outside_main": 216
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "total": 25,
+        "nonpass": [],
+        "all": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "11.87% (coord2map/ground_plaza_city_b)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "34.33%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "56",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 11.87/34.33 vs qprobe 11.87/34.33",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "2.35% / 256 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.11%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 36,645,816 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.948 (fogend 8,956u / farz 9,444u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 8,956u / 短边 14,926u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "6 类 (glass/metal/ground/facade/interior/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "97%（28/29 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=6604 comps=85 main=96.73% outside=216 · r494 严口径 pass=False（连通块 85 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 11.6% / 面均亮 128.8 / 18332 面（纯黑 484）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=6263",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=7,463u / faces=37398",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=15958 (余量 16810)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=0.50% (r657key54_city_c1_shot_r592_c1_b_120.0_80.0_566.0_后.png) / 54 张 / 整组 mean 82.67",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r657key54_city_c1_shot_r592_c1_b_-3800.0_2400.0_3483.0_后.png mean=40.49",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          },
+          {
+            "判据": "drawings.r603(street/podium/storefront/lobby)",
+            "状态": "PASS",
+            "数值": "pass=25/25 fail=0",
+            "说明": "探针：D:\\L4D2_Work\\_r657_work\\city\\c1\\final\\drawings_r657.json"
+          }
+        ]
+      },
+      "shots": {
+        "elev12": {
+          "total": 12,
+          "ok": 12,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 47.2,
+          "mean_max": 85.7,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "key54": {
+          "total": 54,
+          "ok": 54,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 39.8,
+          "mean_max": 125.9,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "pod4": {
+          "total": 4,
+          "ok": 4,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 44.2,
+          "mean_max": 94.1,
+          "black_list": [],
+          "overexposed_list": []
+        }
+      }
+    },
+    "city_c2": {
+      "seed": 2002,
+      "shape": "h",
+      "shape_requested": "h",
+      "shape_resolved": "h",
+      "maskActive": true,
+      "maskRects": 3,
+      "coverage": 0.7565,
+      "saved": 24.3,
+      "requestedAreaM2": 57600,
+      "effectiveAreaM2": 43575,
+      "halfExtentsU": [
+        4724,
+        4724
+      ],
+      "solids": 5927,
+      "solids_r626": 5731,
+      "solids_delta": 196,
+      "cityTowerPlaced": {
+        "x": -1200,
+        "y": 1200,
+        "gz": 520
+      },
+      "gz": null,
+      "tower_count": 6,
+      "adapted_count": 4,
+      "towers": [
+        {
+          "name": "NE-2",
+          "x": 1000,
+          "y": 1600,
+          "w": 760,
+          "d": 660,
+          "h": 1589,
+          "podiumH": 1164,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "out-region",
+          "shiftU": 600,
+          "anchoredDx": 2800,
+          "anchoredDy": 400,
+          "placedDx": 2200,
+          "placedDy": 400,
+          "entranceFace": "W",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 3,
+          "stepZ": 1094,
+          "terraceDeckZ": 1112,
+          "footprint": [
+            620,
+            1270,
+            1380,
+            1930
+          ],
+          "upperFootprint": [
+            667,
+            1310,
+            1333,
+            1890
+          ],
+          "stepBackU": [
+            47,
+            40,
+            47,
+            40
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            253.3,
+            220
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-1",
+          "x": -3400,
+          "y": 2120,
+          "w": 720,
+          "d": 640,
+          "h": 1471,
+          "podiumH": 1012,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "out-region",
+          "shiftU": 720,
+          "anchoredDx": -2200,
+          "anchoredDy": 200,
+          "placedDx": -2200,
+          "placedDy": 920,
+          "entranceFace": "E",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1110,
+          "terraceDeckZ": 1128,
+          "footprint": [
+            -3760,
+            1800,
+            -3040,
+            2440
+          ],
+          "upperFootprint": [
+            -3715,
+            1839,
+            -3084,
+            2401
+          ],
+          "stepBackU": [
+            45,
+            39,
+            44,
+            39
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            240,
+            213.3
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NE-1",
+          "x": -400,
+          "y": 3200,
+          "w": 700,
+          "d": 620,
+          "h": 1353,
+          "podiumH": 980,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": 800,
+          "anchoredDy": 2000,
+          "placedDx": 800,
+          "placedDy": 2000,
+          "entranceFace": "S",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1094,
+          "terraceDeckZ": 1112,
+          "footprint": [
+            -750,
+            2890,
+            -50,
+            3510
+          ],
+          "upperFootprint": [
+            -707,
+            2928,
+            -93,
+            3473
+          ],
+          "stepBackU": [
+            43,
+            38,
+            43,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            233.3,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SW-1",
+          "x": -3120,
+          "y": -2080,
+          "w": 680,
+          "d": 620,
+          "h": 1176,
+          "podiumH": 808,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "out-region",
+          "shiftU": 1087,
+          "anchoredDx": -1800,
+          "anchoredDy": -2200,
+          "placedDx": -1920,
+          "placedDy": -3280,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1102,
+          "terraceDeckZ": 1120,
+          "footprint": [
+            -3460,
+            -2390,
+            -2780,
+            -1770
+          ],
+          "upperFootprint": [
+            -3418,
+            -2352,
+            -2821,
+            -1807
+          ],
+          "stepBackU": [
+            42,
+            38,
+            41,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-2",
+          "x": -1800,
+          "y": 3200,
+          "w": 680,
+          "d": 600,
+          "h": 1097,
+          "podiumH": 796,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": -600,
+          "anchoredDy": 2000,
+          "placedDx": -600,
+          "placedDy": 2000,
+          "entranceFace": "S",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1094,
+          "terraceDeckZ": 1112,
+          "footprint": [
+            -2140,
+            2900,
+            -1460,
+            3500
+          ],
+          "upperFootprint": [
+            -2098,
+            2936,
+            -1501,
+            3464
+          ],
+          "stepBackU": [
+            42,
+            36,
+            41,
+            36
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            200
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SE-1",
+          "x": 960,
+          "y": -1360,
+          "w": 600,
+          "d": 560,
+          "h": 1039,
+          "podiumH": 784,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "near-route:430",
+          "shiftU": 509,
+          "anchoredDx": 1800,
+          "anchoredDy": -2200,
+          "placedDx": 2160,
+          "placedDy": -2560,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1086,
+          "terraceDeckZ": 1104,
+          "footprint": [
+            660,
+            -1640,
+            1260,
+            -1080
+          ],
+          "upperFootprint": [
+            696,
+            -1607,
+            1224,
+            -1113
+          ],
+          "stepBackU": [
+            36,
+            33,
+            36,
+            33
+          ],
+          "structuralBayCount": [
+            3,
+            2
+          ],
+          "baySpacingU": [
+            200,
+            280
+          ],
+          "structuralElements": {
+            "baseBayColumns": 6,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 482,
+          "lobbyClearHeight": 224
+        }
+      ],
+      "cluster_skipped": [
+        {
+          "name": "NE-2",
+          "x": 1600,
+          "y": 1600,
+          "why": "out-region",
+          "adapted": {
+            "x": 1000,
+            "y": 1600,
+            "shiftU": 600
+          }
+        },
+        {
+          "name": "NW-1",
+          "x": -3400,
+          "y": 1400,
+          "why": "out-region",
+          "adapted": {
+            "x": -3400,
+            "y": 2120,
+            "shiftU": 720
+          }
+        },
+        {
+          "name": "SW-1",
+          "x": -3000,
+          "y": -1000,
+          "why": "out-region",
+          "adapted": {
+            "x": -3120,
+            "y": -2080,
+            "shiftU": 1087
+          }
+        },
+        {
+          "name": "SE-1",
+          "x": 600,
+          "y": -1000,
+          "why": "near-route:430",
+          "adapted": {
+            "x": 960,
+            "y": -1360,
+            "shiftU": 509
+          }
+        }
+      ],
+      "cluster_adaptation": {
+        "policy": "anchor-first + shape-footprint-3x3 + deterministic-nearest-grid",
+        "gridStepU": 120,
+        "footprintMarginU": 24,
+        "adaptedTowers": 4,
+        "shiftsU": [
+          {
+            "name": "NE-2",
+            "shiftU": 600
+          },
+          {
+            "name": "NW-1",
+            "shiftU": 720
+          },
+          {
+            "name": "SW-1",
+            "shiftU": 1087
+          },
+          {
+            "name": "SE-1",
+            "shiftU": 509
+          }
+        ]
+      },
+      "podium_twoTier": true,
+      "podium_structureSpec": {
+        "baseFloors": 3,
+        "upperTierRevealU": 6,
+        "minBayCount": 2,
+        "bayMaxSpacingU": 295,
+        "baseColumnU": 24,
+        "finU": 16,
+        "transferBeltH": 36,
+        "transferBeltOut": 14,
+        "parapetH": 44,
+        "parapetGlassU": 6,
+        "parapetRailU": 8
+      },
+      "podium_floors": [
+        6,
+        5,
+        5,
+        4,
+        4,
+        4
+      ],
+      "podium_baseFloors": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "podium_upperFloors": [
+        3,
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "podium_bayCounts": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "podium_stepBackMinU": 33,
+      "podium_washLights": 24,
+      "club_method": "R571j/R603/R657-city-center-cluster(three-tier podium + structural grid + transfer belt + terrace + glass curtain + beacon) + plaza-furniture",
+      "vmf_bytes": 10794189,
+      "prebake_bytes": 43216116,
+      "baked_bsp_bytes": 63061096,
+      "bsp_bytes": 63061096,
+      "nav_bytes": 18443981,
+      "raw_nav_bytes": 18443981,
+      "patched_nav_bytes": 18443981,
+      "vmf_sha256": "A5E002EB1636D3B08B6322D73F6D842BEB91EB6B1447DE6007D7FD203C9F230A",
+      "bsp_sha256": "F2C44462F6489C946015CD5C1EAAAB592730856BF94AECB5768AFC6CED540C67",
+      "nav_sha256": "B96AE6CCEF46E0AB088F2609A755D3FBCA2C00FD1CDCA322B367D27C76D9E5EC",
+      "patched_nav_sha256": "94CAFF4A0B5969357ACE069E1C0FD809BEC7125A20A11739A407FF59093A4D4C",
+      "compile": {
+        "exit": 0,
+        "sec": 328.9,
+        "bsp_report_bytes": 43216116
+      },
+      "drawings": {
+        "total": 25,
+        "pass": 25,
+        "fail": 0,
+        "failed": []
+      },
+      "structure_probe": {
+        "all_pass": true,
+        "pass": 12,
+        "total": 12,
+        "checks": [
+          {
+            "id": "C01",
+            "name": "汇总层两段式裙房标记",
+            "ok": true,
+            "detail": "twoTier=True, towers=6, specKeys=11"
+          },
+          {
+            "id": "C02",
+            "name": "基座/上段层数拆分（3 + 1–3）",
+            "ok": true,
+            "detail": "NE-2:6=3+3, NW-1:5=3+2, NE-1:5=3+2, SW-1:4=3+1, NW-2:4=3+1, SE-1:4=3+1"
+          },
+          {
+            "id": "C03",
+            "name": "四向退台 >=30u 且与平面一致",
+            "ok": true,
+            "detail": "min=33u; NE-2:40..47u, NW-1:39..45u, NE-1:37..43u, SW-1:37..42u, NW-2:36..42u, SE-1:33..36u"
+          },
+          {
+            "id": "C04",
+            "name": "上段裙房=塔楼下段外皮+6u 收边",
+            "ok": true,
+            "detail": "6/6 栋满足"
+          },
+          {
+            "id": "C05",
+            "name": "基座柱网 2–3 跨且跨距 <=7.5m",
+            "ok": true,
+            "detail": "spacing=200.0–280.0u (5.08–7.11m); NE-2:[3, 3]/[253.3, 220], NW-1:[3, 3]/[240, 213.3], NE-1:[3, 3]/[233.3, 206.7], SW-1:[3, 3]/[226.7, 206.7], NW-2:[3, 3]/[226.7, 200], SE-1:[3, 2]/[200, 280]"
+          },
+          {
+            "id": "C06",
+            "name": "结构构件计数与柱网/退台一致",
+            "ok": true,
+            "detail": "per_tower_total=196; NE-2:33, NW-1:33, NE-1:33, SW-1:33, NW-2:33, SE-1:31"
+          },
+          {
+            "id": "C07",
+            "name": "转换带/平台/栏板标高公式",
+            "ok": true,
+            "detail": "stepZ=ceilZ+20+2*story; deck=stepZ+18; parapet=44u; 6/6 栋满足"
+          },
+          {
+            "id": "C08",
+            "name": "R626 基线总高/裙房/大堂字段不变",
+            "ok": true,
+            "detail": "6 栋总高/裙房/大堂字段与 R626 逐项一致"
+          },
+          {
+            "id": "C09",
+            "name": "大堂净高/门洞/平面保持 R603 规格",
+            "ok": true,
+            "detail": "6/6 栋 match"
+          },
+          {
+            "id": "C10",
+            "name": "刷子预算/几何健康",
+            "ok": true,
+            "detail": "solids=5927/8192, faces=35334, dupPlanes=0, boundsOut=0, badIds=0"
+          },
+          {
+            "id": "C11",
+            "name": "VMF 含玻璃栏板/铝构件材质",
+            "ok": true,
+            "detail": "curtain_glass_refs=656, frame_alu_refs=2298"
+          },
+          {
+            "id": "C12",
+            "name": "相对 R626 刷子净增合理",
+            "ok": true,
+            "detail": "baseline_solids=5731, r657_solids=5927, delta=+196"
+          }
+        ]
+      },
+      "city_probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "nonpass": []
+      },
+      "nav_gate": {
+        "pass": false,
+        "areas": 8741,
+        "components": 77,
+        "main_share": 0.976,
+        "outside_main": 210,
+        "reason": "连通块 77 > 阈值 8"
+      },
+      "nav_stats": {
+        "main_ratio": 0.976,
+        "areas": 8741,
+        "components": 77,
+        "outside_main": 210
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "total": 25,
+        "nonpass": [],
+        "all": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "13.19% (coord2map/ground_plaza_city_b)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "35.05%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "56",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 13.19/35.05 vs qprobe 13.19/35.05",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "1.83% / 285 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.14%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 31,294,206 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.948 (fogend 8,956u / farz 9,444u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 8,956u / 短边 14,926u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "6 类 (glass/metal/ground/facade/interior/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "100%（23/23 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=8741 comps=77 main=97.60% outside=210 · r494 严口径 pass=False（连通块 77 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 12.5% / 面均亮 128.4 / 17147 面（纯黑 529）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=5927",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=7,463u / faces=35334",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=14562 (余量 18206)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=0.56% (r657key54_city_c2_shot_r624_c2h_r_-1450.0_0.0_575.0_右.png) / 54 张 / 整组 mean 75.68",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r657key54_city_c2_shot_r599_c2_r_-300.0_150.0_555.0_右.png mean=40.18",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          },
+          {
+            "判据": "drawings.r603(street/podium/storefront/lobby)",
+            "状态": "PASS",
+            "数值": "pass=25/25 fail=0",
+            "说明": "探针：D:\\L4D2_Work\\_r657_work\\city\\c2\\final\\drawings_r657.json"
+          }
+        ]
+      },
+      "shots": {
+        "elev12": {
+          "total": 12,
+          "ok": 12,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 50.6,
+          "mean_max": 84.8,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "key54": {
+          "total": 54,
+          "ok": 54,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 41.0,
+          "mean_max": 117.8,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "pod4": {
+          "total": 4,
+          "ok": 4,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 42.7,
+          "mean_max": 88.2,
+          "black_list": [],
+          "overexposed_list": []
+        }
+      }
+    },
+    "city_c3": {
+      "seed": 3004,
+      "shape": "wide",
+      "shape_requested": "wide",
+      "shape_resolved": "wide",
+      "maskActive": false,
+      "maskRects": 0,
+      "coverage": 0.6667,
+      "saved": 33.3,
+      "requestedAreaM2": 57600,
+      "effectiveAreaM2": 38400,
+      "halfExtentsU": [
+        4724,
+        3150
+      ],
+      "solids": 6936,
+      "solids_r626": 6740,
+      "solids_delta": 196,
+      "cityTowerPlaced": {
+        "x": -1200,
+        "y": 800,
+        "gz": 503
+      },
+      "gz": null,
+      "tower_count": 6,
+      "adapted_count": 4,
+      "towers": [
+        {
+          "name": "NE-2",
+          "x": 1600,
+          "y": 840,
+          "w": 760,
+          "d": 660,
+          "h": 1589,
+          "podiumH": 1164,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "near-route:635",
+          "shiftU": 360,
+          "anchoredDx": 2800,
+          "anchoredDy": 400,
+          "placedDx": 2800,
+          "placedDy": 40,
+          "entranceFace": "W",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 3,
+          "stepZ": 1077,
+          "terraceDeckZ": 1095,
+          "footprint": [
+            1220,
+            510,
+            1980,
+            1170
+          ],
+          "upperFootprint": [
+            1267,
+            550,
+            1933,
+            1130
+          ],
+          "stepBackU": [
+            47,
+            40,
+            47,
+            40
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            253.3,
+            220
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-1",
+          "x": -3400,
+          "y": 1000,
+          "w": 720,
+          "d": 640,
+          "h": 1471,
+          "podiumH": 1012,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": -2200,
+          "anchoredDy": 200,
+          "placedDx": -2200,
+          "placedDy": 200,
+          "entranceFace": "E",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1093,
+          "terraceDeckZ": 1111,
+          "footprint": [
+            -3760,
+            680,
+            -3040,
+            1320
+          ],
+          "upperFootprint": [
+            -3715,
+            719,
+            -3084,
+            1281
+          ],
+          "stepBackU": [
+            45,
+            39,
+            44,
+            39
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            240,
+            213.3
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NE-1",
+          "x": -3160,
+          "y": 2560,
+          "w": 700,
+          "d": 620,
+          "h": 1353,
+          "podiumH": 980,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "out-region",
+          "shiftU": 2770,
+          "anchoredDx": 800,
+          "anchoredDy": 2000,
+          "placedDx": -1960,
+          "placedDy": 1760,
+          "entranceFace": "E",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 2,
+          "stepZ": 1077,
+          "terraceDeckZ": 1095,
+          "footprint": [
+            -3510,
+            2250,
+            -2810,
+            2870
+          ],
+          "upperFootprint": [
+            -3467,
+            2288,
+            -2853,
+            2833
+          ],
+          "stepBackU": [
+            43,
+            38,
+            43,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            233.3,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SW-1",
+          "x": -3000,
+          "y": -1280,
+          "w": 680,
+          "d": 620,
+          "h": 1176,
+          "podiumH": 808,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "near-route:850",
+          "shiftU": 120,
+          "anchoredDx": -1800,
+          "anchoredDy": -2200,
+          "placedDx": -1800,
+          "placedDy": -2080,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1085,
+          "terraceDeckZ": 1103,
+          "footprint": [
+            -3340,
+            -1590,
+            -2660,
+            -970
+          ],
+          "upperFootprint": [
+            -3298,
+            -1552,
+            -2701,
+            -1007
+          ],
+          "stepBackU": [
+            42,
+            38,
+            41,
+            37
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            206.7
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "NW-2",
+          "x": 720,
+          "y": 2560,
+          "w": 680,
+          "d": 600,
+          "h": 1097,
+          "podiumH": 796,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": true,
+          "anchorWhy": "out-region",
+          "shiftU": 2531,
+          "anchoredDx": -600,
+          "anchoredDy": 2000,
+          "placedDx": 1920,
+          "placedDy": 1760,
+          "entranceFace": "W",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1077,
+          "terraceDeckZ": 1095,
+          "footprint": [
+            380,
+            2260,
+            1060,
+            2860
+          ],
+          "upperFootprint": [
+            422,
+            2296,
+            1019,
+            2824
+          ],
+          "stepBackU": [
+            42,
+            36,
+            41,
+            36
+          ],
+          "structuralBayCount": [
+            3,
+            3
+          ],
+          "baySpacingU": [
+            226.7,
+            200
+          ],
+          "structuralElements": {
+            "baseBayColumns": 8,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        },
+        {
+          "name": "SE-1",
+          "x": 600,
+          "y": -1400,
+          "w": 600,
+          "d": 560,
+          "h": 1039,
+          "podiumH": 784,
+          "podium": true,
+          "podiumFloors": null,
+          "storyU": null,
+          "shapeAdapted": false,
+          "anchorWhy": null,
+          "shiftU": 0,
+          "anchoredDx": 1800,
+          "anchoredDy": -2200,
+          "placedDx": 1800,
+          "placedDy": -2200,
+          "entranceFace": "N",
+          "twoTier": true,
+          "baseFloors": 3,
+          "upperFloors": 1,
+          "stepZ": 1069,
+          "terraceDeckZ": 1087,
+          "footprint": [
+            300,
+            -1680,
+            900,
+            -1120
+          ],
+          "upperFootprint": [
+            336,
+            -1647,
+            864,
+            -1153
+          ],
+          "stepBackU": [
+            36,
+            33,
+            36,
+            33
+          ],
+          "structuralBayCount": [
+            3,
+            2
+          ],
+          "baySpacingU": [
+            200,
+            280
+          ],
+          "structuralElements": {
+            "baseBayColumns": 6,
+            "baseCornerColumns": 4,
+            "upperCornerColumns": 4,
+            "upperFins": 8,
+            "transferBelts": 1,
+            "parapetSegments": 8
+          },
+          "lobbyFloorZ": 465,
+          "lobbyClearHeight": 224
+        }
+      ],
+      "cluster_skipped": [
+        {
+          "name": "NE-2",
+          "x": 1600,
+          "y": 1200,
+          "why": "near-route:635",
+          "adapted": {
+            "x": 1600,
+            "y": 840,
+            "shiftU": 360
+          }
+        },
+        {
+          "name": "NE-1",
+          "x": -400,
+          "y": 2800,
+          "why": "out-region",
+          "adapted": {
+            "x": -3160,
+            "y": 2560,
+            "shiftU": 2770
+          }
+        },
+        {
+          "name": "SW-1",
+          "x": -3000,
+          "y": -1400,
+          "why": "near-route:850",
+          "adapted": {
+            "x": -3000,
+            "y": -1280,
+            "shiftU": 120
+          }
+        },
+        {
+          "name": "NW-2",
+          "x": -1800,
+          "y": 2800,
+          "why": "out-region",
+          "adapted": {
+            "x": 720,
+            "y": 2560,
+            "shiftU": 2531
+          }
+        }
+      ],
+      "cluster_adaptation": {
+        "policy": "anchor-first + shape-footprint-3x3 + deterministic-nearest-grid",
+        "gridStepU": 120,
+        "footprintMarginU": 24,
+        "adaptedTowers": 4,
+        "shiftsU": [
+          {
+            "name": "NE-2",
+            "shiftU": 360
+          },
+          {
+            "name": "NE-1",
+            "shiftU": 2770
+          },
+          {
+            "name": "SW-1",
+            "shiftU": 120
+          },
+          {
+            "name": "NW-2",
+            "shiftU": 2531
+          }
+        ]
+      },
+      "podium_twoTier": true,
+      "podium_structureSpec": {
+        "baseFloors": 3,
+        "upperTierRevealU": 6,
+        "minBayCount": 2,
+        "bayMaxSpacingU": 295,
+        "baseColumnU": 24,
+        "finU": 16,
+        "transferBeltH": 36,
+        "transferBeltOut": 14,
+        "parapetH": 44,
+        "parapetGlassU": 6,
+        "parapetRailU": 8
+      },
+      "podium_floors": [
+        6,
+        5,
+        5,
+        4,
+        4,
+        4
+      ],
+      "podium_baseFloors": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "podium_upperFloors": [
+        3,
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "podium_bayCounts": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "podium_stepBackMinU": 33,
+      "podium_washLights": 24,
+      "club_method": "R571j/R603/R657-city-center-cluster(three-tier podium + structural grid + transfer belt + terrace + glass curtain + beacon) + plaza-furniture",
+      "vmf_bytes": 12660182,
+      "prebake_bytes": 35260068,
+      "baked_bsp_bytes": 55105052,
+      "bsp_bytes": 55105052,
+      "nav_bytes": 11885195,
+      "raw_nav_bytes": 11885195,
+      "patched_nav_bytes": 11885195,
+      "vmf_sha256": "4EE6B4DF13631AA58A5E6D6801AD6C6B2D0AD209615A1FE65F4B032398DAC6A7",
+      "bsp_sha256": "1D7E4268BC2328B16B6F8091F4F31B2A05687599A86D69CB56598F26B122EEA9",
+      "nav_sha256": "23FAAD6A6A340CF4AA36965274AE2E564C0767C11503D19F86CF6FC5123256FA",
+      "patched_nav_sha256": "852FB4591E21E11BE1527D88CF5B138EEC982858C9278E29E342B6614612B718",
+      "compile": {
+        "exit": 0,
+        "sec": 315.3,
+        "bsp_report_bytes": 35260068
+      },
+      "drawings": {
+        "total": 25,
+        "pass": 25,
+        "fail": 0,
+        "failed": []
+      },
+      "structure_probe": {
+        "all_pass": true,
+        "pass": 12,
+        "total": 12,
+        "checks": [
+          {
+            "id": "C01",
+            "name": "汇总层两段式裙房标记",
+            "ok": true,
+            "detail": "twoTier=True, towers=6, specKeys=11"
+          },
+          {
+            "id": "C02",
+            "name": "基座/上段层数拆分（3 + 1–3）",
+            "ok": true,
+            "detail": "NE-2:6=3+3, NW-1:5=3+2, NE-1:5=3+2, SW-1:4=3+1, NW-2:4=3+1, SE-1:4=3+1"
+          },
+          {
+            "id": "C03",
+            "name": "四向退台 >=30u 且与平面一致",
+            "ok": true,
+            "detail": "min=33u; NE-2:40..47u, NW-1:39..45u, NE-1:37..43u, SW-1:37..42u, NW-2:36..42u, SE-1:33..36u"
+          },
+          {
+            "id": "C04",
+            "name": "上段裙房=塔楼下段外皮+6u 收边",
+            "ok": true,
+            "detail": "6/6 栋满足"
+          },
+          {
+            "id": "C05",
+            "name": "基座柱网 2–3 跨且跨距 <=7.5m",
+            "ok": true,
+            "detail": "spacing=200.0–280.0u (5.08–7.11m); NE-2:[3, 3]/[253.3, 220], NW-1:[3, 3]/[240, 213.3], NE-1:[3, 3]/[233.3, 206.7], SW-1:[3, 3]/[226.7, 206.7], NW-2:[3, 3]/[226.7, 200], SE-1:[3, 2]/[200, 280]"
+          },
+          {
+            "id": "C06",
+            "name": "结构构件计数与柱网/退台一致",
+            "ok": true,
+            "detail": "per_tower_total=196; NE-2:33, NW-1:33, NE-1:33, SW-1:33, NW-2:33, SE-1:31"
+          },
+          {
+            "id": "C07",
+            "name": "转换带/平台/栏板标高公式",
+            "ok": true,
+            "detail": "stepZ=ceilZ+20+2*story; deck=stepZ+18; parapet=44u; 6/6 栋满足"
+          },
+          {
+            "id": "C08",
+            "name": "R626 基线总高/裙房/大堂字段不变",
+            "ok": true,
+            "detail": "6 栋总高/裙房/大堂字段与 R626 逐项一致"
+          },
+          {
+            "id": "C09",
+            "name": "大堂净高/门洞/平面保持 R603 规格",
+            "ok": true,
+            "detail": "6/6 栋 match"
+          },
+          {
+            "id": "C10",
+            "name": "刷子预算/几何健康",
+            "ok": true,
+            "detail": "solids=6936/8192, faces=41380, dupPlanes=0, boundsOut=0, badIds=0"
+          },
+          {
+            "id": "C11",
+            "name": "VMF 含玻璃栏板/铝构件材质",
+            "ok": true,
+            "detail": "curtain_glass_refs=656, frame_alu_refs=2288"
+          },
+          {
+            "id": "C12",
+            "name": "相对 R626 刷子净增合理",
+            "ok": true,
+            "detail": "baseline_solids=6740, r657_solids=6936, delta=+196"
+          }
+        ]
+      },
+      "city_probe": {
+        "total": 16,
+        "pass": 16,
+        "unknown": 0,
+        "fail": 0,
+        "nonpass": []
+      },
+      "nav_gate": {
+        "pass": false,
+        "areas": 6944,
+        "components": 82,
+        "main_share": 0.9736,
+        "outside_main": 183,
+        "reason": "连通块 82 > 阈值 8"
+      },
+      "nav_stats": {
+        "main_ratio": 0.9736,
+        "areas": 6944,
+        "components": 82,
+        "outside_main": 183
+      },
+      "gate": {
+        "quality_score": 100,
+        "counts": {
+          "total": 25,
+          "pass": 24,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "total": 25,
+        "nonpass": [],
+        "all": [
+          {
+            "判据": "mat.dominant<=45%",
+            "状态": "PASS",
+            "数值": "13.92% (coord2map/ground_plaza_city_b)",
+            "说明": ""
+          },
+          {
+            "判据": "mat.top3<=75%",
+            "状态": "PASS",
+            "数值": "39.53%",
+            "说明": ""
+          },
+          {
+            "判据": "mat.distinct>=18",
+            "状态": "PASS",
+            "数值": "56",
+            "说明": ""
+          },
+          {
+            "判据": "mat.crosscheck<=3pp",
+            "状态": "PASS",
+            "数值": "mat.mjs 13.92/39.53 vs qprobe 13.92/39.53",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_adjacent<=30%",
+            "状态": "PASS",
+            "数值": "7.74% / 738 组",
+            "说明": ""
+          },
+          {
+            "判据": "corridor.repeat_max_group<=10%",
+            "状态": "PASS",
+            "数值": "0.24%",
+            "说明": ""
+          },
+          {
+            "判据": "roof.flat_ratio<=5%",
+            "状态": "PASS",
+            "数值": "0.00% / 0 张可走面 / 18,681,302 u²",
+            "说明": ""
+          },
+          {
+            "判据": "geometry.door_clear>=56±0.5u",
+            "状态": "PASS",
+            "数值": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 3 门",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end<=0.95*farz",
+            "状态": "PASS",
+            "数值": "0.948 (fogend 8,912u / farz 9,398u)",
+            "说明": ""
+          },
+          {
+            "判据": "fog.end>=0.55*短边",
+            "状态": "PASS",
+            "数值": "0.600 (fogend 8,912u / 短边 14,854u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55",
+            "说明": ""
+          },
+          {
+            "判据": "fog.maxdensity<=0.85",
+            "状态": "PASS",
+            "数值": "0.85",
+            "说明": ""
+          },
+          {
+            "判据": "visual.family_ok>=5",
+            "状态": "PASS",
+            "数值": "6 类 (glass/metal/ground/facade/interior/structure)",
+            "说明": ""
+          },
+          {
+            "判据": "visual.roof_form(ridge>=2/slope>=2/mat>=3)",
+            "状态": "PASS",
+            "数值": "ridge=2 slope=2 mat=3",
+            "说明": ""
+          },
+          {
+            "判据": "visual.facade_coverage>=60%（INFO）",
+            "状态": "INFO",
+            "数值": "100%（14/14 栋）",
+            "说明": "仅证明有立面面片，不做视觉验收（裁定 1 降级）"
+          },
+          {
+            "判据": "nav.main_ratio>=0.95",
+            "状态": "PASS",
+            "数值": "areas=6944 comps=82 main=97.36% outside=183 · r494 严口径 pass=False（连通块 82 > 阈值 8）",
+            "说明": ""
+          },
+          {
+            "判据": "light.vrad_parallel_warns<=0",
+            "状态": "PASS",
+            "数值": "0",
+            "说明": ""
+          },
+          {
+            "判据": "light.brush_luma(零<=30%,均亮>=60)",
+            "状态": "PASS",
+            "数值": "零 14.1% / 面均亮 125.1 / 14610 面（纯黑 636）",
+            "说明": "口径=全部带光图的面（含位移面），与 R535 报告 7.2 节四版数据同口径；参照 正常13.6–13.8%/117–121，坏93.9%/8.3"
+          },
+          {
+            "判据": "gen.brush_planes_unique",
+            "状态": "PASS",
+            "数值": "dupPlanes=0 / solids=6936",
+            "说明": ""
+          },
+          {
+            "判据": "gen.bbox_in_range(±32768u)",
+            "状态": "PASS",
+            "数值": "maxCoord=7,427u / faces=41380",
+            "说明": ""
+          },
+          {
+            "判据": "vbsp.dup_plane+bounds+notloaded=0",
+            "状态": "PASS",
+            "数值": "dup=0 bounds=0 notloaded=0",
+            "说明": ""
+          },
+          {
+            "判据": "vvis.portal<=32768",
+            "状态": "PASS",
+            "数值": "numportals=11080 (余量 21688)",
+            "说明": ""
+          },
+          {
+            "判据": "shot.overexposed<=0.25",
+            "状态": "PASS",
+            "数值": "worst=0.79% (r657key54_city_c3_shot_r599_c3_l_-1200.0_280.0_547.0_左.png) / 54 张 / 整组 mean 84.35",
+            "说明": ""
+          },
+          {
+            "判据": "shot.too_dark(mean>=40)",
+            "状态": "PASS",
+            "数值": "暗片 0/54 张；最暗 r657key54_city_c3_shot_r599_c3_b_-3800.0_2400.0_3483.0_后.png mean=42.68",
+            "说明": ""
+          },
+          {
+            "判据": "determinism.golden",
+            "状态": "PASS",
+            "数值": "match=3 mismatch=0",
+            "说明": ""
+          },
+          {
+            "判据": "drawings.r603(street/podium/storefront/lobby)",
+            "状态": "PASS",
+            "数值": "pass=25/25 fail=0",
+            "说明": "探针：D:\\L4D2_Work\\_r657_work\\city\\c3\\final\\drawings_r657.json"
+          }
+        ]
+      },
+      "shots": {
+        "elev12": {
+          "total": 12,
+          "ok": 12,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 46.8,
+          "mean_max": 66.8,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "key54": {
+          "total": 54,
+          "ok": 54,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 42.1,
+          "mean_max": 135.2,
+          "black_list": [],
+          "overexposed_list": []
+        },
+        "pod4": {
+          "total": 4,
+          "ok": 4,
+          "pass": true,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "mean_min": 64.1,
+          "mean_max": 107.4,
+          "black_list": [],
+          "overexposed_list": []
+        }
+      }
+    }
+  }
+}
