@@ -26,6 +26,8 @@ import { execFileSync } from "node:child_process";
 import { VmfDoc } from "./lib/vmf.mjs";
 // R357：与其它五类共用同一份 VScript 随机事件层（门锁 / 灯光 / 刷尸 / 天气状态机）
 import { urbanRandomNut } from "./lib/vscript.mjs";
+// R656：新增可玩法机关层（中央走廊应急信标守点，VScript + 官方导演 ForcePanicEvent）
+import { cruiseMechanismNut } from "./lib/mechanisms.mjs";
 // R358：自制海面白昼天空盒（游戏自带的 10 套天空盒全是夜/黄昏/黎明，没有白天）
 import { ensureSkyMaterials, SEA_SKY_NAME } from "./lib/skybox.mjs";
 
@@ -1141,6 +1143,9 @@ PICKUP_POINTS.forEach(([px, py, pz], i) => {
     // 【R655 实拍回修】Must Exist(2)：不勾选时 L4D2 导演会让补给/枪械被随机池过滤或抽掉，
     // 实拍出现过只有补给堆没有枪；显式勾选确保每个点必定生成。
     spawnflags: "2",
+    // 【R656 实机修正】CWeaponSpawn::Spawn（itemweaponspawn.cpp:145-151）对 m_itemCount<=0
+    // 的投掷物槽（管雷/燃烧瓶）加 EF_NODRAW，实体存在但模型完全隐身；显式 count=1 才可见。
+    count: "1",
   });
 });
 
@@ -1244,6 +1249,89 @@ doc.entity("logic_script", {
   vscripts: "urban_random",
 });
 
+// ---------------------------------------------------------------------
+// R656 可玩法机关层：二层中央走廊「应急信标守点」
+// 设计依据（详见 reports/r656_gameplay_mechanisms.md）：
+//   - 官方导演 info_director 的 ForcePanicEvent 输入才是一定放行的强制波次，
+//     旧脚本里的 director_force_panic 是无效 console 命令，本轮起不再使用；
+//   - 入口进入信标区 -> 16 秒守点 + 第 1/8 秒两波 -> 奖励箱（只能拿一次）；
+//   - 不新增任何阻挡刷体，只用点实体 + VScript，NAV 与主路径零改动；
+//   - 三关共用同一坐标（二层中央走廊 0,0,Z_D1=208）与同一份脚本字节。
+// ---------------------------------------------------------------------
+const MECH_FLOOR = Z_D1;
+const MECH_Z0 = MECH_FLOOR + 36;            // 玩家原点参考高度
+// 信标与音效点实体：全部贴走廊中线（x=0..2400 之间中央走廊无家具/货箱）
+doc.entity("ambient_generic", {
+  targetname: "cruise_mech_alarm",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  message: "ambient/alarms/alarm1.wav",
+  health: "4", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+});
+doc.entity("ambient_generic", {
+  targetname: "cruise_mech_bell",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  message: "level/timer_bell.wav",
+  health: "3", radius: "700", spawnflags: "0", pitch: "100", volume: "0.8",
+});
+// 震屏与提示命令：point_servercommand 发 say，玩家能明确看到倒计时/波次提示
+doc.entity("env_shake", {
+  targetname: "cruise_mech_shake",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0)}`,
+  amplitude: "7", frequency: "85", duration: "1.4", radius: "900", spawnflags: "1",
+});
+doc.entity("point_servercommand", {
+  targetname: "cruise_mech_cmd",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0)}`,
+});
+// 信标灯：琥珀=待机，红=守点中，绿=完成；只作引导不提供额外照明（不改变成像曝光）
+doc.entity("env_sprite", {
+  targetname: "cruise_mech_beacon",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_FLOOR + 96)}`,
+  model: "sprites/light_glow03.vmt",
+  // 【R656 修正】必须显式写 renderamt 255，并改用 rendermode 5(Additive)：
+// 实机实测 rm=9(WorldGlow) 在开阔场景下精灵不绘出；Additive 直接绘制精灵面片，
+// 颜色由机关 VScript 通过 NetProps 直写 m_clrRender + m_nBrightness 切换：
+// 待机琥珀/守点红/完成绿（不能走 Color*Value 输入，会清零 alpha 导致不可见）。
+  rendermode: "5", rendercolor: "255 160 48", renderamt: "255", scale: "1.4", spawnflags: "1",
+});
+// 奖励箱模板：4 件物品横向排在走廊中线，落地高度 floor+8；
+// 只有 VScript 调 cruise_mech_maker.ForceSpawn 时才实例化，开图不会提前出现。
+{
+  const rewardItems = [
+    // [类名, 沿走廊 x 偏移]；真实武器 + 弹药/急救/管雷
+    ["weapon_rifle", -72],
+    ["weapon_ammo_spawn", -24],
+    ["weapon_first_aid_kit_spawn", 24],
+    ["weapon_pipe_bomb_spawn", 72],
+  ];
+  const tplKv = { targetname: "cruise_mech_tpl", origin: `${snap(0)} ${snap(0)} ${snap(MECH_FLOOR + 32)}` };
+  rewardItems.forEach(([cls, dx], i) => {
+    const nm = `cruise_mech_reward_${i + 1}`;
+    const kv = {
+      targetname: nm,
+      origin: `${snap(dx)} ${snap(0)} ${snap(MECH_FLOOR + 8)}`,
+      angles: "0 0 0",
+    };
+    // 补给生成器必须带 Must Exist(2)，否则可能被导演随机池过滤；
+    // 【R656 实机修正】管雷等投掷物必须写 count=1，否则 CWeaponSpawn 加 EF_NODRAW 隐身。
+    if (cls.endsWith("_spawn")) { kv.spawnflags = "2"; kv.count = "1"; }
+    doc.entity(cls, kv);
+    tplKv[`Template${String(i + 1).padStart(2, "0")}`] = nm;
+  });
+  doc.entity("point_template", tplKv);
+  doc.entity("env_entity_maker", {
+    targetname: "cruise_mech_maker",
+    origin: `${snap(0)} ${snap(0)} ${snap(MECH_FLOOR + 32)}`,
+    EntityTemplate: "cruise_mech_tpl",
+  });
+}
+// 机关状态机挂载点；gameplay_mech.nut 与 urban_random.nut 分属两个独立 logic_script
+doc.entity("logic_script", {
+  targetname: "cruise_mech_script",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  vscripts: "gameplay_mech",
+});
+
 // =====================================================================
 // 写出 + 可选编译
 // =====================================================================
@@ -1255,6 +1343,10 @@ writeFileSync(OUT, doc.toString(), "utf8");
   mkdirSync(dirname(nutPath), { recursive: true });
   writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
   console.log(`[cruise] VScript：${nutPath}`);
+  // R656：三关写入逐字节一致的机关脚本；打包 staging 的同名冲突校验依赖这一点
+  const mechPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "gameplay_mech.nut");
+  writeFileSync(mechPath, cruiseMechanismNut(), "utf8");
+  console.log(`[cruise] 机关 VScript：${mechPath}`);
 }
 // R358：自制海面白昼天空盒。只落到 <NAME>.assets/materials/skybox，由构建器在编译前
 // 统一部署、打包时收进 VPK。R653：生成阶段禁止直接写 GAME——正式游戏目录只读，

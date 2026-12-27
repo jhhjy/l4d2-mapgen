@@ -28,6 +28,8 @@ import { VmfDoc } from "./lib/vmf.mjs";
 import { ensureCloudMaterials } from "./lib/clouds.mjs";
 // R357：与其它五类共用同一份 VScript 随机事件层（门锁 / 灯光 / 刷尸 / 天气状态机）
 import { urbanRandomNut } from "./lib/vscript.mjs";
+// R656：新增可玩法机关层（顶层神殿「三印朝圣」顺序触发 + 守点奖励）
+import { skyisleMechanismNut } from "./lib/mechanisms.mjs";
 // R358：程序化日间天空盒（官方 8 套天空盒全是夜/黄昏/黎明，没有白天可用）
 import { ensureSkyMaterials, DAY_SKY_NAME } from "./lib/skybox.mjs";
 
@@ -517,6 +519,9 @@ PICKUP_POINTS.forEach(([px, py, pz], i) => {
     angles: "0 0 0",
     // 【R655 实拍回修】Must Exist(2)：保证每件补给必生成，不被导演随机池过滤
     spawnflags: "2",
+    // 【R656 实机修正】CWeaponSpawn::Spawn（itemweaponspawn.cpp:145-151）对 m_itemCount<=0
+    // 的投掷物槽（管雷/燃烧瓶）加 EF_NODRAW，实体存在但模型完全隐身；显式 count=1 才可见。
+    count: "1",
   });
 });
 
@@ -605,6 +610,95 @@ doc.entity("logic_script", {
   vscripts: "urban_random",
 });
 
+// ---------------------------------------------------------------------
+// R656 可玩法机关层：顶层神殿「三印朝圣」
+// 设计依据（详见 reports/r656_gameplay_mechanisms.md）：
+//   - 官方救援关的「阶段推进 + 明确提示 + 有限波次 + 事件后奖励」节奏；
+//   - 东(420,0) -> 北(0,420) -> 西(-420,0) 三枚信标按序触发（均为已验证空地），
+//     北印触发第一波 ForcePanicEvent，西印触发第二波并需原地守 5 秒；
+//   - 总时限 30 秒，超时全部信标复位可重开；完成只发一次奖励且不生成阻挡几何；
+//   - 三关共用同一坐标与同一份脚本字节，不改变台地/神殿/NAV 结构。
+// ---------------------------------------------------------------------
+const MECH_FLOOR = TIER[2].z;                 // 第三层台地顶面 288
+const MECH_Z0 = MECH_FLOOR + 36;              // 玩家原点参考高度
+const MECH_SEALS = [[420, 0], [0, 420], [-420, 0]];
+// 音效与状态机点实体：全部悬在神殿上方，不占刷体、不影响光照曝光
+doc.entity("ambient_generic", {
+  targetname: "sky_mech_alarm",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  message: "ambient/alarms/alarm1.wav",
+  health: "4", radius: "1100", spawnflags: "0", pitch: "100", volume: "0.8",
+});
+doc.entity("ambient_generic", {
+  targetname: "sky_mech_bell",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  message: "level/timer_bell.wav",
+  health: "3", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+});
+doc.entity("env_shake", {
+  targetname: "sky_mech_shake",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0)}`,
+  amplitude: "8", frequency: "75", duration: "1.4", radius: "1300", spawnflags: "1",
+});
+doc.entity("point_servercommand", {
+  targetname: "sky_mech_cmd",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0)}`,
+});
+// 三枚信标灯：东印初始蓝色（当前目标），北/西印琥珀（未激活）；
+// 颜色由机关 VScript 通过 NetProps 直写 m_clrRender + m_nBrightness 切换
+// （不能走 Color*Value 输入：会清零 alpha 导致精灵不可见）；完成时全部变绿。
+MECH_SEALS.forEach(([sx, sy], i) => {
+  doc.entity("env_sprite", {
+    targetname: `sky_mech_seal_${i}`,
+    origin: `${snap(sx)} ${snap(sy)} ${snap(MECH_FLOOR + 104)}`,
+    model: "sprites/light_glow03.vmt",
+    // 【R656 修正】必须显式写 renderamt 255；rendermode 用 5(Additive) 而不是 9(WorldGlow)：
+// 实机诊断证实 rm=9 时精灵实体 fx=80、无 EF_NODRAW 且颜色正确，但 PixelVisibility 路径在
+// 本图开阔天空下始终不出图；Additive 直接绘制精灵面片，可见性确定。
+    rendermode: "5",
+    rendercolor: i === 0 ? "64 196 255" : "255 160 48",
+    renderamt: "255",
+    scale: "1.2", spawnflags: "1",
+  });
+});
+// 奖励箱模板：4 件物品排在神殿南侧石板步道上（y=-300，三关均无刷体碰撞），
+// 落地高度 floor+8；只有 VScript 调 sky_mech_maker.ForceSpawn 才实例化。
+{
+  const rewardItems = [
+    // [类名, 沿 x 偏移]；AK47 + 弹药/急救/管雷（与现有 8 把枪梯度错开，作为试炼奖励）
+    ["weapon_rifle_ak47", -72],
+    ["weapon_ammo_spawn", -24],
+    ["weapon_first_aid_kit_spawn", 24],
+    ["weapon_pipe_bomb_spawn", 72],
+  ];
+  const tplKv = { targetname: "sky_mech_tpl", origin: `${snap(0)} ${snap(-300)} ${snap(MECH_FLOOR + 32)}` };
+  rewardItems.forEach(([cls, dx], i) => {
+    const nm = `sky_mech_reward_${i + 1}`;
+    const kv = {
+      targetname: nm,
+      origin: `${snap(dx)} ${snap(-300)} ${snap(MECH_FLOOR + 8)}`,
+      angles: "0 0 0",
+    };
+    // 补给生成器必须带 Must Exist(2)，避免被导演随机池过滤；
+    // 【R656 实机修正】管雷等投掷物必须写 count=1，否则 CWeaponSpawn 加 EF_NODRAW 隐身。
+    if (cls.endsWith("_spawn")) { kv.spawnflags = "2"; kv.count = "1"; }
+    doc.entity(cls, kv);
+    tplKv[`Template${String(i + 1).padStart(2, "0")}`] = nm;
+  });
+  doc.entity("point_template", tplKv);
+  doc.entity("env_entity_maker", {
+    targetname: "sky_mech_maker",
+    origin: `${snap(0)} ${snap(-300)} ${snap(MECH_FLOOR + 32)}`,
+    EntityTemplate: "sky_mech_tpl",
+  });
+}
+// 机关状态机挂载点；与 urban_random.nut 分属两个独立 logic_script
+doc.entity("logic_script", {
+  targetname: "sky_mech_script",
+  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
+  vscripts: "gameplay_mech",
+});
+
 // =====================================================================
 // 9) 写出 + 可选编译
 // =====================================================================
@@ -616,6 +710,10 @@ writeFileSync(OUT, doc.toString(), "utf8");
   mkdirSync(dirname(nutPath), { recursive: true });
   writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
   console.log(`[skyisle] VScript：${nutPath}`);
+  // R656：三关写入逐字节一致的机关脚本；打包 staging 的同名冲突校验依赖这一点
+  const mechPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "gameplay_mech.nut");
+  writeFileSync(mechPath, skyisleMechanismNut(), "utf8");
+  console.log(`[skyisle] 机关 VScript：${mechPath}`);
 }
 // R358：日间天空盒。R653 起只写 <NAME>.assets/materials/skybox，由构建器统一部署/打包，
 // 不在生成阶段直接写真实游戏 materials 目录（真实游戏保持只读）。

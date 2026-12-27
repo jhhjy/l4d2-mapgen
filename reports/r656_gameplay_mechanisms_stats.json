@@ -1,0 +1,1039 @@
+{
+  "round": "R656",
+  "title": "机关与可玩性升级（cruise/skyisle 两套 VScript 机关链）",
+  "generated_at": "2026-12-27T23:03:50+08:00",
+  "inputs": {
+    "latest_tests_json": "D:\\L4D2_Work\\_r656_work\\mech_tests\\mech_tests_latest.json",
+    "vpk_verify_json": "D:\\L4D2_Work\\_r656_work\\logs\\vpk_final_verify_r656.json",
+    "suite_log": "D:\\L4D2_Work\\_r656_work\\logs\\test_final_suite_r14.log"
+  },
+  "code_changes": [
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool/lib/mechanisms.mjs",
+      "bytes": 21165,
+      "sha256": "94ecb16d82026503ef68c3056bd58015fb5c8548d6fe39c3702456be60e773f8",
+      "lines": 606,
+      "file": "tool/lib/mechanisms.mjs",
+      "change": "新增：cruise/skyisle 两套机关 VScript 模板（状态机、ForcePanicEvent 波次、ForceSpawn 奖励、NetProps 信标调色 helper）"
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool/gen_cruise.mjs",
+      "bytes": 89512,
+      "sha256": "950d3bf787d0f60f4518516d4573dc6d80c2434eb55548255b70d938f0cfb829",
+      "lines": 1385,
+      "file": "tool/gen_cruise.mjs",
+      "change": "修改：机关实体、奖励模板、补给/奖励 count=1、env_sprite rendermode 5 + renderamt 255"
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool/gen_skyisle.mjs",
+      "bytes": 43210,
+      "sha256": "3a0452e3e63dbc0c4c88ee638580c52a8f0c6a17e06dd358ae7e814d050435f1",
+      "lines": 755,
+      "file": "tool/gen_skyisle.mjs",
+      "change": "修改：三印机关实体、奖励模板、补给/奖励 count=1、env_sprite rendermode 5 + renderamt 255"
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool/capture-game.ps1",
+      "bytes": 12129,
+      "sha256": "3333d08e053b25195fe27ad1d4da5a29fbb80a3317fa99567f2ab982ecb5d2ce",
+      "lines": 286,
+      "file": "tool/capture-game.ps1",
+      "change": "修改：抓图前切每显示器 DPI 感知，修复 150% 缩放下 1280x720 被裁成 853x480"
+    }
+  ],
+  "source_evidence": [
+    {
+      "claim": "CBaseEntity::SetRenderColor 调 m_clrRender.Init(r,g,b) 会把 alpha 清零；SetRenderAlpha 才写 alpha",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\baseentity.h",
+      "lines": "2608-2621"
+    },
+    {
+      "claim": "CSprite::SetColor 调 SetRenderColor(r,g,b)（不含 alpha）",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\sprite.h",
+      "lines": "157-165"
+    },
+    {
+      "claim": "CSprite Spawn 末尾 SetBrightness(GetRenderAlpha())；客户端 DrawModel 以 GetRenderBrightness()*instance.m_nAlpha 作为最终 alpha",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\sprite.cpp",
+      "lines": "257, 778-843"
+    },
+    {
+      "claim": "kRenderTransAdd = 5，用于 Additive 精灵绘制",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\public\\const.h",
+      "lines": "304-318"
+    },
+    {
+      "claim": "CInfoDirector::InputForcePanicEvent 调 OnMapInvokedPanicEvent(..., PANIC_EVENT_GENERIC_ALWAYS_ALLOW)",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director.cpp",
+      "lines": "8220-8223"
+    },
+    {
+      "claim": "SpawnMegaMob 的 m_megaMobDelayTimer 采样 RandomFloat(2.0f, 4.0f)",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombiemanager.cpp",
+      "lines": "1451"
+    },
+    {
+      "claim": "CWeaponSpawn 对 m_itemCount<=0 的 PRIMARY/GRENADES 槽加 EF_NODRAW，投掷物必须 VMF 写 count=1",
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "145-151"
+    }
+  ],
+  "builds": {
+    "cruise": {
+      "out_dir": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656",
+      "build_log": "D:\\L4D2_Work\\_r656_work\\logs\\build_cruise_r656f.log",
+      "build_log_meta": {
+        "bytes": 7048
+      },
+      "log_parse": {
+        "bsp_bytes": {
+          "cruise_c1": 10512472,
+          "cruise_c2": 10333716,
+          "cruise_c3": 10209312
+        },
+        "nav_header_warnings": [
+          {
+            "map": "cruise_c1",
+            "nav_header_bsp_bytes": 10512192,
+            "actual_bsp_bytes": 10512472,
+            "delta": 280
+          },
+          {
+            "map": "cruise_c2",
+            "nav_header_bsp_bytes": 10333436,
+            "actual_bsp_bytes": 10333716,
+            "delta": 280
+          },
+          {
+            "map": "cruise_c3",
+            "nav_header_bsp_bytes": 10209032,
+            "actual_bsp_bytes": 10209312,
+            "delta": 280
+          }
+        ],
+        "done_marker": true
+      },
+      "maps": [
+        {
+          "map": "cruise_c1",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c1.vmf",
+            "bytes": 747006,
+            "sha256": "2a81684e67ea2fedffdc02d0a2a95ba56d5f08a329d53b97d835b1c1822895a8"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c1.bsp",
+            "bytes": 10512472,
+            "sha256": "18d805ae719ca71d808ad981c78db4a1dc0d7ee979e5af9c390f3b39bfe1fe4f"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c1.nav",
+            "bytes": 918374,
+            "sha256": "563f10ee705ae7636d6ad6547d8c18f52e6ca26ad15bca36fbed4f813744865b"
+          }
+        },
+        {
+          "map": "cruise_c2",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c2.vmf",
+            "bytes": 679243,
+            "sha256": "4740871e71fdb44d47304174716f6f8de9cb2a9755579d541ae1118832b99029"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c2.bsp",
+            "bytes": 10333716,
+            "sha256": "cc5be6cc94519dca0304d62c34540ed7dd9fb92b781fcf1b2a93b7757fe2f761"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c2.nav",
+            "bytes": 838525,
+            "sha256": "f61bad6dcab1c7f347e009133e0d86b8c899226a0b710886bf6025460cbb1c09"
+          }
+        },
+        {
+          "map": "cruise_c3",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c3.vmf",
+            "bytes": 630892,
+            "sha256": "465aa9fbcb7a8c3381de991afe4aa1cc221717579f528dd2ba6ea10d28dd9456"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c3.bsp",
+            "bytes": 10209312,
+            "sha256": "f393b0f70323bbe3b52e66c3d998256929a7c28020619d47bac5e642844639e0"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_c3.nav",
+            "bytes": 624755,
+            "sha256": "6de4910b957277a3ad222d3c931cb567341c8e2ae989caf5839e9986456304b3"
+          }
+        }
+      ],
+      "vscript": {
+        "file": "cruise_c1.assets/scripts/vscripts/gameplay_mech.nut",
+        "bytes": 9054,
+        "sha256": "6201e47b06781a6f4e587f1f40515de3755f6f868f95d726dce6c910e64d72ae",
+        "three_maps_identical": true,
+        "has_set_sprite_rgba": true,
+        "has_brightness_255": true
+      },
+      "vpk": {
+        "file": "D:\\L4D2_Work\\_r656_work\\out_cruise_build_r656\\cruise_campaign.vpk",
+        "bytes": 41849895,
+        "sha256": "bde6fe7d518c3cb24a018c086c0bf5fcd2296d75f2d7ed708d86977526586c4f",
+        "verify": {
+          "size": 41849895,
+          "entries": 38,
+          "crc_ok": 38,
+          "all_crc_ok": true,
+          "compared_to_build_dir": 7,
+          "mismatch": 0,
+          "nav_count": 3,
+          "bsp_magic_ok_all": true,
+          "vscript": [
+            {
+              "name": "scripts/vscripts/urban_random.nut",
+              "bytes": 5630,
+              "crcOk": true,
+              "sha256": "5a9bf75c810554ca883a33278b8ed43750f35a007873a61dbc3139f2f36aeb9b"
+            },
+            {
+              "name": "scripts/vscripts/gameplay_mech.nut",
+              "bytes": 9054,
+              "crcOk": true,
+              "sha256": "6201e47b06781a6f4e587f1f40515de3755f6f868f95d726dce6c910e64d72ae",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c1.assets/scripts/vscripts/gameplay_mech.nut",
+              "diskMatch": true,
+              "hasSetSpriteRGBA": true,
+              "hasBrightness255": true,
+              "hasClrRender": true
+            }
+          ],
+          "maps": [
+            {
+              "name": "maps/cruise_c3.nav",
+              "bytes": 624755,
+              "crcOk": true,
+              "sha256": "6de4910b957277a3ad222d3c931cb567341c8e2ae989caf5839e9986456304b3",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c3.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/cruise_c2.nav",
+              "bytes": 838525,
+              "crcOk": true,
+              "sha256": "f61bad6dcab1c7f347e009133e0d86b8c899226a0b710886bf6025460cbb1c09",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c2.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/cruise_c1.nav",
+              "bytes": 918374,
+              "crcOk": true,
+              "sha256": "563f10ee705ae7636d6ad6547d8c18f52e6ca26ad15bca36fbed4f813744865b",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c1.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/cruise_c3.bsp",
+              "bytes": 10209312,
+              "crcOk": true,
+              "sha256": "f393b0f70323bbe3b52e66c3d998256929a7c28020619d47bac5e642844639e0",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c3.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/cruise_c2.bsp",
+              "bytes": 10333716,
+              "crcOk": true,
+              "sha256": "cc5be6cc94519dca0304d62c34540ed7dd9fb92b781fcf1b2a93b7757fe2f761",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c2.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/cruise_c1.bsp",
+              "bytes": 10512472,
+              "crcOk": true,
+              "sha256": "18d805ae719ca71d808ad981c78db4a1dc0d7ee979e5af9c390f3b39bfe1fe4f",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_cruise_build_r656/cruise_c1.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/credits.bsp",
+              "bytes": 1398632,
+              "crcOk": true,
+              "sha256": "cdda253ee964d71554d7454c395bac3f8dfae3b9232833d024e37cfa952a19b7",
+              "bspMagicOk": true
+            }
+          ],
+          "materials_count": 27
+        }
+      }
+    },
+    "skyisle": {
+      "out_dir": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656",
+      "build_log": "D:\\L4D2_Work\\_r656_work\\logs\\build_skyisle_r656h.log",
+      "build_log_meta": {
+        "bytes": 7092
+      },
+      "log_parse": {
+        "bsp_bytes": {
+          "skyisle_c1": 3740984,
+          "skyisle_c2": 3932592,
+          "skyisle_c3": 3611756
+        },
+        "nav_header_warnings": [
+          {
+            "map": "skyisle_c1",
+            "nav_header_bsp_bytes": 3740748,
+            "actual_bsp_bytes": 3740984,
+            "delta": 236
+          },
+          {
+            "map": "skyisle_c2",
+            "nav_header_bsp_bytes": 3932360,
+            "actual_bsp_bytes": 3932592,
+            "delta": 232
+          },
+          {
+            "map": "skyisle_c3",
+            "nav_header_bsp_bytes": 3611524,
+            "actual_bsp_bytes": 3611756,
+            "delta": 232
+          }
+        ],
+        "done_marker": true
+      },
+      "maps": [
+        {
+          "map": "skyisle_c1",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c1.vmf",
+            "bytes": 360915,
+            "sha256": "a9df935742c4a809dbb9098f37c06b94c0ca736464f85cfba57887ef755885a0"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c1.bsp",
+            "bytes": 3740984,
+            "sha256": "e842d5597b850827dc176bebeaaa65d42bc2dfe3e911a20afe4bb1e597134bf4"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c1.nav",
+            "bytes": 2078067,
+            "sha256": "55cef7edb69cf3cc29eb1cc83f797d5b92768eb9ba078a444f6b71b72ff48295"
+          }
+        },
+        {
+          "map": "skyisle_c2",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c2.vmf",
+            "bytes": 361252,
+            "sha256": "ffcfef0dff522097dd7ddd0e7b9208b3504d24f257c440d5f2bba5b84c88f173"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c2.bsp",
+            "bytes": 3932592,
+            "sha256": "0e835a31a0397941aa682c648ac5b6b39249afff47d0554154bc4f406049ec0a"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c2.nav",
+            "bytes": 3244088,
+            "sha256": "476aaabeed5112b9843f5ff5af82c3a72b5bc475d039fb1e472e62ac8331b946"
+          }
+        },
+        {
+          "map": "skyisle_c3",
+          "vmf": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c3.vmf",
+            "bytes": 360675,
+            "sha256": "0f39bc6aef745651bcb3b2dabbf103c71c50b39cd3221f04e0e4178779c1b710"
+          },
+          "bsp": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c3.bsp",
+            "bytes": 3611756,
+            "sha256": "202d81e6d2a7858d1f5784577fd8357de75df4d4fe684c9b7be01b0b5153d862"
+          },
+          "nav": {
+            "path": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_c3.nav",
+            "bytes": 2113977,
+            "sha256": "06710c8fa12170d7f5dc246475ae0f1f62f63a9939a0892e8331b0047a94df76"
+          }
+        }
+      ],
+      "vscript": {
+        "file": "skyisle_c1.assets/scripts/vscripts/gameplay_mech.nut",
+        "bytes": 9805,
+        "sha256": "cd90dabceed875b5cbae27309fcf18350eab60da074e684f3042da75b62cf9d0",
+        "three_maps_identical": true,
+        "has_set_sprite_rgba": true,
+        "has_brightness_255": true
+      },
+      "vpk": {
+        "file": "D:\\L4D2_Work\\_r656_work\\out_skyisle_build_r656\\skyisle_campaign.vpk",
+        "bytes": 22237814,
+        "sha256": "9a877354482d22865b7a08fa9902f1ba0894ea7fbc24d50e07602f49c3f1eea1",
+        "verify": {
+          "size": 22237814,
+          "entries": 28,
+          "crc_ok": 28,
+          "all_crc_ok": true,
+          "compared_to_build_dir": 7,
+          "mismatch": 0,
+          "nav_count": 3,
+          "bsp_magic_ok_all": true,
+          "vscript": [
+            {
+              "name": "scripts/vscripts/urban_random.nut",
+              "bytes": 5630,
+              "crcOk": true,
+              "sha256": "5a9bf75c810554ca883a33278b8ed43750f35a007873a61dbc3139f2f36aeb9b"
+            },
+            {
+              "name": "scripts/vscripts/gameplay_mech.nut",
+              "bytes": 9805,
+              "crcOk": true,
+              "sha256": "cd90dabceed875b5cbae27309fcf18350eab60da074e684f3042da75b62cf9d0",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c1.assets/scripts/vscripts/gameplay_mech.nut",
+              "diskMatch": true,
+              "hasSetSpriteRGBA": true,
+              "hasBrightness255": true,
+              "hasClrRender": true
+            }
+          ],
+          "maps": [
+            {
+              "name": "maps/skyisle_c3.nav",
+              "bytes": 2113977,
+              "crcOk": true,
+              "sha256": "06710c8fa12170d7f5dc246475ae0f1f62f63a9939a0892e8331b0047a94df76",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c3.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/skyisle_c2.nav",
+              "bytes": 3244088,
+              "crcOk": true,
+              "sha256": "476aaabeed5112b9843f5ff5af82c3a72b5bc475d039fb1e472e62ac8331b946",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c2.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/skyisle_c1.nav",
+              "bytes": 2078067,
+              "crcOk": true,
+              "sha256": "55cef7edb69cf3cc29eb1cc83f797d5b92768eb9ba078a444f6b71b72ff48295",
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c1.nav",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/skyisle_c3.bsp",
+              "bytes": 3611756,
+              "crcOk": true,
+              "sha256": "202d81e6d2a7858d1f5784577fd8357de75df4d4fe684c9b7be01b0b5153d862",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c3.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/skyisle_c2.bsp",
+              "bytes": 3932592,
+              "crcOk": true,
+              "sha256": "0e835a31a0397941aa682c648ac5b6b39249afff47d0554154bc4f406049ec0a",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c2.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/skyisle_c1.bsp",
+              "bytes": 3740984,
+              "crcOk": true,
+              "sha256": "e842d5597b850827dc176bebeaaa65d42bc2dfe3e911a20afe4bb1e597134bf4",
+              "bspMagicOk": true,
+              "diskPath": "D:/L4D2_Work/_r656_work/out_skyisle_build_r656/skyisle_c1.bsp",
+              "diskMatch": true
+            },
+            {
+              "name": "maps/credits.bsp",
+              "bytes": 1398632,
+              "crcOk": true,
+              "sha256": "cdda253ee964d71554d7454c395bac3f8dfae3b9232833d024e37cfa952a19b7",
+              "bspMagicOk": true
+            }
+          ],
+          "materials_count": 17
+        }
+      }
+    }
+  },
+  "tests": {
+    "runner": "D:\\L4D2_Work\\_r656_work\\run_r656_mech_tests.py",
+    "probe_template": "D:\\L4D2_Work\\_r656_work\\r656_mech_probe_template.nut",
+    "result_json": "D:\\L4D2_Work\\_r656_work\\mech_tests\\mech_tests_latest.json",
+    "result_json_copy": "D:\\L4D2_Work\\_r656_work\\mech_tests\\mech_tests_20261227_224947.json",
+    "suite_log": "D:\\L4D2_Work\\_r656_work\\logs\\test_final_suite_r14.log",
+    "suite_log_meta": {
+      "path": "D:\\L4D2_Work\\_r656_work\\logs\\test_final_suite_r14.log",
+      "bytes": 3293,
+      "sha256": "255d94b8a2fa9c086af116698dbbd6f19dbbdca0e20c6765e9e44193f8d085f3",
+      "lines": 45
+    },
+    "timestamp": "20261227_224947",
+    "suite_pass": true,
+    "scenario_count": 6,
+    "scenarios_passed": 6,
+    "checks_total": 67,
+    "checks_passed": 67,
+    "all_checks_pass": true,
+    "total_seconds": 403.1,
+    "addons_restored": 13,
+    "residual_process": [],
+    "scenarios": [
+      {
+        "scenario": "cruise_success",
+        "type": "cruise",
+        "map": "cruise_c1",
+        "seconds": 80.4,
+        "all_pass": true,
+        "checks_total": 14,
+        "checks_passed": 14,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "active_once": true,
+          "wave1_fired": true,
+          "wave2_fired": true,
+          "wave1_infected_gt0": true,
+          "wave2_infected_gt0": true,
+          "post_done_still_ge4": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ],
+          "wave_infected": [
+            [
+              40
+            ],
+            [
+              42
+            ]
+          ],
+          "post_done_reward": [
+            4
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [
+          {
+            "label": "cruise_success_start",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_cruise_success_start.png",
+            "bytes": 2416269,
+            "rc": 0
+          },
+          {
+            "label": "cruise_success_active",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\02_cruise_success_active.png",
+            "bytes": 2204516,
+            "rc": 0
+          },
+          {
+            "label": "cruise_success_done",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\03_cruise_success_done.png",
+            "bytes": 2462838,
+            "rc": 0
+          }
+        ],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\cruise_success_console.log",
+        "key_log_line_count": 24,
+        "key_log_lines": [
+          "[R656][CRUISE] script_loaded",
+          "[R656][CRUISE] state=IDLE ready=1 center=0,0,208 hold=16",
+          "R656P_EVT tag=pre_outside scenario=cruise_success host=-200,0,244 total=0 detail=",
+          "R656P_EVT tag=start_view scenario=cruise_success host=-200,0,208.031 total=0 detail=",
+          "R656P_ENT tag=start_view cruise_mech_beacon@0,0,304[fx=80,clr=-13590273,rm=5,br=255,sc=1.4,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=start",
+          "R656P_EVT tag=entered scenario=cruise_success host=-100,0,244 total=0 detail=",
+          "[R656][CRUISE] state=ACTIVE hold=0 waves=0",
+          "[R656][CRUISE] wave=1 fired hold=1",
+          "R656P_EVT tag=active_view scenario=cruise_success host=-100,0,244 total=0 detail=",
+          "R656P_ENT tag=active_view cruise_mech_beacon@0,0,304[fx=80,clr=-13612801,rm=5,br=255,sc=1.4,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=active",
+          "[R656][CRUISE] wave=1 infected=40",
+          "R656P_EVT tag=after_wave1_check scenario=cruise_success host=-100,0,244 total=0 detail=",
+          "[R656][CRUISE] wave=2 fired hold=8.06667",
+          "[R656][CRUISE] wave=2 infected=42",
+          "[R656][CRUISE] state=DONE hold=16.0667 waves=2",
+          "[R656][CRUISE] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "R656P_CLEAR_INFECTED n=40",
+          "R656P_EVT tag=done_check scenario=cruise_success host=-200,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_SHOT tag=done",
+          "R656P_EVT tag=final_check scenario=cruise_success host=-100,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_EVT tag=post_done_18s scenario=cruise_success host=-100,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=cruise_success ok=1"
+        ]
+      },
+      {
+        "scenario": "cruise_reset",
+        "type": "cruise",
+        "map": "cruise_c2",
+        "seconds": 75.4,
+        "all_pass": true,
+        "checks_total": 11,
+        "checks_passed": 11,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "active_twice": true,
+          "reset_left_zone": true,
+          "reward_zero_after_reset": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ],
+          "reward_after_reset": [
+            0
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\cruise_reset_console.log",
+        "key_log_line_count": 23,
+        "key_log_lines": [
+          "[R656][CRUISE] script_loaded",
+          "[R656][CRUISE] state=IDLE ready=1 center=0,0,208 hold=16",
+          "R656P_EVT tag=pre_outside scenario=cruise_reset host=-200,0,244 total=0 detail=",
+          "R656P_EVT tag=entered scenario=cruise_reset host=0,0,244 total=0 detail=",
+          "[R656][CRUISE] state=ACTIVE hold=0 waves=0",
+          "[R656][CRUISE] wave=1 fired hold=1",
+          "R656P_EVT tag=before_leave scenario=cruise_reset host=0,0,228 total=0 detail=",
+          "R656P_EVT tag=left_zone scenario=cruise_reset host=-200,0,244 total=0 detail=",
+          "[R656][CRUISE] wave=1 infected=40",
+          "[R656][CRUISE] state=RESET reason=left_zone resets=1",
+          "R656P_EVT tag=after_reset scenario=cruise_reset host=-200,0,244 total=0 detail=",
+          "R656P_EVT tag=retry_ready scenario=cruise_reset host=-200,0,244 total=0 detail=",
+          "R656P_EVT tag=reentered scenario=cruise_reset host=-100,0,244 total=0 detail=",
+          "[R656][CRUISE] state=ACTIVE hold=0 waves=0",
+          "[R656][CRUISE] wave=1 fired hold=1",
+          "[R656][CRUISE] wave=1 infected=40",
+          "[R656][CRUISE] wave=2 fired hold=8",
+          "[R656][CRUISE] wave=2 infected=42",
+          "[R656][CRUISE] state=DONE hold=16 waves=2",
+          "[R656][CRUISE] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "R656P_EVT tag=done_check scenario=cruise_reset host=-100,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_EVT tag=final_check scenario=cruise_reset host=-100,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=cruise_reset ok=1"
+        ]
+      },
+      {
+        "scenario": "cruise_ch3",
+        "type": "cruise",
+        "map": "cruise_c3",
+        "seconds": 60.8,
+        "all_pass": true,
+        "checks_total": 10,
+        "checks_passed": 10,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "active_once": true,
+          "wave1_wave2_infected_gt0": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ],
+          "wave_infected": [
+            [
+              40
+            ],
+            [
+              40
+            ]
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [
+          {
+            "label": "cruise_ch3_done",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_cruise_ch3_done.png",
+            "bytes": 2125432,
+            "rc": 0
+          }
+        ],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\cruise_ch3_console.log",
+        "key_log_line_count": 17,
+        "key_log_lines": [
+          "[R656][CRUISE] script_loaded",
+          "[R656][CRUISE] state=IDLE ready=1 center=0,0,208 hold=16",
+          "R656P_EVT tag=pre_outside scenario=cruise_ch3 host=-200,0,244 total=0 detail=",
+          "R656P_EVT tag=entered scenario=cruise_ch3 host=-100,0,244 total=0 detail=",
+          "[R656][CRUISE] state=ACTIVE hold=0 waves=0",
+          "[R656][CRUISE] wave=1 fired hold=1",
+          "[R656][CRUISE] wave=1 infected=40",
+          "[R656][CRUISE] wave=2 fired hold=8.06667",
+          "[R656][CRUISE] wave=2 infected=40",
+          "[R656][CRUISE] state=DONE hold=16.1333 waves=2",
+          "[R656][CRUISE] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "R656P_CLEAR_INFECTED n=40",
+          "R656P_EVT tag=done_check scenario=cruise_ch3 host=-200,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_ENT tag=done_view cruise_mech_beacon@0,0,304[fx=80,clr=-8847520,rm=5,br=255,sc=1.4,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=done",
+          "R656P_EVT tag=final_check scenario=cruise_ch3 host=-100,0,244 total=4 detail=weapon_rifle:1,weapon_ammo_spawn:1,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=cruise_ch3 ok=1"
+        ]
+      },
+      {
+        "scenario": "sky_success",
+        "type": "skyisle",
+        "map": "skyisle_c1",
+        "seconds": 64.6,
+        "all_pass": true,
+        "checks_total": 11,
+        "checks_passed": 11,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "s1_s2_s3_once": true,
+          "order_guard_no_early_s1": true,
+          "wave1_wave2_infected_gt0": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ],
+          "wave_infected": [
+            [
+              38
+            ],
+            [
+              30
+            ]
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [
+          {
+            "label": "sky_success_east",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_sky_success_east.png",
+            "bytes": 1733665,
+            "rc": 0
+          },
+          {
+            "label": "sky_success_north",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\02_sky_success_north.png",
+            "bytes": 1921229,
+            "rc": 0
+          },
+          {
+            "label": "sky_success_west",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\03_sky_success_west.png",
+            "bytes": 1804005,
+            "rc": 0
+          },
+          {
+            "label": "sky_success_reward",
+            "ok": true,
+            "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\04_sky_success_reward.png",
+            "bytes": 2238486,
+            "rc": 0
+          }
+        ],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\sky_success_console.log",
+        "key_log_line_count": 33,
+        "key_log_lines": [
+          "[R656][SKY] script_loaded",
+          "[R656][SKY] state=IDLE ready=1 seals=3 limit=30 hold=5",
+          "R656P_EVT tag=initial_center scenario=sky_success host=0,0,324 total=0 detail=",
+          "R656P_EVT tag=wrong_north scenario=sky_success host=0,420,324 total=0 detail=",
+          "R656P_EVT tag=wrong_west scenario=sky_success host=-420,0,324 total=0 detail=",
+          "R656P_EVT tag=east_enter scenario=sky_success host=420,0,324 total=0 detail=",
+          "[R656][SKY] state=S1 seal=1 waves=0 deadline_set=1",
+          "R656P_EVT tag=s1_view scenario=sky_success host=260,0,324 total=0 detail=",
+          "R656P_EVT tag=east_shot scenario=sky_success host=260,0,288.031 total=0 detail=",
+          "R656P_ENT tag=east_shot sky_mech_seal_0@416,0,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_1@0,416,400[fx=80,clr=-15296,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_2@-416,0,400[fx=80,clr=-13590273,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=east",
+          "R656P_EVT tag=north_enter scenario=sky_success host=0,420,324 total=0 detail=",
+          "[R656][SKY] state=S2 seal=2 waves=1",
+          "R656P_EVT tag=s2_view scenario=sky_success host=0,260,324 total=0 detail=",
+          "R656P_EVT tag=north_shot scenario=sky_success host=0,260,288.031 total=0 detail=",
+          "R656P_ENT tag=north_shot sky_mech_seal_0@416,0,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_1@0,416,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_2@-416,0,400[fx=80,clr=-15296,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=north",
+          "[R656][SKY] wave=1 infected=38",
+          "R656P_EVT tag=west_enter scenario=sky_success host=-420,0,324 total=0 detail=",
+          "[R656][SKY] state=S3 seal=3 waves=2 hold=0",
+          "R656P_EVT tag=s3_hold_view scenario=sky_success host=-300,0,324 total=0 detail=",
+          "R656P_EVT tag=west_shot scenario=sky_success host=-300,0,302.222 total=0 detail=",
+          "R656P_ENT tag=west_shot sky_mech_seal_0@416,0,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_1@0,416,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_2@-416,0,400[fx=80,clr=-12528897,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=west",
+          "[R656][SKY] state=DONE seal=3 waves=2 hold=5",
+          "[R656][SKY] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "[R656][SKY] wave=2 infected=30",
+          "R656P_CLEAR_INFECTED n=30",
+          "R656P_EVT tag=done_reward_view scenario=sky_success host=0,-150,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_ENT tag=reward_view sky_mech_seal_0@416,0,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_1@0,416,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];sky_mech_seal_2@-416,0,400[fx=80,clr=-8847520,rm=5,br=255,sc=1.2,mdl=sprites/light_glow03.vmt];",
+          "R656P_SHOT tag=reward",
+          "R656P_EVT tag=final_check scenario=sky_success host=0,-150,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=sky_success ok=1"
+        ]
+      },
+      {
+        "scenario": "sky_timeout",
+        "type": "skyisle",
+        "map": "skyisle_c2",
+        "seconds": 75.5,
+        "all_pass": true,
+        "checks_total": 11,
+        "checks_passed": 11,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "timeout_reset": true,
+          "s1_twice": true,
+          "done_after_restart": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\sky_timeout_console.log",
+        "key_log_line_count": 21,
+        "key_log_lines": [
+          "[R656][SKY] script_loaded",
+          "[R656][SKY] state=IDLE ready=1 seals=3 limit=30 hold=5",
+          "R656P_EVT tag=enter_east scenario=sky_timeout host=420,0,324 total=0 detail=",
+          "[R656][SKY] state=S1 seal=1 waves=0 deadline_set=1",
+          "R656P_EVT tag=leave_seals scenario=sky_timeout host=0,0,324 total=0 detail=",
+          "[R656][SKY] state=RESET reason=timeout resets=1",
+          "R656P_EVT tag=after_timeout scenario=sky_timeout host=0,0,324 total=0 detail=",
+          "R656P_EVT tag=restart_east scenario=sky_timeout host=420,0,324 total=0 detail=",
+          "[R656][SKY] state=S1 seal=1 waves=0 deadline_set=1",
+          "R656P_EVT tag=restart_north scenario=sky_timeout host=0,420,324 total=0 detail=",
+          "[R656][SKY] state=S2 seal=2 waves=1",
+          "R656P_EVT tag=restart_west scenario=sky_timeout host=-420,0,324 total=0 detail=",
+          "[R656][SKY] state=S3 seal=3 waves=2 hold=0",
+          "R656P_EVT tag=holding_west scenario=sky_timeout host=-300,0,324 total=0 detail=",
+          "[R656][SKY] wave=1 infected=0",
+          "[R656][SKY] state=DONE seal=3 waves=2 hold=5",
+          "[R656][SKY] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "[R656][SKY] wave=2 infected=0",
+          "R656P_EVT tag=done_check scenario=sky_timeout host=-300,0,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_EVT tag=final_check scenario=sky_timeout host=-300,0,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=sky_timeout ok=1"
+        ]
+      },
+      {
+        "scenario": "sky_holdreset",
+        "type": "skyisle",
+        "map": "skyisle_c3",
+        "seconds": 46.4,
+        "all_pass": true,
+        "checks_total": 10,
+        "checks_passed": 10,
+        "checks": {
+          "no_console_bad": true,
+          "probe_done": true,
+          "shots_ok": true,
+          "script_loaded": true,
+          "script_ready": true,
+          "pre_reward_zero": true,
+          "final_reward_ge4": true,
+          "vs_reward_pass": true,
+          "hold_reset_logged": true,
+          "done_after_hold": true
+        },
+        "info": {
+          "reward_entities_log": [
+            4
+          ]
+        },
+        "precheck_bad": [],
+        "console_bad": [],
+        "error": "",
+        "shots": [],
+        "console_log": "D:\\L4D2_Work\\_r656_work\\mech_tests\\logs\\sky_holdreset_console.log",
+        "key_log_line_count": 19,
+        "key_log_lines": [
+          "[R656][SKY] script_loaded",
+          "[R656][SKY] state=IDLE ready=1 seals=3 limit=30 hold=5",
+          "R656P_EVT tag=enter_east scenario=sky_holdreset host=420,0,324 total=0 detail=",
+          "[R656][SKY] state=S1 seal=1 waves=0 deadline_set=1",
+          "R656P_EVT tag=enter_north scenario=sky_holdreset host=0,420,324 total=0 detail=",
+          "[R656][SKY] state=S2 seal=2 waves=1",
+          "R656P_EVT tag=enter_west scenario=sky_holdreset host=-420,0,324 total=0 detail=",
+          "[R656][SKY] state=S3 seal=3 waves=2 hold=0",
+          "R656P_EVT tag=left_west scenario=sky_holdreset host=0,0,324 total=0 detail=",
+          "[R656][SKY] hold=reset reason=left_west_seal",
+          "R656P_EVT tag=after_leave scenario=sky_holdreset host=0,0,324 total=0 detail=",
+          "R656P_EVT tag=back_west scenario=sky_holdreset host=-300,0,324 total=0 detail=",
+          "[R656][SKY] wave=1 infected=0",
+          "[R656][SKY] wave=2 infected=0",
+          "[R656][SKY] state=DONE seal=3 waves=2 hold=5.06667",
+          "[R656][SKY] state=DONE reward_spawn_requested=1 reward_entities=4 result=PASS",
+          "R656P_EVT tag=done_check scenario=sky_holdreset host=-300,0,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_EVT tag=final_check scenario=sky_holdreset host=-300,0,324 total=5 detail=weapon_rifle_ak47:1,weapon_ammo_spawn:2,weapon_first_aid_kit_spawn:1,weapon_pipe_bomb_spawn:1,",
+          "R656P_DONE scenario=sky_holdreset ok=1"
+        ]
+      }
+    ]
+  },
+  "visual_review": {
+    "reviewer": "主代理直接 Read 目检，不只看日志",
+    "images": [
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_cruise_success_start.png",
+        "bytes": 2416269,
+        "sha256": "9592ace690cb9372c936dee3a15192e6880aad7114f62eb545bfec1b59773f20",
+        "file": "01_cruise_success_start.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\02_cruise_success_active.png",
+        "bytes": 2204516,
+        "sha256": "111c92cc7d7cf6fb2997c687b4732cf3e316943965e16bc0f99a622603fd6310",
+        "file": "02_cruise_success_active.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\03_cruise_success_done.png",
+        "bytes": 2462838,
+        "sha256": "6918a5375c0fea680d34a6cc75357686cdd06b5a8a01f50ef8944d31ccc18e7d",
+        "file": "03_cruise_success_done.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_cruise_ch3_done.png",
+        "bytes": 2125432,
+        "sha256": "3cdd26abc46deb77f8c1695e83e75dcbf6e3baf1593c79c099bdf431a8d35d68",
+        "file": "01_cruise_ch3_done.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\01_sky_success_east.png",
+        "bytes": 1733665,
+        "sha256": "69d96bf8839b1a2be170ff57ff9fdef4d59ae9e5df944de5800f8308ed6942c6",
+        "file": "01_sky_success_east.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\02_sky_success_north.png",
+        "bytes": 1921229,
+        "sha256": "caad6c760cbf9b2ba986e955aab76cd1dcdf3ac9d1ce8e76db43d8dbb64755fc",
+        "file": "02_sky_success_north.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\03_sky_success_west.png",
+        "bytes": 1804005,
+        "sha256": "ba0dcb0d2048513f9bd52fbf03584cb2dcf1e0e1b48619e52c5c245ac3c09a0b",
+        "file": "03_sky_success_west.png"
+      },
+      {
+        "path": "D:\\L4D2_Work\\_r656_work\\mech_tests\\shots\\04_sky_success_reward.png",
+        "bytes": 2238486,
+        "sha256": "1f09fa25b9aae8211d13573473ca33aaf51f79e2cea76c5afb513f158cbe2072",
+        "file": "04_sky_success_reward.png"
+      }
+    ],
+    "count": 8,
+    "review_points": {
+      "01_cruise_success_start.png": "1280x720 全幅；二层中央走廊楼梯口，暖色光环境，HUD 正常，无黑屏/裁切",
+      "02_cruise_success_active.png": "1280x720 全幅；走廊墙面与楼梯被红色信标光晕染色，左下两条 [CRUISE] 提示清晰",
+      "03_cruise_success_done.png": "1280x720 全幅；楼梯区变绿色，地面可见步枪/急救包/管雷/弹药 4 件奖励与 [CRUISE] 空投提示",
+      "01_cruise_ch3_done.png": "1280x720 全幅；第三关同样绿色完成光与 4 件奖励落点，HUD 提示 [CRUISE] Airdrop secured",
+      "01_sky_success_east.png": "1280x720 全幅；东印完成后绿色光晕悬于准星上方，HUD 显示 Seal 1/3 awakened",
+      "02_sky_success_north.png": "1280x720 全幅；北印完成后绿色光晕可见，HUD 显示 Seal 2/3 awakened 与尸潮提示",
+      "03_sky_success_west.png": "1280x720 全幅；西印守点阶段黄色光晕可见，HUD 显示 Final seal - hold 5 seconds",
+      "04_sky_success_reward.png": "1280x720 全幅；奖励区可见 AK47、弹药堆、急救包、管雷与完成提示"
+    },
+    "result": "8/8 已目检通过"
+  },
+  "risks": [
+    {
+      "id": "R656-RISK-1",
+      "item": "NAV 沿用 R655，未重新 nav_generate",
+      "detail": "机关层只加点实体/VScript，不改几何与主路径；构建器对 6 张图提示 NAV 头记录的 BSP 字节数比新 BSP 小 232–280 B。",
+      "evidence": "logs/build_cruise_r656f.log、logs/build_skyisle_r656h.log 与 builds.*.log_parse.nav_header_warnings",
+      "impact": "6 场景实机与 VPK 挂载均正常加载，不阻塞 R656；下次正式重生成 NAV 时消除字节数口径差。"
+    },
+    {
+      "id": "R656-RISK-2",
+      "item": "maze/bridge 投掷物 spawn 仍未补 count=1",
+      "detail": "本轮只改了 cruise/skyisle 生成器与两套机关奖励；make_maze_alone.py / make_bridge_alone.py 的 weapon_pipe_bomb_spawn / weapon_molotov_spawn 仍缺 count=1，存在 CWeaponSpawn 对 m_itemCount<=0 加 EF_NODRAW 的隐患。",
+      "impact": "未在本轮验证；留待后续图类精修时处理，不在 R656 宣称修复。"
+    },
+    {
+      "id": "R656-RISK-3",
+      "item": "city_tower.mjs / metro.mjs 的 env_sprite 仍 rendermode 9 且无 renderamt",
+      "detail": "本轮未改这两类图的精灵实体，未复核是否同样受 WorldGlow / alpha=0 影响。",
+      "impact": "不阻塞 R656，已披露。"
+    },
+    {
+      "id": "R656-RISK-4",
+      "item": "tool/lib/vpk.mjs readEntry 不传 onChunk 时复用 4MB 缓冲",
+      "detail": "本轮终检发现：readEntry(vpk,e) 不带回调时 chunks.push(buf) 保存的是同一底层缓冲，大于 4MB 的条目返回内容会被最后一块覆盖（CRC 仍按真实读取计算为真）。本轮用 onChunk 流式哈希完成终检；未改公共库。",
+      "impact": "现有调用方大多只列目录；若后续有 >4MB 条目内容提取需求，需修复该库或统一传 onChunk。"
+    },
+    {
+      "id": "R656-RISK-5",
+      "item": "探针场景限制",
+      "detail": "实机使用单人主机 + director_no_survivor_bots 1 + sb_stop 1 + god 1 + sv_infinite_ammo 1；sky_timeout 与 sky_holdreset 的波次感染统计为 0，这两场景只验证超时/离印复位重开与不重复发奖，不用于证明尸潮数量。",
+      "impact": "波次实兵数 >0 的证据来自 cruise_success(40/42)、cruise_ch3(40/40)、sky_success(38/30)。"
+    }
+  ],
+  "summary": {
+    "scenarios_passed": "6/6",
+    "checks_passed": "67/67",
+    "total_test_seconds": 403.1,
+    "images_reviewed": "8/8",
+    "cruise_vpk_bytes": 41849895,
+    "skyisle_vpk_bytes": 22237814
+  }
+}

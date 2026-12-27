@@ -102,9 +102,19 @@ public class Win32Api
 
     [DllImport("user32.dll")]
     public static extern bool IsWindow(IntPtr hWnd);
+
+    // 【R656 修复】Windows 缩放 150% 时，未声明 DPI 感知的 PowerShell 进程调用
+    // GetWindowRect 会拿到逻辑尺寸（1280x720 窗口变成 853x480），而 PrintWindow
+    // 按物理像素把 1280x720 画面往 853x480 位图里画，结果只剩左上角裁切、准星不居中。
+    // 这里把当前线程切到 PER_MONITOR_AWARE_V2(-4)，GetWindowRect 才返回真实物理尺寸。
+    [DllImport("user32.dll")]
+    public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpiContext);
 }
 '@
 }
+# 在抓图前切到每显示器 DPI 感知（-4 = DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2）
+# 旧版 Windows 若无该 API 则忽略错误，保持原行为不崩溃。
+try { [void][Win32Api]::SetThreadDpiAwarenessContext([IntPtr](-4)) } catch { }
 
 # ---------- 3. 找游戏窗口 ----------
 function Get-GameWindow {
