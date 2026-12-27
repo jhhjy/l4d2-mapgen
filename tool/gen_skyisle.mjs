@@ -477,62 +477,85 @@ for (const [zx, zy, zz] of ZSPAWN) {
   });
 }
 
-// 【R364 M1-09b】这把枪原先只放在出生点 +128，全图仅此一把；改由下方 GUN_POINTS 按层分配。
-doc.entity("weapon_ammo_spawn", { origin: `${snap(SPAWN[0] - 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0" });
-doc.entity("weapon_item_spawn", {
-  origin: `${snap(SPAWN[0])} ${snap(SPAWN[1] + 96)} ${snap(SPAWN[2])}`,
-  angles: "0 0 0",
-  item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
-  item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
-  item13: "1", item14: "1", item15: "1",
-});
+// 【R364 M1-09b】出生点这箱弹药保留作起步补给（原通用 weapon_item_spawn 见 R655 修正）。
+doc.entity("weapon_ammo_spawn", { origin: `${snap(SPAWN[0] - 128)} ${snap(SPAWN[1])} ${snap(SPAWN[2])}`, angles: "0 0 0", spawnflags: "2" });
 
-// 【R363 M1-09】道具/武器刷新同规格。
-// 为什么加：实测原五类每关 weapon_* 实体 37–117 个，本类此前只有 3 个
-// （1 把步枪 + 1 箱弹药 + 1 个通用点），进图后几乎没有补给，和五类不是一个规格。
-// 只加实体、不动几何；点位全部落在三层台地面或石板步道上，z 抬 8 避开共面与 void 判定。
+// 【R655】补给审计修正 —— 与 cruise 同口径：旧版出生点 + 12 个拾取点全塞 15 项通用
+// weapon_item_spawn，旧 mask 打开 item6=氧气瓶、item8=汽油罐与 FGD 无定义的 item9/10/14/15，
+// 非战斗杂物稀释补给；GUN_POINTS 只重复 SMG/泵动/步枪，还在同一点双写 spawn+实体。
+// 新方案：12 个已验证空地按三层台地各 4 件确定性补给；急救包 2 个（二层/顶层各 1），
+// 弹药 4 个（加出生点 1 = 5，与旧版持平），管雷/燃烧瓶/药片/肾上腺素各司其职；
+// 不再出现氧气瓶、汽油罐等无关任务物品。
 const PICKUP_POINTS = [
-  // 第一层台地外环（半径 1300–1800 的露台面）
+  // 第一层台地外环（半径 1300–1800 的露台面）0..3
   [1500, -420, TIER[0].z], [-1500, 420, TIER[0].z], [420, 1500, TIER[0].z], [-420, -1500, TIER[0].z],
-  // 第二层台地环带（半径 800–1300）
+  // 第二层台地环带（半径 800–1300）4..7
   [1150, -320, TIER[1].z], [-1150, 320, TIER[1].z], [320, 1150, TIER[1].z], [-320, -1150, TIER[1].z],
-  // 顶层台地（神殿外围；半径收到 420，避开 r≈600–680 的灌木环）
+  // 顶层台地（神殿外围；半径收到 420，避开 r≈600–680 的灌木环）8..11
   [420, 0, TIER[2].z], [-420, 0, TIER[2].z], [0, 420, TIER[2].z], [0, -420, TIER[2].z],
 ];
+const SUPPLY_CLASS = {
+  ammo: "weapon_ammo_spawn",
+  pills: "weapon_pain_pills_spawn",
+  molotov: "weapon_molotov_spawn",
+  pipe_bomb: "weapon_pipe_bomb_spawn",   // 官方 FGD 类名带下划线
+  first_aid: "weapon_first_aid_kit_spawn",
+  adrenaline: "weapon_adrenaline_spawn",
+};
+const SUPPLY_PLAN = [
+  // 第一层 0..3：弹药 / 药片 / 燃烧瓶 / 管雷
+  "ammo", "pills", "molotov", "pipe_bomb",
+  // 第二层 4..7：首个急救包 / 弹药 / 药片 / 肾上腺素
+  "first_aid", "ammo", "pills", "adrenaline",
+  // 顶层 8..11：弹药 / 第二个急救包 / 燃烧瓶 / 弹药
+  "ammo", "first_aid", "molotov", "ammo",
+];
 PICKUP_POINTS.forEach(([px, py, pz], i) => {
-  // 通用道具点：15 个 item 开关沿用 coord2map 的正式配方（7/12 关掉的是特殊武器位）
-  doc.entity("weapon_item_spawn", {
+  const kind = SUPPLY_PLAN[i % SUPPLY_PLAN.length];
+  doc.entity(SUPPLY_CLASS[kind], {
     origin: `${snap(px)} ${snap(py)} ${snap(pz + 8)}`,
     angles: "0 0 0",
-    item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
-    item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
-    item13: "1", item14: "1", item15: "1",
+    // 【R655 实拍回修】Must Exist(2)：保证每件补给必生成，不被导演随机池过滤
+    spawnflags: "2",
   });
-  // 每三处配一箱弹药，避免只有枪没有弹
-  if (i % 3 === 1) {
-    doc.entity("weapon_ammo_spawn", { origin: `${snap(px + 48)} ${snap(py + 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
-  }
-  // 中段与顶层各放一个医疗包（对应原五类的补给节奏）
-  if (i === 4 || i === 9) {
-    doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
-  }
 });
 
-// 【R364 M1-09b】枪械点：R364 进图实测 weapon_item_spawn 只出消耗品，一把枪都不出；
-// 原五类靠 weapon_*_spawn 单独放枪。这里沿同一批空旷拾取点错开 96u，两层写法各放几把。
-const GUN_POINTS = [
-  [0, "weapon_rifle_spawn"], [0, "weapon_rifle"],
-  [3, "weapon_smg_spawn"], [3, "weapon_smg"],
-  [4, "weapon_pumpshotgun_spawn"], [7, "weapon_pumpshotgun"],
-  [8, "weapon_rifle_spawn"], [10, "weapon_smg_spawn"],
+// 【R655】策展枪械梯度：8 把全部用官方 wiki 明确固定刷出的 weapon_*_spawn 直生类，
+// 由低到高：一层 SMG/泵动 → 二层铬霰/MP5 → 二层末 M16 → 顶层自动霰/猎枪/军用狙击。
+// 【R655 实拍回修】旧 +32u 横移会让枪埋进补给堆模型里；改为显式 [dx,dy] 偏移：
+// 默认 +x 104u；二层点4 因外环收边改为 -x 120u 向岛心收，点5 为 +x 120u，均经三关
+// VMF 刷体碰撞 + 本层台地支撑核验，枪身与补给堆完整分离、不悬空、不越层。
+const GUN_PLAN = [
+  // [补给点编号, 刷枪类, 相对补给点 x 偏移, y 偏移]
+  [0, "weapon_smg_spawn", 104, 0],
+  [2, "weapon_pumpshotgun_spawn", 104, 0],
+  [4, "weapon_shotgun_chrome_spawn", -120, 0],
+  [5, "weapon_smg_mp5_spawn", 120, 0],
+  [7, "weapon_rifle_spawn", 104, 0],
+  [8, "weapon_autoshotgun_spawn", 104, 0],
+  [10, "weapon_hunting_rifle_spawn", 104, 0],
+  [11, "weapon_sniper_military_spawn", 104, 0],
 ];
-GUN_POINTS.forEach(([idx, cls], k) => {
+// 【R655 实拍二次回修】weapon_*_spawn 枪械在开图无人靠近时不落地，改用真实武器实体 +
+// point_template + env_entity_maker.ForceSpawn 开图强制实例化（与迷宫同链路）。
+const SKYISLE_TEMPLATE_GUNS = [];
+GUN_PLAN.forEach(([idx, cls, dx, dy], gi) => {
   const [px, py, pz] = PICKUP_POINTS[idx];
-  // 【R368 选点修正】与 cruise 同因：原 96/192 的错开量会把枪推进台地围墙/柱身等刷体里，
-  // R367 实测同类枪点贴脸俯视完全看不见。收到 32/48：贴着已验证可见的道具点放，仍落在同一片空地。
-  const dx = (k % 2 === 0) ? 32 : 48;
-  doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  const realCls = cls.replace(/_spawn$/, "");
+  const nm = `skyisle_arm_${String(gi + 1).padStart(2, "0")}`;
+  doc.entity(realCls, { targetname: nm, origin: `${snap(px + dx)} ${snap(py + dy)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  SKYISLE_TEMPLATE_GUNS.push(nm);
 });
+{
+  const tplOrigin = `0 0 ${TIER[2].z + 32}`;
+  const tplKv = { targetname: "skyisle_arm_tpl", origin: tplOrigin };
+  SKYISLE_TEMPLATE_GUNS.forEach((nm, i) => { tplKv[`Template${String(i + 1).padStart(2, "0")}`] = nm; });
+  doc.entity("point_template", tplKv);
+  doc.entity("env_entity_maker", { targetname: "skyisle_arm_maker", origin: tplOrigin, EntityTemplate: "skyisle_arm_tpl" });
+  doc.entity("logic_auto", { origin: tplOrigin }, [
+    ["OnMapSpawn", "skyisle_arm_maker", "ForceSpawn", "", "0", "-1"],
+  ]);
+}
 
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
 // 【R379 M3-04】出口地标：名字 = 目标图出生地标；当前图也放一份在触发体中心，

@@ -1045,6 +1045,10 @@ lampline([400, 900, 1400, 1900, 2400], -200, Z_D2 + 64, "190 210 225", 240, 300)
 lampline([-2100, -1300, -500, 300, 1100, 1900], 0, Z_D3 + 96, "200 220 245", 220, 300);
 // c3 舰桥：冷白高亮，作为「出口段」的亮度峰值
 if (LEVEL === 3) lampline([120, 360, 560], 0, Z_D3 + 120, "230 238 245", 300);
+// 【R655 实拍回修】后部甲板的两处配给点远离中线灯带：实测 deck1_chrome 仅 25.5 贴线通过、
+// deck2_rifle 亮度 20.4 判黑片；在配给点上方各补一盏同色温弱光，照清补给/枪身且不改变空间结构。
+lampline([-1200], -460, Z_D1 + 96, "190 210 225", 200, 300);
+lampline([-1000], 460, Z_D2 + 96, "190 210 225", 220, 300);
 
 // =====================================================================
 // 9) 出生点、物资、换关触发
@@ -1087,21 +1091,8 @@ doc.entity("logic_timer", { targetname: "panic_t2", RefireTime: "220", UseRandom
 ]);
 
 // 【R364 M1-09b】原先这把步枪放在出生点 +128/−128，实测正好压在餐厅椅子堆里
-// （noclip 贴脸拍图确认：枪点位置只有椅子，看不到枪）。改由下方 GUN_POINTS 统一放枪。
-doc.entity("weapon_ammo_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] + 128)} ${snap(spawn[2])}`, angles: "0 0 0" });
-doc.entity("weapon_item_spawn", {
-  origin: `${snap(L1 - 400)} 0 ${snap(Z_D3 + 32)}`,
-  angles: "0 180 0",
-  item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
-  item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
-  item13: "1", item14: "1", item15: "1",
-});
-
-// 【R363 M1-09】道具/武器刷新同规格。
-// 为什么加：实测本类每关只有 3 个 weapon_*（1 步枪 + 1 弹药 + 1 通用点），
-// 而原五类每关 37–117 个，进图后几乎没有补给。只加实体、不动几何。
-// 点位一律贴在中线两侧 y=±520/±600 的通行带上：楼梯洞都在 |y|<144，不会掉进去；
-// 货舱用 ±600 避开餐厅桌椅（桌椅占 y=−400..400）。
+// （noclip 贴脸拍图确认：枪点位置只有椅子，看不到枪）。改由下方 GUN_PLAN 统一放枪。
+// 【R655】保留出生点 1 箱弹药作起步补给（旧版这里是通用 weapon_item_spawn）。
 const PICKUP_POINTS = [
   // 货舱层（z=0）
   [-1000, 200, Z_HOLD], [-1000, -200, Z_HOLD], [0, 200, Z_HOLD], [0, -200, Z_HOLD],
@@ -1110,44 +1101,89 @@ const PICKUP_POINTS = [
   // 三层甲板（z=416）
   [-2000, -520, Z_D2], [-1000, 520, Z_D2], [0, -520, Z_D2], [1000, 520, Z_D2], [2000, -520, Z_D2],
   // 露天甲板（z=640）
-  [-1800, 480, Z_D3], [-900, -480, Z_D3], [0, 480, Z_D3], [900, -480, Z_D3], [1800, 480, Z_D3],
+  // 【R655 修正】旧露天 5 点沿 y=±480 落在杂物带（y=470..600），实测 4 点刚体穿进
+  // 箱/通风筒/上层建筑（x=1800,y=480 更直接埋进 1700..2500 的实体上层建筑），
+  // 且 c1 的 [900,-480] 落在三层洞口 680..1160,-600..-240 上方悬空。
+  // 现改为内侧净空带（全部经三关 VMF 刷体支撑 + 32u 余量净空核验）并拉开纵向间距。
+  [-1800, 480, Z_D3], [-896, -304, Z_D3], [-80, 320, Z_D3], [896, -176, Z_D3], [1456, 320, Z_D3],
+];
+
+// 【R655】补给审计修正 —— 用确定性单件补给替代 15 项通用随机池：
+//   旧版问题（审计基线 cruise 每关）：2 个 weapon_item_spawn 的旧 mask 同时打开
+//   item6=氧气瓶、item8=汽油罐，以及 FGD 中没有定义的 item9/10/14/15；19 个拾取点
+//   全部塞通用池再由 director 抽，导致 20 个通用点里混入非战斗杂物、每关总物资 37 件却
+//   只有 3 把真枪；GUN_POINTS 还把低阶 SMG/泵动重复放，并在同一点双写 spawn+实体叠模型。
+//   新方案：19 个既定空地按关卡推进顺序各放 1 件明确补给；急救包仅 2 个（二层、三层各 1），
+//   弹药/药片/燃烧瓶/管雷/肾上腺素按层推进递增压力，不给氧气瓶/汽油罐等任务无关杂物。
+const SUPPLY_CLASS = {
+  ammo: "weapon_ammo_spawn",
+  pills: "weapon_pain_pills_spawn",
+  molotov: "weapon_molotov_spawn",
+  pipe_bomb: "weapon_pipe_bomb_spawn",   // 官方 FGD 类名带下划线，不是 pipebomb
+  first_aid: "weapon_first_aid_kit_spawn",
+  adrenaline: "weapon_adrenaline_spawn",
+};
+const SUPPLY_PLAN = [
+  // 货舱 0..3：起步弹药 + 药片 + 燃烧瓶 + 弹药
+  "ammo", "pills", "molotov", "ammo",
+  // 二层甲板 4..8：首个急救包 + 弹药 + 管雷 + 药片 + 燃烧瓶
+  "first_aid", "ammo", "pipe_bomb", "pills", "molotov",
+  // 三层甲板 9..13：弹药 + 肾上腺素 + 第二个急救包 + 弹药 + 管雷
+  "ammo", "adrenaline", "first_aid", "ammo", "pipe_bomb",
+  // 露天甲板 14..18：弹药 + 药片 + 燃烧瓶 + 肾上腺素 + 弹药
+  "ammo", "pills", "molotov", "adrenaline", "ammo",
 ];
 PICKUP_POINTS.forEach(([px, py, pz], i) => {
-  // 通用道具点：15 个 item 开关沿用 coord2map 正式配方
-  doc.entity("weapon_item_spawn", {
+  const kind = SUPPLY_PLAN[i % SUPPLY_PLAN.length];
+  doc.entity(SUPPLY_CLASS[kind], {
     origin: `${snap(px)} ${snap(py)} ${snap(pz + 8)}`,
     angles: "0 0 0",
-    item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
-    item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
-    item13: "1", item14: "1", item15: "1",
+    // 【R655 实拍回修】Must Exist(2)：不勾选时 L4D2 导演会让补给/枪械被随机池过滤或抽掉，
+    // 实拍出现过只有补给堆没有枪；显式勾选确保每个点必定生成。
+    spawnflags: "2",
   });
-  if (i % 3 === 1) {
-    doc.entity("weapon_ammo_spawn", { origin: `${snap(px + 48)} ${snap(py + 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
-  }
-  if (i === 4 || i === 11) {
-    doc.entity("weapon_first_aid_kit_spawn", { origin: `${snap(px - 48)} ${snap(py - 48)} ${snap(pz + 8)}`, angles: "0 0 0" });
-  }
 });
 
-// 【R364 M1-09b】枪械点：R364 实测 weapon_item_spawn 只出消耗品（燃烧瓶/医疗包/药片/弹药），
-// 一把枪都不出；原五类靠 weapon_*_spawn 单独放枪（island 8 把）。这里沿同一批已验证空旷的
-// 拾取点错开 96u，分两层各放「生成点类」与「实体类」两种写法，样板见 R364 记录。
-const GUN_POINTS = [
-  // idx = PICKUP_POINTS 下标；cls = 实体类名
-  [0, "weapon_rifle_spawn"], [0, "weapon_rifle"],
-  [3, "weapon_smg_spawn"], [3, "weapon_smg"],
-  [5, "weapon_pumpshotgun_spawn"], [8, "weapon_pumpshotgun"],
-  [10, "weapon_rifle_spawn"], [15, "weapon_smg_spawn"],
+// 【R655】策展枪械梯度：8 把全部用官方 wiki 明确“always spawn in the same spot”的
+// weapon_*_spawn 直生类（不再双写真实实体叠模型）；从货舱 SMG/泵动起步，
+// 二层给铬霰/MP5，三层给 M16/自动霰，露天甲板给猎枪/军用狙击完成终局火力升级。
+// 【R655 实拍回修】旧 +32u 横向错开会让枪埋进补给堆模型里（实机镜头只见弹药堆、不见 SMG），
+// 现改为每个枪点显式偏移 [dx,dy]：默认沿甲板走廊 +x 104u，全部经三关 VMF 刷体碰撞 + 地面支撑核验；
+// 偏移量都能让枪身与补给堆完整分离、且不跌进楼梯洞/不穿墙。
+doc.entity("weapon_ammo_spawn", { origin: `${snap(spawn[0] + 128)} ${snap(spawn[1] + 128)} ${snap(spawn[2])}`, angles: "0 0 0", spawnflags: "2" });
+const GUN_PLAN = [
+  // [补给点编号, 刷枪类, 相对补给点 x 偏移, y 偏移]
+  [0, "weapon_smg_spawn", 104, 0],
+  [2, "weapon_pumpshotgun_spawn", 104, 0],
+  [5, "weapon_shotgun_chrome_spawn", 104, 0],
+  [7, "weapon_smg_mp5_spawn", 104, 0],
+  [10, "weapon_rifle_spawn", 104, 0],
+  [13, "weapon_autoshotgun_spawn", 104, 0],
+  [15, "weapon_hunting_rifle_spawn", 104, 0],
+  [17, "weapon_sniper_military_spawn", 104, 0],
 ];
-GUN_POINTS.forEach(([idx, cls], k) => {
+// 【R655 实拍二次回修】即使 spawnflags=2，weapon_*_spawn 类枪械在开图且无人靠近时仍不落地
+// （r4 实拍 shot0 只有弹药堆、枪位为空；BSP 实体lump已确认28个spawner全部带2）。
+// 改为迷宫已验证的确定性链路：真实武器实体（去 _spawn 后缀）+ point_template，
+// 开图 logic_auto → env_entity_maker.ForceSpawn 立即实例化，不依赖导演延迟刷新。
+const CRUISE_TEMPLATE_GUNS = [];
+GUN_PLAN.forEach(([idx, cls, dx, dy], gi) => {
   const [px, py, pz] = PICKUP_POINTS[idx];
-  // 同一点两把枪：按序左右错开，避免模型互相压住
-  // 【R368 选点修正】原错开量 96/192 是「按几何猜」，R367 实测 96u 外正好落进货舱木箱刷体，
-  // 模型被完全遮住、贴脸俯视也看不见。改为 32/48：同批道具点（R364 实拍能看见燃烧瓶）
-  // 是已验证净空的，离它 32u 内仍在同一片空地，不会撞进木箱。
-  const dx = (k % 2 === 0) ? 32 : 48;
-  doc.entity(cls, { origin: `${snap(px + dx)} ${snap(py)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  const realCls = cls.replace(/_spawn$/, "");
+  const nm = `cruise_arm_${String(gi + 1).padStart(2, "0")}`;
+  doc.entity(realCls, { targetname: nm, origin: `${snap(px + dx)} ${snap(py + dy)} ${snap(pz + 8)}`, angles: "0 0 0" });
+  CRUISE_TEMPLATE_GUNS.push(nm);
 });
+{
+  const tplOrigin = `0 0 ${Z_D3 + 32}`;
+  const tplKv = { targetname: "cruise_arm_tpl", origin: tplOrigin };
+  CRUISE_TEMPLATE_GUNS.forEach((nm, i) => { tplKv[`Template${String(i + 1).padStart(2, "0")}`] = nm; });
+  doc.entity("point_template", tplKv);
+  doc.entity("env_entity_maker", { targetname: "cruise_arm_maker", origin: tplOrigin, EntityTemplate: "cruise_arm_tpl" });
+  doc.entity("logic_auto", { origin: tplOrigin }, [
+    ["OnMapSpawn", "cruise_arm_maker", "ForceSpawn", "", "0", "-1"],
+  ]);
+}
 
 // 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
 const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");

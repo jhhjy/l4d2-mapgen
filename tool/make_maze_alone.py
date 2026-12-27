@@ -2177,23 +2177,10 @@ box((E0X, EY0, 0), (E1X, EY0 + 24, H), WALL)
 box((E0X, EY0, H), (E1X, Y0, H + 24), CEILING_MAT or SKY)
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {EY0 + 180} 180",
                _light="255 240 210 420", _distance="850")
-vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {EY0 + 120} 4",
-               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
-
-# 起点武器
-SZ = 8
-weapons = [
-    ("weapon_smg_spawn", gx - 60, Y0 - 220),
-    ("weapon_pumpshotgun_spawn", gx + GATE + 60, Y0 - 220),
-    ("weapon_pistol_spawn", gx + GATE / 2, Y0 - 300),
-    ("weapon_first_aid_kit_spawn", gx + GATE / 2, Y0 - 160),
-    ("weapon_melee_spawn", gx - 100, Y0 - 300),
-]
-for idxw, (cls, x, y) in enumerate(weapons):
-    kw = {"origin": f"{x} {y} {SZ}", "angles": "0 0 0"}
-    if cls == "weapon_melee_spawn":
-        kw["melee_weapon"] = "fireaxe"
-    vmf.create_ent(cls, **kw)
+# 入口安全屋西墙武器柜改在下方“R655 配给体系”统一用 point_template 实例化：
+# 旧版这里在安全屋地面铺一个 15 项通用 weapon_item_spawn，会随机吐氧气瓶/汽油罐等杂物；
+# 旧版出生点地面另摆 SMG/霰弹/手枪/近战/急救 5 个候选点，既与后来的 15 把地面军火库重复，
+# 又让用户看到“武器只是摆在地上”。R655 起安全屋所有枪械、弹药、医疗全部上架陈列。
 
 # 玩家出生点正对入口门，避免自动测试/正常游玩一出生就撞墙
 # 预览图可用 MAZE_PREVIEW_SPAWN="x,y,z,yaw" 把出生点临时放到台地/闸门附近拍实景；
@@ -2254,8 +2241,9 @@ for k in range(6):
     x, y = X0 + i * CELL + CELL / 2, Y0 + j * CELL + CELL / 2
     if k < 3:
         vmf.create_ent("info_zombie_spawn", origin=f"{x + 80} {y} 4", angles="0 0 0", population="default")
-vmf.create_ent("weapon_item_spawn", origin=f"{X0 + W / 2} {Y0 + W / 2} 4",
-               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
+# 【R655】删掉这里第 2 个 15 项通用 weapon_item_spawn：它位于出生走廊北口主线上，
+# 旧 mask 打开 item6(氧气瓶)/item8(汽油罐) 与空键 item9/10/14/15，既稀释战斗补给，
+# 又可能在任务图里刷出非任务用汽油罐造成误会；该点补给并入安全屋武器柜与路旁配给架。
 
 # 出口触发：探针 + 通关命令。
 # 【11-20 修正 8→16 全过程，别再走回头路】
@@ -2514,10 +2502,11 @@ for _gi, (_gx, _gy) in enumerate(_GASCAN_SPOTS):
                        _light="255 170 95 200", _distance="460")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
                _light="255 245 225 420", _distance="900")
-vmf.create_ent("weapon_item_spawn", origin=f"{gx + GATE / 2} {Y0 + W + 380} 4",
-               item1="1", item2="1", item3="1", item4="1", item5="1", item6="1", item7="0", item8="1", item9="1", item10="1", item11="1", item12="0", item13="1", item14="1", item15="1")
+# 【R655】出口决战房只保留 1 个确定性急救包（地面上，不摆枪）：
+# 旧版这里还有第 3 个 15 项通用刷新点（可吐汽油罐/氧气瓶）和一把出口 SMG 地面武器，
+# 既和 2796 行的终结区急救包重复（旧审计 exit+breath 合计让全图急救包到 18~20 个），
+# 又让终局房变成“满地枪包”。出口弹药由终结区那一堆提供，枪械由路旁/支路配给架提供。
 vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{EX0 + 80} {Y0 + W + 260} 8", angles="0 0 0")
-vmf.create_ent("weapon_smg_spawn", origin=f"{EX1 - 80} {Y0 + W + 260} 8", angles="0 0 0")
 vmf.create_ent("info_target", targetname="maze_entrance", origin=f"{gx + GATE / 2} {Y0 - 60} 32")
 vmf.create_ent("info_target", targetname="maze_exit", origin=f"{gx + GATE / 2} {Y0 + W + 260} 32")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 - 260} 160", _light="255 250 235 420", _distance="1100", _lightHDR="-1 -1 -1 1")
@@ -2545,26 +2534,262 @@ for _ri, _rj, _rw, _rh in _room_seeds:
 # 人机队友由战役模式和 info_survivor_position 的 Order 自动生成，不使用 cheat
 # 不使用 director_start（MP 下同样是 cheat），依赖默认 director + info_zombie_spawn
 
-# 出生点附近补给：旧版这里铺了 34 个 weapon_*_spawn 候选点（SX±140/280/420），
-# 一是横向全落到走廊墙外（走廊净宽只有 2324~2540，SX±140 就已经出界），
-# 二是 _spawn 只是候选点、出不出由 director 按 tier 决定，实测地上只剩零星几把枪
-# + 一堆弹药箱 → 用户反馈"出生点只有少量武器和大量弹药堆""种类过少，主武器几乎没有"。
-# 现在整段移除，改由下方"出生点军火库"用真实武器实体统一定义，避免两套补给互相打架。
+# ============================================================================
+# 【R655】配给体系公共部件：壁挂武器/补给架（地面不再直接铺枪）
+# 用户 2026-12-27 批评“maze 武器仍只是摆在地上、分布没到位、平衡没搞好”。
+# 旧版问题（R655 只读审计基线 item_inventory_baseline.json 实证）：
+#   · 出生点 15 把真实枪叠在 4×4 军火库，开局就把全武器树塞给玩家；
+#   · 主线 9 把 weapon_*_spawn 每把配弹药，另加 4 个中线隐藏弹药点、6 个死胡同“药包+弹药”、
+#     4 个喘息平台补给、随机 25 处轮换补给与每偶数点附加弹药，导致 c1/c2/c3 分别
+#     37/38/39 个弹药、18/19/20 个急救包、113/115/117 件物资，而同工程其他图仅 28~51 件；
+#   · 枪械、药包、弹药直接贴地（z=4/8），没有“架/柜/台面”的陈列语义。
+# R655 改成四层确定性配给：
+#   1) 安全屋西墙武器柜：4 把起始武器 + 1 急救 + 1 药片 + 1 弹药；
+#   2) 沿主路线推进的 4 个路旁配给架（按主线进度 18%/42%/65%/85% 就近取格）；
+#   3) 3 条取油桶支路的风险奖励架（越深越强，最深支路给 AK47）；
+#   4) 4 个离主路 ≥2 格的探索壁龛小补给（只给弹药/投掷物/药片，不给急救）。
+# 所有架体使用主题已有的 METAL/ACCENT 材质，不新增材质名；枪械仍走
+# point_template + env_entity_maker 的已验证稳定链路（≤16 槽位），但只在各自架面上实例化。
+# ============================================================================
+_R655_RACK_CELLS = set()       # 已放配给架的格：随机地面/贴墙细节与杂物必须避开，防止穿模
+_R655_TEMPLATE_GUNS = []       # 进入 point_template 的真实枪械 targetname 列表（上限 16）
+_R655_ARM_SEQ = [0]            # 模板枪械序号（用于 maze_arm_00.. 命名）
+_R655_GUN_COUNT = [0]          # 真实枪械总数（统计打印用）
+_R655_RECORDS = []             # 配给架记录（打印/route/审计用）
+_R655_SIDE_VEC = {"W": (-1, 0), "E": (1, 0), "S": (0, -1), "N": (0, 1)}
+# 走廊净宽 232 = CELL 256 - T 24：相邻两格之间的墙厚 24 居中于格边界，
+# 因此每格墙内表面到格中心的距离恒为 (CELL-T)/2 = 116（内部闭合墙，不含外墙）。
+_R655_WALL_FACE = (CELL - T) / 2.0
+
+
+def _r655_cell_center(cell):
+    """返回网格格 (i,j) 的世界中心坐标。"""
+    return X0 + cell[0] * CELL + CELL * 0.5, Y0 + cell[1] * CELL + CELL * 0.5
+
+
+def _r655_closed_sides(cell):
+    """返回格子的“内部闭合边”列表（W/E/S/N）。
+
+    只认相邻格在网格内且没有开放边的方向：这种方向一定有一堵完整的 24 厚内墙，
+    架体可以紧贴墙面摆放；朝网格外或已经打通的边不返回，避免架体堵门洞。
+    """
+    ci, cj = cell
+    k = idx(ci, cj)
+    if k not in _QUEST_ADJ:
+        return []
+    nbrs = {(_n % N, _n // N) for _n in _QUEST_ADJ[k]}
+    out = []
+    for tag in ("W", "E", "S", "N"):
+        di, dj = _R655_SIDE_VEC[tag]
+        ni, nj = ci + di, cj + dj
+        if 0 <= ni < N and 0 <= nj < N and (ni, nj) not in nbrs:
+            out.append(tag)
+    return out
+
+
+_R655_PRE_BOXES = []  # 配给体系开始前快照全部既有世界笔刷包围盒，用于避让墙裙/洞窟岩壁/楼梯
+
+
+def _r655_box_overlap(a, b, tol=0.5):
+    """判断两个轴对齐包围盒是否有体积重叠（贴面不算，容差 0.5u）。"""
+    return (min(a[3], b[3]) - max(a[0], b[0]) > tol and
+            min(a[4], b[4]) - max(a[1], b[1]) > tol and
+            min(a[5], b[5]) - max(a[2], b[2]) > tol)
+
+
+def _r655_rack_layout(cell, side, gap=0.0, length=176.0, depth=50.0, height=46.0):
+    """计算配给架三件套（底柜/台面/背板）的坐标，gap 为离开墙面的避让净距离。
+
+    墙裙（18 深×44 高）、洞窟岩壁凸起（最多 22 深）、楼梯/台地等既有笔刷会占墙脚；
+    直接在墙面上搭架会穿模，因此按 gap 向通道内平移，gap 由 _r655_rack_side_gap 实测。
+    """
+    cx, cy = _r655_cell_center(cell)
+    hf = _R655_WALL_FACE
+    if side == "W":
+        x0 = cx - hf + gap; x1 = x0 + depth
+        y0 = cy - length / 2.0; y1 = cy + length / 2.0
+        nx, ny, axis = x0 + depth / 2.0, cy, "y"
+        bx0, bx1, by0, by1 = x0, x0 + 8.0, y0 + 4.0, y1 - 4.0
+    elif side == "E":
+        x1 = cx + hf - gap; x0 = x1 - depth
+        y0 = cy - length / 2.0; y1 = cy + length / 2.0
+        nx, ny, axis = x1 - depth / 2.0, cy, "y"
+        bx0, bx1, by0, by1 = x1 - 8.0, x1, y0 + 4.0, y1 - 4.0
+    elif side == "S":
+        y0 = cy - hf + gap; y1 = y0 + depth
+        x0 = cx - length / 2.0; x1 = cx + length / 2.0
+        nx, ny, axis = cx, y0 + depth / 2.0, "x"
+        bx0, bx1, by0, by1 = x0 + 4.0, x1 - 4.0, y0, y0 + 8.0
+    else:  # "N"
+        y1 = cy + hf - gap; y0 = y1 - depth
+        x0 = cx - length / 2.0; x1 = cx + length / 2.0
+        nx, ny, axis = cx, y1 - depth / 2.0, "x"
+        bx0, bx1, by0, by1 = x0 + 4.0, x1 - 4.0, y1 - 8.0, y1
+    boxes = [(x0, y0, 0.0, x1, y1, height - 4.0),
+             (x0, y0, height - 4.0, x1, y1, height),
+             (bx0, by0, height, bx1, by1, height + 66.0)]
+    return {"nx": nx, "ny": ny, "axis": axis, "height": height, "gap": gap,
+            "x0": x0, "x1": x1, "y0": y0, "y1": y1, "boxes": boxes}
+
+
+def _r655_rack_side_gap(cell, side, max_gap=32.0):
+    """实测某闭合边最小的安全 gap（0..max_gap）；全被楼梯/房间等占死则返回 None。"""
+    for _g in range(0, int(max_gap) + 1):
+        lay = _r655_rack_layout(cell, side, gap=float(_g))
+        # 用覆盖底柜+台面+背板的整体包围盒扫描既有世界笔刷，贴面由 tol 判为非重叠
+        ub = (lay["x0"], lay["y0"], 0.0, lay["x1"], lay["y1"], 112.0)
+        if not any(_r655_box_overlap(ub, _ob) for _ob in _R655_PRE_BOXES):
+            return float(_g)
+    return None
+
+
+def _r655_pick_rack_side(cell):
+    """在格子的全部内部闭合墙里挑一座可无穿模落地的配给架，返回 (side, gap) 或 None。"""
+    best = None
+    for _tag in _r655_closed_sides(cell):
+        _g = _r655_rack_side_gap(cell, _tag)
+        if _g is None:
+            continue
+        if best is None or _g < best[1]:
+            best = (_tag, _g)
+    return best
+
+
+def _r655_rack_geo(cell, side, gap=0.0, length=176.0, depth=50.0, height=46.0):
+    """在指定格、指定闭合边搭一组“底柜 + 台面 + 靠墙背板”的配给架。
+
+    参数：
+      cell   —— (i,j) 网格格；
+      side   —— W/E/S/N，表示架子贴在哪一面内墙；
+      gap    —— 实测避让净距离，让开墙裙/洞岩凸起/楼梯等既有笔刷；
+      length —— 沿墙面方向的长度（主线/支路架 176，安全屋长柜单独处理）；
+      depth  —— 从墙面往走廊凸出的深度（50，台面净深可完整托住步枪/霰弹枪模型）；
+      height —— 台面高度（46，约到幸存者大腿上方，不挡视线、可正常 +use/靠近拾取）。
+    只使用当前主题已有的 METAL（底柜）与 ACCENT（台面/背板）材质，不引入新材质名。
+    返回含台面中心/朝向/三件套包围盒的字典，供摆放实体与 route.json 留档核验。
+    """
+    lay = _r655_rack_layout(cell, side, gap=gap, length=length, depth=depth, height=height)
+    x0, x1, y0, y1 = lay["x0"], lay["x1"], lay["y0"], lay["y1"]
+    # 底柜（实心世界刷子，玩家/NAV 都会自然绕开；外移 gap 后仍留足通道）
+    box((x0, y0, 0), (x1, y1, height - 4.0), METAL)
+    # 台面（ACCENT 警示条色，远看可辨认出“这里有配给架”）
+    box((x0, y0, height - 4.0), (x1, y1, height), ACCENT)
+    # 背板（贴在架体后缘 8 厚；让枪械看起来挂在柜台上方而不是落在空地）
+    b = lay["boxes"][2]
+    box((b[0], b[1], b[2]), (b[3], b[4], b[5]), ACCENT)
+    return lay
+
+
+def _r655_place_on_rack(cell, side, items, label, gap=0.0, length=176.0, depth=50.0, record=True):
+    """在 _r655_rack_geo 搭好的台面上均匀摆 items。
+
+    items 每项是 (kind, cls)：
+      kind="gun"   —— 真实枪械实体，进 point_template（唯一稳定能在地图上落地的摆枪方式）；
+      kind="spawn" —— 确定性刷新实体（弹药/急救包/药片/投掷物等 weapon_*_spawn）。
+    物品坐标取台面中心正上方 z=height+8（弹药沿用原贴地偏移 4，放 height+4），
+    让武器/补给真正落在台面上；台面宽度按物品数量均分，3 件时间距 56 不互相压模型。
+    """
+    geo = _r655_rack_geo(cell, side, gap=gap, length=length, depth=depth)
+    _R655_RACK_CELLS.add(cell)
+    n = len(items)
+    if n <= 1:
+        span = 0.0
+    else:
+        span = min(56.0, (length - 36.0) / (n - 1))
+    spots = []
+    for k in range(n):
+        off = (k - (n - 1) / 2.0) * span
+        if geo["axis"] == "y":
+            px, py = geo["nx"], geo["ny"] + off
+        else:
+            px, py = geo["nx"] + off, geo["ny"]
+        spots.append((px, py))
+    placed = []
+    for (kind, cls), (px, py) in zip(items, spots):
+        if kind == "gun":
+            nm = f"maze_arm_{_R655_ARM_SEQ[0]:02d}"
+            _R655_ARM_SEQ[0] += 1
+            kw = {"targetname": nm, "origin": f"{px:.0f} {py:.0f} {geo['height'] + 8.0:.0f}", "angles": "0 0 0"}
+            if cls == "weapon_melee":
+                kw["melee_weapon"] = "fireaxe"
+            vmf.create_ent(cls, **kw)
+            _R655_TEMPLATE_GUNS.append(nm)
+            _R655_GUN_COUNT[0] += 1
+            placed.append(nm)
+        else:
+            z = geo["height"] + (4.0 if cls == "weapon_ammo_spawn" else 8.0)
+            vmf.create_ent(cls, origin=f"{px:.0f} {py:.0f} {z:.0f}", angles="0 0 0")
+            placed.append(cls)
+    rec = {"label": label, "cell": list(cell), "side": side, "gap": gap,
+           "boxes": [[round(v, 2) for v in b] for b in geo["boxes"]],
+           "items": [cls for _kind, cls in items], "count": n}
+    if record:
+        _R655_RECORDS.append(rec)
+    print(f"[r655-supply] {label} cell={cell} side={side} gap={gap:.0f} items={rec['items']}")
+
+
+def _r655_build_starter_locker():
+    """安全屋西墙长武器柜：4 把起始武器 + 急救包 + 药片 + 1 堆弹药。
+
+    布局：安全屋内西墙墙内表面 x=E0X+T，柜体从 x0 起向室内凸 50、沿 y 长 420；
+    7 件物品沿柜面从南到北每 55 一件，全部落在台面 z=46 上，玩家回头/侧身即可看到。
+    这与旧版“背后的地面一排实体（pistol/magnum/melee/急救/药片/2 弹药）+ 走廊 15 把枪”
+    完全不同：数量按 4 人小队起步配齐，不再交付整棵武器树。
+    """
+    x0 = E0X + T
+    x1 = x0 + 50.0
+    y0 = Y0 - 520.0
+    y1 = Y0 - 100.0
+    box((x0, y0, 0), (x1, y1, 42), METAL)
+    box((x0, y0, 42), (x1, y1, 46), ACCENT)
+    box((x0, y0, 46), (x0 + 8.0, y1, 112), ACCENT)
+    items = [
+        ("gun", "weapon_smg"),                  # UZI 冲锋枪
+        ("gun", "weapon_pumpshotgun"),          # 泵动霰弹
+        ("gun", "weapon_pistol"),               # 手枪（副武器共享）
+        ("gun", "weapon_melee"),                # 消防斧近战
+        ("spawn", "weapon_first_aid_kit_spawn"),# 起始急救包
+        ("spawn", "weapon_pain_pills_spawn"),   # 起始止痛药
+        ("spawn", "weapon_ammo_spawn"),         # 起始弹药（只留 1 堆）
+    ]
+    px = (x0 + x1) / 2.0
+    for k, (kind, cls) in enumerate(items):
+        py = Y0 - 480.0 + k * 55.0
+        if kind == "gun":
+            nm = f"maze_arm_{_R655_ARM_SEQ[0]:02d}"
+            _R655_ARM_SEQ[0] += 1
+            kw = {"targetname": nm, "origin": f"{px:.0f} {py:.0f} 54", "angles": "0 0 0"}
+            if cls == "weapon_melee":
+                kw["melee_weapon"] = "fireaxe"
+            vmf.create_ent(cls, **kw)
+            _R655_TEMPLATE_GUNS.append(nm)
+            _R655_GUN_COUNT[0] += 1
+        else:
+            z = 50 if cls == "weapon_ammo_spawn" else 54
+            vmf.create_ent(cls, origin=f"{px:.0f} {py:.0f} {z}", angles="0 0 0")
+    _R655_RECORDS.append({"label": "starter_locker", "cell": ["safe_room_west_wall"],
+                          "side": "W", "gap": 0.0,
+                          "boxes": [[x0, y0, 0.0, x1, y1, 42.0],
+                                    [x0, y0, 42.0, x1, y1, 46.0],
+                                    [x0, y0, 46.0, x0 + 8.0, y1, 112.0]],
+                          "items": [cls for _k, cls in items], "count": len(items)})
+    print(f"[r655-supply] starter_locker x0={x0:.0f} items={[cls for _k, cls in items]}")
+
+# 旧版出生点附近 34 个 weapon_*_spawn 候选点早已移除；R655 起出生点全部供应由上方
+# _r655_build_starter_locker() 一处定义，避免地面散落枪堆。
 
 # 参考关卡设计教程：主线用暖光做视觉引导，分段设休息点
 for _lj in range(0, N, 2):
     _ly = Y0 + _lj * CELL + CELL / 2
     vmf.create_ent("light", origin=f"{CX} {_ly} {H - 32}", _light=TCFG["light_main"], _distance="430")
 
-# 主线中段休息点：补给 + 安全灯（每 1/3 路程一个）
+# 主线中段休息点：只保留补光与刷怪提示（每 1/3 路程一个）。
+# 【R655】旧版这里每处还塞 1 急救 + 1 弹药 + 沙漠步枪 + 马格南 + 铬霰弹 共 5 件，
+# 两个休息点就是 10 件且全压在主线正中，造成“主线上走两步一堆枪包”的过量补给；
+# 现在武器/医疗按进度的路旁配给架统一发放，休息点只承担节奏与照明。
 for _rj in [N // 3, 2 * N // 3]:
     _ry = Y0 + _rj * CELL + CELL / 2
     vmf.create_ent("light", origin=f"{CX} {_ry} 180", _light="255 240 210 360", _distance="650")
-    vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{CX - 50} {_ry} 8", angles="0 0 0")
-    vmf.create_ent("weapon_ammo_spawn", origin=f"{CX + 50} {_ry} 4", angles="0 0 0")
-    vmf.create_ent("weapon_rifle_desert_spawn", origin=f"{CX - 120} {_ry} 8", angles="0 0 0")
-    vmf.create_ent("weapon_pistol_magnum_spawn", origin=f"{CX + 120} {_ry} 8", angles="0 0 0")
-    vmf.create_ent("weapon_shotgun_chrome_spawn", origin=f"{CX} {_ry - 60} 8", angles="0 0 0")
     vmf.create_ent("info_zombie_spawn", origin=f"{CX} {_ry + 48} 4", angles="0 0 0", population="default", targetname=f"maze_rest_zombie_{_rj}")
 # 死胡同奖励：每个死路尽头放弹药/药，鼓励探索
 # 注意：open_edges 的端点可能落在含边界的索引上（生成器建图时用过 N 界），
@@ -2575,13 +2800,11 @@ for _a, _b in open_edges:
     _deg[_a] += 1; _deg[_b] += 1
 # 只把落在 N×N 网格内的格视为死胡同（边界外的辅助格不参与奖励布置）
 _dead = [(i, j) for j in range(N) for i in range(N) if _deg.get(idx(i, j), 0) == 1]
-random.shuffle(_dead)
-for _di, _dj in _dead[:6]:
-    _dx = X0 + _di * CELL + CELL / 2
-    _dy = Y0 + _dj * CELL + CELL / 2
-    vmf.create_ent("weapon_ammo_spawn", origin=f"{_dx} {_dy} 8", angles="0 0 0")
-    vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{_dx + 40} {_dy} 8", angles="0 0 0")
-    vmf.create_ent("light", origin=f"{_dx} {_dy} 180", _light="255 190 110 320", _distance="520")
+# 旧版死胡同奖励（每个死路尽头 1 弹药 + 1 急救包 × 6，随机取格）已废弃：
+# 一方面 6 个急救包叠加主线休息点/出口/随机补给让全图急救包冲到 18~20 个；
+# 另一方面随机选取可能压在 staircase/支路油桶旁。R655 改为“离主路 ≥2 格的探索壁龛”
+# 固定 4 个小补给架（只给弹药/投掷物/药片），在下方配给体系里按离主路距离排序选取。
+# _deg / _dead 仍保留，供后面的死路特感刷怪点（P4-①）继续使用。
 
 # P4-① 死路特感：每个方向的尽头不只有补给，也有不同类型的威胁
 # 只从 _dead 中取 6 个位置放 info_zombie_spawn（不产生实体碰撞、不需要模型），
@@ -2738,39 +2961,16 @@ if BOSS_ON:
     _tank.add_out(Output("OnSpawnTank", _probe, "Command", "echo MAZE_BOSS_TANK", 0))
     _witch.add_out(Output("OnSpawnWitch", _probe, "Command", "echo MAZE_BOSS_WITCH", 0))
 
-# 官方推荐的 weapon_spawn：让 Director 按 tier 生成武器
-# 中段与出口补给；位置避开中央主线
-_reward_points = [
-    (gx + GATE / 2, 900), (gx + GATE / 2, 1400),
-    (gx + GATE / 2, 1900), (gx + GATE / 2, 2400),
-]
-for _x, _y in _reward_points:
-    vmf.create_ent("weapon_ammo_spawn", origin=f"{_x} {_y} 4", angles="0 0 0")
-for _i, _y in enumerate([1200, 2100]):
-    vmf.create_ent("weapon_adrenaline_spawn", origin=f"{gx + GATE / 2 + 120} {_y} 8", angles="0 0 0")
+# 【R655】旧版这里在主线上 y=900/1400/1900/2400 直接摆 4 堆 ammunition + 2 个肾上腺素，
+# 与主线武器带、休息点、出生军火库互相叠加，是“满地弹药箱”的主要来源之一；
+# 另外 `gx + GATE / 2` 是旧 N=19 时代的绝对坐标写法，N 变化时并不一定落在主线上。
+# 该段整段移除，所有沿途补给改为按格/按主线进度选点的配给架（见下方 R655 配给体系）。
 
 # 掩体与杂物：只放在真实连通格内，并且离墙中心留足 80，避免 prop_physics
 # 生成在实心墙里。旧版随机落在任意格（包括墙格），中央列一旦加墙就会让
 # 物理道具和 brush 相交，L4D2 启动直接 0x80000003。
-for _k in range(16):
-    if os.environ.get("MAZE_PROPS", "1") == "0":
-        break
-    _ci, _cj = random.randrange(N), random.randrange(N)
-    if (_ci, _cj) not in _conn_cells or (_ci, _cj) == (mid, 0) or (_ci, _cj) == (mid, N - 1):
-        continue
-    # 台地/楼梯/闸门所在格已经有实体 brush，物理杂物再落进去会穿模并触发启动崩溃。
-    # 用 _QUEST_VERT_AVOID 而不是只排除主路那一列：台地实际有 2 格宽，
-    # 支撑柱立在台地四角，西侧那格也必须一起排除，否则 prop_physics 会和柱脚相交。
-    if (_ci, _cj) in _QUEST_VERT_AVOID or (_ci, _cj) in _QUEST_OBSTACLE_CELLS:
-        continue
-    _cx = X0 + _ci * CELL + CELL / 2 + random.choice([-80, 80])
-    _cy = Y0 + _cj * CELL + CELL / 2 + random.choice([-80, 80])
-    if random.random() < 0.6:
-        vmf.create_ent("prop_physics", model="models/props_junk/cardboard_box04.mdl",
-                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
-    else:
-        vmf.create_ent("prop_physics", model="models/props_junk/wood_pallet001a.mdl",
-                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
+# 【R655】此循环已移到配给架选址完成之后（见下方 [r655-summary] 之后），
+# 这样 _R655_RACK_CELLS 已填好，随机纸箱/托盘不会再落进配给架格造成穿模。
 
 # 活动墙警示灯：红色点光 + 顶部钠灯
 for k, (kind, i, j) in enumerate(cands[:MOVERS_N]):
@@ -2794,73 +2994,221 @@ for _ox in [-180, -60, 60, 180]:
     vmf.create_ent("light", origin=f"{gx + GATE / 2 + _ox} {Y0 + W + 220} 180",
                    _light="255 55 30 300", _distance="700")
 vmf.create_ent("weapon_ammo_spawn", origin=f"{gx + GATE / 2 - 100} {Y0 + W + 300} 4", angles="0 0 0")
-vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{gx + GATE / 2 + 100} {Y0 + W + 300} 8", angles="0 0 0")
+# 【R655】删掉这里重复的第 2 个出口急救包：出口房急救包统一由 EX0+80 那一处提供（全图合计 3~4 个）。
 
-# 【修正 1】这段原来写的是 CX/CY，而 CY = Y0 + W/2 是整张图的正中心（中央大厅），
-# 结果"出生点正面摆一排武器"全部堆到了地图中间，玩家在出生走廊根本看不到，
-# 表现就是"地图上没有刷出更多武器"。
+# ============================================================================
+# 【R655】迷宫配给体系落地：安全屋武器柜 + 4 路旁配给架 + 3 支路奖励架 + 4 探索壁龛
+# 所有内容均落在确定的连通格内、贴着该格的内部闭合墙摆放；不占主线中轴、不占门洞。
+# ============================================================================
+# 先快照既有世界笔刷包围盒：闭合墙脚有墙裙（18 深×44 高）、洞窟岩壁凸起（最多约 22 深）、
+# 中央台地楼梯（跨格伸入相邻格）；后续选边与 gap 实测避让都基于这份快照，杜绝架体穿模。
+_R655_PRE_BOXES = []
+for _bs in vmf.brushes:
+    _bmn, _bmx = _bs.get_bbox()
+    _R655_PRE_BOXES.append((float(_bmn.x), float(_bmn.y), float(_bmn.z),
+                            float(_bmx.x), float(_bmx.y), float(_bmx.z)))
+_r655_build_starter_locker()
 
-# 【修正 2】用 weapon_<型号>_spawn 铺过一版：那只是"候选标记点"，出不出由 director
-# 按 tier 决定，实测地上只有零星几把枪 + 一大堆弹药箱。
+# 1) 预处理：给每个可达格找“最近的主路下标”，映射为 0..1 的推进进度。
+#    多源 BFS 从 _QUEST_PATH 全部格子同时出发，继承路径下标；21~25 格路径开销可忽略。
+_r655_near_k = {}
+_r655_bfs = []
+for _pk, _pcell in enumerate(_QUEST_PATH):
+    if _pcell not in _r655_near_k:
+        _r655_near_k[_pcell] = _pk
+        _r655_bfs.append(_pcell)
+_r655_bh = 0
+while _r655_bh < len(_r655_bfs):
+    _c = _r655_bfs[_r655_bh]
+    _r655_bh += 1
+    _ck = _r655_near_k[_c]
+    for _nid in _QUEST_ADJ[idx(_c[0], _c[1])]:
+        _nc = (_nid % N, _nid // N)
+        if _nc not in _r655_near_k:
+            _r655_near_k[_nc] = _ck
+            _r655_bfs.append(_nc)
+_r655_path_len = max(1, len(_QUEST_PATH) - 1)
 
-# 【修正 3】上一版把 spawn 点和真实武器实体上下叠在相距 18 的位置，
-# 两者模型重叠被引擎合并/清掉，落地数更少。这一版**只用真实实体、不叠 spawn 点**，
-# 并且沿着出生走廊往北铺开（走廊从 y-330 到 y+200 全程无实心墙，已用 bbox 扫描确认）：
-#   · 15 把主武器 = 4 列 × 4 排，x 间距 56、y 间距 70，模型互不重叠；
-#   · 第一排就在玩家正前方 35 单位，抬头平视就能看到一片枪，不用低头找。
-# 玩家出生点 = (2432, -200, 32)，朝向正北（+Y）。下面的 y 全是绝对坐标。
-_SPAWN_Y = Y0 - 190  # = -190，与 route.json 的 spawn y=-200 对齐
 
-_ARMORY = [
-    "weapon_smg",              # UZI 冲锋枪
-    "weapon_smg_silenced",     # 消音 UZI
-    "weapon_smg_mp5",          # MP5
-    "weapon_pumpshotgun",      # 泵动霰弹
-    "weapon_shotgun_chrome",   # 铬合金霰弹
-    "weapon_autoshotgun",      # SPAS 自动霰弹
-    "weapon_rifle",            # M16 步枪
-    "weapon_rifle_ak47",       # AK47
-    "weapon_rifle_desert",     # 沙漠步枪
-    "weapon_rifle_sg552",      # SG552
-    "weapon_hunting_rifle",    # 猎枪
-    "weapon_sniper_scout",     # 侦察狙击
-    "weapon_sniper_military",  # 军用狙击
-    "weapon_sniper_awp",       # AWP
-    "weapon_rifle_m60",        # M60 机枪
+def _r655_progress(cell):
+    """格子的主线推进进度（0=出生侧，1=出口侧；无主路时回 0.5）。"""
+    if cell not in _r655_near_k:
+        return 0.5
+    return _r655_near_k[cell] / float(_r655_path_len)
+
+
+# 2) 公共避让集合：台地/楼梯禁区、主线闸门、3 个支路油桶格（单独做奖励架）、出生/出口格、
+#    随机警报按钮与 Boss/手动刷怪格，配给架一律不占这些格。
+_r655_gascan_cells = [tuple(_c) for _c in _QUEST_GASCAN_CELLS] if _QUEST_GASCAN_CELLS else []
+if not _r655_gascan_cells:
+    # classic 模式没有 _QUEST_GASCAN_CELLS，从已生成的世界坐标反推所在格
+    _r655_gascan_cells = [(int(_gx // CELL), int(_gy // CELL)) for _gx, _gy in _GASCAN_SPOTS]
+_r655_exclude = set(_QUEST_OBSTACLE_CELLS) | set(_QUEST_VERT_AVOID) | set(_r655_gascan_cells)
+_r655_exclude.add(tuple(_SPAWN_CELL))
+_r655_exclude.add(tuple(_EXIT_CELL))
+_r655_exclude.add(tuple(_manual_cell))
+_r655_exclude.add((_alarm_ci, _alarm_cj))
+if BOSS_ON:
+    _r655_exclude.add(tuple(_boss_cell))
+# 【R655 几何核验修正】可进入建筑（city/facility/mechanism 的 2x2/3x2 房间）内墙距格边界 80、
+# 墙厚 24，贴闭合边的配给架（66~116）会与房间墙重叠；整块房间矩形格一律排除出候选池。
+_r655_room_cells = set()
+for _rr_i, _rr_j, _rr_w, _rr_h in _room_seeds:
+    for _rdi in range(_rr_w):
+        for _rdj in range(_rr_h):
+            _r655_room_cells.add((_rr_i + _rdi, _rr_j + _rdj))
+_r655_exclude |= _r655_room_cells
+
+# 3) 路旁配给架候选：离主路 ≤2 格的浅侧路/路旁格，必须在 0<j<N-1 内（避开安全屋/出口房），
+#    必须有至少一面内部闭合墙可贴架。
+_r655_route_cands = []
+for _cell in _r655_near_k:
+    _ci, _cj = _cell
+    if not (0 < _cj < N - 1):
+        continue
+    if _cell in _r655_exclude:
+        continue
+    if _QUEST_DIST.get(idx(_ci, _cj), 99) > 2:
+        continue
+    # 必须存在一面既闭合、又能无穿模落架的墙（会被墙旁楼梯/台地/岩壁占死的格直接淘汰）
+    if _r655_pick_rack_side(_cell) is None:
+        continue
+    _r655_route_cands.append(_cell)
+
+# 4) 按主线推进 18%/42%/65%/85% 就近选 4 格，彼此曼哈顿距离 ≥3（不够再放宽到 ≥2），
+#    保证四段路程都有一次明确配给，而不是像旧版全挤在出生点/主线正中。
+_r655_route_cells = []
+for _target in (0.18, 0.42, 0.65, 0.85):
+    _pool = [c for c in _r655_route_cands
+             if c not in _r655_route_cells
+             and all(abs(c[0] - p[0]) + abs(c[1] - p[1]) >= 3 for p in _r655_route_cells)]
+    if not _pool:
+        _pool = [c for c in _r655_route_cands
+                 if c not in _r655_route_cells
+                 and all(abs(c[0] - p[0]) + abs(c[1] - p[1]) >= 2 for p in _r655_route_cells)]
+    if not _pool:
+        _pool = [c for c in _r655_route_cands if c not in _r655_route_cells]
+    if not _pool:
+        break
+    _pick = min(_pool, key=lambda c: (abs(_r655_progress(c) - _target),
+                                      _QUEST_DIST.get(idx(c[0], c[1]), 99), c[0], c[1]))
+    _r655_route_cells.append(_pick)
+
+# 路旁 4 段配给配方：早期给铬霰弹过渡，中段给 M16，后段给自动霰弹/猎枪；
+# 每架固定 1 枪 + 1 弹药 + 1 轮换消耗品（燃烧瓶/急救包/药片/管雷），不重复叠包。
+_r655_route_recipes = [
+    [("gun", "weapon_shotgun_chrome"), ("spawn", "weapon_ammo_spawn"), ("spawn", "weapon_molotov_spawn")],
+    [("gun", "weapon_rifle"), ("spawn", "weapon_ammo_spawn"), ("spawn", "weapon_first_aid_kit_spawn")],
+    [("gun", "weapon_autoshotgun"), ("spawn", "weapon_ammo_spawn"), ("spawn", "weapon_pain_pills_spawn")],
+    [("gun", "weapon_hunting_rifle"), ("spawn", "weapon_ammo_spawn"), ("spawn", "weapon_pipe_bomb_spawn")],
 ]
+for _k, _cell in enumerate(_r655_route_cells):
+    _side, _gap = _r655_pick_rack_side(_cell)
+    _r655_place_on_rack(_cell, _side, _r655_route_recipes[_k],
+                        f"route_{_k}_p{_r655_progress(_cell):.2f}", gap=_gap)
 
-# 4 列横向（贴着 232 宽走廊的内壁，留 24 单位余量），4 排纵向，共 16 个位放 15 把
-_AX = [CX - 88, CX - 44, CX, CX + 44, CX + 88]  # 五列备用，实际按 4 列取值
-_AY = [-165, -95, -25, 45]                      # 前 35 / 前 105 / 前 175 / 前 245
+# 5) 探索壁龛小补给：离主路 ≥2 格、越远越优先的 4 个格，只给弹药/投掷物/药片（不给急救包）。
+#    这是“风险梯度”：主干道保证基本推进，绕远路才有额外弹药/投掷物回报；旧版死胡同全给
+#    药包+弹药太肥，且随机取格可能压在台地/支路旁。
+_r655_route_set = set(_r655_route_cells)
+_r655_explore_cands = []
+for _cell in _r655_near_k:
+    _ci, _cj = _cell
+    if not (0 < _cj < N - 1):
+        continue
+    if _cell in _r655_exclude or _cell in _r655_route_set:
+        continue
+    if _QUEST_DIST.get(idx(_ci, _cj), 99) < 2:
+        continue
+    if _r655_pick_rack_side(_cell) is None:
+        continue
+    _r655_explore_cands.append(_cell)
+_r655_explore_cands.sort(key=lambda c: (-_QUEST_DIST.get(idx(c[0], c[1]), 99),
+                                        abs(_r655_progress(c) - 0.55), c[0], c[1]))
+_r655_explore_cells = []
+for _c in _r655_explore_cands:
+    if all(abs(_c[0] - p[0]) + abs(_c[1] - p[1]) >= 3 for p in _r655_explore_cells + _r655_route_cells):
+        _r655_explore_cells.append(_c)
+    if len(_r655_explore_cells) == 4:
+        break
+if len(_r655_explore_cells) < 4:
+    # 少数轮廓里离路 ≥2 的格彼此太近，放宽为只在探索点之间 ≥2
+    for _c in _r655_explore_cands:
+        if _c in _r655_explore_cells or _c in _r655_route_set:
+            continue
+        if all(abs(_c[0] - p[0]) + abs(_c[1] - p[1]) >= 2 for p in _r655_explore_cells):
+            _r655_explore_cells.append(_c)
+        if len(_r655_explore_cells) == 4:
+            break
+_r655_explore_recipes = [
+    [("spawn", "weapon_ammo_spawn")],
+    [("spawn", "weapon_molotov_spawn")],
+    [("spawn", "weapon_pain_pills_spawn")],
+    [("spawn", "weapon_ammo_spawn")],
+]
+for _k, _cell in enumerate(_r655_explore_cells):
+    _side, _gap = _r655_pick_rack_side(_cell)
+    _r655_place_on_rack(_cell, _side, _r655_explore_recipes[_k],
+                        f"explore_{_k}_d{_QUEST_DIST.get(idx(_cell[0], _cell[1]), 0)}", gap=_gap)
 
-# 【实测结论，别再走回头路】
-#  · 纯 weapon_<型号> 真实实体：删掉 spawn 点后地上 0 把 → 引擎在 coop 下会清掉；
-#  · weapon_<型号>_spawn + spawnflags 1：实测同样不落地，safe room 里 director 不给；
-#  · 稳定可用：把武器塞进 point_template，开图瞬间 env_entity_maker 强制实例化，
-#    完全绕开 director 的分配逻辑（这是 L4D2 三方图摆"军火库"的标准手法）。
-# 15 把按 4 列 × 4 排摆开，x 落在 CX±87 以内（走廊净宽 232，不会穿墙）。
-_armory_names = []
-for _ai, _cls in enumerate(_ARMORY):
-    _acol = _ai % 4
-    _arow = _ai // 4
-    _ax = int(CX + (_acol - 1.5) * 58)   # 2345 / 2403 / 2461 / 2519
-    _ay = _AY[_arow]
-    _nm = f"maze_arm_{_ai:02d}"
-    vmf.create_ent(_cls, targetname=_nm, origin=f"{_ax} {_ay} 8", angles="0 0 0")
-    _armory_names.append(_nm)
+# 6) 取油桶支路奖励架（3 条，按离主路距离从深到浅排序）：
+#    最深支路：AK47 + 弹药 + 肾上腺素；第二深：军用狙击 + 管雷；第三支路：燃烧瓶 + 药片。
+#    油桶本体仍在格中心（不改任务坐标），架子贴闭合墙摆，和油桶保持 66+ 单位间距。
+_r655_branch_cells = sorted(_r655_gascan_cells,
+                            key=lambda c: (-_QUEST_DIST.get(idx(c[0], c[1]), 99), c[0], c[1]))
+_r655_branch_recipes = [
+    [("gun", "weapon_rifle_ak47"), ("spawn", "weapon_ammo_spawn"), ("spawn", "weapon_adrenaline_spawn")],
+    [("gun", "weapon_sniper_military"), ("spawn", "weapon_pipe_bomb_spawn")],
+    [("spawn", "weapon_molotov_spawn"), ("spawn", "weapon_pain_pills_spawn")],
+]
+for _k, _cell in enumerate(_r655_branch_cells[:3]):
+    _pick = _r655_pick_rack_side(_cell)
+    if _pick is None:
+        print(f"[r655-supply] WARN branch cell={_cell} 无可无穿模落架闭合墙，跳过奖励架")
+        continue
+    _side, _gap = _pick
+    _r655_place_on_rack(_cell, _side, _r655_branch_recipes[_k],
+                        f"branch_{_k}_d{_QUEST_DIST.get(idx(_cell[0], _cell[1]), 0)}", gap=_gap)
 
-# 模板容器：把 15 把枪登记成可复制实体（上限 16 个槽位，正好够）
-_tpl = vmf.create_ent("point_template", targetname="maze_arm_tpl", origin="2432 -430 8")
-for _ti, _nm in enumerate(_armory_names, 1):
+# 7) 模板容器：把全部真实枪械（安全屋 4 + 路旁 4 + 支路 2 = 10 ≤ 16）登记进同一模板，
+#    开图由 env_entity_maker.ForceSpawn 一次性在各架面上实例化，沿用已验证可靠的链路。
+assert 1 <= len(_R655_TEMPLATE_GUNS) <= 16, f"point_template 槽位超限或为空: {len(_R655_TEMPLATE_GUNS)}"
+_tpl_origin = f"{int(CX)} {int(Y0 - 430)} 8"
+_tpl = vmf.create_ent("point_template", targetname="maze_arm_tpl", origin=_tpl_origin)
+for _ti, _nm in enumerate(_R655_TEMPLATE_GUNS, 1):
     _tpl[f"Template{_ti:02d}"] = _nm
 
-# 实例化器：按模板在原坐标复制出真实武器
-_maker = vmf.create_ent("env_entity_maker", targetname="maze_arm_maker", origin="2432 -430 8")
+# 实例化器：按模板在原坐标复制出真实武器（枪已在各配给架台面坐标上创建）
+_maker = vmf.create_ent("env_entity_maker", targetname="maze_arm_maker", origin=_tpl_origin)
 _maker["EntityTemplate"] = "maze_arm_tpl"
 
 # 开图即触发，不等 director
-_auto_spawn = vmf.create_ent("logic_auto", origin="2432 -430 8")
+_auto_spawn = vmf.create_ent("logic_auto", origin=_tpl_origin)
 _auto_spawn.add_out(Output("OnMapSpawn", _maker, "ForceSpawn", "", 0))
+print(f"[r655-summary] racks={len(_R655_RECORDS)} template_guns={len(_R655_TEMPLATE_GUNS)} "
+      f"route_cells={_r655_route_cells} explore_cells={_r655_explore_cells}")
+
+# 掩体与杂物（R655 移到配给架选址之后）：只放在真实连通格内，离中心偏 80，避开台地与配给架格。
+for _k in range(16):
+    if os.environ.get("MAZE_PROPS", "1") == "0":
+        break
+    _ci, _cj = random.randrange(N), random.randrange(N)
+    if (_ci, _cj) not in _conn_cells or (_ci, _cj) == (mid, 0) or (_ci, _cj) == (mid, N - 1):
+        continue
+    # 台地/楼梯/闸门所在格已有实体 brush，物理杂物再落进去会穿模并触发启动崩溃。
+    if (_ci, _cj) in _QUEST_VERT_AVOID or (_ci, _cj) in _QUEST_OBSTACLE_CELLS:
+        continue
+    # 【R655】配给架所在格禁止再撒纸箱/木托盘，避免物理杂物与底柜/背板穿模
+    if (_ci, _cj) in _R655_RACK_CELLS:
+        continue
+    _cx = X0 + _ci * CELL + CELL / 2 + random.choice([-80, 80])
+    _cy = Y0 + _cj * CELL + CELL / 2 + random.choice([-80, 80])
+    if random.random() < 0.6:
+        vmf.create_ent("prop_physics", model="models/props_junk/cardboard_box04.mdl",
+                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
+    else:
+        vmf.create_ent("prop_physics", model="models/props_junk/wood_pallet001a.mdl",
+                       origin=f"{_cx} {_cy} 4", angles="0 0 0")
 
 # ---------- 开图自动准备（只放行作弊 + 无敌，绝不动玩家位置与视角） ----------
 # 【11-20 重大修复 · 掉出世界的真凶就在这一段】
@@ -2883,40 +3231,13 @@ for _d, _c in [
 ]:
     _auto_shot.add_out(Output("OnMapSpawn", _shotcmd, "Command", _c, _d))
 
-# 副武器 / 医疗：排在玩家身后一排（y -255），转身就能拿
-vmf.create_ent("weapon_pistol", origin=f"{CX - 60} -255 8", angles="0 0 0")
-vmf.create_ent("weapon_pistol_magnum", origin=f"{CX} -255 8", angles="0 0 0")
-vmf.create_ent("weapon_melee", origin=f"{CX + 60} -255 8", angles="0 0 0", melee_weapon="fireaxe")
-vmf.create_ent("weapon_first_aid_kit", origin=f"{CX - 50} -305 8", angles="0 0 0")
-vmf.create_ent("weapon_pain_pills", origin=f"{CX + 50} -305 8", angles="0 0 0")
-# 弹药只留两堆，够用又不至于满地箱子（用户反馈过"大量弹药堆"）
-# R437：引擎里没有 weapon_ammo 这个类（itemweaponspawn.cpp:1410 只注册了
-# weapon_ammo_spawn），旧写法生成的是非法实体，原地用正确类名替换。
-vmf.create_ent("weapon_ammo_spawn", origin=f"{CX - 100} -255 4", angles="0 0 0")
-vmf.create_ent("weapon_ammo_spawn", origin=f"{CX + 100} -255 4", angles="0 0 0")
-
-# ---------- 主线武器带：沿中心走廊每隔 3 格一把，越往里 tier 越高 ----------
-# 用户反馈"地图上没有刷出更多武器（冲锋枪/步枪/霰弹枪/狙击枪）"，
-# 之前全图只有出生走廊 3 把 + 中央大厅 3 把，走图一路捡不到枪。
-# 这里沿主线铺 9 把，覆盖 SMG → 泵动 → 铬霰 → M16 → AK → 自动霰 → 狙击三兄弟，
-# 每把配一个弹药堆；weapon_*_spawn 是空实体、不参与碰撞，不会挡路。
-_WEAPON_LADDER = [
-    "weapon_smg_spawn",             # 1  UZI 冲锋枪
-    "weapon_pumpshotgun_spawn",     # 2  泵动霰弹
-    "weapon_shotgun_chrome_spawn",  # 3  铬合金霰弹
-    "weapon_rifle_spawn",           # 4  M16 步枪
-    "weapon_rifle_ak47_spawn",      # 5  AK47
-    "weapon_autoshotgun_spawn",     # 6  自动霰弹
-    "weapon_hunting_rifle_spawn",   # 7  猎枪
-    "weapon_sniper_scout_spawn",    # 8  侦察狙击
-    "weapon_sniper_military_spawn", # 9  军用狙击
-]
-for _k, _j in enumerate(range(2, N - 1, 3)):
-    _wx = CX + ((_k % 3) - 1) * 60          # x 左右错开，不全堆在中线
-    _wy = Y0 + _j * CELL + CELL / 2
-    vmf.create_ent(_WEAPON_LADDER[_k % len(_WEAPON_LADDER)],
-                   origin=f"{_wx} {_wy} 8", angles="0 0 0")
-    vmf.create_ent("weapon_ammo_spawn", origin=f"{_wx + 70} {_wy} 4", angles="0 0 0")
+# ---------- 旧版地面副武器/医疗/主武器带已由 R655 配给体系取代 ----------
+# 旧版这里在玩家身后地面直接摆 pistol/magnum/melee/急救/药片 + 2 堆弹药，
+# 再沿主线每 3 格摆 1 把 weapon_*_spawn + 1 堆弹药（共 9 枪 9 弹药），导致：
+#   1) 出生点地面密集铺枪（用户批评“武器只是摆在地上”）；
+#   2) 主线主武器带 + 随机补给 + 休息点互相叠加，全图弹药 37~39 堆、急救 18~20 个；
+#   3) 所有枪都是 director 候选点，缺固定可视化陈列，也不随区域风险变化。
+# R655 全部改由上方“安全屋武器柜 + 路旁配给架 + 支路奖励架 + 探索壁龛”确定性投放。
 
 # 出生区掩体，让安全区看起来像临时据点
 # 【修正 4】原来写的是 CY + _dy，CY 是地图正中心（CY = Y0 + W/2 ≈ 2432），
@@ -2957,38 +3278,12 @@ for ent in movers:
     ent.add_out(Output("OnOpen", mover_shake, "StartShake", "", 0))
     ent.add_out(Output("OnClose", mover_shake, "StartShake", "", 0))
 
-# 沿途补给与武器：按网格比例均匀撒点（不写死坐标，换 N 自动铺满全图）
-# 只放在"格子中心"附近：格子内墙厚 T/2，偏出中心超过 (CELL-T)/2 就可能嵌进墙里。
-# 因此这里取每个网格格的中心点，而不是等分画布的绝对坐标——
-# 后者在 N 变化时未必落回格心，容易把武器塞进墙里拿不到。
-_SUPPLY_KINDS = [
-    ("weapon_molotov_spawn", 8),
-    ("weapon_pipe_bomb_spawn", 8),
-    ("weapon_pain_pills_spawn", 8),
-    ("weapon_first_aid_kit_spawn", 8),
-    ("weapon_ammo_spawn", 4),
-]
-_supply_cells = []
-for _gj in range(N):
-    for _gi in range(N):
-        # 该格至少与一个邻格连通，才是玩家可达的房间（孤格不放）
-        if _deg.get(idx(_gi, _gj), 0) == 0:
-            continue
-        _supply_cells.append((_gi, _gj))
-random.shuffle(_supply_cells)
-
-# 均摊放置：从打乱的通格中按固定步长取样，保证全图铺满而不是挤成一堆。
-# 数量随地图规模走：目标约每 10 格一处补给，避免大图上走半天碰不到东西。
-_supply_n = min(len(_supply_cells), max(25, len(_supply_cells) // 10))
-_step = max(1, len(_supply_cells) // _supply_n)
-for _s in range(_supply_n):
-    _gi, _gj = _supply_cells[(_s * _step) % len(_supply_cells)]
-    _tx = X0 + _gi * CELL + CELL / 2
-    _ty = Y0 + _gj * CELL + CELL / 2
-    _cls, _z = _SUPPLY_KINDS[_s % len(_SUPPLY_KINDS)]
-    vmf.create_ent(_cls, origin=f"{_tx} {_ty} {_z}", angles="0 0 0")
-    if _s % 2 == 0:
-        vmf.create_ent("weapon_ammo_spawn", origin=f"{_tx + 40} {_ty} 4", angles="0 0 0")
+# 【R655】旧版“沿途补给与武器：按网格比例均匀撒点”整段移除：
+#   · 从全部连通格随机洗牌后按 step 取 max(25, 连通格数//10) 个点，循环铺 5 类；
+#   · 铺 8 燃烧瓶 + 8 管雷 + 8 药片 + 8 急救包 + 4 弹药，且每隔一个点再加 1 堆弹药；
+#   · 这是审计里急救包 18~20、弹药 37~39、投掷物 11 的直接来源（176 连通格 → 至少 25 点，
+#     再加偶数点额外 13 堆弹药），而且随机落点不区分路线/风险，可能直接落在台地/油桶旁；
+#   · R655 起配给点全部由确定性配给架承担，随机撒点不再存在，避免换种子又回到“满地补给”。
 
 # ---------- 最终美术与电影感布置 ----------
 # 降水：只有露天主题（夜城/遗迹）下雨；洞窟/机关/地下有顶板，雨会穿模到室内。
@@ -3127,6 +3422,11 @@ for _k in range(_PROP_COUNT):
         continue
     if (_pi, _pj) not in ACTIVE_CELLS:   # R621：蒙版外格不摆街道陈设
         continue
+    # 【R655 实拍回修】配给架所在格禁止再刷随机大件陈设：
+    # maze_c2 配给架 (5,12) 被随机 swamp_rock 穿模遮挡，枪与补给几乎被岩石埋住；
+    # 这些道具 solid=0 只作装饰，跳过整格不影响走线/碰撞，也保证配给架正面无遮挡。
+    if (_pi, _pj) in _R655_RACK_CELLS:
+        continue
     _px = X0 + _pi * CELL + CELL / 2 + random.choice([-86, 86])
     _py = Y0 + _pj * CELL + CELL / 2 + random.choice([-86, 86])
     _mdl = random.choice(_prop_models)
@@ -3226,18 +3526,21 @@ if THEME == "city" and "MAZE_TRAPS_N" not in os.environ and N >= 15:
     _trap_cells = []
     for _ti, _tj in [(3, 4), (11, 6), (5, 11), (9, 9)]:
         _tc = _active_cell_nearest(_ti, _tj)
-        if _tc not in _trap_cells and _tc not in _QUEST_VERT_AVOID:
+        # 【R655】配给架所在格不能再生地刺，否则地刺 trigger 与底柜/台面重叠且玩家拿补给必踩伤
+        if _tc not in _trap_cells and _tc not in _QUEST_VERT_AVOID and _tc not in _R655_RACK_CELLS:
             _trap_cells.append(_tc)
     if len(_trap_cells) < TRAP_N:
         _trap_fill = [(i, j) for (i, j) in _conn_cells
                       if (i, j) not in _trap_cells and (i, j) not in _QUEST_VERT_AVOID
+                      and (i, j) not in _R655_RACK_CELLS
                       and 2 <= j <= N - 3 and abs(i - mid) >= 2]
         _RNG_TRAP_FILL = random.Random(SEED ^ 0x7A12)
         _RNG_TRAP_FILL.shuffle(_trap_fill)
         _trap_cells.extend(_trap_fill[:TRAP_N - len(_trap_cells)])
 else:
     _trap_cells = [(i, j) for (i, j) in _conn_cells
-                   if 2 <= j <= N - 3 and abs(i - mid) >= 2]
+                   if 2 <= j <= N - 3 and abs(i - mid) >= 2
+                   and (i, j) not in _R655_RACK_CELLS]
     _RNG_TRAP.shuffle(_trap_cells)
 _trap_cells = _trap_cells[:TRAP_N] if TRAPS_ON else []
 for _hi, (_hi_i, _hi_j) in enumerate(_trap_cells):
@@ -3293,7 +3596,15 @@ for _k in range(10):
 
 # 节奏型高压地刺：3 秒通电 / 3 秒断电，逼玩家读节奏（验收版 MAZE_TRAPS=0 时整段跳过）
 if TRAPS_ON:
-    _haz_cell = _active_cell_nearest(5, 10)   # R621：回字/L 形时吸附到轮廓内最近有效格
+    _haz_cell = _active_cell_nearest(5, 10)
+    # 【R655】节奏地刺同样不得压住配给架格或台地/楼梯禁区；吸附后冲突则改选最近合规格
+    if (_haz_cell in _R655_RACK_CELLS or _haz_cell in _QUEST_VERT_AVOID
+            or _haz_cell in _QUEST_OBSTACLE_CELLS):
+        _haz_pool = [c for c in ACTIVE_CELLS
+                     if 2 <= c[1] <= N - 3 and c not in _R655_RACK_CELLS
+                     and c not in _QUEST_VERT_AVOID and c not in _QUEST_OBSTACLE_CELLS]
+        if _haz_pool:
+            _haz_cell = min(_haz_pool, key=lambda c: (abs(c[0] - 5) + abs(c[1] - 10), c[1], c[0]))
     _rx0 = X0 + _haz_cell[0] * CELL + 40
     _ry0 = Y0 + _haz_cell[1] * CELL + 40
     _rhaz = vmf.make_prism(Vec(_rx0, _ry0, 0), Vec(_rx0 + 160, _ry0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
@@ -3391,14 +3702,9 @@ for _bk, (_bi, _bj) in enumerate(_breath_at):
     # 【11-20 修正 33】同样去掉 targetname（没有任何逻辑控制它，命名只会白占 lightstyle）
     vmf.create_ent("light", origin=f"{_bx} {_by} {H - 36}",
                    _light="255 210 150 260", _distance="760")
-    # 补给：轮换成药包 / 弹药 / 投掷物，避免每个平台都是同一种
-    _bk_kind = _bk % 3
-    if _bk_kind == 0:
-        vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{_bx} {_by} 8", angles="0 0 0")
-    elif _bk_kind == 1:
-        vmf.create_ent("weapon_ammo_spawn", origin=f"{_bx} {_by} 4", angles="0 0 0")
-    else:
-        vmf.create_ent("weapon_molotov_spawn", origin=f"{_bx + 30} {_by} 8", angles="0 0 0")
+    # 【R655】喘息平台只保留暖光，不再额外撒补给：
+    # 旧版这里 4 个平台按 0/1/2 轮换急救包/弹药/燃烧瓶，和路旁配给架、死胡同、随机撒点叠加；
+    # R655 已用 4 个路旁配给架 + 4 个探索壁龛覆盖同类需求，平台保留节奏照明即可。
 
 # ---------- 2026-11-24 场景细节层（第二版） ----------
 # 目的：让“主题”不只是墙贴图，而是走廊里有管线、墙脚有碎石、墙上有污渍、
@@ -3581,6 +3887,8 @@ if DETAIL_ON:
                         cands.append((i, j, -1))
                     if _deg.get(idx(i + 1, j), 0) > 0:
                         cands.append((i + 1, j, +1))
+                    # 【R655】配给架所在格的墙面已被底柜/背板占用，不再生成贴墙肋板/管线/地面杂物
+                    cands = [t for t in cands if (t[0], t[1]) not in _R655_RACK_CELLS]
                     if cands:
                         ci, cj, nrm = _RNG_D.choice(cands)
                         sides.append({
@@ -3595,6 +3903,8 @@ if DETAIL_ON:
                         cands.append((i, j, -1))
                     if _deg.get(idx(i, j + 1), 0) > 0:
                         cands.append((i, j + 1, +1))
+                    # 【R655】配给架所在格的墙面已被底柜/背板占用，不再生成贴墙肋板/管线/地面杂物
+                    cands = [t for t in cands if (t[0], t[1]) not in _R655_RACK_CELLS]
                     if cands:
                         ci, cj, nrm = _RNG_D.choice(cands)
                         sides.append({
@@ -3955,6 +4265,13 @@ _route = {
         },
     },
     "gate": {"width": GATE, "x": gx, "centerX": gx + GATE / 2},
+    # 【R655】配给架与模板枪记录：给审计脚本、走图/实拍与后续玩法平衡提供直接可读清单
+    "r655Supply": {
+        "racks": list(_R655_RECORDS),
+        "rackCells": sorted([list(_c) for _c in _R655_RACK_CELLS]),
+        "templateGuns": list(_R655_TEMPLATE_GUNS),
+        "templateGunCount": len(_R655_TEMPLATE_GUNS),
+    },
     "spawn": {"x": gx + GATE / 2, "y": Y0 - 200, "z": 32, "yaw": 90},
     "center": {"x": CX, "y": CY, "panicMin": [CX - 320, CY - 320], "panicMax": [CX + 320, CY + 320]},
     "exit": {

@@ -141,6 +141,7 @@ class Builder:
         self.entities = []
         self.route = []       # 自测检查点
         self.cams = []        # 多机位
+        self.r655_guns = []   # 【R655】真实枪械模板名清单：开图由 point_template 强制实例化
 
     # ---------- 基础几何 ----------
     def box(self, lo, hi, mat):
@@ -677,22 +678,61 @@ class Builder:
         self.vmf.create_ent("info_player_start", origin=f"{x} {y} {z + 40}", angles="0 0 0")
         self.vmf.create_ent("info_director", origin=f"{x} {y} {z + 64}")
         # 起始武器与补给：贴墙角放，不放在通道正中（L08）
-        self.vmf.create_ent("weapon_smg_spawn", origin=f"{x + 48} {y - 60} {z + 8}", angles="0 0 0")
-        self.vmf.create_ent("weapon_pistol_spawn", origin=f"{x + 48} {y + 60} {z + 8}", angles="0 0 0")
-        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0")
+        # 【R655 实拍二次回修】weapon_*_spawn 即使带 Must Exist，在无人靠近的开图阶段仍被导演延迟
+        # 不落地（实拍 gun 位为空）；改用迷宫已验证方案：真实武器实体 + point_template + env_entity_maker
+        # OnMapSpawn 强制实例化，弹药/急救包仍用必刷的 WeaponSpawnSingle。
+        self.r655_real_gun("weapon_smg", x + 48, y - 60, z + 8)
+        self.r655_real_gun("weapon_pistol", x + 48, y + 60, z + 8)
+        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+
+    def r655_real_gun(self, cls, x, y, z):
+        """【R655】创建带唯一 targetname 的真实武器实体，并登记进开图强制生成模板。"""
+        nm = f"bridge_arm_{len(self.r655_guns) + 1:02d}"
+        self.vmf.create_ent(cls, targetname=nm, origin=f"{x} {y} {z}", angles="0 0 0")
+        self.r655_guns.append(nm)
+
+    def r655_finish_guns(self):
+        """【R655】把全部真实枪械登记进 point_template，开图 logic_auto 触发 env_entity_maker.ForceSpawn。"""
+        if not self.r655_guns:
+            return
+        assert len(self.r655_guns) <= 16, f"point_template 槽位超限: {len(self.r655_guns)}"
+        org = "0 0 24"
+        tpl = self.vmf.create_ent("point_template", targetname="bridge_arm_tpl", origin=org)
+        for i, nm in enumerate(self.r655_guns, 1):
+            tpl[f"Template{i:02d}"] = nm
+        maker = self.vmf.create_ent("env_entity_maker", targetname="bridge_arm_maker", origin=org)
+        maker["EntityTemplate"] = "bridge_arm_tpl"
+        auto = self.vmf.create_ent("logic_auto", origin=org)
+        auto.add_out(Output("OnMapSpawn", maker, "ForceSpawn", "", 0))
 
     def supplies(self, x, z, y=None):
         """沿途补给：弹药/投掷物，贴护栏内侧（L08 墙角放置）。
-        【A07 官方实测】长桥甲板中段不放急救包，急救包只在起终点各一簇。"""
+        【A07 官方实测】长桥甲板中段不放急救包，急救包只在起终点各一簇。
+        【R655】修正类名拼写：旧版 weapon_pipebomb_spawn 不是官方类名（缺下划线），
+        游戏不会生成管雷；改为官方 weapon_pipe_bomb_spawn。"""
         y = y if y is not None else DECK_W - 60
-        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0")
-        self.vmf.create_ent("weapon_molotov_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0")
-        self.vmf.create_ent("weapon_pipebomb_spawn", origin=f"{x + 192} {y} {z + 8}", angles="0 0 0")
+        # spawnflags=2（Must Exist）确保沿途弹药/投掷物必定刷新
+        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        self.vmf.create_ent("weapon_molotov_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        self.vmf.create_ent("weapon_pipe_bomb_spawn", origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+
+    def weapon_cache(self, x, z, gun_cls, third_cls, y=224):
+        """【R655】中段武器配给点：1 把策展武器 + 1 堆弹药 + 1 件轮换消耗品。
+
+        位置固定在桥面中线偏南 y=224：南侧掩体/沙袋最高到 y≈196，北侧掩体从 y=272 起，
+        这条 196~272 的南北向安全带全程不被掩体占用，也不挡主通道（点实体无碰撞）。
+        枪械用确定的 weapon_*_spawn 预置点，弥补旧版全桥只有出生点 smg/pistol 的武器池空窗。
+        """
+        # 【R655 实拍二次回修】枪械改用真实实体 + 模板强制生成（与迷宫同链路），弹药/消耗品仍用必刷 spawner
+        real_cls = gun_cls[:-len("_spawn")] if gun_cls.endswith("_spawn") else gun_cls
+        self.r655_real_gun(real_cls, x, y, z + 8)
+        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        self.vmf.create_ent(third_cls, origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2")
 
     def medkit(self, x, z, y=None):
         """急救包簇：只放在起点与终点（A07）。"""
         y = y if y is not None else DECK_W - 60
-        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0")
+        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2")
 
     def car(self, x, y, z=0):
         """车辆掩体（笔刷，不用模型，避免模型名缺失）。【A11】官方甲板车辆中位间距 211u。"""
@@ -846,6 +886,11 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.sandbags(ax1 - 48, DECK_W - 200)
         b.crescendo((ax0 + ax1) // 2, 0)
         b.supplies(ax0 - 160, 0)
+        # 【R655】c1 四段中段武器梯度：泵动→铬合金→M16→猎枪；全在桥面安全带 y=224
+        b.weapon_cache(3100, 0, "weapon_pumpshotgun_spawn", "weapon_molotov_spawn")
+        b.weapon_cache(4080, 0, "weapon_shotgun_chrome_spawn", "weapon_pipe_bomb_spawn")
+        b.weapon_cache(5550, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
+        b.weapon_cache(7280, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(deck_x0 + 120, 0)
         b.medkit(total - 260, 0)
         b.tank_trigger(int(total * 0.80))
@@ -887,6 +932,11 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.crescendo(total // 2, 0)
         b.supplies(640, 0)
         b.supplies(total - 640, 0)
+        # 【R655】c2 主跨四段中段武器梯度：泵动→铬合金→M16→猎枪，避开两端既有补给与桥塔锚点
+        b.weapon_cache(1450, 0, "weapon_pumpshotgun_spawn", "weapon_molotov_spawn")
+        b.weapon_cache(3350, 0, "weapon_shotgun_chrome_spawn", "weapon_pipe_bomb_spawn")
+        b.weapon_cache(5350, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
+        b.weapon_cache(7100, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(200, 0)
         b.medkit(total - 260, 0)
         b.tank_trigger(int(total * 0.80))
@@ -952,6 +1002,11 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.crescendo(ax1 - 320, 0)
         b.supplies(gap0 - 300, 0)
         b.supplies(gap1 + 300, 0)
+        # 【R655】c3 四段中段武器梯度：断口前 2 个、断口后 2 个，均不压缺口/既有补给
+        b.weapon_cache(2400, 0, "weapon_pumpshotgun_spawn", "weapon_molotov_spawn")
+        b.weapon_cache(3600, 0, "weapon_shotgun_chrome_spawn", "weapon_pipe_bomb_spawn")
+        b.weapon_cache(6400, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
+        b.weapon_cache(7900, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(200, 0)
         b.medkit(total - 260, 0)
         b.tank_trigger(int(total * 0.80))
@@ -969,6 +1024,8 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.add_cam("c4", (gap0 + 8, 20, 120), "12 60 0", 80)
         b.add_cam("c5", (gap1 + 200, DECK_W // 2, 80), "-6 200 0", 100)
 
+    # 【R655】全部真实枪械登记进模板，开图即强制实例化，不依赖 Director 延迟刷新
+    b.r655_finish_guns()
     return b
 
 
