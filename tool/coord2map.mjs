@@ -4590,7 +4590,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               model: mdl,
               origin: `${r2(px)} ${r2(py)} ${r2(groundZ(mdl, px, py, s) - s * 5)}`,
               angles: `0 ${Math.round(_seaRng() * 360)} 0`,
-              uniformscale: String(s), skin: "0", solid: "1", disableshadows: "1",
+              // 【R652】prop_static 的 solid 只接受合法枚举（0 无碰撞 / 2 包围盒 / 6 物理模型），
+              // 旧值 1 会让实机初始化报 `CStaticProp::Init: Map error, static_prop with bogus SOLID_ flag (1)!`
+              // （R651 island 三关共 64 行，恰好对应 64 个岩壁露头）；与海蚀柱一致改为 2，既消除告警又保留露头阻挡语义。
+              uniformscale: String(s), skin: "0", solid: "2", disableshadows: "1",
               targetname: "island_rock_outcrop",
             });
           }
