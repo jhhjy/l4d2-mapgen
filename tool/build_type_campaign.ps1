@@ -1608,7 +1608,10 @@ $($levelBlocks -join "`r`n")
     }
 }
 "@
-    Set-Content -LiteralPath (Join-Path $stageRoot ('missions\{0}.txt' -f $Base)) -Value $missionText -Encoding utf8
+    # 【R650】必须写 UTF-8 无 BOM：PS5.1 的 Set-Content -Encoding utf8 会带 BOM，Source 的 KeyValues
+    # 解析 missions\*.txt 时会把 BOM 当正文并报 missing { / missing name and version，菜单无法注册战役。
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText((Join-Path $stageRoot ('missions\{0}.txt' -f $Base)), $missionText, $utf8NoBom)
 
     $addonText = @"
 "AddonInfo"
@@ -1618,7 +1621,8 @@ $($levelBlocks -join "`r`n")
     "addonauthor" "Doubao + DSH"
 }
 "@
-    Set-Content -LiteralPath (Join-Path $stageRoot 'addoninfo.txt') -Value $addonText -Encoding utf8
+    # 【R650】addoninfo.txt 同样写无 BOM，避免 Source KeyValues 读取标题/版本时被 BOM 干扰。
+    [IO.File]::WriteAllText((Join-Path $stageRoot 'addoninfo.txt'), $addonText, $utf8NoBom)
 
     Write-Prog 96 ("打包三关战役 VPK：{0}" -f $Base)
     Push-Location $stageRoot
