@@ -106,6 +106,12 @@ _THEME_DEFS = {
         # R621 曝光治理：用 VPK 解码实测基础亮度后换成暗色城市材质，而非继续盲降灯光。
         # 原 concrete_floor_01（均值 131）与 floor_04（132）几乎同亮，改 concretefloor008a（93）才有明显压暗。
         "floor": "concrete/concretefloor008a",
+        # 【R654 材质集中度专项】夜城地表按“西侧旧巷/中央主街/东侧新街/轮廓外背景”真实分区铺装，
+        # 用不同混凝土材质区分街区年代；不消耗随机数、不改变任何刷子顶面高度与导航几何。
+        "floor_west": "concrete/concrete_floor_04",
+        "floor_east": "concrete/concrete_floor_02b",
+        "floor_inactive": "concrete/blend_sidewalk_01",
+        "floor_frame": "concrete/blend_blacktop_02",
         "wall": "concrete/cinderwall02",
         # 原 cinderwall03b 均值 193 接近白砖，换 sewer_concretewall02a（73）做深灰侧墙。
         "wall_w": "concrete/sewer_concretewall02a",
@@ -142,6 +148,13 @@ _THEME_DEFS = {
         "desc": "岩层墙面 + 泥土地面 + 低矮顶板，坑道和岩室串联",
         "sky": "sky_l4d_night02_hdr",
         "floor": "nature/dirtfloor009c",
+        # 【R654 材质集中度专项】洞窟地表按“中央坑道踏土/四臂外沿原状土/轮廓外浮土/最外缘暗湿土”分区，
+        # 其中核心踏土仍是原 dirtfloor009c，新增材质只承担外围地质过渡，避免随机换皮。
+        # 注意不能选 nature/roaddirt03：它的 VMT 是 $translucent+$decal 贴花，vbsp 不把该面当实体，
+        # 整张地基会被判泄漏；这里选纯 LightmappedGeneric 实体土 dirt_ext_01。
+        "floor_outer": "nature/dirt_ext_01",
+        "floor_inactive": "nature/dirt_ext_02",
+        "floor_frame": "nature/dirt_ext_04",
         "wall": "nature/blendrockcavewall",
         "wall_w": "nature/blend_dirtrubble01",
         "wall_e": "concrete/sewer_concretewall02b",
@@ -540,7 +553,68 @@ def gable_roof(x0, x1, y0, y1, z_eave, pitch_deg, mat, ridge_along="x", th=5):
         roof_slab([(x1, y1, z_eave), (x1, y0, z_eave), (xc, y0, zr), (xc, y1, zr)], th, mat)
 
 # 地面、场地边框、天空封壳
-box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0 + W + 900, 0), FLOOR)
+# 【R654 材质集中度专项】旧版整块 5120×5640 地基只用一种材质，顶面+底面合计占可见面积四成以上，
+# 是 maze_c1/c2 mat.top3 长期超标的主因。这里把地基按世界格拆成连续矩形分区：
+#   city：西侧旧巷 concrete_floor_04 / 中央主街 concretefloor008a / 东侧新街 concrete_floor_02b /
+#         轮廓内切角人行道 blend_sidewalk_01 / 可玩方框外沥青背景 blend_blacktop_02；
+#   cave：中央十字坑道踏土 dirtfloor009c / 四臂外沿原状土 dirt_ext_01 / 轮廓内切角浮土 dirt_ext_02 /
+#         可玩方框外暗湿土 dirt_ext_04。
+# 所有分区顶面仍严格同处 z=0、底板同处 z=-16，相邻面无缝且共面，不新增台阶也不改碰撞/NAV。
+def _floor_zone_mat(i, j):
+    """R654：按主题和网格坐标返回地基材质；未配置分区的主题保持原单材质。"""
+    cfg = TCFG
+    if THEME == "city":
+        if (i, j) not in ACTIVE_CELLS:
+            return cfg["floor_inactive"]
+        if i < _mid0 - 3:
+            return cfg["floor_west"]
+        if i > _mid0 + 3:
+            return cfg["floor_east"]
+        return FLOOR
+    if THEME == "cave":
+        if (i, j) not in ACTIVE_CELLS:
+            return cfg["floor_inactive"]
+        # 十字中轴（三格宽带）保持踏土主路，其余四臂换同族原状土，玩家进坑道就能辨方位
+        if abs(i - _mid0) <= 1 or abs(j - _mid0) <= 1:
+            return FLOOR
+        return cfg["floor_outer"]
+    return FLOOR
+
+
+def _build_zoned_base_floor():
+    """R654：用最大矩形合并把地基铺装切成少量整块刷子，避免 225 个小格产生多余面与接缝。"""
+    frame_mat = TCFG.get("floor_frame", FLOOR)
+    # 方框外四圈背景：上/下两条覆盖整宽，左/右两条只填中间高度，四块互不重叠
+    box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0, 0), frame_mat)
+    box((X0 - 640, Y0 + W, -16), (X0 + W + 640, Y0 + W + 900, 0), frame_mat)
+    box((X0 - 640, Y0, -16), (X0, Y0 + W, 0), frame_mat)
+    box((X0 + W, Y0, -16), (X0 + W + 640, Y0 + W, 0), frame_mat)
+    # 方框内按格取材质，再贪心合并成同材质矩形：先横向尽量长，再纵向扩整行
+    mat_grid = [[_floor_zone_mat(i, j) for i in range(N)] for j in range(N)]
+    used = [[False] * N for _ in range(N)]
+    for j0 in range(N):
+        for i0 in range(N):
+            if used[j0][i0]:
+                continue
+            m = mat_grid[j0][i0]
+            i1 = i0
+            while i1 + 1 < N and not used[j0][i1 + 1] and mat_grid[j0][i1 + 1] == m:
+                i1 += 1
+            j1 = j0
+            while j1 + 1 < N and all(not used[j1 + 1][k] and mat_grid[j1 + 1][k] == m
+                                     for k in range(i0, i1 + 1)):
+                j1 += 1
+            for jj in range(j0, j1 + 1):
+                for ii in range(i0, i1 + 1):
+                    used[jj][ii] = True
+            box((X0 + i0 * CELL, Y0 + j0 * CELL, -16),
+                (X0 + (i1 + 1) * CELL, Y0 + (j1 + 1) * CELL, 0), m)
+
+
+if THEME in ("city", "cave"):
+    _build_zoned_base_floor()
+else:
+    box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0 + W + 900, 0), FLOOR)
 box((X0 - 640, Y0 - 900, 0), (X0 - 600, Y0 + W + 900, 480), WALL)
 box((X0 + W + 600, Y0 - 900, 0), (X0 + W + 640, Y0 + W + 900, 480), WALL)
 box((X0 - 640, Y0 - 900, 0), (X0 + W + 640, Y0 - 860, 480), WALL)

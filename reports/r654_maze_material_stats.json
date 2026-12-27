@@ -1,0 +1,1005 @@
+{
+  "round": "R654",
+  "title": "迷宫 c1/c2 材质集中度分区精修（地基分区铺装）与三图全链收口",
+  "date": "2026-12-27",
+  "scope_note": "先完成 R601 后遗留的 maze c1/c2 mat.top3 超标（88.50%/89.16% NOT_MET）；用户 14:08 及 16:0x 左右强调机关/可玩性/平衡、武器分布、现代建筑结构学习，已入长期记忆与队列后续优先项。",
+  "head_before_commit": "a283983c41a8ee8f7f1ddb64d7f3f2e16c65b030",
+  "thresholds": {
+    "mat_top3_max_pct": 75.0,
+    "mat_dominant_max_pct": 45.0,
+    "mat_distinct_min": 18,
+    "nav_main_ratio_min": 0.95,
+    "shot_overexposed_max_pct": 25.0,
+    "shot_dark_mean_min": 40.0
+  },
+  "source_changes": {
+    "tool/make_maze_alone.py": {
+      "added": 75,
+      "deleted": 1,
+      "bytes": 232827,
+      "sha256": "16EAF028C52F582BCDB1AD90D25340EC3265CA6A6C68034487E9D0975DADBE0C"
+    }
+  },
+  "build": {
+    "maze_c1": {
+      "files": {
+        "vmf": {
+          "bytes": 2132632,
+          "sha256": "93CE94721C2DB3A441AD2E62809EB525301A6C42647CF4FA40B608F1977BB7B4"
+        },
+        "bsp": {
+          "bytes": 17030508,
+          "sha256": "BDB9B5A16B348F0432351FD58C449AD52E296BEE9ABE75E49CFE9ACA1D8B7846"
+        },
+        "prt": {
+          "bytes": 533029,
+          "sha256": "3A7796EC9B6B5A5F0E4F1E6E97A49FF87317D42B7050CC1A3405A8C6067B7F5F"
+        },
+        "route.json": {
+          "bytes": 13860,
+          "sha256": "580A37A8F7AC2A0813DFBC26A7B82B148217A4D83FDAFAE135F9798AAD6658D9"
+        },
+        "gen.stats.json": {
+          "bytes": 2828,
+          "sha256": "A1E0B67D4412E826C4BF03AB5E39926F6659A5B8DAE5989E365CE93BCC272919"
+        }
+      }
+    },
+    "maze_c2": {
+      "files": {
+        "vmf": {
+          "bytes": 2904630,
+          "sha256": "C68266FF7C2E3DA5E407AD9165AB720FC93DB42CA86B83BC28DD875810C08118"
+        },
+        "bsp": {
+          "bytes": 16107252,
+          "sha256": "B6E4237BAF2E61163C7333F3D2F4E8F0FC97FFC5D1F902A69B86FC29FC8EC6B1"
+        },
+        "prt": {
+          "bytes": 1147524,
+          "sha256": "A97AB35C75F7334980F56AECE02EA4B9A5CD5AD9DB7A4B307C4753EF04408E66"
+        },
+        "route.json": {
+          "bytes": 11925,
+          "sha256": "06A5F59E5B5BEE17CECBE0CAEFAB24E975D6C9B95F892FD3986474E3DA7243E5"
+        },
+        "gen.stats.json": {
+          "bytes": 2752,
+          "sha256": "9B5DF7418160459E4369170AC5C28B9F66D5432E3D6FC1FC65A92BCDD7652DE0"
+        }
+      }
+    },
+    "maze_c3": {
+      "files": {
+        "vmf": {
+          "bytes": 4884805,
+          "sha256": "F702154B6B884A10999E8D54E0879E1DF459DFE32ADA65C9BCC2877ED3EEA9D8"
+        },
+        "bsp": {
+          "bytes": 25868744,
+          "sha256": "AE5E55542E28B84BF2D0944F53F772FA029DF9D551BA1C51906D2C43C5A5B77F"
+        },
+        "prt": {
+          "bytes": 895934,
+          "sha256": "0D084602F1AF9909D542EDF3234BF1FBFE8C4C4651A51CDDE9A2BF040CE2CBC1"
+        },
+        "route.json": {
+          "bytes": 13383,
+          "sha256": "906B99D8AEBBFC76DC92F049E56F3E51A1D011D9A04521DD1BE5ABE1118A5474"
+        },
+        "gen.stats.json": {
+          "bytes": 2897,
+          "sha256": "848CFEE2FD9AA891144138AEDB4D3728FA57FE668B35688CBCB3714523147A6F"
+        }
+      }
+    },
+    "campaign_vpk": {
+      "bytes": 93965238,
+      "sha256": "F5DE71E54DC591161C210D69088D3FE8D70F1151A98DEB6AFEECD17690AE49BF"
+    },
+    "build_log": {
+      "bytes": 12668,
+      "sha256": "6BF6152044AE201D6E33939EDD92B6D6B2643802C0805BB1CA5A48CEB30FB400"
+    },
+    "stage_logs": {
+      "maze_c1": {
+        "vbsp": {
+          "duplicate_plane": 0,
+          "bounds_out_of_range": 0,
+          "not_loaded": 0,
+          "bytes": 4572
+        },
+        "vvis": {
+          "numportals": null,
+          "bytes": 2140
+        },
+        "vrad": {
+          "parallel_warns": 0,
+          "bytes": 11474
+        }
+      },
+      "maze_c2": {
+        "vbsp": {
+          "duplicate_plane": 0,
+          "bounds_out_of_range": 0,
+          "not_loaded": 0,
+          "bytes": 4150
+        },
+        "vvis": {
+          "numportals": null,
+          "bytes": 2138
+        },
+        "vrad": {
+          "parallel_warns": 0,
+          "bytes": 11474
+        }
+      },
+      "maze_c3": {
+        "vbsp": {
+          "duplicate_plane": 0,
+          "bounds_out_of_range": 0,
+          "not_loaded": 0,
+          "bytes": 3746
+        },
+        "vvis": {
+          "numportals": null,
+          "bytes": 2142
+        },
+        "vrad": {
+          "parallel_warns": 0,
+          "bytes": 12552
+        }
+      }
+    }
+  },
+  "geometry_verify": {
+    "maze_c1": {
+      "old_solids": 973,
+      "new_solids": 981,
+      "old_base_boxes": 1,
+      "new_base_boxes": 9,
+      "base_area_u2": 28876800,
+      "base_overlap_u2": 0,
+      "old_base_area_u2": 28876800,
+      "union_bbox_ok": true,
+      "non_base_brushes_identical": true,
+      "non_base_old": 972,
+      "non_base_new": 972,
+      "entities_old": 505,
+      "entities_new": 505,
+      "entities_identical": true,
+      "base_mat_area_u2": {
+        "concrete/blend_blacktop_02+concrete/blend_blacktop_02+concrete/blend_blacktop_02+concrete/blend_blacktop_02+concrete/blend_blacktop_02+concrete/blend_blacktop_02": 14131200,
+        "concrete/concretefloor008a+concrete/concretefloor008a+concrete/concretefloor008a+concrete/concretefloor008a+concrete/concretefloor008a+concrete/concretefloor008a": 5505024,
+        "concrete/concrete_floor_02b+concrete/concrete_floor_02b+concrete/concrete_floor_02b+concrete/concrete_floor_02b+concrete/concrete_floor_02b+concrete/concrete_floor_02b": 3932160,
+        "concrete/blend_sidewalk_01+concrete/blend_sidewalk_01+concrete/blend_sidewalk_01+concrete/blend_sidewalk_01+concrete/blend_sidewalk_01+concrete/blend_sidewalk_01": 3211264,
+        "concrete/concrete_floor_04+concrete/concrete_floor_04+concrete/concrete_floor_04+concrete/concrete_floor_04+concrete/concrete_floor_04+concrete/concrete_floor_04": 2097152
+      }
+    },
+    "maze_c2": {
+      "old_solids": 1280,
+      "new_solids": 1298,
+      "old_base_boxes": 1,
+      "new_base_boxes": 19,
+      "base_area_u2": 28876800,
+      "base_overlap_u2": 0,
+      "old_base_area_u2": 28876800,
+      "union_bbox_ok": true,
+      "non_base_brushes_identical": true,
+      "non_base_old": 1279,
+      "non_base_new": 1279,
+      "entities_old": 476,
+      "entities_new": 476,
+      "entities_identical": true,
+      "base_mat_area_u2": {
+        "nature/dirt_ext_04+nature/dirt_ext_04+nature/dirt_ext_04+nature/dirt_ext_04+nature/dirt_ext_04+nature/dirt_ext_04": 14131200,
+        "nature/dirtfloor009c+nature/dirtfloor009c+nature/dirtfloor009c+nature/dirtfloor009c+nature/dirtfloor009c+nature/dirtfloor009c": 5308416,
+        "nature/dirt_ext_01+nature/dirt_ext_01+nature/dirt_ext_01+nature/dirt_ext_01+nature/dirt_ext_01+nature/dirt_ext_01": 5242880,
+        "nature/dirt_ext_02+nature/dirt_ext_02+nature/dirt_ext_02+nature/dirt_ext_02+nature/dirt_ext_02+nature/dirt_ext_02": 4194304
+      }
+    },
+    "maze_c3": {
+      "old_solids": 2419,
+      "new_solids": 2419,
+      "old_base_boxes": 1,
+      "new_base_boxes": 1,
+      "base_area_u2": 28876800,
+      "base_overlap_u2": 0,
+      "old_base_area_u2": 28876800,
+      "union_bbox_ok": true,
+      "non_base_brushes_identical": true,
+      "non_base_old": 2418,
+      "non_base_new": 2418,
+      "entities_old": 530,
+      "entities_new": 531,
+      "entities_identical": false,
+      "base_mat_area_u2": {
+        "metal/metalfloor001a+metal/metalfloor001a+metal/metalfloor001a+metal/metalfloor001a+metal/metalfloor001a+metal/metalfloor001a": 28876800
+      }
+    }
+  },
+  "navgen": {
+    "maze_c1": {
+      "bytes": 242771,
+      "sha256": "66C896E66A124187DF1995CD2F951D3DF57040EA7DB89C0561647DA01CB5B60E",
+      "areas": 444,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "ladders": 0,
+      "r627_areas": 444,
+      "r627_components": 1,
+      "r627_nav_bytes": 242761
+    },
+    "maze_c2": {
+      "bytes": 388336,
+      "sha256": "93E8CF50E78CE512016CCC99143C0516F960DFEE49AF14A628DD14C79B760C7D",
+      "areas": 633,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "ladders": 0,
+      "r627_areas": 633,
+      "r627_components": 1,
+      "r627_nav_bytes": 388326
+    },
+    "maze_c3": {
+      "bytes": 197727,
+      "sha256": "72CC536A5DAE231BB6FFDB16B2027047392930D0F54B188B89B893DA39846D08",
+      "areas": 464,
+      "components": 1,
+      "main_share": 1.0,
+      "outside_main": 0,
+      "ladders": 0,
+      "r627_areas": 464,
+      "r627_components": 1,
+      "r627_nav_bytes": 197732
+    }
+  },
+  "shots": {
+    "maze_c1": {
+      "png_count": 66,
+      "r526_gate": {
+        "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+        "threshold": {
+          "black_mean": 25,
+          "black_p_dark": 0.85,
+          "overexposed_p_any250": 0.25
+        },
+        "total": 66,
+        "ok": 65,
+        "black": 0,
+        "overexposed": 1,
+        "contaminated": 0,
+        "black_list": [],
+        "overexposed_list": [
+          "PLAZA_A_下"
+        ],
+        "contaminated_list": [],
+        "pass": false,
+        "mean_min": 58,
+        "mean_max": 173.4,
+        "name_prefix": "r654_maze_c1",
+        "plan_json": "D:\\L4D2_Work\\_r624_work\\plans\\maze_c1.json",
+        "plan_cams": 66,
+        "expect_shots": 66,
+        "shot_at": "2026-12-27 15:49:05"
+      }
+    },
+    "maze_c2": {
+      "png_count": 66,
+      "r526_gate": {
+        "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+        "threshold": {
+          "black_mean": 25,
+          "black_p_dark": 0.85,
+          "overexposed_p_any250": 0.25
+        },
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "black_list": [],
+        "overexposed_list": [],
+        "contaminated_list": [],
+        "pass": true,
+        "mean_min": 56.3,
+        "mean_max": 117.5,
+        "name_prefix": "r654_maze_c2",
+        "plan_json": "D:\\L4D2_Work\\_r624_work\\plans\\maze_c2.json",
+        "plan_cams": 66,
+        "expect_shots": 66,
+        "shot_at": "2026-12-27 15:54:45"
+      }
+    },
+    "maze_c3": {
+      "png_count": 66,
+      "r526_gate": {
+        "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+        "threshold": {
+          "black_mean": 25,
+          "black_p_dark": 0.85,
+          "overexposed_p_any250": 0.25
+        },
+        "total": 66,
+        "ok": 66,
+        "black": 0,
+        "overexposed": 0,
+        "contaminated": 0,
+        "black_list": [],
+        "overexposed_list": [],
+        "contaminated_list": [],
+        "pass": true,
+        "mean_min": 54.9,
+        "mean_max": 136.9,
+        "name_prefix": "r654_maze_c3",
+        "plan_json": "D:\\L4D2_Work\\_r624_work\\plans\\maze_c3.json",
+        "plan_cams": 66,
+        "expect_shots": 66,
+        "shot_at": "2026-12-27 16:00:25"
+      }
+    }
+  },
+  "final_gate": {
+    "r627_baseline": {
+      "maze_c1": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "mat_dominant": {
+          "state": "PASS",
+          "value": "40.35% (concrete/concretefloor008a)"
+        },
+        "mat_top3": {
+          "state": "NOT_MET",
+          "value": "88.50%"
+        },
+        "mat_distinct": {
+          "state": "PASS",
+          "value": "20"
+        },
+        "nav": {
+          "state": "PASS",
+          "value": "areas=444 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "shot_overexposed": {
+          "state": "PASS",
+          "value": "worst=15.08% (r627_maze_c1_shot_PATH_TURN_u_1664.0_640.0_72.0_上.png) / 66 张 / 整组 mean 96.73"
+        },
+        "shot_too_dark": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r627_maze_c1_shot_BRANCH_l_697.02_1432.35_72.0_左.png mean=52.47"
+        }
+      },
+      "maze_c2": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 22,
+          "not_met": 1,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "mat_dominant": {
+          "state": "PASS",
+          "value": "43.22% (nature/blendrockcavewall)"
+        },
+        "mat_top3": {
+          "state": "NOT_MET",
+          "value": "89.16%"
+        },
+        "mat_distinct": {
+          "state": "PASS",
+          "value": "22"
+        },
+        "nav": {
+          "state": "PASS",
+          "value": "areas=633 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "shot_overexposed": {
+          "state": "PASS",
+          "value": "worst=0.57% (r627_maze_c2_shot_HALL_B_l_1664.0_2432.0_72.0_左.png) / 66 张 / 整组 mean 74.49"
+        },
+        "shot_too_dark": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r627_maze_c2_shot_CONCAVE_b_128.0_1152.0_72.0_后.png mean=51.77"
+        }
+      },
+      "maze_c3": {
+        "quality_score": 100,
+        "counts": {
+          "total": 24,
+          "pass": 23,
+          "not_met": 0,
+          "unknown": 0,
+          "mismatch": 0,
+          "info": 1
+        },
+        "mat_dominant": {
+          "state": "PASS",
+          "value": "26.21% (metal/metalfloor001a)"
+        },
+        "mat_top3": {
+          "state": "PASS",
+          "value": "68.95%"
+        },
+        "mat_distinct": {
+          "state": "PASS",
+          "value": "21"
+        },
+        "nav": {
+          "state": "PASS",
+          "value": "areas=464 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "shot_overexposed": {
+          "state": "PASS",
+          "value": "worst=6.64% (r627_maze_c3_shot_DECK_f_1596.0_1916.0_168.0_前.png) / 66 张 / 整组 mean 80.56"
+        },
+        "shot_too_dark": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r627_maze_c3_shot_PATH_TURN_u_1920.0_384.0_72.0_上.png mean=54.57"
+        }
+      }
+    },
+    "maze_c1": {
+      "quality_score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "score_breakdown": {
+        "nav": 25,
+        "mat": 20,
+        "expo": 15,
+        "door": 15,
+        "vrad": 10,
+        "roof": 15
+      },
+      "results": {
+        "mat.dominant<=45%": {
+          "state": "PASS",
+          "value": "34.54% (concrete/cinderwall02)"
+        },
+        "mat.top3<=75%": {
+          "state": "PASS",
+          "value": "66.78%"
+        },
+        "mat.distinct>=18": {
+          "state": "PASS",
+          "value": "23"
+        },
+        "mat.crosscheck<=3pp": {
+          "state": "PASS",
+          "value": "mat.mjs 34.54/66.78 vs qprobe 34.54/66.77"
+        },
+        "corridor.repeat_adjacent<=30%": {
+          "state": "PASS",
+          "value": "4.44% / 242 组"
+        },
+        "corridor.repeat_max_group<=10%": {
+          "state": "PASS",
+          "value": "0.11%"
+        },
+        "roof.flat_ratio<=5%": {
+          "state": "PASS",
+          "value": "0.00% / 0 张可走面 / 39,633 u²"
+        },
+        "geometry.door_clear>=56±0.5u": {
+          "state": "PASS",
+          "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 5 门"
+        },
+        "fog.end<=0.95*farz": {
+          "state": "PASS",
+          "value": "0.940 (fogend 5,309u / farz 5,648u)"
+        },
+        "fog.end>=0.55*短边": {
+          "state": "PASS",
+          "value": "0.560 (fogend 5,309u / 短边 9,480u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+        },
+        "fog.maxdensity<=0.85": {
+          "state": "PASS",
+          "value": "0.85"
+        },
+        "visual.family_ok>=5": {
+          "state": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+          "state": "PASS",
+          "value": "ridge=2 slope=3 mat=3"
+        },
+        "visual.facade_coverage>=60%（INFO）": {
+          "state": "INFO",
+          "value": "0%（0/0 栋）"
+        },
+        "nav.main_ratio>=0.95": {
+          "state": "PASS",
+          "value": "areas=444 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.vrad_parallel_warns<=0": {
+          "state": "PASS",
+          "value": "0"
+        },
+        "light.brush_luma(零<=30%,均亮>=60)": {
+          "state": "PASS",
+          "value": "零 3.9% / 面均亮 120.7 / 7933 面（纯黑 172）"
+        },
+        "gen.brush_planes_unique": {
+          "state": "PASS",
+          "value": "dupPlanes=0 / solids=1160"
+        },
+        "gen.bbox_in_range(±32768u)": {
+          "state": "PASS",
+          "value": "maxCoord=4,740u / faces=6960"
+        },
+        "vbsp.dup_plane+bounds+notloaded=0": {
+          "state": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        },
+        "vvis.portal<=32768": {
+          "state": "PASS",
+          "value": "numportals=6711 (余量 26057)"
+        },
+        "shot.overexposed<=0.25": {
+          "state": "PASS",
+          "value": "worst=15.08% (r654_maze_c1_shot_PATH_TURN_u_1664.0_640.0_72.0_上.png) / 66 张 / 整组 mean 98.12"
+        },
+        "shot.too_dark(mean>=40)": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r654_maze_c1_shot_BRANCH_l_697.02_1432.35_72.0_左.png mean=56.26"
+        },
+        "determinism.golden": {
+          "state": "PASS",
+          "value": "match=3 mismatch=0"
+        }
+      }
+    },
+    "maze_c2": {
+      "quality_score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "score_breakdown": {
+        "nav": 25,
+        "mat": 20,
+        "expo": 15,
+        "door": 15,
+        "vrad": 10,
+        "roof": 15
+      },
+      "results": {
+        "mat.dominant<=45%": {
+          "state": "PASS",
+          "value": "42.87% (nature/blendrockcavewall)"
+        },
+        "mat.top3<=75%": {
+          "state": "PASS",
+          "value": "69.13%"
+        },
+        "mat.distinct>=18": {
+          "state": "PASS",
+          "value": "24"
+        },
+        "mat.crosscheck<=3pp": {
+          "state": "PASS",
+          "value": "mat.mjs 42.87/69.13 vs qprobe 42.87/69.13"
+        },
+        "corridor.repeat_adjacent<=30%": {
+          "state": "PASS",
+          "value": "1.80% / 333 组"
+        },
+        "corridor.repeat_max_group<=10%": {
+          "state": "PASS",
+          "value": "0.10%"
+        },
+        "roof.flat_ratio<=5%": {
+          "state": "PASS",
+          "value": "0.00% / 0 张可走面 / 39,633 u²"
+        },
+        "geometry.door_clear>=56±0.5u": {
+          "state": "PASS",
+          "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 4 门"
+        },
+        "fog.end<=0.95*farz": {
+          "state": "PASS",
+          "value": "0.940 (fogend 5,309u / farz 5,648u)"
+        },
+        "fog.end>=0.55*短边": {
+          "state": "PASS",
+          "value": "0.560 (fogend 5,309u / 短边 9,480u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+        },
+        "fog.maxdensity<=0.85": {
+          "state": "PASS",
+          "value": "0.85"
+        },
+        "visual.family_ok>=5": {
+          "state": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+          "state": "PASS",
+          "value": "ridge=2 slope=3 mat=3"
+        },
+        "visual.facade_coverage>=60%（INFO）": {
+          "state": "INFO",
+          "value": "0%（0/0 栋）"
+        },
+        "nav.main_ratio>=0.95": {
+          "state": "PASS",
+          "value": "areas=633 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.vrad_parallel_warns<=0": {
+          "state": "PASS",
+          "value": "0"
+        },
+        "light.brush_luma(零<=30%,均亮>=60)": {
+          "state": "PASS",
+          "value": "零 4.5% / 面均亮 107.3 / 9492 面（纯黑 172）"
+        },
+        "gen.brush_planes_unique": {
+          "state": "PASS",
+          "value": "dupPlanes=0 / solids=1505"
+        },
+        "gen.bbox_in_range(±32768u)": {
+          "state": "PASS",
+          "value": "maxCoord=4,740u / faces=9030"
+        },
+        "vbsp.dup_plane+bounds+notloaded=0": {
+          "state": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        },
+        "vvis.portal<=32768": {
+          "state": "PASS",
+          "value": "numportals=9541 (余量 23227)"
+        },
+        "shot.overexposed<=0.25": {
+          "state": "PASS",
+          "value": "worst=0.58% (r654_maze_c2_shot_HALL_B_l_1664.0_2432.0_72.0_左.png) / 66 张 / 整组 mean 76.57"
+        },
+        "shot.too_dark(mean>=40)": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r654_maze_c2_shot_PLAZA_B_b_1152.0_1920.0_72.0_后.png mean=53.29"
+        },
+        "determinism.golden": {
+          "state": "PASS",
+          "value": "match=3 mismatch=0"
+        }
+      }
+    },
+    "maze_c3": {
+      "quality_score": 100,
+      "counts": {
+        "total": 24,
+        "pass": 23,
+        "not_met": 0,
+        "unknown": 0,
+        "mismatch": 0,
+        "info": 1
+      },
+      "score_breakdown": {
+        "nav": 25,
+        "mat": 20,
+        "expo": 15,
+        "door": 15,
+        "vrad": 10,
+        "roof": 15
+      },
+      "results": {
+        "mat.dominant<=45%": {
+          "state": "PASS",
+          "value": "26.21% (metal/metalfloor001a)"
+        },
+        "mat.top3<=75%": {
+          "state": "PASS",
+          "value": "68.95%"
+        },
+        "mat.distinct>=18": {
+          "state": "PASS",
+          "value": "21"
+        },
+        "mat.crosscheck<=3pp": {
+          "state": "PASS",
+          "value": "mat.mjs 26.21/68.95 vs qprobe 26.21/68.96"
+        },
+        "corridor.repeat_adjacent<=30%": {
+          "state": "PASS",
+          "value": "5.27% / 681 组"
+        },
+        "corridor.repeat_max_group<=10%": {
+          "state": "PASS",
+          "value": "0.07%"
+        },
+        "roof.flat_ratio<=5%": {
+          "state": "PASS",
+          "value": "0.00% / 0 张可走面 / 39,633 u²"
+        },
+        "geometry.door_clear>=56±0.5u": {
+          "state": "PASS",
+          "value": "authority=56.0u（doorClearWidth）/ qprobe 未安装（仅权威值判定）/ 6 门"
+        },
+        "fog.end<=0.95*farz": {
+          "state": "PASS",
+          "value": "0.940 (fogend 5,309u / farz 5,648u)"
+        },
+        "fog.end>=0.55*短边": {
+          "state": "PASS",
+          "value": "0.560 (fogend 5,309u / 短边 9,480u) · 雨雪阴档位会按设计变小 · R537 起下限 0.55"
+        },
+        "fog.maxdensity<=0.85": {
+          "state": "PASS",
+          "value": "0.85"
+        },
+        "visual.family_ok>=5": {
+          "state": "PASS",
+          "value": "5 类 (glass/metal/ground/facade/structure)"
+        },
+        "visual.roof_form(ridge>=2/slope>=2/mat>=3)": {
+          "state": "PASS",
+          "value": "ridge=2 slope=3 mat=3"
+        },
+        "visual.facade_coverage>=60%（INFO）": {
+          "state": "INFO",
+          "value": "0%（0/0 栋）"
+        },
+        "nav.main_ratio>=0.95": {
+          "state": "PASS",
+          "value": "areas=464 comps=1 main=100.00% outside=0 · r494 严口径 pass=True（通过）"
+        },
+        "light.vrad_parallel_warns<=0": {
+          "state": "PASS",
+          "value": "0"
+        },
+        "light.brush_luma(零<=30%,均亮>=60)": {
+          "state": "PASS",
+          "value": "零 5.7% / 面均亮 114.0 / 15557 面（纯黑 325）"
+        },
+        "gen.brush_planes_unique": {
+          "state": "PASS",
+          "value": "dupPlanes=0 / solids=2775"
+        },
+        "gen.bbox_in_range(±32768u)": {
+          "state": "PASS",
+          "value": "maxCoord=4,740u / faces=16650"
+        },
+        "vbsp.dup_plane+bounds+notloaded=0": {
+          "state": "PASS",
+          "value": "dup=0 bounds=0 notloaded=0"
+        },
+        "vvis.portal<=32768": {
+          "state": "PASS",
+          "value": "numportals=11021 (余量 21747)"
+        },
+        "shot.overexposed<=0.25": {
+          "state": "PASS",
+          "value": "worst=7.04% (r654_maze_c3_shot_DECK_f_1596.0_1916.0_168.0_前.png) / 66 张 / 整组 mean 80.54"
+        },
+        "shot.too_dark(mean>=40)": {
+          "state": "PASS",
+          "value": "暗片 0/66 张；最暗 r654_maze_c3_shot_PATH_TURN_u_1920.0_384.0_72.0_上.png mean=54.57"
+        },
+        "determinism.golden": {
+          "state": "PASS",
+          "value": "match=3 mismatch=0"
+        }
+      }
+    }
+  },
+  "runtime_isolation": {
+    "before_real_game_count": 84441,
+    "before_sha": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "after_real_game_count": 84441,
+    "after_sha": "CF86970FA30BAB1FC20CB4752AE7A3D221ECF3818E6FC0611F265E4C0DE3E327",
+    "identical": true,
+    "runtime_files_restored": 8,
+    "runtime_restore_mismatch": 0
+  },
+  "artifact_index": [
+    {
+      "path": "tool/make_maze_alone.py",
+      "bytes": 232827,
+      "sha256": "16EAF028C52F582BCDB1AD90D25340EC3265CA6A6C68034487E9D0975DADBE0C"
+    },
+    {
+      "path": "reports/r654_maze_material_zone_closeout.md",
+      "bytes": 11329,
+      "sha256": "6DFC0C2606117C58638AFED38AFC292668EF24CB4C6A90F94A486F38702D2674",
+      "lines": 121
+    }
+  ],
+  "roadmap_after_user_feedback": [
+    {
+      "round": "R655",
+      "priority": "P0",
+      "task": "全图武器/弹药/医疗物资分布与玩法平衡审计，修正 maze 仅摆地问题"
+    },
+    {
+      "round": "R656",
+      "priority": "P0",
+      "task": "机关与可玩性升级：学习官方战役机关/节奏并落地至少一条可复现事件链"
+    },
+    {
+      "round": "R657",
+      "priority": "P1",
+      "task": "现代建筑结构系统学习并提炼图纸规则，优先改造 city/metro"
+    }
+  ],
+  "mat_detail_after": {
+    "maze_c1": {
+      "distinct": 23,
+      "dominant": {
+        "material": "concrete/cinderwall02",
+        "pct": 34.54
+      },
+      "top3_pct": 66.78,
+      "repeat_adjacent_pct": 4.44,
+      "repeat_adjacent_max_group_pct": 0.11,
+      "list": [
+        {
+          "material": "concrete/cinderwall02",
+          "pct": 34.54
+        },
+        {
+          "material": "concrete/blend_blacktop_02",
+          "pct": 18.91
+        },
+        {
+          "material": "concrete/concretewall040a",
+          "pct": 13.32
+        },
+        {
+          "material": "concrete/concretefloor008a",
+          "pct": 9.47
+        },
+        {
+          "material": "concrete/sewer_concretewall02a",
+          "pct": 7.76
+        },
+        {
+          "material": "concrete/concrete_floor_02b",
+          "pct": 5.24
+        },
+        {
+          "material": "concrete/blend_sidewalk_01",
+          "pct": 4.27
+        },
+        {
+          "material": "concrete/concrete_floor_04",
+          "pct": 2.81
+        },
+        {
+          "material": "metal/metalwall035a",
+          "pct": 2.72
+        },
+        {
+          "material": "metal/metalwall003a",
+          "pct": 0.68
+        }
+      ],
+      "missing": 6
+    },
+    "maze_c2": {
+      "distinct": 24,
+      "dominant": {
+        "material": "nature/blendrockcavewall",
+        "pct": 42.87
+      },
+      "top3_pct": 69.13,
+      "repeat_adjacent_pct": 1.8,
+      "repeat_adjacent_max_group_pct": 0.1,
+      "list": [
+        {
+          "material": "nature/blendrockcavewall",
+          "pct": 42.87
+        },
+        {
+          "material": "nature/dirt_ext_04",
+          "pct": 17.23
+        },
+        {
+          "material": "concrete/sewer_concretewall02b",
+          "pct": 9.03
+        },
+        {
+          "material": "nature/blend_dirtrubble01",
+          "pct": 8.49
+        },
+        {
+          "material": "nature/dirtfloor009c",
+          "pct": 8.45
+        },
+        {
+          "material": "nature/dirt_ext_01",
+          "pct": 6.52
+        },
+        {
+          "material": "nature/dirt_ext_02",
+          "pct": 5.18
+        },
+        {
+          "material": "wood/woodbeam001",
+          "pct": 1.56
+        },
+        {
+          "material": "metal/metalwall003a",
+          "pct": 0.47
+        },
+        {
+          "material": "metal/prodventa",
+          "pct": 0.1
+        }
+      ],
+      "missing": 5
+    },
+    "maze_c3": {
+      "distinct": 21,
+      "dominant": {
+        "material": "metal/metalfloor001a",
+        "pct": 26.21
+      },
+      "top3_pct": 68.95,
+      "repeat_adjacent_pct": 5.27,
+      "repeat_adjacent_max_group_pct": 0.07,
+      "list": [
+        {
+          "material": "metal/metalfloor001a",
+          "pct": 26.21
+        },
+        {
+          "material": "metal/metalwall074a",
+          "pct": 23.93
+        },
+        {
+          "material": "metal/metal_corrugated01a",
+          "pct": 18.82
+        },
+        {
+          "material": "metal/ceiling_grey01",
+          "pct": 14.14
+        },
+        {
+          "material": "metal/quarrywall01b",
+          "pct": 7.93
+        },
+        {
+          "material": "dev/dev_hazzardstripe01a",
+          "pct": 5.46
+        },
+        {
+          "material": "metal/prodventa",
+          "pct": 3.11
+        },
+        {
+          "material": "metal/metalwall003a",
+          "pct": 0.34
+        },
+        {
+          "material": "coord2map/brick",
+          "pct": 0.01
+        },
+        {
+          "material": "metal/metalwall035a",
+          "pct": 0.01
+        }
+      ],
+      "missing": 7
+    }
+  },
+  "created_at": "2026-12-27T16:06:24+08:00"
+}
