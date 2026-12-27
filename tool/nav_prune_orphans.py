@@ -193,10 +193,34 @@ def prune_nav(path: Path, out_path: Path, dry_run: bool = False) -> dict:
     old_id_to_new = {areas[i]["old_id"]: n + 1 for n, i in enumerate(keep_sorted)}
     old_index_to_new = {i: n for n, i in enumerate(keep_sorted)}
     removed_count = len(areas) - len(keep_sorted)
+    # R658：遭遇路径的 SpotOrder 只存隐藏点 ID，必须按保留区现有隐藏点过滤。
+    # 若原样保留，被裁区域带走的隐藏点会成为悬空引用，引擎 PostLoad 会报
+    # “Corrupt navigation data. Missing Hiding Spot”。
+    all_hs_ids = []
+    kept_hs_ids = set()
+    for i, a in enumerate(areas):
+        for chunk in a["hs_chunks"]:
+            sid = struct.unpack_from("<I", chunk, 0)[0]
+            all_hs_ids.append(sid)
+            if i in keep:
+                kept_hs_ids.add(sid)
+    if len(all_hs_ids) != len(set(all_hs_ids)):
+        raise ValueError("源 NAV 隐藏点 ID 重复")
+    # 校验源文件隐藏点引用完整：源文件应无悬空引用，异常即拒绝裁剪
+    all_hs_set = set(all_hs_ids)
+    for a in areas:
+        for (_fid, _fdir, _tid, _tdir, sc, sraw) in a["encounters"]:
+            if len(sraw) != sc * 5:
+                raise ValueError("源 NAV 遭遇路径隐藏点块长度不符")
+            for off in range(0, sc * 5, 5):
+                sid = struct.unpack_from("<I", sraw, off)[0]
+                if sid not in all_hs_set:
+                    raise ValueError("源 NAV 遭遇路径引用不存在隐藏点 %d" % sid)
     # 逐块重写
     chunks = [st["header_raw"], st["places_raw"], st["has_unnamed"], st["zombie_raw"],
               st["fog_raw"], struct.pack("<I", len(keep_sorted))]
     enc_removed = 0
+    enc_spot_refs_removed = 0
     vis_trimmed = 0
     inherit_zeroed = 0
     for i in keep_sorted:
@@ -216,7 +240,17 @@ def prune_nav(path: Path, out_path: Path, dry_run: bool = False) -> dict:
                 continue
             nf = old_id_to_new.get(fid, 0) if fid != 0 else 0
             nt = old_id_to_new.get(tid, 0) if tid != 0 else 0
-            decoded_enc.append((nf, fdir, nt, tdir, sc, sraw))
+            # R658：逐条过滤 SpotOrder，仅保留仍存在于保留区隐藏点列表中的引用，
+            # 同步收缩 spot_count；全空列表与引擎常见的空遭遇路径保持等价结构。
+            kept_spot_chunks = []
+            for off in range(0, sc * 5, 5):
+                sid = struct.unpack_from("<I", sraw, off)[0]
+                if sid in kept_hs_ids:
+                    kept_spot_chunks.append(sraw[off:off + 5])
+                else:
+                    enc_spot_refs_removed += 1
+            new_spots = b"".join(kept_spot_chunks)
+            decoded_enc.append((nf, fdir, nt, tdir, len(kept_spot_chunks), new_spots))
         chunks.append(struct.pack("<I", len(decoded_enc)))
         for (nf, fdir, nt, tdir, sc, sraw) in decoded_enc:
             chunks.append(struct.pack("<I B I B B", nf, fdir, nt, tdir, sc) + sraw)
@@ -269,6 +303,26 @@ def prune_nav(path: Path, out_path: Path, dry_run: bool = False) -> dict:
                     raise ValueError("自检失败：可见性索引悬空 %d" % v["index"])
         if parsed["header"]["bsp_size"] != struct.unpack("<I", st["header_raw"][12:16])[0]:
             raise ValueError("自检失败：bsp_size 被改写")
+        # R658：用结构读取器复查输出 NAV，确认遭遇路径的起终点区域与隐藏点均无悬空引用
+        out_st = read_nav_struct(tmp)
+        out_area_ids = {oa["old_id"] for oa in out_st["areas"]}
+        out_hs_ids = []
+        for oa in out_st["areas"]:
+            for chunk in oa["hs_chunks"]:
+                out_hs_ids.append(struct.unpack_from("<I", chunk, 0)[0])
+        out_hs_set = set(out_hs_ids)
+        if len(out_hs_ids) != len(out_hs_set):
+            raise ValueError("自检失败：输出隐藏点 ID 重复")
+        for oa in out_st["areas"]:
+            for (fid, _fdir, tid, _tdir, sc, sraw) in oa["encounters"]:
+                if fid not in out_area_ids or tid not in out_area_ids:
+                    raise ValueError("自检失败：遭遇路径起终点区域悬空 %d/%d" % (fid, tid))
+                if len(sraw) != sc * 5:
+                    raise ValueError("自检失败：遭遇路径隐藏点块长度不符")
+                for off in range(0, sc * 5, 5):
+                    sid = struct.unpack_from("<I", sraw, off)[0]
+                    if sid not in out_hs_set:
+                        raise ValueError("自检失败：遭遇路径隐藏点悬空 %d" % sid)
     finally:
         if dry_run and tmp.exists():
             tmp.unlink()
@@ -279,6 +333,7 @@ def prune_nav(path: Path, out_path: Path, dry_run: bool = False) -> dict:
         "components_removed": removed_count,
         "main_share_before": round(len(keep_sorted) / len(areas), 4),
         "encounters_removed": enc_removed,
+        "encounter_spot_refs_removed": enc_spot_refs_removed,
         "visibility_entries_trimmed": vis_trimmed,
         "inherit_visibility_zeroed": inherit_zeroed,
         "bsp_size": parsed["header"]["bsp_size"],
