@@ -1,0 +1,2344 @@
+{
+  "round": "R664",
+  "title": "metro c2/c3 终点安全屋端头上行踏步与出口导向收口",
+  "report": "reports/r664_end_stair_exit.md",
+  "report_sha256": "e0f2798764ce622bbbf8d1afaf5a2eff93519a9da3cc2f8946cc37419df7e236",
+  "report_bytes": 17905,
+  "verdict": "PASS",
+  "confidence": 9,
+  "source_change": {
+    "file": "tool/lib/metro.mjs",
+    "insertions": 136,
+    "deletions": 16,
+    "chinese_comments": true
+  },
+  "geometry": {
+    "all_pass": true,
+    "rows": {
+      "metro_c1": {
+        "map": "metro_c1",
+        "bytes_old": 5185572,
+        "bytes_new": 5185047,
+        "solids_old": 2915,
+        "solids_new": 2915,
+        "solids_delta": 0,
+        "class_diff": {
+          "prop_dynamic": {
+            "old": 100,
+            "new": 98,
+            "delta": -2
+          }
+        },
+        "benches_old": 16,
+        "benches_new": 14,
+        "benches_missing": [
+          "metro_bench_4_1_3",
+          "metro_bench_4_2_3"
+        ],
+        "benches_moved": {
+          "metro_bench_1_1_1": {
+            "old_x": -4966.46,
+            "new_x": -4861.46,
+            "y": -3087.64
+          },
+          "metro_bench_1_1_3": {
+            "old_x": -3726.46,
+            "new_x": -3831.46,
+            "y": -3087.64
+          },
+          "metro_bench_1_2_1": {
+            "old_x": -4966.46,
+            "new_x": -4861.46,
+            "y": -2707.64
+          },
+          "metro_bench_1_2_3": {
+            "old_x": -3726.46,
+            "new_x": -3831.46,
+            "y": -2707.64
+          },
+          "metro_bench_2_1_3": {
+            "old_x": -373.86,
+            "new_x": -478.86,
+            "y": -1838.32
+          },
+          "metro_bench_2_2_3": {
+            "old_x": -373.86,
+            "new_x": -478.86,
+            "y": -1458.32
+          }
+        },
+        "signs_new": [],
+        "lights_new": [],
+        "luggage_x_old": [
+          -4122.46,
+          4748.46
+        ],
+        "luggage_x_new": [
+          -4122.46,
+          4748.46
+        ],
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "metro_c2": {
+        "map": "metro_c2",
+        "bytes_old": 5143793,
+        "bytes_new": 5159716,
+        "solids_old": 2900,
+        "solids_new": 2909,
+        "solids_delta": 9,
+        "class_diff": {
+          "light": {
+            "old": 200,
+            "new": 201,
+            "delta": 1
+          },
+          "prop_dynamic": {
+            "old": 99,
+            "new": 100,
+            "delta": 1
+          }
+        },
+        "benches_old": 15,
+        "benches_new": 14,
+        "benches_missing": [
+          "metro_bench_4_1_3"
+        ],
+        "benches_moved": {
+          "metro_bench_1_1_1": {
+            "old_x": -3517.64,
+            "new_x": -3412.64,
+            "y": -4536.46
+          },
+          "metro_bench_1_1_3": {
+            "old_x": -2277.64,
+            "new_x": -2382.64,
+            "y": -4536.46
+          },
+          "metro_bench_1_2_1": {
+            "old_x": -3517.64,
+            "new_x": -3412.64,
+            "y": -4156.46
+          },
+          "metro_bench_1_2_3": {
+            "old_x": -2277.64,
+            "new_x": -2382.64,
+            "y": -4156.46
+          },
+          "metro_bench_2_1_3": {
+            "old_x": -640.18,
+            "new_x": -745.18,
+            "y": -1442.62
+          },
+          "metro_bench_2_2_3": {
+            "old_x": -640.18,
+            "new_x": -745.18,
+            "y": -1062.62
+          },
+          "metro_bench_4_2_3": {
+            "old_x": 3517.64,
+            "new_x": 3412.64,
+            "y": 4536.46
+          }
+        },
+        "signs_new": [
+          {
+            "name": "metro_exit_rescue_4_w",
+            "x": 3059.41,
+            "y": 4361.97,
+            "z": -664.0,
+            "angles": "0 270 0",
+            "model": "models/props_urban/exit_sign001.mdl"
+          },
+          {
+            "name": "metro_exit_rescue_4_e",
+            "x": 3203.41,
+            "y": 4361.97,
+            "z": -664.0,
+            "angles": "0 270 0",
+            "model": "models/props_urban/exit_sign001.mdl"
+          }
+        ],
+        "lights_new": [
+          {
+            "x": 3131.41,
+            "y": 4320.97,
+            "z": -640.0
+          }
+        ],
+        "luggage_x_old": [
+          -2673.64,
+          3299.64
+        ],
+        "luggage_x_new": [
+          -2673.64,
+          3369.64
+        ],
+        "stub_x": [
+          3091.41,
+          3171.41
+        ],
+        "landing_hits": [
+          {
+            "x": [
+              2038.74,
+              3756.54
+            ],
+            "y": [
+              3733.23,
+              4959.69
+            ],
+            "z": [
+              -800.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01"
+            ]
+          },
+          {
+            "x": [
+              2834.53,
+              3091.41
+            ],
+            "y": [
+              3773.23,
+              4286.46
+            ],
+            "z": [
+              -768.0,
+              -724.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_02",
+              "coord2map/metro_platform_floor"
+            ]
+          },
+          {
+            "x": [
+              3171.41,
+              3507.64
+            ],
+            "y": [
+              4029.84,
+              4286.46
+            ],
+            "z": [
+              -768.0,
+              -724.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_02",
+              "coord2map/metro_platform_floor"
+            ]
+          },
+          {
+            "x": [
+              3091.41,
+              3171.41
+            ],
+            "y": [
+              4250.46,
+              4286.46
+            ],
+            "z": [
+              -784.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01"
+            ]
+          },
+          {
+            "x": [
+              2949.41,
+              3170.6
+            ],
+            "y": [
+              4286.46,
+              4382.97
+            ],
+            "z": [
+              -784.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01",
+              "coord2map/brick"
+            ]
+          },
+          {
+            "x": [
+              3170.6,
+              3182.6
+            ],
+            "y": [
+              4286.46,
+              4382.97
+            ],
+            "z": [
+              -784.0,
+              -768.0
+            ],
+            "mats": [
+              "coord2map/brick"
+            ]
+          },
+          {
+            "x": [
+              3170.6,
+              3313.41
+            ],
+            "y": [
+              4286.46,
+              4382.97
+            ],
+            "z": [
+              -784.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01",
+              "coord2map/brick"
+            ]
+          }
+        ],
+        "landing_ok": true,
+        "steps_present": [
+          true,
+          true,
+          true
+        ],
+        "slot_top_overlap": [],
+        "rail": {
+          "bars_near": [
+            [
+              3069.64,
+              3091.41
+            ],
+            [
+              3171.41,
+              3265.64
+            ]
+          ],
+          "clear_inside": true
+        },
+        "sleepers_in_slot": [],
+        "sleeper_clear": true,
+        "rescue_signs_ok": true,
+        "luggage_end": [
+          [
+            3191.64,
+            4109.46,
+            -720.0
+          ],
+          [
+            3227.64,
+            4077.46,
+            -720.0
+          ],
+          [
+            3267.64,
+            4121.46,
+            -722.0
+          ],
+          [
+            3321.64,
+            4093.46,
+            -721.0
+          ],
+          [
+            3361.64,
+            4127.46,
+            -723.0
+          ],
+          [
+            3295.64,
+            4059.46,
+            -722.0
+          ],
+          [
+            3369.64,
+            4077.46,
+            -711.0
+          ]
+        ],
+        "luggage_clear_stub": true,
+        "north_benches": [
+          {
+            "name": "metro_bench_4_1_1",
+            "x": 2277.64,
+            "y": 4156.46
+          },
+          {
+            "name": "metro_bench_4_1_2",
+            "x": 2897.64,
+            "y": 4156.46
+          }
+        ],
+        "north_benches_clear": true,
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "metro_c3": {
+        "map": "metro_c3",
+        "bytes_old": 5221247,
+        "bytes_new": 5233506,
+        "solids_old": 2939,
+        "solids_new": 2946,
+        "solids_delta": 7,
+        "class_diff": {
+          "light": {
+            "old": 206,
+            "new": 207,
+            "delta": 1
+          },
+          "prop_dynamic": {
+            "old": 97,
+            "new": 98,
+            "delta": 1
+          }
+        },
+        "benches_old": 15,
+        "benches_new": 14,
+        "benches_missing": [
+          "metro_bench_4_1_3"
+        ],
+        "benches_moved": {
+          "metro_bench_1_1_1": {
+            "old_x": -4966.46,
+            "new_x": -4861.46,
+            "y": -3087.64
+          },
+          "metro_bench_1_1_3": {
+            "old_x": -3726.46,
+            "new_x": -3831.46,
+            "y": -3087.64
+          },
+          "metro_bench_1_2_1": {
+            "old_x": -4966.46,
+            "new_x": -4861.46,
+            "y": -2707.64
+          },
+          "metro_bench_1_2_3": {
+            "old_x": -3726.46,
+            "new_x": -3831.46,
+            "y": -2707.64
+          },
+          "metro_bench_2_1_3": {
+            "old_x": -766.09,
+            "new_x": -871.09,
+            "y": -1249.98
+          },
+          "metro_bench_2_2_3": {
+            "old_x": -766.09,
+            "new_x": -871.09,
+            "y": -869.98
+          },
+          "metro_bench_4_2_3": {
+            "old_x": 4966.46,
+            "new_x": 4861.46,
+            "y": 3087.64
+          }
+        },
+        "signs_new": [
+          {
+            "name": "metro_exit_rescue_4_w",
+            "x": 4486.77,
+            "y": 2934.06,
+            "z": -664.0,
+            "angles": "0 270 0",
+            "model": "models/props_urban/exit_sign001.mdl"
+          },
+          {
+            "name": "metro_exit_rescue_4_e",
+            "x": 4630.77,
+            "y": 2934.06,
+            "z": -664.0,
+            "angles": "0 270 0",
+            "model": "models/props_urban/exit_sign001.mdl"
+          }
+        ],
+        "lights_new": [
+          {
+            "x": 4558.77,
+            "y": 2893.06,
+            "z": -640.0
+          }
+        ],
+        "luggage_x_old": [
+          -4122.46,
+          4748.46
+        ],
+        "luggage_x_new": [
+          -4122.46,
+          4818.46
+        ],
+        "stub_x": [
+          4518.77,
+          4598.77
+        ],
+        "landing_hits": [
+          {
+            "x": [
+              3456.06,
+              5236.85
+            ],
+            "y": [
+              2262.36,
+              3532.91
+            ],
+            "z": [
+              -800.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01"
+            ]
+          },
+          {
+            "x": [
+              4026.46,
+              4518.77
+            ],
+            "y": [
+              2570.0,
+              2837.64
+            ],
+            "z": [
+              -768.0,
+              -724.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_02",
+              "coord2map/metro_platform_floor"
+            ]
+          },
+          {
+            "x": [
+              4598.77,
+              4956.46
+            ],
+            "y": [
+              2570.0,
+              2837.64
+            ],
+            "z": [
+              -768.0,
+              -724.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_02",
+              "coord2map/metro_platform_floor"
+            ]
+          },
+          {
+            "x": [
+              4518.77,
+              4598.77
+            ],
+            "y": [
+              2801.64,
+              2837.64
+            ],
+            "z": [
+              -784.0,
+              -768.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_01"
+            ]
+          },
+          {
+            "x": [
+              4518.77,
+              4598.77
+            ],
+            "y": [
+              2765.64,
+              2801.64
+            ],
+            "z": [
+              -768.0,
+              -757.0
+            ],
+            "mats": [
+              "TOOLS/TOOLSNODRAW",
+              "concrete/concrete_floor_02",
+              "coord2map/metro_platform_floor"
+            ]
+          }
+        ],
+        "landing_ok": true,
+        "steps_present": [
+          true,
+          true,
+          true
+        ],
+        "slot_top_overlap": [],
+        "rail": {
+          "bars_near": [
+            [
+              4234.46,
+              4458.46
+            ],
+            [
+              4598.77,
+              4714.46
+            ]
+          ],
+          "clear_inside": true
+        },
+        "sleepers_in_slot": [],
+        "sleeper_clear": true,
+        "rescue_signs_ok": true,
+        "luggage_end": [
+          [
+            4640.46,
+            2660.64,
+            -720.0
+          ],
+          [
+            4676.46,
+            2628.64,
+            -720.0
+          ],
+          [
+            4716.46,
+            2672.64,
+            -722.0
+          ],
+          [
+            4770.46,
+            2644.64,
+            -721.0
+          ],
+          [
+            4810.46,
+            2678.64,
+            -723.0
+          ],
+          [
+            4744.46,
+            2610.64,
+            -722.0
+          ],
+          [
+            4818.46,
+            2628.64,
+            -711.0
+          ]
+        ],
+        "luggage_clear_stub": true,
+        "north_benches": [
+          {
+            "name": "metro_bench_4_1_1",
+            "x": 3726.46,
+            "y": 2707.64
+          },
+          {
+            "name": "metro_bench_4_1_2",
+            "x": 4346.46,
+            "y": 2707.64
+          }
+        ],
+        "north_benches_clear": true,
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      }
+    }
+  },
+  "navigation": {
+    "finish_passed": true,
+    "finish_issues": null,
+    "rows": {
+      "metro_c1": {
+        "map": "metro_c1",
+        "raw": "D:\\L4D2_Work\\_r664_work\\nav\\raw\\metro_c1.navgen.raw.nav",
+        "raw_bytes": 1383919,
+        "pruned": "D:\\L4D2_Work\\_r664_work\\nav\\pruned\\metro_c1.nav",
+        "pruned_bytes": 1351371,
+        "fixed": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c1.nav",
+        "fixed_bytes": 1351371,
+        "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c1.bsp",
+        "bsp_bytes": 15125428,
+        "old_header_bsp_size": 15125643,
+        "header_bsp_size": 15125428,
+        "header_delta_before": 215,
+        "header_delta_after": 0,
+        "sha256_before_header_sync": "a914a18f9bb4a5ed66c449319d9aba8c0483ccceec716271bab5c216982e6f7a",
+        "sha256_after": "0f4d1960e4e07943b6ea6d0fdaa389f8bba4b95db37ef261030428db6c490228",
+        "areas": 1613,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 341,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "issues": [],
+        "passed": true
+      },
+      "metro_c2": {
+        "map": "metro_c2",
+        "raw": "D:\\L4D2_Work\\_r664_work\\nav\\raw\\metro_c2.navgen.raw.nav",
+        "raw_bytes": 1326896,
+        "pruned": "D:\\L4D2_Work\\_r664_work\\nav\\pruned\\metro_c2.nav",
+        "pruned_bytes": 1296714,
+        "fixed": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c2.nav",
+        "fixed_bytes": 1296714,
+        "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c2.bsp",
+        "bsp_bytes": 15669076,
+        "old_header_bsp_size": 15669300,
+        "header_bsp_size": 15669076,
+        "header_delta_before": 224,
+        "header_delta_after": 0,
+        "sha256_before_header_sync": "10d0880a555589b3bb3a56c70acba2a1add65b557690b41b48b0bf8c0898241d",
+        "sha256_after": "71451d495383c081f216044e69718b8884eed7cc4def3b07cb55813c7870094c",
+        "areas": 1556,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 362,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "issues": [],
+        "passed": true
+      },
+      "metro_c3": {
+        "map": "metro_c3",
+        "raw": "D:\\L4D2_Work\\_r664_work\\nav\\raw\\metro_c3.navgen.raw.nav",
+        "raw_bytes": 1646717,
+        "pruned": "D:\\L4D2_Work\\_r664_work\\nav\\pruned\\metro_c3.nav",
+        "pruned_bytes": 1628080,
+        "fixed": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c3.nav",
+        "fixed_bytes": 1628080,
+        "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c3.bsp",
+        "bsp_bytes": 15679316,
+        "old_header_bsp_size": 15679527,
+        "header_bsp_size": 15679316,
+        "header_delta_before": 211,
+        "header_delta_after": 0,
+        "sha256_before_header_sync": "95c6a98ee7bec1f44956094b97655d3be88ae44ec5376269ee1bc3ab66186850",
+        "sha256_after": "faf24675699bd4297e3ff2f42299b95e7a784b3591aa06dfd6f6b4ba721fc789",
+        "areas": 1756,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 382,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "coverage": {
+      "metro_c1": {
+        "covered_count": 12,
+        "gap_points": [],
+        "points": {
+          "spawn_safe_floor": {
+            "point": [
+              -993.9,
+              -1648.3,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          },
+          "station_H1_platform": {
+            "point": [
+              -4346.5,
+              -2897.6,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1219,
+                1
+              ]
+            ]
+          },
+          "tunnel_pre_corner": {
+            "point": [
+              923.0,
+              -1620.3,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                40,
+                1
+              ]
+            ]
+          },
+          "hub_B1_lobby": {
+            "point": [
+              923.0,
+              1754.6,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "control_room": {
+            "point": [
+              1565.4,
+              1614.6,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                349,
+                1
+              ]
+            ]
+          },
+          "alley_safe_west": {
+            "point": [
+              1053.0,
+              1267.4,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                188,
+                1
+              ]
+            ]
+          },
+          "alley_reward_east": {
+            "point": [
+              1253.0,
+              1267.4,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                253,
+                1
+              ]
+            ]
+          },
+          "B2_holdout_zone": {
+            "point": [
+              276.6,
+              1524.6,
+              -544.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                21,
+                1
+              ]
+            ]
+          },
+          "B3_wreck_car": {
+            "point": [
+              508.0,
+              1481.6,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                360,
+                1
+              ]
+            ]
+          },
+          "tunnel_post_corner": {
+            "point": [
+              3946.5,
+              1782.6,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                42,
+                1
+              ]
+            ]
+          },
+          "end_platform_supply": {
+            "point": [
+              4650.0,
+              2669.0,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                9,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4650.0,
+              2999.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                11,
+                1
+              ]
+            ]
+          }
+        },
+        "main_areas": 1575
+      },
+      "metro_c2": {
+        "covered_count": 12,
+        "gap_points": [],
+        "points": {
+          "spawn_safe_floor": {
+            "point": [
+              -1260.2,
+              -1252.6,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ]
+          },
+          "station_H1_platform": {
+            "point": [
+              -2897.6,
+              -4346.5,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1165,
+                1
+              ]
+            ]
+          },
+          "tunnel_pre_corner": {
+            "point": [
+              284.0,
+              -1224.6,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                48,
+                1
+              ]
+            ]
+          },
+          "hub_B1_lobby": {
+            "point": [
+              284.0,
+              1903.4,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "control_room": {
+            "point": [
+              957.9,
+              1755.0,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                365,
+                1
+              ]
+            ]
+          },
+          "alley_safe_west": {
+            "point": [
+              414.0,
+              1394.2,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                195,
+                1
+              ]
+            ]
+          },
+          "alley_reward_east": {
+            "point": [
+              614.0,
+              1394.2,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                271,
+                1
+              ]
+            ]
+          },
+          "B2_holdout_zone": {
+            "point": [
+              -388.9,
+              1664.4,
+              -544.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          "B3_wreck_car": {
+            "point": [
+              -131.0,
+              1630.4,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                385,
+                1
+              ]
+            ]
+          },
+          "tunnel_post_corner": {
+            "point": [
+              2497.6,
+              1931.4,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                51,
+                1
+              ]
+            ]
+          },
+          "end_platform_supply": {
+            "point": [
+              3131.4,
+              4235.0,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                434,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              3131.4,
+              4565.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          }
+        },
+        "main_areas": 1510
+      },
+      "metro_c3": {
+        "covered_count": 12,
+        "gap_points": [],
+        "points": {
+          "spawn_safe_floor": {
+            "point": [
+              -1386.1,
+              -1060.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                14,
+                1
+              ]
+            ]
+          },
+          "station_H1_platform": {
+            "point": [
+              -4346.5,
+              -2897.6,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1369,
+                1
+              ]
+            ]
+          },
+          "tunnel_pre_corner": {
+            "point": [
+              1957.2,
+              -1032.0,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                35,
+                1
+              ]
+            ]
+          },
+          "hub_B1_lobby": {
+            "point": [
+              1957.2,
+              203.3,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "control_room": {
+            "point": [
+              2662.6,
+              46.5,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                402,
+                1
+              ]
+            ]
+          },
+          "alley_safe_west": {
+            "point": [
+              2087.2,
+              -327.9,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                1359,
+                1
+              ]
+            ]
+          },
+          "alley_reward_east": {
+            "point": [
+              2287.2,
+              -327.9,
+              -364.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                319,
+                1
+              ]
+            ]
+          },
+          "B2_holdout_zone": {
+            "point": [
+              1258.8,
+              -44.7,
+              -544.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                172,
+                1
+              ]
+            ]
+          },
+          "B3_wreck_car": {
+            "point": [
+              1542.2,
+              -69.7,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                410,
+                1
+              ]
+            ]
+          },
+          "tunnel_post_corner": {
+            "point": [
+              3946.5,
+              231.3,
+              -768.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                50,
+                1
+              ]
+            ]
+          },
+          "end_platform_supply": {
+            "point": [
+              4558.8,
+              2807.1,
+              -724.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                507,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4558.8,
+              3137.1,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ]
+          }
+        },
+        "main_areas": 1714
+      }
+    },
+    "coverage_all_pass": null,
+    "coverage_gaps": null
+  },
+  "gameplay_audit": {
+    "passed": null,
+    "strict_errors": null,
+    "total_supplies": null,
+    "maps": {
+      "metro_c1": {
+        "passed": true,
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_true": 19,
+        "checks_total": 19,
+        "errors": []
+      },
+      "metro_c2": {
+        "passed": true,
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_true": 19,
+        "checks_total": 19,
+        "errors": []
+      },
+      "metro_c3": {
+        "passed": true,
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_true": 19,
+        "checks_total": 19,
+        "errors": []
+      }
+    }
+  },
+  "gameplay_geo_probe": {
+    "passed": true,
+    "totalErrors": 0,
+    "maps": {
+      "metro_c1": {
+        "passed": true,
+        "errors": [],
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true
+      },
+      "metro_c2": {
+        "passed": true,
+        "errors": [],
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true
+      },
+      "metro_c3": {
+        "passed": true,
+        "errors": [],
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true
+      }
+    }
+  },
+  "structure_probe": {
+    "passed": true,
+    "totalErrors": 0,
+    "minBeamClearanceU": null,
+    "minCapitalBottomClearanceU": null,
+    "maps": [
+      {
+        "map": "metro_c1",
+        "totals": {
+          "levels": 6,
+          "beams": 31,
+          "capitals": 35,
+          "skippedCapitals": 1,
+          "ringBeams": 0
+        },
+        "passed": true,
+        "errors": []
+      },
+      {
+        "map": "metro_c2",
+        "totals": {
+          "levels": 6,
+          "beams": 33,
+          "capitals": 33,
+          "skippedCapitals": 2,
+          "ringBeams": 4
+        },
+        "passed": true,
+        "errors": []
+      },
+      {
+        "map": "metro_c3",
+        "totals": {
+          "levels": 6,
+          "beams": 32,
+          "capitals": 35,
+          "skippedCapitals": 0,
+          "ringBeams": 0
+        },
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "stage_packages": {
+    "timestamp": "2026-12-28T14:13:28",
+    "records": {
+      "metro": {
+        "out_dir": "D:\\L4D2_Work\\_r664_work\\out\\out_metro_build_r664",
+        "maps": [
+          {
+            "map": "metro_c1",
+            "vmf": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c1.vmf",
+            "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c1.bsp",
+            "nav": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c1.nav",
+            "assets": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c1.assets",
+            "bsp_bytes": 15125428,
+            "nav_bytes": 1351371,
+            "bsp_sha256": "e6b6846bf50094e068463aa0cfe02a1105d5a012c741775935a1d3340546f98e",
+            "nav_sha256": "0f4d1960e4e07943b6ea6d0fdaa389f8bba4b95db37ef261030428db6c490228",
+            "vmf_sha256": "582f889d759613759031aed64160bbece4a5b9dc84903fcdbf89bf7b3c3aef00",
+            "assets_files": 6,
+            "vscript_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+          },
+          {
+            "map": "metro_c2",
+            "vmf": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c2.vmf",
+            "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c2.bsp",
+            "nav": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c2.nav",
+            "assets": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c2.assets",
+            "bsp_bytes": 15669076,
+            "nav_bytes": 1296714,
+            "bsp_sha256": "51c7c9d1c667654e62d1b61891e66373c61c2717503d07d686f21bffa2c70423",
+            "nav_sha256": "71451d495383c081f216044e69718b8884eed7cc4def3b07cb55813c7870094c",
+            "vmf_sha256": "c7d906f8d4a305f48eb79c4fc0fbce4d7f5a7868b5698340366da01f9ecf3a94",
+            "assets_files": 6,
+            "vscript_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+          },
+          {
+            "map": "metro_c3",
+            "vmf": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c3.vmf",
+            "bsp": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c3.bsp",
+            "nav": "D:\\L4D2_Work\\_r664_work\\nav\\fixed\\metro_c3.nav",
+            "assets": "D:\\L4D2_Work\\_r664_work\\metro\\metro_c3.assets",
+            "bsp_bytes": 15679316,
+            "nav_bytes": 1628080,
+            "bsp_sha256": "c30d826d10da66cd4febed29965b574215cce99d2d285cfcad7310281a93f941",
+            "nav_sha256": "faf24675699bd4297e3ff2f42299b95e7a784b3591aa06dfd6f6b4ba721fc789",
+            "vmf_sha256": "1b6243d64484f36d88531baf1d65986e6064446048f632136dc2ebeaa92f9164",
+            "assets_files": 6,
+            "vscript_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+          }
+        ]
+      }
+    }
+  },
+  "vpk": {
+    "path": "D:\\L4D2_Work\\_r664_work\\out\\out_metro_build_r664\\metro_campaign.vpk",
+    "bytes": 108446315,
+    "sha256": "7785366a64c822161f566b4bed801982ec3552746799616df2fcb06d6a475159",
+    "verify": {
+      "generated_at": "2026-12-28T06:13:30.322Z",
+      "errors": [],
+      "maps": {
+        "metro_c1": {
+          "bsp_entry": {
+            "bytes": 15125428,
+            "crcOk": true,
+            "sha256": "e6b6846bf50094e068463aa0cfe02a1105d5a012c741775935a1d3340546f98e"
+          },
+          "nav_entry": {
+            "bytes": 1351371,
+            "crcOk": true,
+            "sha256": "0f4d1960e4e07943b6ea6d0fdaa389f8bba4b95db37ef261030428db6c490228"
+          },
+          "bsp_matches_stage": true,
+          "nav_matches_stage": true
+        },
+        "metro_c2": {
+          "bsp_entry": {
+            "bytes": 15669076,
+            "crcOk": true,
+            "sha256": "51c7c9d1c667654e62d1b61891e66373c61c2717503d07d686f21bffa2c70423"
+          },
+          "nav_entry": {
+            "bytes": 1296714,
+            "crcOk": true,
+            "sha256": "71451d495383c081f216044e69718b8884eed7cc4def3b07cb55813c7870094c"
+          },
+          "bsp_matches_stage": true,
+          "nav_matches_stage": true
+        },
+        "metro_c3": {
+          "bsp_entry": {
+            "bytes": 15679316,
+            "crcOk": true,
+            "sha256": "c30d826d10da66cd4febed29965b574215cce99d2d285cfcad7310281a93f941"
+          },
+          "nav_entry": {
+            "bytes": 1628080,
+            "crcOk": true,
+            "sha256": "faf24675699bd4297e3ff2f42299b95e7a784b3591aa06dfd6f6b4ba721fc789"
+          },
+          "bsp_matches_stage": true,
+          "nav_matches_stage": true
+        }
+      },
+      "mission_ok": true,
+      "vscript": {
+        "entry": "scripts/vscripts/metro_gameplay.nut",
+        "in_vpk": true,
+        "vpk_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+        "branch_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+        "stage_all_match_branch": true,
+        "matches_branch": true
+      },
+      "new_vpk": {
+        "path": "D:/L4D2_Work/_r664_work/out/out_metro_build_r664/metro_campaign.vpk",
+        "bytes": 108446315,
+        "file_sha256": "7785366a64c822161f566b4bed801982ec3552746799616df2fcb06d6a475159",
+        "entry_count": 84,
+        "bad_crc": []
+      },
+      "old_vpk": {
+        "path": "D:/L4D2_Work/_r663_work/out/out_metro_build_r663/metro_campaign.vpk",
+        "bytes": 108305443,
+        "file_sha256": "8cc59aa2fb6fe95b4e5a1c4446cf36c3366d392b934365566c028d5d2735b883",
+        "entry_count": 84,
+        "bad_crc_count": 0
+      },
+      "only_new": [],
+      "only_old": [],
+      "unchanged_count": 78,
+      "changed_count": 6,
+      "changed_all": [
+        "maps/metro_c1.bsp",
+        "maps/metro_c1.nav",
+        "maps/metro_c2.bsp",
+        "maps/metro_c2.nav",
+        "maps/metro_c3.bsp",
+        "maps/metro_c3.nav"
+      ],
+      "changed_non_nav": [
+        "maps/metro_c1.bsp",
+        "maps/metro_c2.bsp",
+        "maps/metro_c3.bsp"
+      ],
+      "nav_changed": [
+        "maps/metro_c1.nav",
+        "maps/metro_c2.nav",
+        "maps/metro_c3.nav"
+      ],
+      "mission_names": [
+        "missions/metro.txt"
+      ],
+      "mission_text": [
+        {
+          "name": "missions/metro.txt",
+          "text": "\"mission\"\n{\n    \"Name\" \"metro\"\n    \"Version\" \"1\"\n    \"Author\" \"Doubao + DSH\"\n    \"DisplayTitle\" \"地铁：三关战役\"\n    \"Description\" \"地铁：三关战役（自动生成）\"\n    \"modes\"\n    {\n        \"coop\"\n        {\n            \"1\"\n            {\n                \"Map\" \"metro_c1\"\n                \"DisplayName\" \"1: 站台入口\"\n            }\r\n            \"2\"\n            {\n                \"Map\" \"metro_c2\"\n                \"DisplayName\" \"2: 隧道推进\"\n            }\r\n            \"3\"\n            {\n                \"Map\" \"metro_c3\"\n                \"DisplayName\" \"3: 控制室终局\"\n            }\n        }\n        \"versus\"\n        {\n            \"1\"\n            {\n                \"Map\" \"metro_c1\"\n                \"DisplayName\" \"1: 站台入口\"\n            }\r\n            \"2\"\n            {\n                \"Map\" \"metro_c2\"\n                \"DisplayName\" \"2: 隧道推进\"\n            }\r\n            \"3\"\n            {\n                \"Map\" \"metro_c3\"\n                \"DisplayName\" \"3: 控制室终局\"\n            }\n        }\n        \"survival\"\n        {\n            \"1\"\n            {\n                \"Map\" \"metro_c1\"\n                \"DisplayName\" \"1: 站台入口\"\n            }\r\n            \"2\"\n            {\n                \"Map\" \"metro_c2\"\n                \"DisplayName\" \"2: 隧道推进\"\n            }\r\n            \"3\"\n            {\n                \"Map\" \"metro_c3\"\n                \"DisplayName\" \"3: 控制室终局\"\n            }\n        }\n    }\n}"
+        }
+      ],
+      "all_pass": true
+    }
+  },
+  "stair_walk": {
+    "all_pass": true,
+    "maps_passed": 2,
+    "started": "2026-12-28 14:16:09",
+    "finished": "2026-12-28 14:17:46",
+    "addons_restored": true,
+    "residual_process": [],
+    "maps": {
+      "metro_c2": {
+        "passed": true,
+        "error": "",
+        "console_bad": [],
+        "trace_count": 23,
+        "x_min": 3131.41,
+        "x_max": 3131.41,
+        "x_span_u": 0.0,
+        "y_in": 4563.75,
+        "y_out": 4062.45,
+        "crossed_y": 501.3,
+        "z_in": -747.969,
+        "z_out": -723.969,
+        "trace_min_z": -767.969,
+        "trace_max_z": -723.969,
+        "checks": {
+          "walk_started": true,
+          "crossed_stair_and_wall": true,
+          "final_on_platform_z": true,
+          "visited_trackbed_bottom": true,
+          "climbed_to_platform_top": true,
+          "release_reason": "crossed_to_platform",
+          "y_in": 4564.97,
+          "y_out": 4062.45,
+          "crossed_y": 502.52,
+          "z_in": -747.969,
+          "z_out": -723.969,
+          "expected_z": -724.0,
+          "trace_min_z": -767.969,
+          "trace_max_z": -723.969,
+          "release_y": 4120.0
+        },
+        "walk_release": {
+          "reason": "crossed_to_platform",
+          "t": 1798438602.646,
+          "y": 4116.62,
+          "z": -723.969
+        },
+        "shots_ok": 1,
+        "shots": [
+          {
+            "label": "platform_lookback",
+            "idx": 1,
+            "ok": true,
+            "dst": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\stair_01_platform_lookback.png",
+            "rc": 0,
+            "bytes": 2129658
+          }
+        ]
+      },
+      "metro_c3": {
+        "passed": true,
+        "error": "",
+        "console_bad": [],
+        "trace_count": 24,
+        "x_min": 4558.77,
+        "x_max": 4558.77,
+        "x_span_u": 0.0,
+        "y_in": 3137.06,
+        "y_out": 2612.55,
+        "crossed_y": 524.51,
+        "z_in": -747.969,
+        "z_out": -723.969,
+        "trace_min_z": -767.969,
+        "trace_max_z": -723.969,
+        "checks": {
+          "walk_started": true,
+          "crossed_stair_and_wall": true,
+          "final_on_platform_z": true,
+          "visited_trackbed_bottom": true,
+          "climbed_to_platform_top": true,
+          "release_reason": "crossed_to_platform",
+          "y_in": 3137.06,
+          "y_out": 2612.55,
+          "crossed_y": 524.51,
+          "z_in": -747.969,
+          "z_out": -723.969,
+          "expected_z": -724.0,
+          "trace_min_z": -767.969,
+          "trace_max_z": -723.969,
+          "release_y": 2670.0
+        },
+        "walk_release": {
+          "reason": "crossed_to_platform",
+          "t": 1798438650.384,
+          "y": 2666.72,
+          "z": -723.969
+        },
+        "shots_ok": 1,
+        "shots": [
+          {
+            "label": "platform_lookback",
+            "idx": 1,
+            "ok": true,
+            "dst": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\stair_01_platform_lookback.png",
+            "rc": 0,
+            "bytes": 2093607
+          }
+        ]
+      }
+    }
+  },
+  "shed_walk": {
+    "all_pass": true,
+    "maps_passed": 3,
+    "started": "2026-12-28 14:21:29",
+    "finished": "2026-12-28 14:24:16",
+    "addons_restored": true,
+    "residual_process": [],
+    "maps": {
+      "metro_c1": {
+        "passed": true,
+        "console_bad": [],
+        "error": "",
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1848.32,
+            "y_in": -1648.32,
+            "y_out": -1974.83,
+            "crossed_y": 326.51,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "up",
+            "wall_y": 2798.99,
+            "y_in": 2998.99,
+            "y_out": 2665.15,
+            "crossed_y": 333.84,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          }
+        },
+        "shots_ok": 2
+      },
+      "metro_c2": {
+        "passed": true,
+        "console_bad": [],
+        "error": "",
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1452.62,
+            "y_in": -1252.62,
+            "y_out": -1557.13,
+            "crossed_y": 304.51,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 4364.97,
+            "y_in": 4564.97,
+            "y_out": 4267.8,
+            "crossed_y": 297.17,
+            "z_pre": -747.969,
+            "z_out": -767.969,
+            "expected_z": -768.0,
+            "z_delta": -20.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "shots_ok": 2
+      },
+      "metro_c3": {
+        "passed": true,
+        "console_bad": [],
+        "error": "",
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1259.98,
+            "y_in": -1059.98,
+            "y_out": -1357.16,
+            "crossed_y": 297.18,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 2937.06,
+            "y_in": 3137.06,
+            "y_out": 2832.55,
+            "crossed_y": 304.51,
+            "z_pre": -747.969,
+            "z_out": -767.969,
+            "expected_z": -768.0,
+            "z_delta": -20.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "shots_ok": 2
+      }
+    }
+  },
+  "m25": {
+    "all_pass": true,
+    "maps_passed": 3,
+    "started": "2026-12-28 14:24:34",
+    "finished": "2026-12-28 14:29:07",
+    "vpk_source_bytes": 108446315,
+    "addons_restored": true,
+    "residual_process": [],
+    "shot_metrics": {
+      "maps": {
+        "metro_c1": {
+          "sheet": "D:\\L4D2_Work\\_r664_work\\preview\\r664_m25_metro_c1_sheet.jpg",
+          "count": 7,
+          "metrics": [
+            {
+              "file": "m25_01_ext_b3.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_01_ext_b3.png",
+              "bytes": 1824045,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 88.24,
+              "stddev": 64.93,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_02_b3_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_02_b3_door.png",
+              "bytes": 2134056,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 102.15,
+              "stddev": 51.96,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_03_b3_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_03_b3_panel.png",
+              "bytes": 2363349,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 141.0,
+              "stddev": 69.13,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_04_b2_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_04_b2_door.png",
+              "bytes": 2103272,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 96.48,
+              "stddev": 51.36,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_05_b2_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_05_b2_panel.png",
+              "bytes": 2309640,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 142.02,
+              "stddev": 73.77,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_06_b1_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_06_b1_door.png",
+              "bytes": 2097552,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 95.37,
+              "stddev": 52.75,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_07_b1_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c1\\m25_07_b1_panel.png",
+              "bytes": 2319857,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 142.19,
+              "stddev": 73.38,
+              "black_or_flat": false,
+              "overexposed": false
+            }
+          ]
+        },
+        "metro_c2": {
+          "sheet": "D:\\L4D2_Work\\_r664_work\\preview\\r664_m25_metro_c2_sheet.jpg",
+          "count": 7,
+          "metrics": [
+            {
+              "file": "m25_01_ext_b3.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_01_ext_b3.png",
+              "bytes": 1871594,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 106.73,
+              "stddev": 67.85,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_02_b3_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_02_b3_door.png",
+              "bytes": 2140713,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 100.15,
+              "stddev": 51.69,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_03_b3_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_03_b3_panel.png",
+              "bytes": 2313141,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 147.31,
+              "stddev": 70.7,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_04_b2_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_04_b2_door.png",
+              "bytes": 2140645,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 96.94,
+              "stddev": 51.9,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_05_b2_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_05_b2_panel.png",
+              "bytes": 2266325,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 149.63,
+              "stddev": 74.15,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_06_b1_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_06_b1_door.png",
+              "bytes": 2124387,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 93.93,
+              "stddev": 51.88,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_07_b1_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c2\\m25_07_b1_panel.png",
+              "bytes": 2264517,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 147.5,
+              "stddev": 74.93,
+              "black_or_flat": false,
+              "overexposed": false
+            }
+          ]
+        },
+        "metro_c3": {
+          "sheet": "D:\\L4D2_Work\\_r664_work\\preview\\r664_m25_metro_c3_sheet.jpg",
+          "count": 7,
+          "metrics": [
+            {
+              "file": "m25_01_ext_b3.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_01_ext_b3.png",
+              "bytes": 2139021,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 118.39,
+              "stddev": 63.66,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_02_b3_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_02_b3_door.png",
+              "bytes": 2123000,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 100.35,
+              "stddev": 51.65,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_03_b3_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_03_b3_panel.png",
+              "bytes": 2360934,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 127.95,
+              "stddev": 64.97,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_04_b2_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_04_b2_door.png",
+              "bytes": 2062541,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 90.25,
+              "stddev": 48.57,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_05_b2_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_05_b2_panel.png",
+              "bytes": 2338196,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 131.47,
+              "stddev": 69.01,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_06_b1_door.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_06_b1_door.png",
+              "bytes": 2051636,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 88.3,
+              "stddev": 48.59,
+              "black_or_flat": false,
+              "overexposed": false
+            },
+            {
+              "file": "m25_07_b1_panel.png",
+              "path": "D:\\L4D2_Work\\_r664_work\\shots\\metro_c3\\m25_07_b1_panel.png",
+              "bytes": 2336889,
+              "size": [
+                1280,
+                720
+              ],
+              "mean": 132.45,
+              "stddev": 69.16,
+              "black_or_flat": false,
+              "overexposed": false
+            }
+          ]
+        }
+      },
+      "all_ok": true
+    },
+    "maps": {
+      "metro_c1": {
+        "pass": true,
+        "pass_reason": null,
+        "console_bad": [],
+        "error": "",
+        "shots_ok": 7,
+        "shots_total": 7,
+        "elevator": null,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        }
+      },
+      "metro_c2": {
+        "pass": true,
+        "pass_reason": null,
+        "console_bad": [],
+        "error": "",
+        "shots_ok": 7,
+        "shots_total": 7,
+        "elevator": null,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        }
+      },
+      "metro_c3": {
+        "pass": true,
+        "pass_reason": null,
+        "console_bad": [],
+        "error": "",
+        "shots_ok": 7,
+        "shots_total": 7,
+        "elevator": null,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        }
+      }
+    }
+  },
+  "visual_inspection": {
+    "stairs_shot_c2": "_r664_work/shots/metro_c2/stair_01_platform_lookback.png",
+    "stairs_shot_c3": "_r664_work/shots/metro_c3/stair_01_platform_lookback.png",
+    "shed_sheet": "_r664_work/preview/r664_shed_contact_sheet.jpg",
+    "m25_sheets": [
+      "_r664_work/preview/r664_m25_metro_c1_sheet.jpg",
+      "_r664_work/preview/r664_m25_metro_c2_sheet.jpg",
+      "_r664_work/preview/r664_m25_metro_c3_sheet.jpg"
+    ],
+    "all_read_ok": true
+  },
+  "evidence_files": [
+    "reports/r664_end_stair_exit.md",
+    "reports/r664_end_stair_exit_stats.json",
+    "_r664_work/logs/geometry_verify_r664.json",
+    "_r664_work/logs/nav_finish_r664.json",
+    "_r664_work/logs/nav_coverage_r664.json",
+    "_r664_work/logs/gameplay_audit_r664.json",
+    "_r664_work/logs/gameplay_geo_probe_r664.json",
+    "_r664_work/logs/r664_structure_probe.json",
+    "_r664_work/logs/stage_packages_r664.json",
+    "_r664_work/logs/verify_vpk_r664.json",
+    "_r664_work/logs/stair_walk_summary.json",
+    "_r664_work/logs/shed_walk_summary.json",
+    "_r664_work/logs/m25_all_summary.json",
+    "_r664_work/logs/m25_shot_metrics_r664.json"
+  ],
+  "boundaries": [
+    "c1 不启用端头踏步，仅长椅避让调整",
+    "三图长椅最终各 14 张（c1 16→14、c2/c3 15→14）",
+    "楼梯实走仅 c2/c3；安全屋 6 门回归；M25 三图各一次上下往返；非整关通关走图",
+    "终点安全屋门扇约 1.4s 摆开，探针等待 4.4s 后出发，贴门直冲会被轻推约 19.5u"
+  ]
+}

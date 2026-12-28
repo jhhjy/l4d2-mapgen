@@ -333,6 +333,35 @@ export function buildMetroNetwork(ctx) {
         const _notchOuter = PF + 144;              // 楼梯井沿月台深度方向外沿：PF+144=204
         const _notchSpans = _notchOffs.map((o) => [hx + o - _notchHalf, hx + o + _notchHalf]).sort((a, b) => a[0] - b[0]);
         const _notchCx = hx + _notchOffs[_notchOffs.length - 1];
+        // 【R664 终点安全屋出口体验】末站安全屋若骑在轨行区边（门外墙皮落进轨行区，正对侧站台端面），
+        //   原结构只能下到轨床后沿轨行区侧向走 376~438u 去找 hx+650 的既有楼梯井；这里在正对门洞的
+        //   侧站台端头补一组同规格 80u 宽上行踏步（36u 落地承台 + 三级 11u 踏步，踏步深度 3×36u），
+        //   让玩家出门即能直上站台，同时在该侧安全栏开 80u 口、黄条/盲道同步断开。仅在门墙距对侧
+        //   站台边 24~140u 且安全屋 x 落在站台范围内时启用（R664 实测 c2/c3 命中、c1 不命中）。
+        let _stub = null;
+        if (_hallIdx === routePts.length - 1) {
+          const _erRect = _shelterRects.find((r) => r.name === "end");
+          if (_erRect) {
+            const _scx = (_erRect.x0 + _erRect.x1) / 2;
+            // _erRect.y0 为安全屋南侧外皮；hy−PF 为对侧站台临轨边缘，差值即门外到对向站台的净距。
+            const _gap = _erRect.y0 - (hy - PF);
+            if (_gap > 24 && _gap < 140 && _scx > hx - HW + 90 && _scx < hx + HW - 90) {
+              _stub = { cx: _scx, x0: _scx - _notchHalf, x1: _scx + _notchHalf, bs: -1, gap: _gap, doorWallY: _erRect.y0 };
+              stats.metroEndStubHalls = (stats.metroEndStubHalls || 0) + 1;
+              log(`终点安全屋对向站台端头补 80u 上行楼梯：x=${_scx.toFixed(1)}，门墙距站台边 ${_gap.toFixed(1)}u（第 ${_hallIdx + 1} 站）`);
+            }
+          }
+        }
+        // 从 x 分段里扣除一个区间（用于安全屋端头楼梯、到站入口楼梯槽的站台开槽，保证互不重叠）
+        const _segsWithout = (segs, a0, a1) => {
+          const out = [];
+          for (const [_xa, _xb] of segs) {
+            if (a1 <= _xa || a0 >= _xb) { out.push([_xa, _xb]); continue; }
+            if (a0 - _xa > 1) out.push([_xa, a0]);
+            if (_xb - a1 > 1) out.push([a1, _xb]);
+          }
+          return out;
+        };
         // 【R603 连通修复 v6】到站隧道在站厅南侧月台内出口：挖一条宽 120u 的入口楼梯槽
         //   （x=_arrivalCx±60，南月台 d=HD−144..HD 外带），槽内 36u 落地承台 + 三级踏步
         //   上到月台面；这样隧道 zF 地面直接接月台，再经 +650 楼梯下轨行区，不再被 44u 月台挡死。
@@ -356,23 +385,25 @@ export function buildMetroNetwork(ctx) {
           const _yb = Math.max(hy + _bs * PF, hy + _bs * HD);
           const _yc0 = Math.min(hy + _bs * _notchOuter, hy + _bs * HD);
           const _yc1 = Math.max(hy + _bs * _notchOuter, hy + _bs * HD);
-          // 南月台（bs=-1）且是到站厅：从实心段中挖掉入口楼梯槽 x=_arrivalCx±60，
+          // 南月台（bs=-1）且是到站厅：从实心段中挖掉入口楼梯槽 x=_arrivalCx±80，
           //   只保留内侧月台 PF..HD−144；外侧 d=HD−144..HD 交给入口承台+踏步。
           let _sideSegs = _solidXSegs;
           if (_bs === -1 && _arrivalCx != null) {
-            const _p0 = _arrivalCx - _portalHalf, _p1 = _arrivalCx + _portalHalf;
-            _sideSegs = [];
-            for (const [_xa, _xb] of _solidXSegs) {
-              if (_p1 <= _xa || _p0 >= _xb) { _sideSegs.push([_xa, _xb]); continue; }
-              if (_p0 - _xa > 1) _sideSegs.push([_xa, _p0]);
-              if (_xb - _p1 > 1) _sideSegs.push([_p1, _xb]);
-            }
+            _sideSegs = _segsWithout(_sideSegs, _arrivalCx - _portalHalf, _arrivalCx + _portalHalf);
+          }
+          // 【R664】端头楼梯只挖对向站台（_stub.bs=-1）的 PF..PF+144 槽，外侧 notchOuter..HD 台面仍保留
+          if (_stub && _bs === _stub.bs) {
+            _sideSegs = _segsWithout(_sideSegs, _stub.x0, _stub.x1);
           }
           for (const [_xa, _xb] of _sideSegs) {
             doc.box(_xa, _ya, zF, _xb, _yb, zF + _PH, mPlat);
           }
           for (const [_na, _nb] of _notchSpans) {
             doc.box(_na, _yc0, zF, _nb, _yc1, zF + _PH, mPlat);
+          }
+          if (_stub && _bs === _stub.bs) {
+            // 【R664】端头楼梯槽外侧保留的站台面（notchOuter..HD，x 限踏步槽 80u 内）
+            doc.box(_stub.x0, _yc0, zF, _stub.x1, _yc1, zF + _PH, mPlat);
           }
           if (_bs === -1 && _arrivalCx != null) {
             // 入口楼梯槽内侧保留的月台带（PF..HD−144）
@@ -386,7 +417,9 @@ export function buildMetroNetwork(ctx) {
         for (const _bs of [-1, 1]) {
           const _yy0 = Math.min(hy + _bs * PF, hy + _bs * (PF + 36));
           const _yy1 = Math.max(hy + _bs * PF, hy + _bs * (PF + 36));
-          for (const [_xa, _xb] of _solidXSegs) {
+          // 【R664】端头楼梯所在的站位黄条同样断开，避免警示条横在踏步口上方
+          const _edgeSegs = (_stub && _bs === _stub.bs) ? _segsWithout(_solidXSegs, _stub.x0, _stub.x1) : _solidXSegs;
+          for (const [_xa, _xb] of _edgeSegs) {
             doc.box(_xa, _yy0, zF + _PH, _xb, _yy1, zF + _PH + 6, mYellow);
           }
         }
@@ -401,7 +434,9 @@ export function buildMetroNetwork(ctx) {
           for (const _bs of [-1, 1]) {
             const _ty0 = Math.min(hy + _bs * _t0, hy + _bs * _t1);
             const _ty1 = Math.max(hy + _bs * _t0, hy + _bs * _t1);
-            for (const [_xa, _xb] of _solidXSegs) {
+            // 【R664】盲道在端头楼梯口同步断开（黄条让位宽度与盲道一致）
+            const _tSegs = (_stub && _bs === _stub.bs) ? _segsWithout(_solidXSegs, _stub.x0, _stub.x1) : _solidXSegs;
+            for (const [_xa, _xb] of _tSegs) {
               doc.box(_xa, _ty0, zF + _PH + 1, _xb, _ty1, zF + _PH + 3, mTactile);
             }
           }
@@ -434,6 +469,35 @@ export function buildMetroNetwork(ctx) {
               stats.metroStairs = (stats.metroStairs || 0) + 3;
             }
           }
+          // 【R664】终点安全屋正对站台端头的 80u 上行踏步：构造与既有内嵌楼梯完全一致
+          //   （落地承台顶=zF、深 36u；三级踏步 11/22/33、每级深 36u；外侧接站台面 zF+44）。
+          //   方向取 _stub.bs=-1：从轨行区向 hy−PF−144 方向上行，出门直行 78~99u 即踩上承台与踏步。
+          if (_stub) {
+            const _bs = _stub.bs;
+            const _ly0 = Math.min(hy + _bs * PF, hy + _bs * (PF + 36));
+            const _ly1 = Math.max(hy + _bs * PF, hy + _bs * (PF + 36));
+            doc.box(_stub.x0, _ly0, zF - 16, _stub.x1, _ly1, zF, {
+              top: "concrete/concrete_floor_01", side: "concrete/concrete_floor_01", bottom: "TOOLS/TOOLSNODRAW",
+            });
+            for (let k = 0; k < 3; k++) {
+              const _st0 = PF + 36 + k * 36, _st1 = _st0 + 36;
+              const _sy0 = Math.min(hy + _bs * _st0, hy + _bs * _st1);
+              const _sy1 = Math.max(hy + _bs * _st0, hy + _bs * _st1);
+              const _zTop = zF + 11 * (k + 1);    // k=0 靠轨行区顶 11，k=1 顶 22，k=2 靠站台面顶 33
+              doc.box(_stub.x0, _sy0, zF, _stub.x1, _sy1, _zTop, mStair);
+            }
+            stats.metroEndStubStairs = (stats.metroEndStubStairs || 0) + 1;
+            stats.metroEndStubSteps = (stats.metroEndStubSteps || 0) + 3;
+            // 门外侧出口指示牌与门廊照明：牌面朝 -Y（yaw 270），分别钉在门洞两侧墙皮外 3u 处；
+            //   高位暖白点光只照门廊/轨床交接区（dist 420），不抢站厅主灯。
+            _placeExitSign(_stub.cx - 72, _stub.doorWallY - 3, zF + 104, 270, `metro_exit_rescue_${_hallIdx + 1}_w`);
+            _placeExitSign(_stub.cx + 72, _stub.doorWallY - 3, zF + 104, 270, `metro_exit_rescue_${_hallIdx + 1}_e`);
+            doc.entity("light", {
+              origin: `${r2(_stub.cx)} ${r2(_stub.doorWallY - 44)} ${r2(zF + 128)}`,
+              _light: "210 232 255 170", _distance: "420", _lightHDR: "-1 -1 -1 1",
+            });
+            stats.metroEndStubLights = (stats.metroEndStubLights || 0) + 1;
+          }
         }
         // 【R603 连通修复 v6】到站隧道入口楼梯：南月台外带 d=HD−144..HD 已被挖成入口槽，
           //   墙边落地承台（d=HD−36..HD，top=zF）+ 三级踏步 11/22/33 上到月台面（d≤HD−144）。
@@ -464,7 +528,14 @@ export function buildMetroNetwork(ctx) {
         {
           const mSleeper = { top: opt.materialWall, side: opt.materialWall, bottom: "TOOLS/TOOLSNODRAW" };
           for (let sx = hx - HW + 60; sx < hx + HW - 40; sx += 80) {
-            doc.box(sx, hy - 52, zF, sx + 34, hy + 52, zF + 2, mSleeper);
+            // 【R664 实机修正】c2 有一根 2u 高枕木右边缘正好落在终点安全屋中轴 x=3131.41 上，
+            //   玩家 32u 碰撞箱跨在枕木边与轨床之间，实走会出现偶发横向滑移被带离踏步口；
+            //   端头楼梯口 x∈[cx−40,cx+40] 内把枕木裁剪掉，保证出门直行净带无 2u 台阶边。
+            let _slSegs = [[sx, sx + 34]];
+            if (_stub) _slSegs = _segsWithout(_slSegs, _stub.x0, _stub.x1);
+            for (const [_qa, _qb] of _slSegs) {
+              if (_qb - _qa > 4) doc.box(_qa, hy - 52, zF, _qb, hy + 52, zF + 2, mSleeper);
+            }
           }
           doc.box(hx - HW, hy - 30, zF, hx + HW, hy - 22, zF + 4, mMet);
           doc.box(hx - HW, hy + 22, zF, hx + HW, hy + 30, zF + 4, mMet);
@@ -669,6 +740,11 @@ export function buildMetroNetwork(ctx) {
               //   0~120u 门廊带内的栏杆线，在安全屋中心 x 处并入 120u 宽开口（门洞净宽 56，
               //   立柱落在门垛外），与车门/楼梯口一起按区间合并后切分栏板。
               const _rawOpen = _openings.map(([ox, ow]) => [hx + ox - ow / 2, hx + ox + ow / 2]);
+              // 【R664】端头楼梯所在站台侧：安全栏在踏步口（80u，同既有楼梯井）同步开 80u 口，
+              //   立柱由下方区间合并逻辑生成并压在开口两端，玩家上完踏步不会被玻璃栏板挡回。
+              if (_stub && _bs === _stub.bs) {
+                _rawOpen.push([_stub.cx - _notchHalf, _stub.cx + _notchHalf]);
+              }
               for (const _r of _shelterRects) {
                 const _scx = (_r.x0 + _r.x1) / 2;
                 if (_scx < _rx0 || _scx > _rx1) continue;
@@ -752,19 +828,59 @@ export function buildMetroNetwork(ctx) {
             // 【R603-Q5】官方地铁站室内椅 bench_indoor001a 的模型包围盒 z=[-19.9,18.5]（原点居中），
             //   落位只需抬 20u 即贴站台面；旧的公园木椅 bench001（z=[-1,47.4]）仍保留 30u 的兼容抬升。
             const _benchLift = /bench_indoor001a/.test(opt.metroBenchModel) ? 20 : 30;
+            // 【R664】楼梯井/端头踏步占位表：既有 ±650 楼梯井与 R664 端头楼梯都会把月台挖开，
+            //   原先 +620 的长椅（x 半宽 70）正压在 +650 井口上方，视觉悬空；现统一检测并把压井长椅
+            //   向站厅中心平移 105u 到 ±515（包络外边 585 / 445，距井口立柱 596 仍有 11u 净距），
+            //   保留长椅数量与掩体密度；只有平移后仍冲突才跳过并计数。
+            //   【R664 末站】端头楼梯同侧（_stub.bs 侧）的 +620 外椅不再平移：该位置改作候车行李角，
+            //   避免行李与平移后外椅互相冲突，仅本站该侧少 1 张外椅（其余长椅全部保留）。
+            const _benchStairRects = [];
+            for (const [_na, _nb] of _notchSpans) {
+              for (const _bs2 of [-1, 1]) {
+                const _ry0 = Math.min(hy + _bs2 * PF, hy + _bs2 * _notchOuter);
+                const _ry1 = Math.max(hy + _bs2 * PF, hy + _bs2 * _notchOuter);
+                _benchStairRects.push([_na - 6, _ry0 - 6, _nb + 6, _ry1 + 6]);
+              }
+            }
+            if (_stub) {
+              const _ry0 = Math.min(hy + _stub.bs * PF, hy + _stub.bs * _notchOuter);
+              const _ry1 = Math.max(hy + _stub.bs * PF, hy + _stub.bs * _notchOuter);
+              _benchStairRects.push([_stub.x0 - 6, _ry0 - 6, _stub.x1 + 6, _ry1 + 6]);
+            }
             for (let _si = 0; _si < _benchY.length; _si++) {
               const by = _benchY[_si];
               for (let _bi = 0; _bi < opt.metroBenchCount; _bi++) {
                 const _off = (_bi - (opt.metroBenchCount - 1) / 2) * _spacing;
-                const bx = hx + _off;
+                let bx = hx + _off;
                 // 【R606】长椅包络约 140×220u（yaw90 后世界 X 半宽 70 / Y 半长 110）：
                 //   原 P1 中间那张正落在安全屋南墙门洞上（bench_2_1_2），北侧同位置已被 insideSolid 删除；
                 //   现按安全屋矩形显式跳过南北两张，使两侧各保留 2 张对称长椅，门洞与室内完全净空。
-                const _benchHitShelter = _shelterRects.some((r) =>
-                  bx + 70 > r.x0 - 6 && bx - 70 < r.x1 + 6 && by + 110 > r.y0 - 6 && by - 110 < r.y1 + 6);
-                if (_benchHitShelter) {
+                const _benchHitShelter = (tx, ty) => _shelterRects.some((r) =>
+                  tx + 70 > r.x0 - 6 && tx - 70 < r.x1 + 6 && ty + 110 > r.y0 - 6 && ty - 110 < r.y1 + 6);
+                if (_benchHitShelter(bx, by)) {
                   stats.metroBenchSkippedForShelter = (stats.metroBenchSkippedForShelter || 0) + 1;
                   continue;
+                }
+                // 【R664】压住楼梯井/端头踏步的长椅先向站厅中心平移到 ±515；平移后仍冲突才跳过
+                const _hitStair = (tx, ty) => _benchStairRects.some(([x0, y0, x1, y1]) =>
+                  tx + 70 > x0 && tx - 70 < x1 && ty + 110 > y0 && ty - 110 < y1);
+                if (_hitStair(bx, by)) {
+                  // 【R664 末站】端头楼梯同侧的 +620 外椅位置改作候车行李角（见下方 _clX 挪位），
+                  //   不再平移，直接跳过并单独计数；其余冲突长椅按 105u 向站厅中心平移。
+                  const _onStubSide = _stub && ((_stub.bs < 0 && by < hy) || (_stub.bs > 0 && by > hy));
+                  if (_onStubSide && _off > 0) {
+                    stats.metroBenchSkippedForStub = (stats.metroBenchSkippedForStub || 0) + 1;
+                    continue;
+                  }
+                  const _shift = _off >= 0 ? -105 : 105;
+                  const _nx = bx + _shift;
+                  if (!_hitStair(_nx, by) && !_benchHitShelter(_nx, by)) {
+                    bx = _nx;
+                    stats.metroBenchNudgedForStairs = (stats.metroBenchNudgedForStairs || 0) + 1;
+                  } else {
+                    stats.metroBenchSkippedForStairs = (stats.metroBenchSkippedForStairs || 0) + 1;
+                    continue;
+                  }
                 }
                 doc.entity("prop_dynamic", {
                   model: opt.metroBenchModel,
@@ -785,7 +901,11 @@ export function buildMetroNetwork(ctx) {
             //   luggage2/3/4 + 2 只纸箱；z 偏移按 MDL 头部 hull_min.z 校底（luggage1=0 / luggage2=2 / luggage3=3 /
             //   luggage4=1 / box01=2 / box04=13），统一开阴影（disableshadows=0）；仍 prop_dynamic solid=0 不挡 NAV。
             //   位置固定在相邻两张长椅的间隙（x=hx+_spacing/2，间距 620u 留 480u 空档）、长椅后侧 y=_benchOff+55。
-            const _clX = hx + _spacing * 0.5;
+            // 【R664】若候车行李角正落在端头楼梯顶口（c2/c3 的 hx+310 恰在本站端头踏步右侧），
+            //   整组在右侧长椅间隙内微移到 hx+380（x 包络 hx+294..hx+472）：距端头楼梯槽 ≥20u、
+            //   距既有 +650 井口立柱 ≥124u；同侧 +620 外椅已让位，不再与长椅冲突。
+            let _clX = hx + _spacing * 0.5;
+            if (_stub && Math.abs(_clX - _stub.cx) < 160) _clX = hx + 380;
             const _clY = hy + ((_hallIdx % 2 === 0) ? 1 : -1) * Math.min(HD - 115, _benchOff + 55);
             const _clFloor = zF + _PH;
             const _clProps = [
