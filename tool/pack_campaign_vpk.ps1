@@ -131,8 +131,30 @@ foreach ($lvl in $Levels) {
 # ---------------------------------------------------------------- 2. 建 staging
 $StageName = '_pack_{0}_{1}' -f $Base, $Stamp
 $Stage = Join-Path $StageParent $StageName
-foreach ($sub in @('maps', 'missions')) {
+foreach ($sub in @('maps', 'missions', 'materials\vgui')) {
     New-Item -ItemType Directory -Path (Join-Path $Stage $sub) -Force | Out-Null
+}
+
+# 【R668】加载海报随包：修复 mission 无 poster 时加载画面回退 3D 条纹占位。
+# 类型 -> 仓库 materials\vgui 下的海报基名（首字母大写）。
+$posterType = switch ($Type) {
+    'island'   { 'Island' }
+    'wheat'    { 'Wheat' }
+    'highrise' { 'Highrise' }
+    'metro'    { 'Metro' }
+    'maze'     { 'Maze' }
+    'cruise'   { 'Cruise' }
+    'skyisle'  { 'Skyisle' }
+}
+foreach ($posterSuffix in @('', '_widescreen')) {
+    foreach ($posterExt in @('.vmt', '.vtf')) {
+        $posterName = ('LoadingScreen_{0}{1}{2}' -f $posterType, $posterSuffix, $posterExt)
+        $posterSrc = Join-Path $Work ('materials\vgui\' + $posterName)
+        if (-not (Test-Path -LiteralPath $posterSrc)) {
+            throw ("缺少加载海报文件：{0}（先跑 python tool/make_loading_posters.py）" -f $posterSrc)
+        }
+        Copy-Item -LiteralPath $posterSrc -Destination (Join-Path $Stage ('materials\vgui\' + $posterName)) -Force
+    }
 }
 
 # BSP + NAV 原样复制；NAV 必须与 BSP 一起进包，否则进游戏 BOT 不会走。
@@ -202,6 +224,15 @@ $missionText = @"
 	"Author"	"Doubao + DSH"
 	"DisplayTitle"	"$typeTitle"
 	"Description"	"$typeTitle（生成器直出产物）"
+	// 【R668】加载画面使用随包海报，避免无 poster 时回退 3D 背景出现条纹占位
+	"poster"
+	{
+		"posterImage"			"LoadingScreen_$posterType"
+		"posterImage_widescreen"	"LoadingScreen_${posterType}_widescreen"
+		"fullscreen"			"1"
+		"posterTitle"			""
+		"posterTagline"			""
+	}
 	"modes"
 	{
 		"coop"

@@ -1487,6 +1487,20 @@ if ($Package) {
         'skyisle'  { @('外环台地', '阶梯花园', '空中神殿') }
     }
 
+    # 【R668】加载画面海报名按类型取 LoadingScreen_<Type>（首字母大写）：
+    # mission 不写 poster 时引擎回退 3D 实时加载背景，本机会出现水平/垂直条纹占位；
+    # 写入 fullscreen poster 后加载画面改为干净海报（详见 tool/make_loading_posters.py）。
+    $posterType = switch ($Type) {
+        'island'   { 'Island' }
+        'wheat'    { 'Wheat' }
+        'highrise' { 'Highrise' }
+        'metro'    { 'Metro' }
+        'maze'     { 'Maze' }
+        'bridge'   { 'Bridge' }
+        'cruise'   { 'Cruise' }
+        'skyisle'  { 'Skyisle' }
+    }
+
     # 打包 staging 放 D 盘，避免三关 BSP + 材质的临时副本堆在 C 盘。
     $stageRoot = if (Test-Path -LiteralPath 'D:\') {
         Join-Path 'D:\L4D2_Work' ('_pack_{0}_{1}' -f $Base, (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -1499,6 +1513,20 @@ if ($Package) {
     $PackResolvedConflicts = @()
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'maps') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stageRoot 'missions') -Force | Out-Null
+    # 【R668】把本类型对应的加载海报 VMT/VTF（方图 + 宽屏）复制进 staging 的 materials\vgui；
+    # 找不到任一文件视为打包硬错误，避免再次退回条纹 3D 加载背景。
+    $posterStageDir = Join-Path $stageRoot 'materials\vgui'
+    New-Item -ItemType Directory -Path $posterStageDir -Force | Out-Null
+    foreach ($posterSuffix in @('', '_widescreen')) {
+        foreach ($posterExt in @('.vmt', '.vtf')) {
+            $posterName = ('LoadingScreen_{0}{1}{2}' -f $posterType, $posterSuffix, $posterExt)
+            $posterSrc = Join-Path $Work ('materials\vgui\' + $posterName)
+            if (-not (Test-Path -LiteralPath $posterSrc)) {
+                throw ("缺少加载海报文件：{0}（先跑 python tool/make_loading_posters.py）" -f $posterSrc)
+            }
+            Copy-Item -LiteralPath $posterSrc -Destination (Join-Path $posterStageDir $posterName) -Force
+        }
+    }
 
     # 【R649】优先用游戏侧 loose credits.bsp；真实 Steam 安装通常没有 loose 副本，
     # 回退到仓库随源码分发的官方夹具 tool\fixtures\credits.bsp，保证干净克隆也能自包含打包。
@@ -1598,6 +1626,15 @@ if ($Package) {
     "Author" "Doubao + DSH"
     "DisplayTitle" "$typeTitle"
     "Description" "$typeTitle（自动生成）"
+    // 【R668】加载画面使用随包海报，避免无 poster 时回退 3D 背景出现条纹占位
+    "poster"
+    {
+        "posterImage" "LoadingScreen_$posterType"
+        "posterImage_widescreen" "LoadingScreen_${posterType}_widescreen"
+        "fullscreen" "1"
+        "posterTitle" ""
+        "posterTagline" ""
+    }
     "modes"
     {
         "coop"

@@ -244,6 +244,14 @@ Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class NavGen285 {
+  // 【R668 根因修复】让 PowerShell 进程按物理像素解释窗口坐标。
+  // 本机桌面缩放 150%，PowerShell 5.1 默认 DPI-unaware：脚本里 SetWindowPos(0,0,1280,720)
+  // 会被系统虚拟化成 1920x1080 物理像素，而引擎按 -w 1280 -h 720 只渲染 1280x720 的 3D 画面，
+  // 结果右/下多出的区域出现「边缘像素被钳制拉长」的水平/垂直条纹（R667/R668 NAV 生成截图）。
+  // 调用 SetProcessDPIAware 后 1280x720 就是物理像素，窗口与引擎渲染尺寸一致，条纹消失。
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
@@ -308,6 +316,12 @@ public class NavGen285 {
   }
 }
 "@
+
+# 【R668 根因修复】本进程必须在任何窗口坐标操作前切到 DPI-aware，
+# 否则 150% 缩放桌面上 SetWindowPos(1280,720) 会被虚拟化成 1920x1080 物理像素，
+# 与引擎 -w 1280 -h 720 的 3D 画面尺寸不一致，NAV 生成时出现边缘钳制条纹。
+$dpiAwareOk = [NavGen285]::SetProcessDPIAware()
+# 注意：此处不能直接写 $OutLog —— 下面前置闸门第一行会用非追加模式重写日志，先把结果存变量，等 START 落盘后再记录
 
 # ---------- 探测工程侧 BSP ----------
 
@@ -424,6 +438,8 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $GameNav) -Force | Out-Nu
 # ---------- 前置闸门 ----------
 
 "START=$(Get-Date -Format o)" | Out-File -LiteralPath $OutLog -Encoding utf8
+"PROC_PID=$PID" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+"DPI_AWARE_SET=$dpiAwareOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 "MAP=$Map" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 "PROJ_BSP=$ProjBsp" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
 "FREE_MB_START=$(Get-FreeMB)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -486,6 +502,11 @@ $headerPatch = 'none'
 
 # 【R308 修正】记录被临时移走的 addons VPK，finally 里必须还原
 $heldVpks = @()
+# 【R668】记录本次临时部署到游戏 loose 的加载画面 mission/海报文件与旧文件备份，
+# finally 里移入 D 盘归档并还原旧文件（不永久删除）。
+$loadingDeployed = @()
+$loadingBackups = @()
+$loadingArchiveDir = Join-Path (Split-Path -Parent $ProjectRoot) '_navgen_loading_archive'
 
 # 【R308 修正】自愈：万一上一轮被强杀，addons 里会残留 *.vpk.navhold，先还原再继续，
 # 否则游戏会认不出那些包（用户侧表现为整类地图消失）。
@@ -549,10 +570,16 @@ try {
         ("ORPHAN_MODE=1 external_cfg={0}" -f $cleanName) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } else {
         # 自动模式：用离线 BFS（r517_orphan_ids.py）从刚存的游戏 NAV 生成逐行清理 cfg 并链式 exec
+        # 【R668 修复】-Force 重建时工程侧 $ProjNav 是「旧网的 NAV」，其 area id 套到本次新生成的
+        # 网上会把新网大量区域误删，实测 nav_delete 把新 NAV 写成 42B 空头（随后 nav_save 落盘失败）。
+        # 与 Pass2 的 42B 事故同源：旧 id 清单绝不能和新 nav_generate 挂在同一条 F7 链里，
+        # 因此 -Force 时禁用自动孤立清理；确需清理请显式传 -OrphanIdsFile（针对目标网的清单）。
         $cleanName = 'orphan_clean.cfg'
         $orphanPy = Join-Path $PSScriptRoot 'r517_orphan_ids.py'
         $orphanGenCfg = Join-Path $env:TEMP $cleanName
-        if ((Test-Path -LiteralPath $orphanPy) -and (Test-Path -LiteralPath $ProjNav)) {
+        if ($Force -and (Test-Path -LiteralPath $ProjNav)) {
+            "ORPHAN_SKIPPED_AUTO_FORCE=1(旧NAV的id清单不可套用到新生成的网)" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        } elseif ((Test-Path -LiteralPath $orphanPy) -and (Test-Path -LiteralPath $ProjNav)) {
             & python $orphanPy $ProjNav --cfg $orphanGenCfg | Out-File -LiteralPath $OutLog -Append -Encoding utf8
             Copy-Item -LiteralPath $orphanGenCfg -Destination (Join-Path $Game ('cfg\' + $cleanName)) -Force
             $bindCmd = 'echo NAVGEN285_KEY;sv_cheats 1;nav_quicksave 0;' + $viewPart + 'nav_generate;nav_save;exec ' + $cleanName + ';echo ORPHAN_CLEAN_DONE'
@@ -576,7 +603,10 @@ try {
         $cfgLines += 'bind F5 "sv_cheats 1;echo TROUBLE_BEGIN;nav_trouble_report;nav_trouble_report_invalid;nav_trouble_report_corner_to_corner;nav_trouble_report_suggestions;nav_check_file_consistency;echo TROUBLE_END"'
     }
     $cfgText = $cfgLines -join "`r`n"
-    Set-Content -LiteralPath $CfgPath -Value $cfgText -Encoding UTF8
+    # 【R668 修正】PowerShell 5.1 的 Set-Content -Encoding UTF8 会带 BOM（EF BB BF），
+    # Source 引擎不剥 BOM，会把首行 // 注释当命令执行，console 出现一串 Unknown command。
+    # 改为 .NET 写无 BOM 的 UTF-8，保证配置文件干净。
+    [System.IO.File]::WriteAllText($CfgPath, $cfgText, (New-Object System.Text.UTF8Encoding($false)))
 
     # 【R308 修正】addons 里的战役 VPK 会覆盖 maps\ 下的 loose BSP：
     # 引擎的 search path 会优先命中包内 maps\<Map>.bsp，于是 nav_generate 对着
@@ -633,6 +663,84 @@ try {
         $launchArgs += $cmdline
         "NAVCMDLINE=1" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     }
+    # 【R668】加载画面条纹修复：L4D2 在没有 mission poster 时会用 3D 实时加载背景，
+    # 本机窗口化 1280x720 下实测稳定出现水平/垂直条纹占位（R667/R668 截图）。
+    # 启动前临时部署一份只包含当前地图的 mission（poster fullscreen=1）与通用海报
+    # LoadingScreen_Doubao.{vmt,vtf}（含 _widescreen）到游戏 loose 目录，让加载画面
+    # 显示干净海报；finally 把本次部署文件全部移到 _navgen_loading_archive 归档。
+    $posterDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'materials\vgui'
+    $posterNames = @(
+        'LoadingScreen_Doubao.vmt', 'LoadingScreen_Doubao.vtf',
+        'LoadingScreen_Doubao_widescreen.vmt', 'LoadingScreen_Doubao_widescreen.vtf'
+    )
+    foreach ($pn in $posterNames) {
+        $src = Join-Path $posterDir $pn
+        if (-not (Test-Path -LiteralPath $src)) {
+            throw ("缺少加载海报文件：{0}（先跑 python tool/make_loading_posters.py doubao）" -f $src)
+        }
+    }
+    $loadingBackupDir = Join-Path $loadingArchiveDir ('pre_' + $Stamp)
+
+    # 内联小函数：目标已存在先移到 pre 备份目录并登记，保证用户已有 loose 文件不丢
+    function Deploy-LoadingFile {
+        param([string]$SourcePath, [string]$DestPath)
+        if (-not (Test-Path -LiteralPath $DestPath)) { return }
+        if (-not (Test-Path -LiteralPath $loadingBackupDir)) {
+            New-Item -ItemType Directory -Path $loadingBackupDir -Force | Out-Null
+        }
+        $bak = Join-Path $loadingBackupDir (Split-Path -Leaf $DestPath)
+        Move-Item -LiteralPath $DestPath -Destination $bak -Force
+        $script:loadingBackups += @{ Dest = $DestPath; Backup = $bak }
+    }
+
+    $gameMissions = Join-Path $Game 'missions'
+    $gameVgui = Join-Path $Game 'materials\vgui'
+    New-Item -ItemType Directory -Path $gameMissions -Force | Out-Null
+    New-Item -ItemType Directory -Path $gameVgui -Force | Out-Null
+    $missionSafe = 'navgen' + ($Map -replace '[^A-Za-z0-9]', '')
+    $navMissionText = @"
+"mission"
+{
+    "Name" "$missionSafe"
+    "Version" "1"
+    "Author" "Doubao + DSH"
+    "DisplayTitle" "NAV 生成"
+    "Description" "NAV 生成临时任务（仅用于加载画面海报）"
+    "poster"
+    {
+        "posterImage" "LoadingScreen_Doubao"
+        "posterImage_widescreen" "LoadingScreen_Doubao_widescreen"
+        "fullscreen" "1"
+        "posterTitle" ""
+        "posterTagline" ""
+    }
+    "modes"
+    {
+        "coop"
+        {
+            "1"
+            {
+                "Map" "$Map"
+                "DisplayName" "1"
+            }
+        }
+    }
+}
+"@
+    $missionDst = Join-Path $gameMissions ("navgen_{0}.txt" -f $Map)
+    Deploy-LoadingFile -SourcePath '' -DestPath $missionDst
+    # 任务文件必须 UTF-8 无 BOM，避免 Source KeyValues 解析 BOM 失败
+    [IO.File]::WriteAllText($missionDst, $navMissionText, (New-Object System.Text.UTF8Encoding($false)))
+    $loadingDeployed += $missionDst
+    foreach ($pn in $posterNames) {
+        $dst = Join-Path $gameVgui $pn
+        Deploy-LoadingFile -SourcePath (Join-Path $posterDir $pn) -DestPath $dst
+        Copy-Item -LiteralPath (Join-Path $posterDir $pn) -Destination $dst -Force
+        $loadingDeployed += $dst
+    }
+    ("NAVGEN_LOADING_POSTER=deployed mission={0} files={1}" -f $missionDst, $loadingDeployed.Count) |
+        Out-File -LiteralPath $OutLog -Append -Encoding utf8
+
     $gameProc = Start-Process -FilePath (Join-Path $GameRoot 'left4dead2.exe') -ArgumentList $launchArgs `
         -WorkingDirectory $GameRoot -RedirectStandardInput $nullIn -PassThru
     "LAUNCH_RETURNED=pid=$($gameProc.Id) elapsed_ms=$([int]((Get-Date) - $launchAt).TotalMilliseconds)" |
@@ -647,6 +755,13 @@ try {
     $loadBudgetSec = 150
     for ($i = 0; $i -lt 250; $i++) {
         Start-Sleep -Milliseconds 400
+        # 【R668 诊断】先落盘再读 console：万一进程异常退出或卡在读取上，日志能明确显示最后一轮停在哪一步
+        if ($i % 25 -eq 0) {
+            $csz = 0
+            if (Test-Path -LiteralPath $ConsoleLog) { $csz = (Get-Item -LiteralPath $ConsoleLog).Length }
+            "WAIT_LOAD i=$i elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1)) console_bytes=$csz" |
+                Out-File -LiteralPath $OutLog -Append -Encoding utf8
+        }
         if ($sw.Elapsed.TotalSeconds -gt $loadBudgetSec) {
             "WAIT_LOAD_TIMEOUT i=$i elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1))" |
                 Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -654,12 +769,6 @@ try {
         }
         if (Test-Path -LiteralPath $ConsoleLog) {
             if ((Get-ConsoleTail 60) -match ("Map: " + [regex]::Escape($Map))) { $loaded = $true; break }
-        }
-        if ($i % 25 -eq 0) {
-            $csz = 0
-            if (Test-Path -LiteralPath $ConsoleLog) { $csz = (Get-Item -LiteralPath $ConsoleLog).Length }
-            "WAIT_LOAD i=$i elapsed_s=$([math]::Round($sw.Elapsed.TotalSeconds,1)) console_bytes=$csz" |
-                Out-File -LiteralPath $OutLog -Append -Encoding utf8
         }
     }
     $sw.Stop()
@@ -680,6 +789,16 @@ try {
     "WINDOW_HANDLE=$hwnd" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     if ($hwnd -eq [IntPtr]::Zero) { throw '窗口句柄为 0，键控无法定位目标窗口' }
     [NavGen285]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, 1280, 720, 0x0040) | Out-Null
+    # 【R668 根因修复】回读真实客户区尺寸：必须是 1280x720 物理像素，
+    # 与 -w 1280 -h 720 的引擎渲染尺寸一致；若被 DPI 虚拟化成 1920x1080 会再次出现条纹，直接拒绝继续。
+    $clientRect = New-Object NavGen285+RECT
+    [NavGen285]::GetClientRect($hwnd, [ref]$clientRect) | Out-Null
+    $clientW = $clientRect.R - $clientRect.L
+    $clientH = $clientRect.B - $clientRect.T
+    "WINDOW_CLIENT=${clientW}x${clientH}" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    if ($clientW -ne 1280 -or $clientH -ne 720) {
+        throw ("游戏窗口客户区为 {0}x{1}，与引擎渲染尺寸 1280x720 不一致（DPI 虚拟化残留），中止键控以免条纹复发" -f $clientW, $clientH)
+    }
     # R314：抢前台必须回读验证，抢不到就明确失败，不再盲发 F7
     $fgOk = [NavGen285]::FocusAndVerify($hwnd, 8)
     "FOREGROUND_OK=$fgOk" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -849,6 +968,22 @@ finally {
     if ($heldVpks.Count -gt 0) {
         ("ADDONS_RESTORED={0}" -f @($heldVpks | Where-Object { -not (Test-Path -LiteralPath $_) }).Count) |
             Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    # 【R668】把本次临时部署的加载画面 mission/海报移到归档目录（不永久删除），并还原旧文件
+    if ($loadingDeployed.Count -gt 0) {
+        $usedDir = Join-Path $loadingArchiveDir ('used_' + $Stamp)
+        New-Item -ItemType Directory -Path $usedDir -Force | Out-Null
+        foreach ($lf in $loadingDeployed) {
+            if (Test-Path -LiteralPath $lf) {
+                Move-Item -LiteralPath $lf -Destination (Join-Path $usedDir (Split-Path -Leaf $lf)) -Force -ErrorAction SilentlyContinue
+            }
+        }
+        ("NAVGEN_LOADING_POSTER_ARCHIVED={0}" -f $usedDir) | Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
+    foreach ($lb in $loadingBackups) {
+        if (Test-Path -LiteralPath $lb.Backup) {
+            Move-Item -LiteralPath $lb.Backup -Destination $lb.Dest -Force -ErrorAction SilentlyContinue
+        }
     }
     Remove-Item -LiteralPath $CfgPath -Force -ErrorAction SilentlyContinue
     if ($nullIn -ne '' -and (Test-Path -LiteralPath $nullIn)) {
