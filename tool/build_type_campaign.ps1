@@ -86,6 +86,7 @@ param(
     # 批量冷构建时开它：门面探针在个别随机布局下四向全 0（判据拿不到可站立面），
     # 这时保留 VMF 原样、只打醒目告警继续出图，避免一张图卡死整轮 15 图；
     # 但该图的电梯门面修复就缺失，必须进队列等人看（G-06）。
+    # 【R662】metro 已改为 -x + integrated 只读合规校验，默认也走严格失败；本开关仅显式开启时生效。
     [switch]$ElevatorFixLenient,
 
     # 【R506 V-05】死物道具静态化（默认关）：VMF 出图后把石头/碎砖/线轴等
@@ -1307,15 +1308,20 @@ if ($Type -eq 'maze') {
         # 【R641】正式交付链差异：城市（highrise）从未执行 R458 门面固化（正式 VMF 中 func_elevator 原样保留）；
         # 地铁（metro）会尝试固化但四向探针自检失败时保留原图。为让控制台默认输出与正式终版逐字节一致，
         # highrise 直接跳过固化，metro 默认按宽松放行；其他类型维持原严格/显式宽松语义。
+        # 【R662】metro 电梯门实际在轿厢西面（-x），且井道/厅门/轿门/三停站/门槛均由 metro.mjs 内建；
+        # 固化器新增 integrated 只读合规校验（不改几何），因此 metro 改传 -x + integrated 并按严格失败处理，
+        # 不再需要默认宽松放行。旧式类型仍传 +x 走原 R458 规则。
         $skipElevFix = ($Type -eq 'highrise')
-        $lenientElevFix = $ElevatorFixLenient -or ($Type -eq 'metro')
+        $lenientElevFix = $ElevatorFixLenient
+        $elevDoorSide = if ($Type -eq 'metro') { '-x' } else { '+x' }
+        $elevProfile = if ($Type -eq 'metro') { 'integrated' } else { 'auto' }
         $hasElevFix = (-not $skipElevFix) -and (Select-String -LiteralPath $vmf -SimpleMatch '"classname" "func_elevator"' -Quiet)
         if ($hasElevFix) {
             $pyFix = Resolve-PythonWithSrctools
             $fixer = Join-Path $Tool 'r458_elevator_fixer.py'
             $fixTmp = $vmf + '.fixtmp'
             $fixReport = Join-Path (Join-Path (Split-Path -Parent $Tool) 'reports') ($L.Name + '_r458fix.json')
-            $fixArgv = @($pyFix.Pre) + @($fixer, $vmf, '--apply', '--out', $fixTmp, '--door-side', '+x', '--report', $fixReport)
+            $fixArgv = @($pyFix.Pre) + @($fixer, $vmf, '--apply', '--out', $fixTmp, '--door-side', $elevDoorSide, '--profile', $elevProfile, '--report', $fixReport)
             $fixRes = Invoke-Native -Exe $pyFix.Exe -Argv $fixArgv
             if ($fixRes.Code -ne 0) {
                 # 【R506】宽松模式下放行：VMF 保持原样（BSP 与本 VMF 仍一致），但门面修复缺失要记账。

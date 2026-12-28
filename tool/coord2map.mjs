@@ -7093,8 +7093,74 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       doc.box(sx - ceilHalf, sy - ceilHalf, z1, sx + ceilHalf, sy + ceilHalf, z1 + th, { top: _shedTopMat, side: _shedWallMat, bottom: _shedWallMat }); // 天花板（底面要可见材质；R398：竖井下方外扩到 260 封环缝）
       // 地板：把室内垫平（z0−24 ~ z0+4），坡地上也不会一脚踩进土里
       doc.box(sx - half, sy - half, z0 - 24, sx + half, sy + half, z0 + 24, { top: opt.island ? "coord2map/dock_wood" : "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" });
-      // 门口台阶，保证能走出去（地形起伏时不会卡在门槛）
-      doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
+      // 【R662】metro 安全屋地板顶（z0+24）与门外地面的高差超过引擎 18u 步高，raw NAV 会把安全屋判成孤岛。
+      //   门外条件分两类，不能一律在室内垫台阶：
+      //   1) 门外紧邻抬高站厅板（顶面 z0+48，比室内高 24u）：室内侧放 12u 中间台阶（顶面 z0+36），
+      //      形成 12u+12u 两级上台阶；旧 ±96 盲台阶完全埋在地板盒内部，已废弃。
+      //   2) 门外就是壳体底板（顶面 H=-768，比室内低 20u）：室内不能加高台，改为在门外墙外皮外
+      //      放 32u 深、56u 宽的下行中间台阶（顶面 z0+14=-758），形成 10u+10u 两级下台阶。
+      //   判定依据是从当前世界刷体里找“顶面=z0+48 且覆盖门外 12u 采样点”的站厅板；c2/c3 终点安全屋
+      //   位于站台外缘，门外是底板而非站厅板，必须走第 2 类，否则抬高的室内台阶会变成 32u 跌落。
+      const mShedBridge = { top: "concrete/concrete_floor_01", side: _shedWallMat, bottom: "TOOLS/TOOLSNODRAW" };
+      if (opt.metro) {
+        const _stepD = 32;
+        // 门外 12u 采样点：从墙外皮再向外探 12u
+        const _outX = best.k === "x-" ? sx - half - 12 : best.k === "x+" ? sx + half + 12 : sx;
+        const _outY = best.k === "y-" ? sy - half - 12 : best.k === "y+" ? sy + half + 12 : sy;
+        // 只读扫描已经生成的世界刷体，找覆盖门外采样点、顶面等于站厅板顶面（z0+48）的刷子
+        let _hasPlatform = false;
+        const _wantTop = z0 + 48;
+        for (const sTxt of doc.solids) {
+          if (!sTxt.includes("solid")) continue;
+          // 从每个平面三元组取极值点；轴对齐刷体的全部顶点都在这些平面点上
+          const reP = /\(\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*\)/g;
+          let mP, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, zMax = -Infinity;
+          while ((mP = reP.exec(sTxt))) {
+            const px = +mP[1], py = +mP[2], pz = +mP[3];
+            if (px < x0) x0 = px;
+            if (px > x1) x1 = px;
+            if (py < y0) y0 = py;
+            if (py > y1) y1 = py;
+            if (pz > zMax) zMax = pz;
+          }
+          if (Math.abs(zMax - _wantTop) > 0.6) continue;
+          if (_outX >= x0 - 0.6 && _outX <= x1 + 0.6 && _outY >= y0 - 0.6 && _outY <= y1 + 0.6) {
+            _hasPlatform = true;
+            break;
+          }
+        }
+        if (_hasPlatform) {
+          // 站厅板在安全屋净空盒内被切到的室内边界为 ±(half-th-2)=±182
+          const _bridgeZ0 = z0 + 24, _bridgeZ1 = z0 + 36;
+          const _inset = half - th - 2;
+          if (best.k === "y-") {
+            doc.box(sx - doorW / 2, sy - _inset, _bridgeZ0, sx + doorW / 2, sy - _inset + _stepD, _bridgeZ1, mShedBridge);
+          } else if (best.k === "y+") {
+            doc.box(sx - doorW / 2, sy + _inset - _stepD, _bridgeZ0, sx + doorW / 2, sy + _inset, _bridgeZ1, mShedBridge);
+          } else if (best.k === "x-") {
+            doc.box(sx - _inset, sy - doorW / 2, _bridgeZ0, sx - _inset + _stepD, sy + doorW / 2, _bridgeZ1, mShedBridge);
+          } else {
+            doc.box(sx + _inset - _stepD, sy - doorW / 2, _bridgeZ0, sx + _inset, sy + doorW / 2, _bridgeZ1, mShedBridge);
+          }
+          stats.metroShedBridgeUp = (stats.metroShedBridgeUp || 0) + 1;
+        } else {
+          // 门外是壳体底板：台阶放到墙外皮外侧，顶面 z0+14=-758（室内 -748 → 台阶 -758 → 底板 -768）
+          const _downZ0 = z0 + 2, _downZ1 = z0 + 14;
+          if (best.k === "y-") {
+            doc.box(sx - doorW / 2, sy - half - _stepD, _downZ0, sx + doorW / 2, sy - half, _downZ1, mShedBridge);
+          } else if (best.k === "y+") {
+            doc.box(sx - doorW / 2, sy + half, _downZ0, sx + doorW / 2, sy + half + _stepD, _downZ1, mShedBridge);
+          } else if (best.k === "x-") {
+            doc.box(sx - half - _stepD, sy - doorW / 2, _downZ0, sx - half, sy + doorW / 2, _downZ1, mShedBridge);
+          } else {
+            doc.box(sx + half, sy - doorW / 2, _downZ0, sx + half + _stepD, sy + doorW / 2, _downZ1, mShedBridge);
+          }
+          stats.metroShedBridgeDown = (stats.metroShedBridgeDown || 0) + 1;
+        }
+        stats.metroShedBridgeSteps = (stats.metroShedBridgeSteps || 0) + 1;
+      } else {
+        doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
+      }
       // 【R606 安全屋白瓷砖过曝修正】metro 安全屋由红砖墙改贴 A 款白瓷砖后墙面反照率明显提高，
       //   R606 首轮 c1 实拍 H2_02 四向墙面均值 188~202、过曝像素 26%~33%（>25% 门禁），必须降灯。
       //   只对 metro 调低安全屋吊灯/吸顶灯阵（175/100），预计墙面均值回落到 140~160；其他地图原亮度不动。
@@ -11694,11 +11760,15 @@ function removeHallStrayWalls(text, boxes) {
           halls: stats.metroHallPts || [], shafts: stats.metroShaftPts || [], route: routePts || [],
           shell: stats.metroShellShape || null,      // 【R620】非矩形并集壳足迹/省空腔/矩形块/步行折线
           structure: stats.metroStructure || null,   // 【R660】梁板柱框架/柱帽/中庭暗边梁明细与净空，供结构探针核对
+          // 【R662】安全屋门槛桥接审计：上/下行中间台阶数量，生成后可直接从统计 JSON 核对（每图应 steps=2）
+          shedBridge: { up: stats.metroShedBridgeUp || 0, down: stats.metroShedBridgeDown || 0, steps: stats.metroShedBridgeSteps || 0 },
           hub: {
             built: stats.metroHubBuilt || 0, floors: { b3: -724, b2: -544, b1: -364 },
             slabPieces: stats.metroHubSlabPieces || 0, atrium: stats.metroHubAtrium || 0,
             flights: stats.metroHubFlights || 0, stairs: stats.metroHubStairs || 0,
             elevators: stats.metroHubElevators || 0, elevatorStops: stats.metroHubElevatorStops || 0,
+            // 【R662】电梯停靠层固定门槛板数量（三层各一块，供 fixer/报告核对）
+            elevatorSills: stats.metroHubElevatorSills || 0,
             wreckCar: stats.metroHubWreckCar || 0, wreckProps: stats.metroHubWreckProps || 0,
             sideAlley: stats.metroHubSideAlley || 0, sideAlleyProps: stats.metroHubSideAlleyProps || 0,
             // 【R629-M26】真双锁钥/监控室/侧巷西洞统计，供 Q4 探针逐项复核

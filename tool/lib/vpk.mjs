@@ -239,7 +239,12 @@ export function readEntry(vpk, entry, onChunk) {
     const emit = (buf) => {
       crc = crc32Update(crc, buf);
       bytes += buf.length;
-      if (onChunk) onChunk(buf); else chunks.push(buf);
+      if (onChunk) onChunk(buf);
+      // 【R662 修正】不带回调时必须复制本块：4MB 读缓冲会被后续 readSync 复用，
+      //   超过 4MB 的条目（如 4,194,524 B 的 VTF）若只存 subarray 视图，首块前若干字节会被尾块覆盖；
+      //   CRC 仍按真实数据流计算并通过，但返回的 buffer 已与 CRC 不符（R656 曾披露此债）。
+      //   带回调模式由调用方同步消费，无需复制。
+      else chunks.push(Buffer.from(buf));
     };
 
     // 预载数据内嵌在目录树里

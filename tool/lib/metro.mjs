@@ -1987,6 +1987,7 @@ function buildMetroHub(c) {
   doc.box(ex - shaftIn, ey - shaftOut, z3, ex + shaftIn, ey - shaftIn, zC, shaftMat);
   // 西面（面向站厅开门）：按三层门洞分段，每层门洞 y∈[ey-30,ey+30]、高 96
   const stops = [{ name: "b3", z: z3 }, { name: "b2", z: z2 }, { name: "b1", z: z1 }];
+  const cabHalf = 84, cabH = 112, cabT = 12;
   let curZ = z3;
   for (const st of stops) {
     if (st.z > curZ + 0.5) doc.box(ex - shaftOut, ey - shaftIn, curZ, ex - shaftIn, ey + shaftIn, st.z, shaftMat);
@@ -1996,8 +1997,16 @@ function buildMetroHub(c) {
   }
   doc.box(ex - shaftOut, ey - shaftIn, curZ, ex - shaftIn, ey + shaftIn, zC, shaftMat);
 
+  // 【R662】三层电梯门槛板：井道西壁内皮 ex-shaftIn 到轿厢西面 ex-cabHalf 之间有 12u 净缝，
+  // 原来只有空气，轿厢平层后跨门会踩空；补固定门槛（宽 56 与厅/轿门净门洞齐、厚 12、顶面=停靠层行走面）。
+  let hubElevatorSills = 0;
+  for (const st of stops) {
+    doc.box(ex - shaftIn, ey - doorW / 2 + 2, st.z - 12, ex - cabHalf, ey + doorW / 2 - 2, st.z, mMet);
+    hubElevatorSills++;
+  }
+  stats.metroHubElevatorSills = hubElevatorSills;
+
   // 轿厢：半宽 84、净高 112，西壁留 60×96 门洞；含扶手、按钮板与顶板（随 func_elevator 整体升降）
-  const cabHalf = 84, cabH = 112, cabT = 12;
   const cabBoxes = [
     [ex - cabHalf, ey - cabHalf, z3 - 12, ex + cabHalf, ey + cabHalf, z3],                              // 地板
     [ex + cabHalf - cabT, ey - cabHalf, z3, ex + cabHalf, ey + cabHalf, z3 + cabH],                     // 东壁

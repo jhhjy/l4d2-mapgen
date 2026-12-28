@@ -1,0 +1,2241 @@
+{
+  "round": "R662",
+  "name": "修复 r458_elevator_fixer.py 自检失败 + metro 三图安全屋 24u 地板落差 NAV 桥接（含 vpk.mjs 公共库读取修复）",
+  "generated_at": "2026-12-28T11:41:23",
+  "local_only_no_push": true,
+  "queue_criterion": [
+    "复现 --door-side +x 自检 exit=1 并定位根因",
+    "修复工具/自检或给出不改几何的安全替代（integrated 只读校验 + 三层门槛板）",
+    "修 metro 安全屋地板/门槛桥接使 raw NAV 主连通并给出前后对比（R661/v1/v2 三阶段）",
+    "重跑冷生成/编译/NAV/结构探针/console/实拍，并额外 M25 电梯实机乘梯",
+    "报告 + 回归测试 + 隐私复扫 + 精确本地提交（不 push）"
+  ],
+  "source_numstat_total": {
+    "added": 394,
+    "deleted": 58
+  },
+  "source_files": {
+    "tool/r458_elevator_fixer.py": {
+      "bytes": 48835,
+      "sha256": "400eebeea8fdda3da6f7dc69fbc0269c2091c1b784fef3bd409b4c7af023644f",
+      "lines": 1030,
+      "git_numstat": {
+        "added": 298,
+        "deleted": 52
+      }
+    },
+    "tool/lib/metro.mjs": {
+      "bytes": 191673,
+      "sha256": "d26a5ea0fb5f6d4dd86ebf7a77055dea9f4ca60e6bbc5bee3c9225c195e71c4b",
+      "lines": 2830,
+      "git_numstat": {
+        "added": 10,
+        "deleted": 1
+      }
+    },
+    "tool/coord2map.mjs": {
+      "bytes": 839214,
+      "sha256": "115b3109787d9bc638a237d128be4f524877bb4afe6c1eb5a3765f9ed4bb966a",
+      "lines": 13108,
+      "git_numstat": {
+        "added": 72,
+        "deleted": 2
+      }
+    },
+    "tool/build_type_campaign.ps1": {
+      "bytes": 108894,
+      "sha256": "2752c3864a1c99bf1f1225f2ff3fd21af4d882daf5a1c4cb2022ffa28588a736",
+      "lines": 1726,
+      "git_numstat": {
+        "added": 8,
+        "deleted": 2
+      }
+    },
+    "tool/lib/vpk.mjs": {
+      "bytes": 12962,
+      "sha256": "a03582be48d37a48ff8eb2f0e6323278ccf8f3dac60bda753934cca80957b866",
+      "lines": 285,
+      "git_numstat": {
+        "added": 6,
+        "deleted": 1
+      }
+    }
+  },
+  "report": {
+    "path": "D:\\L4D2_Work\\repo\\reports\\r662_elevator_safety_bridge.md",
+    "bytes": 28848,
+    "sha256": "10e5183e8fe9f1f755b88366104fb68615df025a83b30bb8d1d3fd431a22f517"
+  },
+  "regression": {
+    "passed": true,
+    "cases": {
+      "baseline_failure_evidence": {
+        "passed": true
+      },
+      "integrated_readonly_checks": {
+        "passed": true,
+        "maps": {
+          "metro_c1": {
+            "exit": 0,
+            "sha_unchanged": true,
+            "checks": {
+              "origin_walk_z": true,
+              "travel_height": true,
+              "stop_count": true,
+              "shaft_wall_gap": true,
+              "door_clear_all_stops": true,
+              "sill_continuous_all_stops": true,
+              "cab_door_child": true
+            },
+            "passed": true
+          },
+          "metro_c2": {
+            "exit": 0,
+            "sha_unchanged": true,
+            "checks": {
+              "origin_walk_z": true,
+              "travel_height": true,
+              "stop_count": true,
+              "shaft_wall_gap": true,
+              "door_clear_all_stops": true,
+              "sill_continuous_all_stops": true,
+              "cab_door_child": true
+            },
+            "passed": true
+          },
+          "metro_c3": {
+            "exit": 0,
+            "sha_unchanged": true,
+            "checks": {
+              "origin_walk_z": true,
+              "travel_height": true,
+              "stop_count": true,
+              "shaft_wall_gap": true,
+              "door_clear_all_stops": true,
+              "sill_continuous_all_stops": true,
+              "cab_door_child": true
+            },
+            "passed": true
+          }
+        }
+      },
+      "wrong_door_side_rejected": {
+        "passed": true,
+        "exit": 1,
+        "sha_unchanged": true,
+        "checks": {
+          "origin_walk_z": true,
+          "travel_height": true,
+          "stop_count": true,
+          "shaft_wall_gap": true,
+          "door_clear_all_stops": false,
+          "sill_continuous_all_stops": false,
+          "cab_door_child": true
+        }
+      },
+      "bridge_and_sill_geometry": {
+        "passed": true,
+        "maps": {
+          "metro_c1": {
+            "bridges": 2,
+            "up": 2,
+            "down": 0,
+            "doors": [
+              {
+                "door": [
+                  -993.9,
+                  -1840.3
+                ],
+                "step": "up"
+              },
+              {
+                "door": [
+                  4650.0,
+                  2807.0
+                ],
+                "step": "up"
+              }
+            ],
+            "sills": 3,
+            "stop_tops": [
+              -724.0,
+              -544.0,
+              -364.0
+            ],
+            "passed": true
+          },
+          "metro_c2": {
+            "bridges": 2,
+            "up": 1,
+            "down": 1,
+            "doors": [
+              {
+                "door": [
+                  -1260.2,
+                  -1444.6
+                ],
+                "step": "up"
+              },
+              {
+                "door": [
+                  3131.4,
+                  4373.0
+                ],
+                "step": "down"
+              }
+            ],
+            "sills": 3,
+            "stop_tops": [
+              -724.0,
+              -544.0,
+              -364.0
+            ],
+            "passed": true
+          },
+          "metro_c3": {
+            "bridges": 2,
+            "up": 1,
+            "down": 1,
+            "doors": [
+              {
+                "door": [
+                  -1386.1,
+                  -1252.0
+                ],
+                "step": "up"
+              },
+              {
+                "door": [
+                  4558.8,
+                  2945.1
+                ],
+                "step": "down"
+              }
+            ],
+            "sills": 3,
+            "stop_tops": [
+              -724.0,
+              -544.0,
+              -364.0
+            ],
+            "passed": true
+          }
+        }
+      },
+      "legacy_synthetic_regression": {
+        "passed": true,
+        "exit": 0,
+        "bytes_in": 5063,
+        "bytes_out": 13051,
+        "elevator_result": null
+      }
+    }
+  },
+  "maps": {
+    "metro_c1": {
+      "compile": {
+        "exit": 0,
+        "seconds": 110.5,
+        "bsp_bytes": 15178636
+      },
+      "vbsp_crash_retries": 0,
+      "nav_generate": {
+        "exit": 0,
+        "seconds": 41.3,
+        "raw_ok": true,
+        "raw_bytes": 1373132
+      },
+      "gen_meta": {
+        "shedBridge": {
+          "up": 2,
+          "down": 0,
+          "steps": 2
+        },
+        "hub_elevatorSills": 3
+      },
+      "elevator_fix": {
+        "profile_request": "integrated",
+        "apply": true,
+        "bytes_in": 5211871,
+        "bytes_out": 5211871,
+        "world_solids": 2783,
+        "result": "integrated_ok",
+        "geometry_unchanged": true,
+        "checks": {
+          "origin_walk_z": true,
+          "travel_height": true,
+          "stop_count": true,
+          "shaft_wall_gap": true,
+          "door_clear_all_stops": true,
+          "sill_continuous_all_stops": true,
+          "cab_door_child": true
+        },
+        "detail": {
+          "stop_levels": [
+            -724.0,
+            -544.0,
+            -364.0
+          ],
+          "shaft_gap": 12.0,
+          "door_clear_blockers": [],
+          "sill_missing": [],
+          "door_side": "-x",
+          "door_face": 1479.03,
+          "door_clear_w": 56.0,
+          "door_clear_h": 94.0
+        }
+      },
+      "vmf_bytes": 5211871,
+      "vmf_sha256": "274d694e70ab166e6690037de85ac1897e7beb5baee08bf276495fb5541a5b48",
+      "bsp_bytes": 15178636,
+      "bsp_sha256": "d6092572ad88fb4c27f0ff5585dd03bc3b1ab16cc5076ae935480c74c4c778c3",
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "spawn_600_all_supplies": 4,
+        "spawn_600_all_share": 0.174,
+        "counts": {
+          "ammo": 6,
+          "firearms_actual": 7,
+          "first_aid": 4,
+          "pills_adrenaline": 3,
+          "throwables": 3
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cluster_512_max_supplies": 6,
+        "nearest_neighbor_median_xy": 48.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "totalErrors": 0,
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true,
+        "nut_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+      },
+      "structure": {
+        "passed": true,
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "nav": {
+        "raw_bytes": 1373132,
+        "pruned_bytes": 1341259,
+        "fixed_bytes": 1341259,
+        "areas": 1611,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 341,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 219,
+        "header_delta_after": 0,
+        "sha256": "7cce1731c3cbf3def88c9e760b1bafca793d7728159ba639c637b6b274fd96d2",
+        "issues": [],
+        "passed": true,
+        "prune": {
+          "input": "D:\\L4D2_Work\\_r662_work\\nav\\raw\\metro_c1.navgen.raw.nav",
+          "output": "D:\\L4D2_Work\\_r662_work\\nav\\pruned\\metro_c1.nav",
+          "bytes_in": 1373132,
+          "bytes_out": 1341259,
+          "areas_in": 1633,
+          "areas_out": 1611,
+          "components_removed": 22,
+          "main_share_before": 0.9865,
+          "encounters_removed": 0,
+          "encounter_spot_refs_removed": 2217,
+          "visibility_entries_trimmed": 1853,
+          "inherit_visibility_zeroed": 0,
+          "bsp_size": 15178855
+        }
+      },
+      "coverage": {
+        "covered_count": 12,
+        "point_count": 12,
+        "gap_points": [],
+        "areas": 1611,
+        "components_bfs_simplified": 26,
+        "spawn_safe_floor": {
+          "point": [
+            -993.9,
+            -1648.3,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              13,
+              1
+            ]
+          ]
+        },
+        "end_safe_room": {
+          "point": [
+            4650.0,
+            2999.0,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              11,
+              1
+            ]
+          ]
+        }
+      },
+      "vpk_entries": {
+        "bsp_bytes": 15178636,
+        "bsp_sha256": "d6092572ad88fb4c27f0ff5585dd03bc3b1ab16cc5076ae935480c74c4c778c3",
+        "nav_bytes": 1341259,
+        "nav_sha256": "7cce1731c3cbf3def88c9e760b1bafca793d7728159ba639c637b6b274fd96d2",
+        "bsp_matches_stage": true,
+        "nav_matches_stage": true
+      },
+      "console": {
+        "seconds": 33.9,
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "alive_after": true,
+        "console_bad_final": [],
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "script_loaded_final": true,
+        "shot_bytes": 2120849,
+        "shot_mean": 121.25,
+        "shot_stddev": 40.07,
+        "shot_black_or_flat": false
+      },
+      "shots": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 85.3,
+          "mean_max": 135.3,
+          "name_prefix": "r662_metro_c1",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c1.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:22:38"
+        },
+        "metrics": [
+          {
+            "pvc": "pvc_R662_START",
+            "dim": "R662_START",
+            "dir": "前",
+            "origin": [
+              -993.9,
+              -1523.3,
+              -684.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8288297,
+            "mean": 131.28,
+            "stddev": 43.99,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_H1",
+            "dim": "R662_H1",
+            "dir": "前",
+            "origin": [
+              -4740.16,
+              -2747.64,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8981442,
+            "mean": 125.66,
+            "stddev": 68.66,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_PRE",
+            "dim": "R662_PRE",
+            "dir": "前",
+            "origin": [
+              923.03,
+              -1732.32,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8194375,
+            "mean": 116.94,
+            "stddev": 40.26,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_CONTROL",
+            "dim": "R662_CONTROL",
+            "dir": "前",
+            "origin": [
+              1536.44,
+              1632.56,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6630306,
+            "mean": 95.82,
+            "stddev": 39.93,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_ALLEY",
+            "dim": "R662_ALLEY",
+            "dir": "前",
+            "origin": [
+              969.03,
+              1309.38,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6984681,
+            "mean": 82.03,
+            "stddev": 44.67,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2STANDBY",
+            "dim": "R662_B2STANDBY",
+            "dir": "前",
+            "origin": [
+              346.63,
+              1779.56,
+              -464.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8596462,
+            "mean": 124.44,
+            "stddev": 58.54,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_POST",
+            "dim": "R662_POST",
+            "dir": "前",
+            "origin": [
+              3850.46,
+              1754.56,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8440401,
+            "mean": 132.43,
+            "stddev": 37.05,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B1",
+            "dim": "R662_B1",
+            "dir": "前",
+            "origin": [
+              529.33,
+              2002.59,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7348265,
+            "mean": 114.69,
+            "stddev": 51.59,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2UP",
+            "dim": "R662_B2UP",
+            "dir": "前",
+            "origin": [
+              1080.51,
+              1564.56,
+              -480.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6747373,
+            "mean": 114.66,
+            "stddev": 39.24,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_END",
+            "dim": "R662_END",
+            "dir": "前",
+            "origin": [
+              4649.97,
+              2463.99,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6987812,
+            "mean": 124.92,
+            "stddev": 59.88,
+            "black_or_flat": false
+          }
+        ],
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c1_sheet.jpg"
+      }
+    },
+    "metro_c2": {
+      "compile": {
+        "exit": 0,
+        "seconds": 119.5,
+        "bsp_bytes": 15645780
+      },
+      "vbsp_crash_retries": 0,
+      "nav_generate": {
+        "exit": 0,
+        "seconds": 43.2,
+        "raw_ok": true,
+        "raw_bytes": 1307172
+      },
+      "gen_meta": {
+        "shedBridge": {
+          "up": 1,
+          "down": 1,
+          "steps": 2
+        },
+        "hub_elevatorSills": 3
+      },
+      "elevator_fix": {
+        "profile_request": "integrated",
+        "apply": true,
+        "bytes_in": 5158223,
+        "bytes_out": 5158223,
+        "world_solids": 2761,
+        "result": "integrated_ok",
+        "geometry_unchanged": true,
+        "checks": {
+          "origin_walk_z": true,
+          "travel_height": true,
+          "stop_count": true,
+          "shaft_wall_gap": true,
+          "door_clear_all_stops": true,
+          "sill_continuous_all_stops": true,
+          "cab_door_child": true
+        },
+        "detail": {
+          "stop_levels": [
+            -724.0,
+            -544.0,
+            -364.0
+          ],
+          "shaft_gap": 12.0,
+          "door_clear_blockers": [],
+          "sill_missing": [],
+          "door_side": "-x",
+          "door_face": 865.96,
+          "door_clear_w": 56.0,
+          "door_clear_h": 94.0
+        }
+      },
+      "vmf_bytes": 5158223,
+      "vmf_sha256": "64fa7c9af6049f4ddfdbef13220f4ea7b38082e6db437f845a41fb5a3ac6865c",
+      "bsp_bytes": 15645780,
+      "bsp_sha256": "c007f90188c04d2aff2f4ea8a4665da25be96ebed163f9cf0cb359c45875ca67",
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "spawn_600_all_supplies": 4,
+        "spawn_600_all_share": 0.174,
+        "counts": {
+          "ammo": 6,
+          "firearms_actual": 7,
+          "first_aid": 4,
+          "pills_adrenaline": 3,
+          "throwables": 3
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cluster_512_max_supplies": 6,
+        "nearest_neighbor_median_xy": 48.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "totalErrors": 0,
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true,
+        "nut_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+      },
+      "structure": {
+        "passed": true,
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "nav": {
+        "raw_bytes": 1307172,
+        "pruned_bytes": 1276745,
+        "fixed_bytes": 1276745,
+        "areas": 1554,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 360,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 212,
+        "header_delta_after": 0,
+        "sha256": "bc39642aa25ef2241997b271c1384101589291adf8e897d9e609488f1e739926",
+        "issues": [],
+        "passed": true,
+        "prune": {
+          "input": "D:\\L4D2_Work\\_r662_work\\nav\\raw\\metro_c2.navgen.raw.nav",
+          "output": "D:\\L4D2_Work\\_r662_work\\nav\\pruned\\metro_c2.nav",
+          "bytes_in": 1307172,
+          "bytes_out": 1276745,
+          "areas_in": 1574,
+          "areas_out": 1554,
+          "components_removed": 20,
+          "main_share_before": 0.9873,
+          "encounters_removed": 0,
+          "encounter_spot_refs_removed": 1695,
+          "visibility_entries_trimmed": 1968,
+          "inherit_visibility_zeroed": 0,
+          "bsp_size": 15645992
+        }
+      },
+      "coverage": {
+        "covered_count": 12,
+        "point_count": 12,
+        "gap_points": [],
+        "areas": 1554,
+        "components_bfs_simplified": 32,
+        "spawn_safe_floor": {
+          "point": [
+            -1260.2,
+            -1252.6,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              12,
+              1
+            ]
+          ]
+        },
+        "end_safe_room": {
+          "point": [
+            3131.4,
+            4565.0,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              13,
+              1
+            ]
+          ]
+        }
+      },
+      "vpk_entries": {
+        "bsp_bytes": 15645780,
+        "bsp_sha256": "c007f90188c04d2aff2f4ea8a4665da25be96ebed163f9cf0cb359c45875ca67",
+        "nav_bytes": 1276745,
+        "nav_sha256": "bc39642aa25ef2241997b271c1384101589291adf8e897d9e609488f1e739926",
+        "bsp_matches_stage": true,
+        "nav_matches_stage": true
+      },
+      "console": {
+        "seconds": 33.6,
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "alive_after": true,
+        "console_bad_final": [],
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "script_loaded_final": true,
+        "shot_bytes": 2167305,
+        "shot_mean": 114.27,
+        "shot_stddev": 44.1,
+        "shot_black_or_flat": false
+      },
+      "shots": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 82.2,
+          "mean_max": 141.5,
+          "name_prefix": "r662_metro_c2",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c2.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:24:43"
+        },
+        "metrics": [
+          {
+            "pvc": "pvc_R662_START",
+            "dim": "R662_START",
+            "dir": "前",
+            "origin": [
+              -1260.2,
+              -1127.6,
+              -684.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8256556,
+            "mean": 130.0,
+            "stddev": 45.38,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_H1",
+            "dim": "R662_H1",
+            "dir": "前",
+            "origin": [
+              -3307.09,
+              -4196.46,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 9186699,
+            "mean": 123.24,
+            "stddev": 64.75,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_PRE",
+            "dim": "R662_PRE",
+            "dir": "前",
+            "origin": [
+              283.96,
+              -1336.62,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7992011,
+            "mean": 107.36,
+            "stddev": 37.02,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_CONTROL",
+            "dim": "R662_CONTROL",
+            "dir": "前",
+            "origin": [
+              928.86,
+              1776.75,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6596623,
+            "mean": 89.62,
+            "stddev": 44.09,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_ALLEY",
+            "dim": "R662_ALLEY",
+            "dir": "前",
+            "origin": [
+              329.96,
+              1436.2,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6950587,
+            "mean": 77.6,
+            "stddev": 36.77,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2STANDBY",
+            "dim": "R662_B2STANDBY",
+            "dir": "前",
+            "origin": [
+              -318.93,
+              1919.43,
+              -464.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8427142,
+            "mean": 114.37,
+            "stddev": 56.54,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_POST",
+            "dim": "R662_POST",
+            "dir": "前",
+            "origin": [
+              2401.64,
+              1903.43,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8449595,
+            "mean": 129.11,
+            "stddev": 35.38,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B1",
+            "dim": "R662_B1",
+            "dir": "前",
+            "origin": [
+              -125.49,
+              2161.38,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7214557,
+            "mean": 90.66,
+            "stddev": 44.04,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2UP",
+            "dim": "R662_B2UP",
+            "dir": "前",
+            "origin": [
+              447.74,
+              1713.43,
+              -480.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6811673,
+            "mean": 131.36,
+            "stddev": 43.04,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_END",
+            "dim": "R662_END",
+            "dir": "前",
+            "origin": [
+              3131.42,
+              4029.97,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7137522,
+            "mean": 140.4,
+            "stddev": 65.0,
+            "black_or_flat": false
+          }
+        ],
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c2_sheet.jpg"
+      }
+    },
+    "metro_c3": {
+      "compile": {
+        "exit": 0,
+        "seconds": 115.6,
+        "bsp_bytes": 15650780
+      },
+      "vbsp_crash_retries": 0,
+      "nav_generate": {
+        "exit": 0,
+        "seconds": 43.2,
+        "raw_ok": true,
+        "raw_bytes": 1617706
+      },
+      "gen_meta": {
+        "shedBridge": {
+          "up": 1,
+          "down": 1,
+          "steps": 2
+        },
+        "hub_elevatorSills": 3
+      },
+      "elevator_fix": {
+        "profile_request": "integrated",
+        "apply": true,
+        "bytes_in": 5237324,
+        "bytes_out": 5237324,
+        "world_solids": 2804,
+        "result": "integrated_ok",
+        "geometry_unchanged": true,
+        "checks": {
+          "origin_walk_z": true,
+          "travel_height": true,
+          "stop_count": true,
+          "shaft_wall_gap": true,
+          "door_clear_all_stops": true,
+          "sill_continuous_all_stops": true,
+          "cab_door_child": true
+        },
+        "detail": {
+          "stop_levels": [
+            -724.0,
+            -544.0,
+            -364.0
+          ],
+          "shaft_gap": 12.0,
+          "door_clear_blockers": [],
+          "sill_missing": [],
+          "door_side": "-x",
+          "door_face": 2564.18,
+          "door_clear_w": 56.0,
+          "door_clear_h": 94.0
+        }
+      },
+      "vmf_bytes": 5237324,
+      "vmf_sha256": "23c845cb02a1267fa9bc8e91344eb79b2f33b0b503aae42b7cd039306b7ed1ab",
+      "bsp_bytes": 15650780,
+      "bsp_sha256": "8ec03717a48658b01efc46c1f0e1ac2fe6d33ec0e7c299330f067d97790f7de4",
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "spawn_600_all_supplies": 4,
+        "spawn_600_all_share": 0.174,
+        "counts": {
+          "ammo": 6,
+          "firearms_actual": 7,
+          "first_aid": 4,
+          "pills_adrenaline": 3,
+          "throwables": 3
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cluster_512_max_supplies": 6,
+        "nearest_neighbor_median_xy": 48.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "totalErrors": 0,
+        "supply_count": 23,
+        "supply_support_bad": 0,
+        "supply_clearance_bad": 0,
+        "zone_support_gap_u": 0.0,
+        "zone_blocking_hits": 0,
+        "hazard_solid_overlaps": 0,
+        "vscripts_ok": true,
+        "template_ok": true,
+        "maker_ok": true,
+        "nut_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987"
+      },
+      "structure": {
+        "passed": true,
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "nav": {
+        "raw_bytes": 1617706,
+        "pruned_bytes": 1599094,
+        "fixed_bytes": 1599094,
+        "areas": 1747,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 379,
+        "hiding_spot_unique": true,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 218,
+        "header_delta_after": 0,
+        "sha256": "d87a9588122c80bab369498120ba4f6ed6a6f7d1e237b8dad710e265cf423541",
+        "issues": [],
+        "passed": true,
+        "prune": {
+          "input": "D:\\L4D2_Work\\_r662_work\\nav\\raw\\metro_c3.navgen.raw.nav",
+          "output": "D:\\L4D2_Work\\_r662_work\\nav\\pruned\\metro_c3.nav",
+          "bytes_in": 1617706,
+          "bytes_out": 1599094,
+          "areas_in": 1764,
+          "areas_out": 1747,
+          "components_removed": 17,
+          "main_share_before": 0.9904,
+          "encounters_removed": 0,
+          "encounter_spot_refs_removed": 923,
+          "visibility_entries_trimmed": 995,
+          "inherit_visibility_zeroed": 0,
+          "bsp_size": 15650998
+        }
+      },
+      "coverage": {
+        "covered_count": 12,
+        "point_count": 12,
+        "gap_points": [],
+        "areas": 1747,
+        "components_bfs_simplified": 33,
+        "spawn_safe_floor": {
+          "point": [
+            -1386.1,
+            -1060.0,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              14,
+              1
+            ]
+          ]
+        },
+        "end_safe_room": {
+          "point": [
+            4558.8,
+            3137.1,
+            -748.0
+          ],
+          "in_main": true,
+          "areas": [
+            [
+              12,
+              1
+            ]
+          ]
+        }
+      },
+      "vpk_entries": {
+        "bsp_bytes": 15650780,
+        "bsp_sha256": "8ec03717a48658b01efc46c1f0e1ac2fe6d33ec0e7c299330f067d97790f7de4",
+        "nav_bytes": 1599094,
+        "nav_sha256": "d87a9588122c80bab369498120ba4f6ed6a6f7d1e237b8dad710e265cf423541",
+        "bsp_matches_stage": true,
+        "nav_matches_stage": true
+      },
+      "console": {
+        "seconds": 33.5,
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "alive_after": true,
+        "console_bad_final": [],
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "script_loaded_final": true,
+        "shot_bytes": 2073890,
+        "shot_mean": 123.45,
+        "shot_stddev": 36.23,
+        "shot_black_or_flat": false
+      },
+      "shots": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 83.8,
+          "mean_max": 125.0,
+          "name_prefix": "r662_metro_c3",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c3.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:26:46"
+        },
+        "metrics": [
+          {
+            "pvc": "pvc_R662_START",
+            "dim": "R662_START",
+            "dir": "前",
+            "origin": [
+              -1386.1,
+              -935.0,
+              -684.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8047578,
+            "mean": 111.81,
+            "stddev": 41.43,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_H1",
+            "dim": "R662_H1",
+            "dir": "前",
+            "origin": [
+              -4771.65,
+              -2747.64,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8875644,
+            "mean": 100.54,
+            "stddev": 58.28,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_PRE",
+            "dim": "R662_PRE",
+            "dir": "前",
+            "origin": [
+              1957.18,
+              -1143.98,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7780542,
+            "mean": 90.08,
+            "stddev": 32.81,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_CONTROL",
+            "dim": "R662_CONTROL",
+            "dir": "前",
+            "origin": [
+              2633.57,
+              71.48,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6679094,
+            "mean": 97.99,
+            "stddev": 44.95,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_ALLEY",
+            "dim": "R662_ALLEY",
+            "dir": "前",
+            "origin": [
+              2003.18,
+              -285.93,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6857024,
+            "mean": 104.94,
+            "stddev": 48.78,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2STANDBY",
+            "dim": "R662_B2STANDBY",
+            "dir": "前",
+            "origin": [
+              1328.78,
+              210.34,
+              -464.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8243079,
+            "mean": 99.08,
+            "stddev": 51.77,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_POST",
+            "dim": "R662_POST",
+            "dir": "前",
+            "origin": [
+              3850.46,
+              203.34,
+              -704.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 8195641,
+            "mean": 119.57,
+            "stddev": 30.51,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B1",
+            "dim": "R662_B1",
+            "dir": "前",
+            "origin": [
+              1531.98,
+              471.22,
+              -300.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 7139014,
+            "mean": 83.95,
+            "stddev": 40.73,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_B2UP",
+            "dim": "R662_B2UP",
+            "dir": "前",
+            "origin": [
+              2127.25,
+              13.34,
+              -480.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6514616,
+            "mean": 98.43,
+            "stddev": 39.57,
+            "black_or_flat": false
+          },
+          {
+            "pvc": "pvc_R662_END",
+            "dim": "R662_END",
+            "dir": "前",
+            "origin": [
+              4558.75,
+              2602.06,
+              -660.0
+            ],
+            "size": [
+              2560,
+              1440
+            ],
+            "bytes": 6988553,
+            "mean": 124.22,
+            "stddev": 65.74,
+            "black_or_flat": false
+          }
+        ],
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c3_sheet.jpg"
+      }
+    }
+  },
+  "nav_coverage_comparison": {
+    "r661": {
+      "passed": true,
+      "note": "三图出生安全屋以及 c2 终点安全屋因继承自 R660 的 24u 地面落差在 raw NAV 中为孤岛、裁剪后不在主连通块（已单列为 inherited_r660_gap，转 R662 修安全屋门槛）；其余玩法关键点（岗亭控制室/毒气侧巷/守点区/两拐角/废车厢/终点月台/站台等）三图全部覆盖。",
+      "maps": {
+        "metro_c1": {
+          "covered_count": 11,
+          "point_count": 12,
+          "gap_points": [
+            "spawn_safe_floor"
+          ],
+          "areas": 1577,
+          "components_bfs_simplified": 26,
+          "spawn_safe_floor": {
+            "point": [
+              -993.9,
+              -1648.3,
+              -748.0
+            ],
+            "in_main": false,
+            "areas": [],
+            "inherited_r660_gap": true
+          },
+          "end_safe_room": {
+            "point": [
+              4650.0,
+              2999.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                8,
+                1
+              ]
+            ],
+            "inherited_r660_gap": false
+          }
+        },
+        "metro_c2": {
+          "covered_count": 10,
+          "point_count": 12,
+          "gap_points": [
+            "spawn_safe_floor",
+            "end_safe_room"
+          ],
+          "areas": 1525,
+          "components_bfs_simplified": 32,
+          "spawn_safe_floor": {
+            "point": [
+              -1260.2,
+              -1252.6,
+              -748.0
+            ],
+            "in_main": false,
+            "areas": [],
+            "inherited_r660_gap": true
+          },
+          "end_safe_room": {
+            "point": [
+              3131.4,
+              4565.0,
+              -748.0
+            ],
+            "in_main": false,
+            "areas": [],
+            "inherited_r660_gap": true
+          }
+        },
+        "metro_c3": {
+          "covered_count": 11,
+          "point_count": 12,
+          "gap_points": [
+            "spawn_safe_floor"
+          ],
+          "areas": 1702,
+          "components_bfs_simplified": 33,
+          "spawn_safe_floor": {
+            "point": [
+              -1386.1,
+              -1060.0,
+              -748.0
+            ],
+            "in_main": false,
+            "areas": [],
+            "inherited_r660_gap": true
+          },
+          "end_safe_room": {
+            "point": [
+              4558.8,
+              3137.1,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ],
+            "inherited_r660_gap": false
+          }
+        }
+      }
+    },
+    "r662_v1_archived": {
+      "passed": false,
+      "note": "已取消 R661 的 inherited 安全屋豁免：三图出生安全屋与全部终点安全屋必须落在主连通块。",
+      "maps": {
+        "metro_c1": {
+          "covered_count": 12,
+          "point_count": 12,
+          "gap_points": [],
+          "areas": 1611,
+          "components_bfs_simplified": 26,
+          "spawn_safe_floor": {
+            "point": [
+              -993.9,
+              -1648.3,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4650.0,
+              2999.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                11,
+                1
+              ]
+            ]
+          }
+        },
+        "metro_c2": {
+          "covered_count": 11,
+          "point_count": 12,
+          "gap_points": [
+            "end_safe_room"
+          ],
+          "areas": 1542,
+          "components_bfs_simplified": 32,
+          "spawn_safe_floor": {
+            "point": [
+              -1260.2,
+              -1252.6,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              3131.4,
+              4565.0,
+              -748.0
+            ],
+            "in_main": false,
+            "areas": []
+          }
+        },
+        "metro_c3": {
+          "covered_count": 12,
+          "point_count": 12,
+          "gap_points": [],
+          "areas": 1748,
+          "components_bfs_simplified": 33,
+          "spawn_safe_floor": {
+            "point": [
+              -1386.1,
+              -1060.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                14,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4558.8,
+              3137.1,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "r662_v2_final": {
+      "passed": true,
+      "note": "已取消 R661 的 inherited 安全屋豁免：三图出生安全屋与全部终点安全屋必须落在主连通块。",
+      "maps": {
+        "metro_c1": {
+          "covered_count": 12,
+          "point_count": 12,
+          "gap_points": [],
+          "areas": 1611,
+          "components_bfs_simplified": 26,
+          "spawn_safe_floor": {
+            "point": [
+              -993.9,
+              -1648.3,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4650.0,
+              2999.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                11,
+                1
+              ]
+            ]
+          }
+        },
+        "metro_c2": {
+          "covered_count": 12,
+          "point_count": 12,
+          "gap_points": [],
+          "areas": 1554,
+          "components_bfs_simplified": 32,
+          "spawn_safe_floor": {
+            "point": [
+              -1260.2,
+              -1252.6,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              3131.4,
+              4565.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                13,
+                1
+              ]
+            ]
+          }
+        },
+        "metro_c3": {
+          "covered_count": 12,
+          "point_count": 12,
+          "gap_points": [],
+          "areas": 1747,
+          "components_bfs_simplified": 33,
+          "spawn_safe_floor": {
+            "point": [
+              -1386.1,
+              -1060.0,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                14,
+                1
+              ]
+            ]
+          },
+          "end_safe_room": {
+            "point": [
+              4558.8,
+              3137.1,
+              -748.0
+            ],
+            "in_main": true,
+            "areas": [
+              [
+                12,
+                1
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "r661_c1_c2_c3": [
+        11,
+        10,
+        11
+      ],
+      "v1_c1_c2_c3": [
+        12,
+        11,
+        12
+      ],
+      "v2_c1_c2_c3": [
+        12,
+        12,
+        12
+      ],
+      "v2_gap_points": {
+        "metro_c1": [],
+        "metro_c2": [],
+        "metro_c3": []
+      }
+    }
+  },
+  "vpk": {
+    "path": "D:/L4D2_Work/_r662_work/out/out_metro_build_r662/metro_campaign.vpk",
+    "bytes": 108388624,
+    "sha256": "38eac5b9378e13d6162039d14445955b3ef9002cbba450306165e0e1aad0c6f1",
+    "entry_count": 84,
+    "bad_crc": [],
+    "all_pass": true,
+    "mission_ok": true,
+    "errors": [],
+    "old_vpk_bytes": 108212070,
+    "old_vpk_sha256": "c744ddd10598b5c04e9c210579bda1d045d7bf852331dcb9678c04ad76c9df3d",
+    "old_entry_count": 84,
+    "unchanged_count": 78,
+    "changed_count": 6,
+    "changed_all": [
+      "maps/metro_c1.bsp",
+      "maps/metro_c1.nav",
+      "maps/metro_c2.bsp",
+      "maps/metro_c2.nav",
+      "maps/metro_c3.bsp",
+      "maps/metro_c3.nav"
+    ],
+    "only_new": [],
+    "only_old": [],
+    "vscript": {
+      "entry": "scripts/vscripts/metro_gameplay.nut",
+      "in_vpk": true,
+      "vpk_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+      "branch_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+      "stage_all_match_branch": true,
+      "matches_branch": true
+    },
+    "read_entry_bug_fix": {
+      "file": "tool/lib/vpk.mjs",
+      "root_cause": "readEntry 无回调分支直接 push 4MB 复用缓冲 subarray，>4MB 条目首段被尾块覆盖；CRC 仍通过但返回内容损坏（R656 已披露公共库历史债）",
+      "fix": "else chunks.push(Buffer.from(buf))；带回调模式不复制",
+      "corrupted_vtf_entries_before_fix": 8,
+      "rebuilt_after_fix": true,
+      "archived_dirs": [
+        "D:\\L4D2_Work\\_r662_work\\archive_final_vpk_1798427874714",
+        "D:\\L4D2_Work\\_r662_work\\archive_vpk_1798427874170",
+        "D:\\L4D2_Work\\_r662_work\\archive_stage_1798427822130",
+        "D:\\L4D2_Work\\_r662_work\\archive_stage_1798427873864"
+      ]
+    }
+  },
+  "console_retest": {
+    "all_pass": true,
+    "residual_process": [],
+    "addons_before": 13,
+    "addons_after": 13,
+    "addons_held": 13,
+    "addons_restored": 13,
+    "addons_missing_after": [],
+    "contact_sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_console_contact_sheet.jpg",
+    "shot_metrics": {
+      "order": [
+        "metro_c1",
+        "metro_c2",
+        "metro_c3"
+      ],
+      "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_console_contact_sheet.jpg",
+      "metrics": {
+        "metro_c1": {
+          "exists": true,
+          "size": [
+            1280,
+            720
+          ],
+          "bytes": 2120849,
+          "mean_rgb": [
+            138.16,
+            124.1,
+            101.5
+          ],
+          "mean": 121.25,
+          "stddev": 40.07,
+          "black_or_flat": false
+        },
+        "metro_c2": {
+          "exists": true,
+          "size": [
+            1280,
+            720
+          ],
+          "bytes": 2167305,
+          "mean_rgb": [
+            130.29,
+            117.18,
+            95.36
+          ],
+          "mean": 114.27,
+          "stddev": 44.1,
+          "black_or_flat": false
+        },
+        "metro_c3": {
+          "exists": true,
+          "size": [
+            1280,
+            720
+          ],
+          "bytes": 2073890,
+          "mean_rgb": [
+            140.41,
+            126.52,
+            103.42
+          ],
+          "mean": 123.45,
+          "stddev": 36.23,
+          "black_or_flat": false
+        }
+      },
+      "all_ok": true
+    },
+    "scale_note": "启动加载与脚本加载级复测，不等同完整通关走图"
+  },
+  "shots_final": {
+    "all_ok": true,
+    "per_map": {
+      "metro_c1": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 85.3,
+          "mean_max": 135.3,
+          "name_prefix": "r662_metro_c1",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c1.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:22:38"
+        },
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c1_sheet.jpg"
+      },
+      "metro_c2": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 82.2,
+          "mean_max": 141.5,
+          "name_prefix": "r662_metro_c2",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c2.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:24:43"
+        },
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c2_sheet.jpg"
+      },
+      "metro_c3": {
+        "count": 10,
+        "gate": {
+          "rule": "mean>=25 且 p_dark<=0.85 且 p_any250<=0.25 且 抢前台成功 才算 ok",
+          "threshold": {
+            "black_mean": 25,
+            "black_p_dark": 0.85,
+            "overexposed_p_any250": 0.25
+          },
+          "total": 10,
+          "ok": 10,
+          "black": 0,
+          "overexposed": 0,
+          "contaminated": 0,
+          "black_list": [],
+          "overexposed_list": [],
+          "contaminated_list": [],
+          "pass": true,
+          "mean_min": 83.8,
+          "mean_max": 125.0,
+          "name_prefix": "r662_metro_c3",
+          "plan_json": "D:\\L4D2_Work\\_r662_work\\plans\\metro_c3.json",
+          "plan_cams": 10,
+          "expect_shots": 10,
+          "shot_at": "2026-12-28 11:26:46"
+        },
+        "sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_metro_c3_sheet.jpg"
+      }
+    },
+    "plan_generator": "R662_gameplay_showcase_10_v4",
+    "resolution": [
+      2560,
+      1440
+    ],
+    "visual_inspection": {
+      "c1_c2_c3_sheets": "三张十机位拼板 Read：构图与 R661 成功批次一致，START 队友+急救包、H1 站台、PRE/POST 补给、CONTROL 奖励、ALLEY 警戒带/黑油桶、B2STANDBY 琥珀光晕、B1 站厅、B2UP 梁、END 门/补给均正常",
+      "threshold_crop": "thresholds_start_end.jpg Read：START 室内，END 为门外看关闭安全屋门；台阶在镜头下方/墙外不可清楚分辨，目检仅确认无穿模/黑屏/遮挡，台阶几何由回归/NAV/M25 证明"
+    },
+    "archives": [
+      "D:\\L4D2_Work\\_r662_work\\archive_bridge_v1_20261228\\logs"
+    ]
+  },
+  "m25_elevator": {
+    "pass": true,
+    "pass_probe": true,
+    "map": "metro_c1",
+    "started": "2026-12-28 11:33:20",
+    "finished": "2026-12-28 11:34:52",
+    "result_line": "M25_RESULT PASS up1=True up2=True dn1=True dn2=True de=[180.0, 180.0, -180.0, -180.0] dz=[180.0, 180.0, -180.0, -180.0]",
+    "positions": {
+      "ext_b3": {
+        "tag": "ext_b3",
+        "elev_z": -708.0,
+        "host_x": 1363.03,
+        "host_y": 1414.56,
+        "host_z": -668.0
+      },
+      "b3_door": {
+        "tag": "b3_door",
+        "elev_z": -708.0,
+        "host_x": 1563.03,
+        "host_y": 1414.56,
+        "host_z": -707.969
+      },
+      "b2_door": {
+        "tag": "b2_door",
+        "elev_z": -528.0,
+        "host_x": 1563.03,
+        "host_y": 1414.56,
+        "host_z": -527.969
+      },
+      "b1_door": {
+        "tag": "b1_door",
+        "elev_z": -348.0,
+        "host_x": 1563.03,
+        "host_y": 1414.56,
+        "host_z": -347.969
+      },
+      "down_b2": {
+        "tag": "down_b2",
+        "elev_z": -528.0,
+        "host_x": 1563.03,
+        "host_y": 1414.56,
+        "host_z": -527.969
+      },
+      "b3_end": {
+        "tag": "b3_end",
+        "elev_z": -708.0,
+        "host_x": 1563.03,
+        "host_y": 1414.56,
+        "host_z": -707.969
+      }
+    },
+    "shots_ok": 7,
+    "shots_required": 6,
+    "shots": [
+      {
+        "label": "ext_b3",
+        "ok": true,
+        "bytes": 1734435,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_01_ext_b3.png"
+      },
+      {
+        "label": "b3_door",
+        "ok": true,
+        "bytes": 2133881,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_02_b3_door.png"
+      },
+      {
+        "label": "b3_panel",
+        "ok": true,
+        "bytes": 2362916,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_03_b3_panel.png"
+      },
+      {
+        "label": "b2_door",
+        "ok": true,
+        "bytes": 2093947,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_04_b2_door.png"
+      },
+      {
+        "label": "b2_panel",
+        "ok": true,
+        "bytes": 2313310,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_05_b2_panel.png"
+      },
+      {
+        "label": "b1_door",
+        "ok": true,
+        "bytes": 2099148,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_06_b1_door.png"
+      },
+      {
+        "label": "b1_panel",
+        "ok": true,
+        "bytes": 2319410,
+        "dst": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\shots\\m25_07_b1_panel.png"
+      }
+    ],
+    "console_bad": [],
+    "residual_process": [],
+    "contact_sheet": "D:\\L4D2_Work\\_r662_work\\preview\\r662_m25_contact_sheet.jpg",
+    "runner_retries": [
+      "第1次失败：匹配到早期 maps/metro_c1.bsp 就按键，玩家主机未生成（M25_FATAL host=false）；改为匹配 Map: metro_c1 并等8s",
+      "第2次失败：tap_key 将 F10 硬编码为扫描码 0x43（F9），改为 MapVirtualKeyW 查真实扫描码",
+      "第3次：M25_EXIT=0，pass=true"
+    ],
+    "visual_inspection": "7 张拼板 Read：B3/B2/B1 门开启且见轿厢内景，无全黑/卡门；ext_b3 被深色装饰物部分遮挡（固定机位限制）",
+    "note": "临时探针 r662_m25_elevator.nut 与 runner 仅在 _r662_work，不提交；测试后临时 VPK/nut/cfg 已回收"
+  },
+  "known_limits": [
+    "M25 只覆盖 metro_c1 电梯（三图同一生成器与同一 integrated 校验三图全过）；console 为启动级，30 张实拍为静态十机位，未做整关步行通关录像",
+    "三图 vbsp 各 6 次 0xC0000005 重试后 exit=0，属 R508 已知 32 位随机崩溃模式；最终 BSP 经 NAV/console/实拍/M25 全链验证",
+    "仅修复 tool/lib/vpk.mjs readEntry 无回调分支并重建本轮 metro 包；损坏的旧重建批次已归档不交付",
+    "VPK 根仅一份 urban_random.nut，沿用 R661 旧包（c1 版）；脚本本轮未改",
+    "v1 安全屋桥接归档在 archive_bridge_v1_20261228，仅对照不交付",
+    "仅本地提交不 push；8 个既有未跟踪 reports/r148_campaign_*.json 不提交"
+  ],
+  "evidence": {
+    "regression": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\r662_regression.json",
+      "bytes": 3916,
+      "sha256": "c12a0aab182d76211ab92a32a0ee66d5fe33ebe8a1096269f7fe51d0f2dffede"
+    },
+    "gen_final_log": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\gen_all_r662_final.log",
+      "bytes": 132,
+      "sha256": "f7a57262a9a4e439882c37f5b8aa0def0d7725564a7bd760160531ac0d30a775"
+    },
+    "compile_summary": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\compile_all_summary.txt",
+      "bytes": 123,
+      "sha256": "7b6ba621918508ad015f1a6bfc56bf8003073994361660c430351e9c11603f16"
+    },
+    "audit": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\gameplay_audit_r662.json",
+      "bytes": 80226,
+      "sha256": "5b16fcbc551a4c1926c7e3fa94d7b46ce8c9ae1ce87d45e1e7578ecd1f728aba"
+    },
+    "geo_probe": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\gameplay_geo_probe_r662.json",
+      "bytes": 21550,
+      "sha256": "0e9924eb8d4773842ad836b196ba7318a448b1a951cd6f987a5e4bac367a2f3f"
+    },
+    "structure_probe": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\r662_structure_probe.json",
+      "bytes": 13570,
+      "sha256": "bfd1f68c0a49e7c20e3a73dbebfa2a751ec8338647cc028f55585335e4388ba1"
+    },
+    "navgen_summary": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\navgen_all_summary.txt",
+      "bytes": 582,
+      "sha256": "f8e4348405c3078370a60912efc3f231e560416360c668094681c3e17d81541c"
+    },
+    "nav_finish": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\nav_finish_r662.json",
+      "bytes": 3353,
+      "sha256": "65a3dd6e0214f23c8fa3be036528259a256a89ff2d041d832862b91b0f36d835"
+    },
+    "nav_coverage": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\nav_coverage_r662.json",
+      "bytes": 10469,
+      "sha256": "9a30319ac131d8ffb527f495dfc96c0c1c2f26cd51136a73ff38c8f1a1e0e60e"
+    },
+    "nav_coverage_r661": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r661_work\\logs\\nav_coverage_r661.json",
+      "bytes": 11949,
+      "sha256": "cd155b387c6d8cb6d61a8e4ef7f8ea4a8805dff00e1b4d66b6e23533ded83259"
+    },
+    "nav_coverage_v1": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\archive_bridge_v1_20261228\\logs\\nav_coverage_r662.json",
+      "bytes": 10426,
+      "sha256": "872ad3ae6fe787f85cd5c009f457d5feca931e6c52dcd469d1010161715e5da5"
+    },
+    "stage": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\stage_packages_r662.json",
+      "bytes": 2612,
+      "sha256": "5919d8ac53aa1acc34a3230feea6fb72421e99b42daf8d83460db97d79ca0b32"
+    },
+    "vpk_verify": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\verify_vpk_r662.json",
+      "bytes": 4468,
+      "sha256": "0897bb49805a8298008b567734a8807c56e919818e9d6fd7a27ee5bd9446a300"
+    },
+    "console_retest": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\console_retest_r662.json",
+      "bytes": 5820,
+      "sha256": "e6a3e5993e12fbdf128dc89e1f0e3c7d5e832688ea445ca0eb2fa885879b3e87"
+    },
+    "shot_metrics": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\shot_metrics_r662.json",
+      "bytes": 19628,
+      "sha256": "9c514fdaa36d5ba6cf2c7221a0aec93dec3c40709ee9b828dc1defe82a79e159"
+    },
+    "shot_metrics_console": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\logs\\shot_metrics_r662_console.json",
+      "bytes": 1057,
+      "sha256": "6bb603b20c727a30cb1dc4042b5017347d186c2313caabd98a34e0cbedc4fc51"
+    },
+    "m25_result": {
+      "exists": true,
+      "path": "D:\\L4D2_Work\\_r662_work\\mech_tests_elev\\m25_result.json",
+      "bytes": 7466,
+      "sha256": "a7605f10fd97a738f8e3b0690645840b1a929d19a22695b919b3491028093d38"
+    }
+  }
+}
