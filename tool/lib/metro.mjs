@@ -2237,14 +2237,22 @@ function buildMetroHub(c) {
           solid: "0", skin: "0", disableshadows: "0", targetname: "metro_wreck_car_prop",
         });
       }
-      // 北车保留医疗包；南车改弹药奖励，补齐第二废车厢的探索价值
+      // 【R661】废车厢固定补给：北车必出急救包；南车必出止痛药 + 管雷（两类探索奖励）
+      //   所有生成器均勾 Must Exist(2)+count=1，避免被导演随机池过滤或投掷物隐身。
       if (side > 0) {
         doc.entity("weapon_first_aid_kit_spawn", {
           origin: `${r2(wx0 + 285)} ${r2(innerY(78))} ${r2(cf + 6)}`, angles: "0 180 0",
+          spawnflags: "2", count: "1",
         });
       } else {
         doc.entity("weapon_pain_pills_spawn", {
           origin: `${r2(wx0 + 285)} ${r2(innerY(78))} ${r2(cf + 6)}`, angles: "0 180 0",
+          spawnflags: "2", count: "1",
+        });
+        // 管雷放在两排长椅之间的过道口（t=58 靠门侧，避开 t=64 的行李模型）
+        doc.entity("weapon_pipe_bomb_spawn", {
+          origin: `${r2(wx0 + 285)} ${r2(innerY(58))} ${r2(cf + 6)}`, angles: "0 180 0",
+          spawnflags: "2", count: "1",
         });
       }
       doc.entity("info_target", {
@@ -2259,7 +2267,9 @@ function buildMetroHub(c) {
       }, [[kx - 11, ky - 7, kz - 1.5, kx + 11, ky + 7, kz + 1.5]], cardMat);
       doc.entity("env_sprite", {
         origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 4)}`, model: "sprites/light_glow03.vmt",
-        rendermode: "9", rendercolor: glowColor, scale: "1.5", spawnflags: "1",
+        // 【R661 实拍修正】原 rendermode=9(WorldGlow) 无 renderamt，与 R656 证实的
+        //   “WorldGlow 在开阔场景不显形”一致；统一改 Additive(5)+renderamt=255，门禁卡更易辨认。
+        rendermode: "5", rendercolor: glowColor, renderamt: "255", scale: "1.5", spawnflags: "1",
         targetname: `metro_keyglow_${keyId}`,
       });
       const [trgLo, trgHi] = yPair(50, 72);
@@ -2351,8 +2361,37 @@ function buildMetroHub(c) {
         solid: "0", skin: "0", disableshadows: "0", targetname: "metro_side_alley_prop",
       });
     }
-    doc.entity("weapon_pain_pills_spawn", {
-      origin: `${r2(rx0 + 130)} ${r2(ry0 + 90)} ${r2(z1 + 6)}`, angles: "0 0 0",
+    // 【R661】侧巷从「普通杂物间」升级为风险回报支路：
+    //   东段 228u 为毒气检修带（CHEMICAL 8HP/s），西端留安全缓冲；奖励放北排避开南排杂物。
+    const hazardX0 = rx0 + 140, hazardX1 = rx1 - 2;
+    doc.brushEntityMulti("trigger_hurt", {
+      targetname: "metro_alley_hazard", damage: "4", damagetype: "1048576",
+      damagemodel: "0", nodmgforce: "1", spawnflags: "0",
+    }, [[hazardX0, ry0 + 8, z1, hazardX1, ry1 - 2, z1 + 112]], "TOOLS/TOOLSTRIGGER", null, 0.04);
+    // 琥珀自发光警示带（func_brush solid=0 只做视觉，不产生碰撞/NAV 阻挡）：
+    //   西端安全缓冲尽头一条横贯侧巷，奖励区前再补一条提醒。
+    const mHazardGlow = { top: "coord2map/neon_tube_amber", side: "coord2map/neon_tube_amber", bottom: "coord2map/neon_tube_amber" };
+    doc.brushEntityMulti("func_brush", {
+      targetname: "metro_alley_warnstrip", solid: "0", spawnflags: "0",
+    }, [
+      [hazardX0 - 8, ry0 + 4, z1 + 1, hazardX0, ry1 - 4, z1 + 3],
+      [rx0 + 246, ry0 + 78, z1 + 1, rx0 + 250, ry1 - 6, z1 + 3],
+    ], mHazardGlow, null, 0.04);
+    doc.entity("light", {
+      origin: `${r2(rx0 + 300)} ${r2(ry1 - 40)} ${r2(z1 + 96)}`,
+      _light: "255 150 55 70", _distance: "240",
+    });
+    // 风险回报：自动霰弹枪（真实实体）+ 弹药 + 肾上腺素，全在伤害带内
+    doc.entity("weapon_autoshotgun", {
+      origin: `${r2(rx0 + 258)} ${r2(ry1 - 28)} ${r2(z1 + 8)}`, angles: "0 20 0",
+    });
+    doc.entity("weapon_ammo_spawn", {
+      origin: `${r2(rx0 + 300)} ${r2(ry1 - 30)} ${r2(z1 + 6)}`, angles: "0 0 0",
+      spawnflags: "2", count: "1",
+    });
+    doc.entity("weapon_adrenaline_spawn", {
+      origin: `${r2(rx0 + 345)} ${r2(ry1 - 28)} ${r2(z1 + 6)}`, angles: "0 0 0",
+      spawnflags: "2", count: "1",
     });
     doc.entity("light", {
       origin: `${r2((rx0 + rx1) / 2)} ${r2((ry0 + ry1) / 2)} ${r2(z1 + 136)}`,
@@ -2361,6 +2400,7 @@ function buildMetroHub(c) {
     stats.metroHubSideAlley = 1;
     stats.metroHubSideAlleyProps = alley.length + 1;
     stats.metroHubSideAlleyWestArch = 1;
+    stats.metroAlleyHazard = 1;
   }
 
   // —— 6b) B1 东侧监控室（R629-M26，第二组真锁钥）：南废车厢青卡解锁西墙门，内有武器/止痛药 ——
@@ -2397,11 +2437,18 @@ function buildMetroHub(c) {
     doc.box(roomX1 - 86, roomY1 - 70, z1 + 34, roomX1 - 44, roomY1 - 64, z1 + 58, mMet);
     doc.box(roomX1 - 82, roomY1 - 72, z1 + 37, roomX1 - 48, roomY1 - 70, z1 + 55, mGlassLit);
     doc.box(roomX1 - 96, roomY1 - 56, z1 + 33, roomX1 - 34, roomY1 - 48, z1 + 36, mGlassLit2);
-    doc.entity("weapon_hunting_rifle_spawn", {
+    // 【R661】控制室固定三件探索奖励：真实猎枪 + Must Exist 弹药 + Must Exist 止痛药；
+    //   全放室内南侧空地，避开北侧控制台与西墙滑门轨迹。
+    doc.entity("weapon_hunting_rifle", {
       origin: `${r2(roomX0 + 58)} ${r2(roomY0 + 44)} ${r2(z1 + 8)}`, angles: "0 15 0",
+    });
+    doc.entity("weapon_ammo_spawn", {
+      origin: `${r2(roomX0 + 150)} ${r2(roomY0 + 42)} ${r2(z1 + 6)}`, angles: "0 0 0",
+      spawnflags: "2", count: "1",
     });
     doc.entity("weapon_pain_pills_spawn", {
       origin: `${r2(roomX0 + 108)} ${r2(roomY0 + 42)} ${r2(z1 + 6)}`, angles: "0 0 0",
+      spawnflags: "2", count: "1",
     });
     doc.entity("light", {
       origin: `${r2((roomX0 + roomX1) / 2)} ${r2((roomY0 + roomY1) / 2)} ${r2(z1 + 140)}`,
@@ -2558,9 +2605,10 @@ function buildMetroHub(c) {
     };
     const bs = benchScale || 1;
     let benchN = 0, plantN = 0;
-    // B2 长椅：西侧两张（避开西-南梯洞），variant=0 再补中庭区两排
+    // B2 长椅：西侧两张（避开西-南梯洞）；【R661】西南长椅由 hy-K(210) 南移到 hy-K(390)，
+    //   让出 B2 西南守点区（hy-K(230)±110 与奖励横排），避免补给刷进长椅模型内部。
     addDyn("models/props_mall/mall_bench.mdl", hx - K(610), hy + K(190), z2 + 1, 0, bs, "metro_hub_b2_bench"); benchN++;
-    addDyn("models/props_mall/mall_bench.mdl", hx - K(610), hy - K(210), z2 + 1, 0, bs, "metro_hub_b2_bench"); benchN++;
+    addDyn("models/props_mall/mall_bench.mdl", hx - K(610), hy - K(390), z2 + 1, 0, bs, "metro_hub_b2_bench"); benchN++;
     if (variant === 0) {
       addDyn("models/props_mall/mall_bench.mdl", hx - K(150), hy + K(195), z2 + 1, 0, bs, "metro_hub_b2_bench"); benchN++;
       addDyn("models/props_mall/mall_bench.mdl", hx - K(150), hy - K(195), z2 + 1, 0, bs, "metro_hub_b2_bench"); benchN++;
@@ -2686,6 +2734,84 @@ function buildMetroHub(c) {
       stats.metroSoundscapes = (stats.metroSoundscapes || 0) + 2;
       stats.soundscapes = (stats.soundscapes || 0) + 2;
     }
+  }
+
+  // —— 9b) 【R661】B2 应急供电闸守点机关（纯点实体 + VScript，不增阻挡几何）——
+  //   位置：B2 西南侧靠西墙空地：x 取西墙内皮与 WS 折返梯西沿的中点（240×220u 守点区两侧各留 20u+），
+  //   y=hy-K(230) 位于梯井以南/西侧长椅北侧；距 B3 废车厢南车 3 件≤300u、北车 1 件>530u（512 聚集≤6），
+  //   同时与 B1 东侧控制室、南侧毒气侧巷拉开 >512u，避免三组奖励叠成 7 件以上聚集；
+  //   流程：踏入 240×220u 供电区 → 16 秒守点（第 1/8 秒两波 ForcePanicEvent）→ ForceSpawn 4 件奖励；
+  //   离开 6 秒复位、冷却 8 秒可重试；Script 通过 metro_mech_zone 运行时读取坐标，三关共用同一份 nut。
+  {
+    const mechX = hx - HW + Math.round((HW - K(506)) / 2), mechY = hy - K(230), mechZ = z2;
+    doc.entity("info_target", {
+      targetname: "metro_mech_zone",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,
+    });
+    doc.entity("ambient_generic", {
+      targetname: "metro_mech_alarm",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 68)}`,
+      message: "ambient/alarms/alarm1.wav",
+      health: "4", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+    });
+    doc.entity("ambient_generic", {
+      targetname: "metro_mech_bell",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 68)}`,
+      message: "level/timer_bell.wav",
+      health: "3", radius: "700", spawnflags: "0", pitch: "100", volume: "0.8",
+    });
+    doc.entity("env_shake", {
+      targetname: "metro_mech_shake",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,
+      amplitude: "7", frequency: "85", duration: "1.4", radius: "900", spawnflags: "1",
+    });
+    doc.entity("point_servercommand", {
+      targetname: "metro_mech_cmd",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,
+    });
+    // 信标：Additive(5)+renderamt 255，VScript 用 NetProps 直写颜色切 琥珀/红/绿
+    doc.entity("env_sprite", {
+      targetname: "metro_mech_beacon",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 96)}`,
+      model: "sprites/light_glow03.vmt",
+      rendermode: "5", rendercolor: "255 160 48", renderamt: "255", scale: "1.4", spawnflags: "1",
+    });
+    // 奖励模板（4 件横排，floor+8）：真实步枪 + 弹药 + 急救包 + 燃烧瓶
+    const rewardItems = [
+      ["weapon_rifle", -72],
+      ["weapon_ammo_spawn", -24],
+      ["weapon_first_aid_kit_spawn", 24],
+      ["weapon_molotov_spawn", 72],
+    ];
+    const tplKv = {
+      targetname: "metro_mech_reward_tpl",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,
+    };
+    rewardItems.forEach(([cls, dx], i) => {
+      const nm = `metro_mech_reward_${i + 1}`;
+      const kv = {
+        targetname: nm,
+        origin: `${r2(mechX + dx)} ${r2(mechY)} ${r2(mechZ + 8)}`,
+        angles: "0 0 0",
+      };
+      // 生成器必须 Must Exist(2)+count=1；真实步枪不写生成器键
+      if (cls.endsWith("_spawn")) { kv.spawnflags = "2"; kv.count = "1"; }
+      doc.entity(cls, kv);
+      tplKv[`Template${String(i + 1).padStart(2, "0")}`] = nm;
+    });
+    doc.entity("point_template", tplKv);
+    doc.entity("env_entity_maker", {
+      targetname: "metro_mech_maker",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,
+      EntityTemplate: "metro_mech_reward_tpl",
+    });
+    doc.entity("logic_script", {
+      targetname: "metro_mech_script",
+      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,
+      vscripts: "metro_gameplay",
+    });
+    stats.metroMechanicHoldout = 1;
+    stats.metroMechCenter = [Math.round(mechX * 100) / 100, Math.round(mechY * 100) / 100, mechZ];
   }
 
   // 汇总日志：供静态探针与报告引用

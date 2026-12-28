@@ -5719,6 +5719,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   let _spawnRz = reliefCtx ? reliefZAt(startRoomCenter[0], startRoomCenter[1]) : null;
   const _spawnNw = reliefCtx ? reliefNearestWalkable(startRoomCenter[0], startRoomCenter[1]) : null;
   let _spawnDoorDir = null; // shed() 回填开门方向（y-/y+/x+/x-），供出生点接坡朝门外出坡
+  let _lastShedDoorDir = null; // 【R661】最近一次 shed() 的门向：终点屋保底补给放在触发区外的门侧
   if (reliefCtx && _spawnNw && Math.hypot(_spawnNw.x - startRoomCenter[0], _spawnNw.y - startRoomCenter[1]) > 4) {
     const _anchorZ = (_spawnRz !== null && _spawnRz !== undefined ? _spawnRz : H(startRoomCenter[0], startRoomCenter[1]));
     emitReliefRamp(doc, startRoomCenter[0], startRoomCenter[1], _anchorZ, _spawnNw.x, _spawnNw.y, _spawnNw.z);
@@ -7063,6 +7064,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         if (score < bestScore) { bestScore = score; best = d; }
       }
       _spawnDoorDir = best.k; // 记录开门方向供出生点接坡定向（屋外）
+      _lastShedDoorDir = best.k; // 【R661】同步记录，终点屋补给按此放在门外、触发区之外
 
       const wallY0 = (x0, y0, x1, y1) => doc.box(x0, y0, z0, x1, y1, z1, m);
       // 三面实墙
@@ -7329,13 +7331,28 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       log(`迷宫：${_mspot[0]},${_mspot[1]}，9×9，DFS 保证通路 + 回路`);
     }
     // 出生安全屋武器：至少冲锋枪/霰弹枪
+    // 【R661】metro 改为「真实武器实体 + 必出急救包」的确定性起步组：
+    //   旧 spawner 不带 Must Exist 会被导演随机过滤；且旧 z=H+8 比安全屋地板顶面低 12u（埋地），
+    //   这里按 shed() 的 z0=floor(groundMin)-4、地板顶面 z0+24 计算，武器落于地板顶面 +8。
     {
-      const _sz = H(startRoomCenter[0], startRoomCenter[1]) + 8;
       const _sx = startRoomCenter[0], _sy = startRoomCenter[1];
-      doc.entity("weapon_smg_spawn", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
-      doc.entity("weapon_pumpshotgun_spawn", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
-      doc.entity("weapon_pistol_spawn", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
-      doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0" });
+      if (opt.metro) {
+        const _sfTop = Math.floor(groundMin(startRoomCenter[0], startRoomCenter[1], 200, 200)) - 4 + 24;
+        const _sz = _sfTop + 8;
+        doc.entity("weapon_smg", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pumpshotgun", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pistol", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_first_aid_kit_spawn", {
+          origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0", spawnflags: "2", count: "1",
+        });
+        stats.metroStartLoadout = 4;
+      } else {
+        const _sz = H(startRoomCenter[0], startRoomCenter[1]) + 8;
+        doc.entity("weapon_smg_spawn", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pumpshotgun_spawn", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pistol_spawn", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0" });
+      }
     }
     // 安全屋已无条件生成
 
@@ -7369,8 +7386,48 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     }
     if (opt.island && opt.finaleRescue) {
       stats.shedSkippedFinale = 1;
-    } else if (!occAt(endRoomCenter[0], endRoomCenter[1], 300)) shed(endRoomCenter[0], endRoomCenter[1], true);
-    else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
+    } else if (!occAt(endRoomCenter[0], endRoomCenter[1], 300)) {
+      shed(endRoomCenter[0], endRoomCenter[1], true);
+      // 【R661】metro 终点保底：2 件补给放在终点屋门外（沿门向 360u，避开 ±300 换图触发区），
+      //   避免旧版“一进屋就 changelevel、屋内物资拿不到”的问题；距终屋中心 360u，审计仍归 end 区。
+      if (opt.metro) {
+        const _ed = _lastShedDoorDir || "y-";
+        let _eox = 0, _eoy = 0;
+        if (_ed === "y-") _eoy = -1;
+        else if (_ed === "y+") _eoy = 1;
+        else if (_ed === "x-") _eox = -1;
+        else _eox = 1;
+        // 沿门向 330u + 横向 ±120u：距终屋中心 351u（仍在 ±300 触发区外、留 51u 余量），
+        //   比贴着中线 360u 更靠近门廊，且横向避开 c2 站厅 y=4205 的玻璃隔断墙（330u 处已在墙内侧 30u）。
+        const _epx = endRoomCenter[0] + _eox * 330, _epy = endRoomCenter[1] + _eoy * 330;
+        // 【R661 支撑修正】终点位于地铁站厅内：门帘外 360u 仍在大厅，地面通常是抬高 44u 的月台面
+        //   (zF+platformRise)，不是地形高度 H（H 返回轨床底 -768，会把补给埋进月台 36u）；
+        //   若落点恰在 ±platformEdge 的轨行带内则仍取轨床面 zF。
+        const _msz = stats.metroShellShape || {};
+        const _mzF = Number.isFinite(_msz.floorZ) ? _msz.floorZ : -768;
+        const _mRise = _msz.platformRise ?? 44;
+        const _mEdge = _msz.platformEdge ?? 60;
+        const _eh = Array.isArray(_msz.halls) && _msz.halls.length >= 4 ? _msz.halls[3] : null;
+        let _epBase = Math.floor(H(_epx, _epy));
+        if (_eh && _epx > _eh[0] && _epx < _eh[2] && _epy > _eh[1] && _epy < _eh[3]) {
+          const _ehcX = (_eh[0] + _eh[2]) / 2, _ehcY = (_eh[1] + _eh[3]) / 2;
+          const _inTrack = Math.abs(_epx - _ehcX) < _mEdge || Math.abs(_epy - _ehcY) < _mEdge;
+          _epBase = _inTrack ? _mzF : _mzF + _mRise;
+        }
+        const _epz = _epBase + 8;
+        // 两件沿门横向分开 240u（±120u）：避开终点门廊中线障碍与玻璃隔断立柱
+        const _etx = (_eox === 0) ? 1 : 0, _ety = (_eoy === 0) ? 1 : 0;
+        doc.entity("weapon_first_aid_kit_spawn", {
+          origin: `${r2(_epx - _etx * 120)} ${r2(_epy - _ety * 120)} ${r2(_epz)}`, angles: "0 0 0",
+          spawnflags: "2", count: "1",
+        });
+        doc.entity("weapon_ammo_spawn", {
+          origin: `${r2(_epx + _etx * 120)} ${r2(_epy + _ety * 120)} ${r2(_epz)}`, angles: "0 0 0",
+          spawnflags: "2", count: "1",
+        });
+        stats.metroEndSupplies = 2;
+      }
+    } else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
 
     // 终点安全屋：进入即结束战役（换到下一张图 / credits）
     // 【海岛 c3 关键】开了 --finale-rescue 的关不能在这里放 changelevel credits：
@@ -7966,9 +8023,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         if (!inRegion(pt) && !(_metroFoot && _inMetroFoot(pt[0], pt[1], 16))) return;
         doc.entity(cls, { origin: `${r2(pt[0])} ${r2(pt[1])} ${r2(H(pt[0], pt[1]) + 16)}`, angles: `0 ${ang} 0` });
       };
-      for (let i = 0; i < 5; i++) put("weapon_rifle_spawn", pick(spots, i * 0.37 + 0.1), rng() * 360);
-      for (let i = 0; i < 3; i++) put("weapon_ammo_spawn", pick(spots, i * 0.51 + 0.3), rng() * 360);
-      for (let i = 0; i < 2; i++) put("weapon_pain_pills_spawn", pick(spots, i * 0.63 + 0.2), rng() * 360);
+      // 【R661】metro 严格确定性物资：跳过 5 把不定层步枪 + 3 弹药 + 2 止痛药的随机规格点，
+      //   只保留 2 个 trigger_once 挂载点；其它地图保持原逻辑不变。
+      if (!opt.metro) {
+        for (let i = 0; i < 5; i++) put("weapon_rifle_spawn", pick(spots, i * 0.37 + 0.1), rng() * 360);
+        for (let i = 0; i < 3; i++) put("weapon_ammo_spawn", pick(spots, i * 0.51 + 0.3), rng() * 360);
+        for (let i = 0; i < 2; i++) put("weapon_pain_pills_spawn", pick(spots, i * 0.63 + 0.2), rng() * 360);
+      }
       // 街道中段 + 首栋楼门厅各一个恐慌事件挂载点。
       // trigger_once 必须带 brush：只写点实体会被 vbsp 判成
       // "Inserted trigger_once with no model"，运行时玩家踩不到，
@@ -7983,7 +8044,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       };
       if (spots.length > 1) putTrigger(spots[Math.floor(spots.length / 2)]);
       putTrigger(startRoomCenter || start);
-      stats.specEntities = 12;
+      stats.specEntities = opt.metro ? 2 : 12;
     }
 
     // 物资密度对齐官图：实测官图每万 m² 约 2.1~4.3 个 weapon_item_spawn（均值 2.9），
@@ -7996,6 +8057,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       for (let k = 1; k <= 15; k++) kv[`item${k}`] = on.has(k) ? "1" : "0";
       return kv;
     };
+    // 【R661】metro 完全退出通用随机池：贴地/悬空/未知池导致 26/26/24 个 weapon_item_spawn 角色失控；
+    //   改由「起点 4 + 两段隧道拐角 4 + 枢纽固定/机关 13 + 终点门外 2 = 23 件」的确定性清单。
+    if (opt.metro) {
+      stats.itemTarget = 0;
+      stats.itemSpawns = 0;
+      stats.routeSupplies = 0;
+      log(`metro 确定性物资模式：跳过通用 weapon_item_spawn 池（itemTarget=0）`);
+    } else {
     const areaM2 = ((gx1 - gx0) / UNITS_PER_METER) * ((gy1 - gy0) / UNITS_PER_METER);
     const itemTarget = Math.max(24, Math.min(110, Math.round((areaM2 / 10000) * 2.9)));
     stats.itemTarget = itemTarget;
@@ -8038,6 +8107,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
       }
     }
+    } // 【R661】end else：非 metro 保留原物品密度/路网补给逻辑
 
     // 丧尸刷新点：沿路线两侧撒；开阔区/终局加压更多，窄巷少一些（参考官图节奏）
     const zoneWeight = { street: 1.0, alley: 0.75, plaza: 1.5, finale: 2.0 };
@@ -10678,19 +10748,36 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     if (_metroFoot && _metroPath && _metroPathLen > 0) {
       // 【R620】地铁沿真实 L 形隧道折线铺补给（站厅段跳过：站内有 spawnItems 与安全屋物资），
       //   原直线 800u 布点在开放层斜线上，13 个点已全部悬空。
-      for (let d = 800; d < _metroPathLen - 300; d += 800) {
-        const pt = _metroPointAt(d / _metroPathLen);
-        if (!_inMetroFoot(pt[0], pt[1], 16) || _inMetroHall(pt[0], pt[1])) continue;
-        const sx2 = pt[0], sy2 = pt[1];
-        doc.entity("weapon_item_spawn", {
-          origin: `${r2(sx2)} ${r2(sy2)} ${r2(H(sx2, sy2) + 8)}`,
-          angles: "0 0 0",
-          item1: "1", item2: "0", item3: "1", item4: "1", item5: "1", item6: "1",
-          item7: "0", item8: "1", item9: "1", item10: "1", item11: "1", item12: "0",
-          item13: "1", item14: "1", item15: "1",
+      // 【R661】全部替换为两处 L 形隧道拐角保底：L 拐角方块 240×240 内无轨道/疏散台/钢轨细节，
+      //   直接落在真实轨床面 zF+8，不再用会悬空的地形高度 H()。
+      const _mFloorZ = Number.isFinite(stats.metroShellShape && stats.metroShellShape.floorZ) ? stats.metroShellShape.floorZ : -768;
+      if (Array.isArray(routePts) && routePts.length >= 4) {
+        // 枢纽前转角：段 1→2 的到站 x=routePts[2][0] 与横段 y=routePts[1][1]
+        const _preBx = routePts[2][0], _preAy = routePts[1][1];
+        doc.entity("weapon_ammo_spawn", {
+          origin: `${r2(_preBx - 24)} ${r2(_preAy + 28)} ${r2(_mFloorZ + 8)}`, angles: "0 0 0",
+          spawnflags: "2", count: "1",
         });
-        stats.routeSupplies = (stats.routeSupplies || 0) + 1;
+        doc.entity("weapon_pipe_bomb_spawn", {
+          origin: `${r2(_preBx + 24)} ${r2(_preAy + 28)} ${r2(_mFloorZ + 8)}`, angles: "0 0 0",
+          spawnflags: "2", count: "1",
+        });
+        // 枢纽后转角：段 2→3 到站 x=routePts[3][0]−400 与横段 y=routePts[2][1]；主路径保底 T2
+        const _postBx = routePts[3][0] - 400, _postAy = routePts[2][1];
+        doc.entity("weapon_rifle_desert", {
+          origin: `${r2(_postBx - 24)} ${r2(_postAy + 28)} ${r2(_mFloorZ + 8)}`, angles: "0 0 0",
+        });
+        doc.entity("weapon_ammo_spawn", {
+          origin: `${r2(_postBx + 24)} ${r2(_postAy + 28)} ${r2(_mFloorZ + 8)}`, angles: "0 0 0",
+          spawnflags: "2", count: "1",
+        });
+        stats.metroCornerSupplies = 4;
+        log(`metro 隧道拐角保底：前拐角(${Math.round(_preBx)},${Math.round(_preAy)}) 弹药+管雷；后拐角(${Math.round(_postBx)},${Math.round(_postAy)}) 沙漠步枪+弹药`);
+      } else {
+        log(`⚠ metro 路线点不足 4 个（${routePts ? routePts.length : 0}），跳过隧道拐角保底补给`);
       }
+      // 不再生成任何通用 weapon_item_spawn；routeSupplies 计数归零
+      stats.routeSupplies = 0;
     } else {
       for (let i = 0; i + 1 < routePts.length; i++) {
         const [ax, ay] = routePts[i], [bx, by] = routePts[i + 1];
@@ -11803,6 +11890,15 @@ function removeHallStrayWalls(text, boxes) {
     writeFileSync(nutPath, urbanRandomNut({ seed: opt.seed ?? 0 }), "utf8");
     emitted.vscript = nutPath;
     console.log(`📜 VScript 脚本：${nutPath}`);
+  }
+  // 【R661】metro 机关脚本 metro_gameplay.nut：三关复制同一份静态源码（逐字节一致），
+  //   与 urban_random.nut 分属两个独立 logic_script；VMF 实体 vscripts="metro_gameplay" 引用。
+  if (opt.metro) {
+    const metroNut = join(assetDir, "scripts", "vscripts", "metro_gameplay.nut");
+    mkdirSync(dirname(metroNut), { recursive: true });
+    const metroSrc = resolve("tool", "vscripts", "metro_gameplay.nut");
+    if (existsSync(metroSrc)) { copyFileSync(metroSrc, metroNut); console.log(`🚇 metro 机关脚本：${metroNut}`); }
+    else console.log(`⚠ metro 机关脚本缺失：${metroSrc}`);
   }
   if (wx && wx.weather === "storm") {
     const weatherNut = join(assetDir, "scripts", "vscripts", "coord2map_weather.nut");
