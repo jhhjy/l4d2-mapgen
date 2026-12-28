@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, ren
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
+import { applyOutdoorSupplyPlan } from "./lib/outdoor_supplies.mjs";
 
 // 【R506】Python 解析：本机 PATH 上的 `python` 常是应用商店的别名桩，里面没有 srctools，
 // 导致 clean_white_canopy.py 直接 ModuleNotFoundError（island 首轮就踩到，白顶清理被静默跳过）。
@@ -11538,6 +11539,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       fogEndRatio: Number((wx.fogEnd / _fogFinalShortU).toFixed(4)),
       patchedEntities: _fogPatched,
     };
+  }
+  // 【R666】island / wheat 确定性补给：放在所有实体生成完毕、terrain 灯光修补之后、VMF 文本序列化之前执行；
+  // 只增删点实体，不改任何世界刷体/随机流，确保地形与碰撞几何逐字节不变。
+  if (opt.gameplay && (opt.island || opt.farm)) {
+    applyOutdoorSupplyPlan(doc, { opt, routePts, startRoomCenter, endRoomCenter, H, stats, r2 });
   }
   let vmfText = doc.toString();
   // 【R592】城市夜景灯光总闸：按 --night-light-scale 统一缩放 light/light_spot 的亮度分量（仅第 4 个数），

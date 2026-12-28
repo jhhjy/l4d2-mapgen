@@ -35,8 +35,9 @@ param(
     [string]$BspPath = '',
     [string]$ProjectRoot = 'C:\Users\<user>\Documents\agent-workspace\default-workspace',
     [string]$GameRoot = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2',
-    # 发键后等待 nav_generate + nav_save 完成的秒数；大地图可加大
-    [int]$WaitSeconds = 160,
+    # 发键后等待 nav_generate + nav_save 完成的最大秒数；R666 起默认 420，
+    # 并配合 Wait-NavFileReady 轮询 NAV 体积，小图完成即提前返回，大图（island/wheat）不再被 160s 截断。
+    [int]$WaitSeconds = 420,
     # 至少等这么多秒才允许键控（等玩家出生、世界实体初始化完）
     [int]$SpawnWaitSeconds = 14,
     # 已有工程 NAV 时是否覆盖（覆盖前一律先备份）
@@ -167,6 +168,31 @@ function Get-ConsoleTail([int]$n = 120) {
     $lines = $all -split "`r?`n"
     if ($lines.Count -le $n) { return ($lines -join "`r`n") }
     return (($lines[($lines.Count - $n)..($lines.Count - 1)]) -join "`r`n")
+}
+
+# 【R666】轮询 NAV 是否真正生成完成：nav_save 在开局时会先写 42B 空头，
+# 引擎随后异步完成 nav_analyze 并把完整网格写回同一文件；这里等到文件 >=100KB
+# 且连续 2 次轮询（间隔 3s）体积稳定才提前结束等待，避免固定 sleep 截断大地图生成。
+function Wait-NavFileReady([string]$Path, [int]$MaxSeconds, [long]$MinBytes = 100000) {
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $lastLen = -1L
+    $stable = 0
+    $lastSeen = 0L
+    while ($sw.Elapsed.TotalSeconds -lt $MaxSeconds) {
+        Start-Sleep -Seconds 3
+        if (Test-Path -LiteralPath $Path) {
+            $len = (Get-Item -LiteralPath $Path).Length
+            $lastSeen = $len
+            if ($len -ge $MinBytes) {
+                if ($len -eq $lastLen) { $stable += 1 } else { $lastLen = $len; $stable = 0 }
+                if ($stable -ge 2) { return $len }
+            } else {
+                $lastLen = -1L
+                $stable = 0
+            }
+        }
+    }
+    return $lastSeen
 }
 
 # console 闸门：键控前必须确认没有致命报错，否则拒绝按键（协议硬要求）。
@@ -587,7 +613,11 @@ try {
     $launchAt = Get-Date
     # 【R511】ExecCfg 模式下 +exec 指向调用方给的 cfg（延时链），不再用 navgen285_<map>.cfg
     $execName = if ($ExecCfg) { $ExecCfg } else { ("navgen285_{0}.cfg" -f $Map) }
+    # 【R666】带 -insecure +sv_lan 1 启动本地 listen server，降低对 Steam 登录态的依赖；
+    # 实测仍会打印一行 "STEAMAUTH: Client ... failure code 8"，但 nav_generate 继续执行直到完成。
+    # 真正关键的是下面 Wait-NavFileReady 轮询完整 NAV 写完，而不是固定 160s 提前杀进程。
     $launchArgs = @(
+        '-insecure', '+sv_lan', '1',
         '-game', 'left4dead2', '-windowed', '-w', '1280', '-h', '720', '-noborder', '-novid',
         '-condebug', '-nopause', '-nocef', '+exec', $execName, '+map', $Map, 'coop'
     )
@@ -673,12 +703,14 @@ try {
         # 【R511】cfg 延时链：wait 指令由引擎逐帧推进，无需按键；这里只等它跑完并检查 NAV
         "KEY_TRIGGERED_AT=execcfg" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         "KEY_ECHO_SEEN=n/a_execcfg" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-        Start-Sleep -Seconds $WaitSeconds
+        $pollBytes = Wait-NavFileReady -Path $GameNav -MaxSeconds $WaitSeconds
+        "NAV_POLL_BYTES=$pollBytes" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } elseif ($NavCmdline) {
         # 命令行已经带了 +nav_generate/+nav_save，这里只等它跑完，不发任何按键
         "KEY_TRIGGERED_AT=cmdline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
         "KEY_ECHO_SEEN=n/a_cmdline" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-        Start-Sleep -Seconds $WaitSeconds
+        $pollBytes = Wait-NavFileReady -Path $GameNav -MaxSeconds $WaitSeconds
+        "NAV_POLL_BYTES=$pollBytes" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     } else {
         # 【R511】先用 SendInput 扫描码（更接近真实键盘），echo 不到再退回 keybd_event。
         "TAP_MODE=sendinput_scancode" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
@@ -705,7 +737,8 @@ try {
             }
         }
         "KEY_ECHO_SEEN=$echoSeen" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
-        Start-Sleep -Seconds $WaitSeconds
+        $pollBytes = Wait-NavFileReady -Path $GameNav -MaxSeconds $WaitSeconds
+        "NAV_POLL_BYTES=$pollBytes" | Out-File -LiteralPath $OutLog -Append -Encoding utf8
     }
 
     $navOk = Test-Path -LiteralPath $GameNav
