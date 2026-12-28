@@ -19,6 +19,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import { applyOutdoorSupplyPlan } from "./lib/outdoor_supplies.mjs";
+// 【R667】城市类（city / highrise）确定性补给：实体层后处理，不改世界刷体与随机流
+import { applyUrbanSupplyPlan } from "./lib/urban_supplies.mjs";
 
 // 【R506】Python 解析：本机 PATH 上的 `python` 常是应用商店的别名桩，里面没有 srctools，
 // 导致 clean_white_canopy.py 直接 ModuleNotFoundError（island 首轮就踩到，白顶清理被静默跳过）。
@@ -11545,6 +11547,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   if (opt.gameplay && (opt.island || opt.farm)) {
     applyOutdoorSupplyPlan(doc, { opt, routePts, startRoomCenter, endRoomCenter, H, stats, r2 });
   }
+  // 【R667】城市类（city / highrise）确定性补给：放在同一实体后处理层，只增删点实体，
+  // 保留起点 3 枪、关卡急救包与所有世界刷体/随机流，保证几何与光照可逐字节对照。
+  if (opt.gameplay && isCityTheme) {
+    applyUrbanSupplyPlan(doc, {
+      opt, routePts, routeZones, startRoomCenter, endRoomCenter, H, stats, r2,
+      inRegion, inBuilding, occFree, zoneSpec, u,
+    });
+  }
   let vmfText = doc.toString();
   // 【R592】城市夜景灯光总闸：按 --night-light-scale 统一缩放 light/light_spot 的亮度分量（仅第 4 个数），
   //   颜色与 _distance 不动；_lightHDR "-1 -1 -1 1" 是 HDR 继承标记，不缩放。只作用于城市主题 night。
@@ -11773,6 +11783,7 @@ function removeHallStrayWalls(text, boxes) {
           },
         } : null,
         farm: stats.farm || null,                      // 【R618】田类方案/作物计数/水田级数/互斥校验
+        urbanSupplyPlan: stats.urbanSupplyPlan || null, // 【R667】城市类确定性补给计划/落点/缺失明细
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
