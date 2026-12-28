@@ -1577,10 +1577,13 @@ function buildGates(doc, ctx) {
   ]);
 
   // 备选保底：3F 老板间一份"门禁卡"（可拾取道具，实现成本高时仅作注释占位实体）
+  // 【R671 实机拾取修复】补 spawnflags=2 + count=1，避免 CWeaponSpawn 默认 m_itemCount=0 被导演过滤或计数异常。
   addEntity("weapon_first_aid_kit_spawn", {
     targetname: "boss_keycard_f3",
     origin: `${wx(-560)} ${wy(-560)} ${wz(432 + 8)}`,
     angles: "0 0 0",
+    spawnflags: "2",
+    count: "1",
   });
 }
 

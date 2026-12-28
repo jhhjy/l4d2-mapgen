@@ -18,10 +18,15 @@ const DROP_CLASSES = new Set([
 ]);
 
 // 需要保留并参与避让的原有补给（起点 3 枪、起点与目标房急救包）
+// 【R671】city/highrise 起点 3 枪改为原生世界武器实体（weapon_smg / weapon_pumpshotgun / weapon_pistol），
+// 与 metro 口径一致；旧 *_spawn 类名保留以兼容历史版本统计读取。
 const KEEP_SUPPLY_CLASSES = new Set([
   "weapon_smg_spawn",
   "weapon_pumpshotgun_spawn",
   "weapon_pistol_spawn",
+  "weapon_smg",
+  "weapon_pumpshotgun",
+  "weapon_pistol",
   "weapon_first_aid_kit_spawn",
 ]);
 
@@ -41,6 +46,10 @@ const SUPPLY_HULL_MIN_Z = {
   weapon_smg_spawn: -5.60,
   weapon_pumpshotgun_spawn: -3.04,
   weapon_pistol_spawn: -1.92,
+  // 【R671】原生世界武器实体与旧 spawner 共用同一世界模型，hull_min.z 沿用同值
+  weapon_smg: -5.60,
+  weapon_pumpshotgun: -3.04,
+  weapon_pistol: -1.92,
 };
 const SUPPLY_GROUND_EPS = 0.25;
 

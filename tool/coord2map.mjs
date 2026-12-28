@@ -1932,6 +1932,9 @@ if (opt.webTextures && hasWeb) {
   // 【R528 裁定7】开大面三件套（切分 2–4 块 + 12u 压边条 + 同族换材），可用 --no-split-large 关掉
   doc.splitLarge = !flag(args["no-split-large"], false);
   const obstacles = [];
+  // 【R671】_c3 安全屋禁摆街具/残车区：c3 出生房内旧生成结果被 street_furniture 塞进 9 件街具（含皮卡），
+  //   既挡出生房活动空间又可能压住起点武器；只对 _c3 生效，避免改变 c1/c2 已验收构图（roomDetailClearAll 同源）。
+  const safeRoomRects = [];
   // —— 占位防重叠：空间哈希（树/道具/路灯共用）——
   const OCC = new Map(); const OCCCELL = 512;
   const occKey = (x, y) => `${Math.floor(x / OCCCELL)},${Math.floor(y / OCCCELL)}`;
@@ -5723,6 +5726,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   const _spawnNw = reliefCtx ? reliefNearestWalkable(startRoomCenter[0], startRoomCenter[1]) : null;
   let _spawnDoorDir = null; // shed() 回填开门方向（y-/y+/x+/x-），供出生点接坡朝门外出坡
   let _lastShedDoorDir = null; // 【R661】最近一次 shed() 的门向：终点屋保底补给放在触发区外的门侧
+  const roomDetailCtx = { boxes: [], carve: null }; // 【R671】安全屋细节净空上下文（安全屋代码在 gameplay 块内，结果要带到外层序列化前调用）
+  // 【R671】仅 c3 出生房模板执行「全部高出地板细节」净空：c3 房间内同时存在 483 地板 + 489 斑马线薄层 +
+  // 501 路缘/广场高台，种子落 489 后与 483 混高导致整房 NAV 零采样；c1/c2 同有细节层但 NAV 正常，
+  // 为避免无谓改动已有可用地图，仅对 _c3 打开全高净空（去掉 0.8u 斑马线薄片与 18u 高台）。
+  const roomDetailClearAll = /(?:^|_)c3$/.test(String(opt.name || ""));
   if (reliefCtx && _spawnNw && Math.hypot(_spawnNw.x - startRoomCenter[0], _spawnNw.y - startRoomCenter[1]) > 4) {
     const _anchorZ = (_spawnRz !== null && _spawnRz !== undefined ? _spawnRz : H(startRoomCenter[0], startRoomCenter[1]));
     emitReliefRamp(doc, startRoomCenter[0], startRoomCenter[1], _anchorZ, _spawnNw.x, _spawnNw.y, _spawnNw.z);
@@ -6967,6 +6975,221 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       for (const dx of [-hx, 0, hx]) for (const dy of [-hy, 0, hy]) m = Math.min(m, H(cx0 + dx, cy0 + dy));
       return m;
     };
+    // 【R671】安全屋净空盒登记表：shed 砌墙前登记，全部几何/细节层生成完毕后
+    // 统一裁掉 func_detail 层侵入室内的地面细节（旋转棱柱，旧轴对齐 parseBox 切不到）。
+    const roomClearBoxes = roomDetailCtx.boxes;
+    // 【R671】垂直棱柱解析：从 VMF solid 文本还原“上下水平面 + 竖直侧面”的凸棱柱
+    // （街道路缘/广场板/斑马线等都是 doc.prism 产出的旋转多边形棱柱，不是轴对齐六面盒）。
+    // 返回 { poly(逆时针 XY 多边形), z0, z1, top, side, bottom, lm }；非此类实体返回 null 原样保留。
+    const parseVerticalPrism = (txt) => {
+      const lines = txt.split(/\r?\n/);
+      const faces = [];
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].trim() !== "side") continue;
+        const buf = [];
+        let j = i + 1, depth = 0, started = false;
+        while (j < lines.length) {
+          const t = lines[j].trim();
+          if (t === "{") { depth++; started = true; j++; continue; }
+          if (t === "}") { depth--; j++; if (started && depth === 0) break; continue; }
+          if (started && depth > 0) buf.push(lines[j]);
+          j++;
+        }
+        const block = buf.join("\n");
+        const pm = /"plane"\s+"\(([^)]+)\)\s+\(([^)]+)\)\s+\(([^)]+)\)"/.exec(block);
+        const mm = /"material"\s+"([^"]+)"/.exec(block);
+        if (pm && mm) {
+          const p = (s) => s.trim().split(/\s+/).map(Number);
+          const a = p(pm[1]), b = p(pm[2]), c = p(pm[3]);
+          if (a.length === 3 && b.length === 3 && c.length === 3 && ![...a, ...b, ...c].some((v) => !Number.isFinite(v))) {
+            const lmm = /"lightmapscale"\s+"(\d+)"/.exec(block);
+            faces.push({ a, b, c, mat: mm[1], lm: lmm ? Number(lmm[1]) : 16 });
+          }
+        }
+        i = j - 1;
+      }
+      if (faces.length < 5) return null;
+      // 用所有面采样点质心判定法线朝向：统一翻成外法线（外侧满足 n·x <= d）
+      const cx = faces.reduce((s, f) => s + f.a[0] + f.b[0] + f.c[0], 0) / (faces.length * 3);
+      const cy = faces.reduce((s, f) => s + f.a[1] + f.b[1] + f.c[1], 0) / (faces.length * 3);
+      const cz = faces.reduce((s, f) => s + f.a[2] + f.b[2] + f.c[2], 0) / (faces.length * 3);
+      const planes = [];
+      for (const f of faces) {
+        const u = [f.b[0] - f.a[0], f.b[1] - f.a[1], f.b[2] - f.a[2]];
+        const v = [f.c[0] - f.a[0], f.c[1] - f.a[1], f.c[2] - f.a[2]];
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const len = Math.hypot(...n);
+        if (len < 1e-9) continue;
+        n = n.map((x) => x / len);
+        let d = n[0] * f.a[0] + n[1] * f.a[1] + n[2] * f.a[2];
+        if (n[0] * cx + n[1] * cy + n[2] * cz - d > 0) { n = [-n[0], -n[1], -n[2]]; d = -d; }
+        // 去重共面
+        if (!planes.some((q) => Math.abs(q.n[0] - n[0]) < 1e-3 && Math.abs(q.n[1] - n[1]) < 1e-3 && Math.abs(q.n[2] - n[2]) < 1e-3 && Math.abs(q.d - d) < 0.05)) {
+          planes.push({ n, d, mat: f.mat, lm: f.lm });
+        }
+      }
+      if (planes.length < 5) return null;
+      const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      const solve3 = (p1, p2, p3) => {
+        const A = [p1.n, p2.n, p3.n], b = [p1.d, p2.d, p3.d];
+        const D = det3(A);
+        if (Math.abs(D) < 1e-6) return null;
+        const col = (k) => A.map((row, i) => row.map((v, j) => (j === k ? b[i] : v)));
+        return [det3(col(0)) / D, det3(col(1)) / D, det3(col(2)) / D];
+      };
+      const verts = [];
+      for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
+        const v = solve3(planes[i], planes[j], planes[k]);
+        if (!v) continue;
+        if (planes.some((p) => p.n[0] * v[0] + p.n[1] * v[1] + p.n[2] * v[2] - p.d > 0.08)) continue;
+        if (!verts.some((w) => Math.abs(w[0] - v[0]) < 0.02 && Math.abs(w[1] - v[1]) < 0.02 && Math.abs(w[2] - v[2]) < 0.02)) verts.push(v);
+      }
+      if (verts.length < 6) return null;
+      const tops = planes.filter((p) => p.n[2] > 0.999);
+      const bots = planes.filter((p) => p.n[2] < -0.999);
+      const sides = planes.filter((p) => Math.abs(p.n[2]) < 0.001);
+      if (tops.length !== 1 || bots.length !== 1 || sides.length < 3 || tops.length + bots.length + sides.length !== planes.length) return null;
+      const z1 = tops[0].d, z0 = -bots[0].d;
+      if (!(z1 > z0 + 0.001)) return null;
+      const sideMat = sides[0].mat;
+      if (sides.some((p) => p.mat !== sideMat)) return null; // 侧面多材质不裁，避免贴图错乱
+      if (verts.some((v) => Math.abs(v[2] - z0) > 0.05 && Math.abs(v[2] - z1) > 0.05)) return null;
+      const pts = [];
+      for (const v of verts) {
+        if (Math.abs(v[2] - z0) > 0.05) continue;
+        if (!pts.some((q) => Math.abs(q[0] - v[0]) < 0.02 && Math.abs(q[1] - v[1]) < 0.02)) pts.push([v[0], v[1]]);
+      }
+      if (pts.length < 3) return null;
+      const mx = pts.reduce((s, q) => s + q[0], 0) / pts.length;
+      const my = pts.reduce((s, q) => s + q[1], 0) / pts.length;
+      pts.sort((a, b) => Math.atan2(a[1] - my, a[0] - mx) - Math.atan2(b[1] - my, b[0] - mx));
+      return { poly: pts, z0, z1, top: tops[0].mat, side: sideMat, bottom: bots[0].mat, lm: tops[0].lm };
+    };
+    const polyArea2D = (poly) => {
+      let s = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        s += a[0] * b[1] - b[0] * a[1];
+      }
+      return Math.abs(s) / 2;
+    };
+    // 用半平面 fn(x,y)>=0 裁凸多边形（边界交点线性插值）
+    const clipPolyByFn = (poly, fn) => {
+      const out = [];
+      if (!poly.length) return out;
+      let prev = poly[poly.length - 1], fp = fn(prev[0], prev[1]);
+      for (const cur of poly) {
+        const fc = fn(cur[0], cur[1]);
+        if (fc >= -1e-7) {
+          if (fp < -1e-7) { const t = fp / (fp - fc); out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]); }
+          out.push(cur);
+        } else if (fp >= -1e-7) {
+          const t = fp / (fp - fc); out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+        }
+        prev = cur; fp = fc;
+      }
+      return out;
+    };
+    // 把一个垂直棱柱 pc 按净空盒 C 切成盒外若干块（并集 = 原棱柱 − C），返回新块列表
+    const carvePrismAgainstBox = (pc, C) => {
+      let rem = pc.poly.map((p) => [p[0], p[1]]);
+      const pieces = [];
+      const cut = (fKeep, fOpp) => {
+        const piece = clipPolyByFn(rem, fKeep);
+        rem = clipPolyByFn(rem, fOpp);
+        if (piece.length >= 3 && polyArea2D(piece) >= 1) pieces.push({ poly: piece, z0: pc.z0, z1: pc.z1 });
+      };
+      cut((x) => C.x0 - x, (x) => x - C.x0);
+      cut((x) => x - C.x1, (x) => C.x1 - x);
+      cut((x, y) => C.y0 - y, (x, y) => y - C.y0);
+      cut((x, y) => y - C.y1, (x, y) => C.y1 - y);
+      // rem 是落在净空矩形内的部分：只保留净空盒下方/上方的 Z 段
+      if (rem.length >= 3 && polyArea2D(rem) >= 1) {
+        if (pc.z0 < C.z0 - 1e-6) pieces.push({ poly: rem, z0: pc.z0, z1: Math.min(pc.z1, C.z0) });
+        if (pc.z1 > C.z1 + 1e-6) pieces.push({ poly: rem, z0: Math.max(pc.z0, C.z1), z1: pc.z1 });
+      }
+      return pieces;
+    };
+    // 【R671】安全屋细节净空执行器：定义在安全屋同一作用域（能访问解析/切分助手），
+    // 通过 roomDetailCtx.carve 交给外层在 VMF 序列化前调用。
+    const carveDetailRoomInteriors = () => {
+      if (!roomClearBoxes.length) return;
+      let carvedSolids = 0, touchedEntities = 0, removedAll = 0, seenPrisms = 0, seenDetailSolids = 0;
+      const nextEntities = [];
+      const bboxOf = (poly) => {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of poly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+        return { x0, y0, x1, y1 };
+      };
+      const boxHit = (b, C) => !(b.x1 <= C.x0 || b.x0 >= C.x1 || b.y1 <= C.y0 || b.y0 >= C.y1);
+      for (const block of doc.entities) {
+        if (!/"classname"\s+"func_detail"/.test(block)) { nextEntities.push(block); continue; }
+        const lines = block.split(/\r?\n/);
+        const out = [];
+        let keptSolids = 0, touched = false;
+        for (let i = 0; i < lines.length; ) {
+          if (lines[i].trim() !== "solid") { out.push(lines[i]); i++; continue; }
+          const s0 = i;
+          // VMF 的 func_detail 内部 side 与 solid 都只缩进一级，不能按 "\t}" 判结束；按花括号深度配对
+          let j = i + 1, depth = 0, started = false;
+          while (j < lines.length) {
+            const t = lines[j].trim();
+            if (t === "{") { depth++; started = true; j++; continue; }
+            if (t === "}") { depth--; j++; if (started && depth === 0) break; continue; }
+            j++;
+          }
+          const end = Math.min(lines.length, j);
+          const solidLines = lines.slice(s0, end);
+          const txt = solidLines.join("\n");
+          seenDetailSolids++;
+          const pr = parseVerticalPrism(txt);
+          if (!pr) { out.push(...solidLines); keptSolids++; i = end; continue; }
+          seenPrisms++;
+          const bb = bboxOf(pr.poly);
+          const touches = roomClearBoxes.some((C) => C.clearAllDetail && boxHit(bb, C) && pr.z1 > C.z0 && pr.z0 < C.z1 && pr.z1 > C.floorTop + 0.05);
+          if (!touches) { out.push(...solidLines); keptSolids++; i = end; continue; }
+          // 从原棱柱开始，依次对每个净空盒做凸多边形差集拆分
+          let cur = [{ poly: pr.poly.map((p) => [p[0], p[1]]), z0: pr.z0, z1: pr.z1 }];
+          for (const C of roomClearBoxes) {
+            if (!(C.clearAllDetail && pr.z1 > C.z0 && pr.z0 < C.z1 && pr.z1 > C.floorTop + 0.05)) continue;
+            const next = [];
+            for (const pc of cur) {
+              const pb = bboxOf(pc.poly);
+              if (!boxHit(pb, C)) next.push(pc);
+              else next.push(...carvePrismAgainstBox(pc, C));
+            }
+            cur = next;
+            if (!cur.length) break;
+          }
+          touched = true; carvedSolids++;
+          if (!cur.length) { removedAll++; i = end; continue; } // 整件都在净空盒内：直接丢弃
+          const mats = { top: pr.top, side: pr.side, bottom: pr.bottom };
+          if (Number.isFinite(pr.lm)) mats.lightmap = pr.lm;
+          const pieces = [];
+          const prevD = doc.detailSolids;
+          doc.detailSolids = pieces;
+          for (const pc of cur) {
+            if (pc.z1 - pc.z0 < 1 || polyArea2D(pc.poly) < 1) continue;
+            doc.prism(pc.poly, pc.z0, pc.z1, mats);
+          }
+          doc.detailSolids = prevD;
+          for (const p of pieces) { out.push(...p.split("\n")); keptSolids++; }
+          i = end;
+        }
+        if (!touched) { nextEntities.push(block); continue; }
+        touchedEntities++;
+        if (keptSolids === 0) continue; // 整个 func_detail 已被掏空
+        nextEntities.push(out.join("\n"));
+      }
+      doc.entities = nextEntities;
+      stats.roomDetailCarves = (stats.roomDetailCarves || 0) + carvedSolids;
+      if (carvedSolids) {
+        log(`安全屋细节净空(R671,c3全高=${roomDetailClearAll})：裁切 ${carvedSolids} 个 func_detail 棱柱刷体（涉及 ${touchedEntities} 个实体，整件移除 ${removedAll} 件）`);
+      } else {
+        log(`安全屋细节净空(R671)：无命中（净空盒 ${roomClearBoxes.length} 个，func_detail 刷体 ${seenDetailSolids} 个，可解析垂直棱柱 ${seenPrisms} 个）`);
+      }
+    };
+    roomDetailCtx.carve = carveDetailRoomInteriors;
     // 【R399 出生点净空】安全屋内部被既有建筑墙体 brush 穿过时（R398 已证实 metro_c1 的
     // info_player_start 与眼位都落在 coord2map/facade_concrete 墙体内部，抬头是一片矩形黑区），
     // 在砌墙之前把与「室内空气盒」相交的轴对齐 world brush 原地切分掏空。
@@ -6983,7 +7206,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //   y=中心-41 平台边，实机只能走 17~27u 就停。把净空盒下探到地板盒底，先切掉室内一切
         //   既有平台/地面刷体，再由 shed 自己的地板盒唯一提供室内行走面，彻底消除共面重叠。
         z0: z0 - 24, z1: z1 - 2,
+        // 【R671】记录本间安全屋行走面顶标高，供细节层净空判定使用；clearAllDetail 为 true 时
+        // 连 0.8u 厚的斑马线覆盖层也裁掉（它会把 NAV 种子截在 489 顶面，是 c3 缺口直接肇事者）。
+        floorTop: z0 + 24,
+        clearAllDetail: roomDetailClearAll,
       };
+      roomClearBoxes.push({ ...C }); // 【R671】登记给后置细节层净空用
       // 一个 side 块里 plane 在前、material / lightmapscale 在后（VmfDoc.side 的固定顺序），一次抓齐
       const sideRe = /"plane"\s+"\(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\)"[\s\S]{0,400}?"material"\s+"([^"]+)"[\s\S]{0,400}?"lightmapscale"\s+"(\d+)"/g;
       const parseBox = (txt) => {
@@ -7048,6 +7276,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const z0 = Math.floor(groundMin(sx, sy, half, half)) - 4, z1 = z0 + hgt;
       // 【R399】先掏空室内空气盒范围内的既有墙体，再砌安全屋（顺序不能反：反了会把自己的墙也切掉）
       carveRoomInterior(sx, sy, z0, z1, half, th);
+      // 【R671】_c3 安全屋整屋登记为街具/残车禁摆区（含墙外沿，配 occAt2 的 pad 兜住模型半径）
+      if (roomDetailClearAll) safeRoomRects.push([sx - half, sy - half, sx + half, sy + half]);
       // 海岛安全屋是渔屋/船坞值班房：墙面换成码头木板，别让出生点变成城市砖房。
       // 【R619-M8】海岛安全屋木墙/地板/屋顶也改用自研 dock_wood，替换旧低清 wood_dock_pylon_01，整座渔屋统一质感
       const _shedWallMat = opt.island ? "coord2map/dock_wood"
@@ -7224,7 +7454,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           targetname: "checkpoint_landmark",
           origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 4)}`,
         });
-        // 【P2第1步】CHECKPOINT 打位唯一来源：引擎 PostCustomAnalysis 只按类名扫描
+                // 【P2第1步】CHECKPOINT 打位唯一来源：引擎 PostCustomAnalysis 只按类名扫描
         // info_changelevel，取其 WorldSpaceAABB 经 ForAllAreasOverlappingExtent 与区做重叠判定后
         // 由 CheckpointSetter 打 SPAWN_CHECKPOINT（terrornav.cpp:4857-4862；CheckpointSetter 4535）。
         // 注意：这条链路用的是 Extent::IsOverlapping（nav.h:214-219），X/Y/Z 三轴同时判定，
@@ -7402,10 +7632,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.metroStartLoadout = 4;
       } else {
         const _sz = H(startRoomCenter[0], startRoomCenter[1]) + 8;
-        doc.entity("weapon_smg_spawn", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
-        doc.entity("weapon_pumpshotgun_spawn", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
-        doc.entity("weapon_pistol_spawn", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
-        doc.entity("weapon_first_aid_kit_spawn", { origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0" });
+        // 【R671 实机拾取修复】CWeaponSpawn 的 m_itemCount 默认 0 太脆：主武器 spawner 会被 EF_NODRAW，
+        // 手枪 spawner 甚至在 Spawn 时被 UTIL_Remove；即使补写 count=1，实机逐件拾取仍有不稳定。
+        // 改用与 metro R661 相同的原生世界武器实体 weapon_smg / weapon_pumpshotgun / weapon_pistol，
+        // 直接生成可见可拾取的枪；急救包仍用带 Must Exist + count=1 的点 spawner。
+        doc.entity("weapon_smg", { origin: `${r2(_sx - 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pumpshotgun", { origin: `${r2(_sx + 80)} ${r2(_sy)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_pistol", { origin: `${r2(_sx)} ${r2(_sy - 80)} ${r2(_sz)}`, angles: "0 0 0" });
+        doc.entity("weapon_first_aid_kit_spawn", {
+          origin: `${r2(_sx)} ${r2(_sy + 80)} ${r2(_sz)}`, angles: "0 0 0", spawnflags: "2", count: "1",
+        });
       }
     }
     // 安全屋已无条件生成
@@ -8097,7 +8333,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.triggerOnce = (stats.triggerOnce || 0) + 1;
       };
       if (spots.length > 1) putTrigger(spots[Math.floor(spots.length / 2)]);
-      putTrigger(startRoomCenter || start);
+      // 【R671 出生房 NAV 缺口修复】出生房中心这个 trigger_once 没有任何输出/目标名，是空挂载点；
+      //   但它是 320×320×128 的 TOOLS/TOOLSTRIGGER 实体刷体，恰好罩住出生房 checkpoint_landmark
+      //   向上 55u 的 NAV 采样壳（FindGroundForNode 的 TraceHull 以 MASK_ZOMBIESOLID_BRUSHONLY 发射，
+      //   起始 hull 落在该实体刷体内即 allsolid，种子失效）。_c3 出生房被门槛与街道隔断、无法靠外侧
+      //   区域扩张进来，因此室内地板一个 area 都生不出。仅对 _c3 跳过这个空 trigger，保住 c1/c2 已验收哈希。
+      if (!roomDetailClearAll) putTrigger(startRoomCenter || start);
       stats.specEntities = opt.metro ? 2 : 12;
     }
 
@@ -8634,7 +8875,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     const _floorBottom = (opt.seed === 2003 && !opt.metro && !opt.island && !opt.farm && !opt.maze)
       ? "concrete/blend_concrete_01" : "TOOLS/TOOLSNODRAW";
     const floorMats = { top: pickGround("plaza"), side: opt.materialWall, bottom: _floorBottom };   // 【裁定11】地面改池选，避免整片单一材质
-    const occAt2 = (x, y, pad) => obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
+    const occAt2 = (x, y, pad) =>
+      obstacles.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad)
+      // 【R671】_c3 安全屋（含外扩 pad）视为禁摆区，后置街具/残车/杂物不得落进出生房
+      || safeRoomRects.some(([a, b, c, d]) => x >= a - pad && x <= c + pad && y >= b - pad && y <= d + pad);
 
     // 【R588 主代理裁定】现代高层屋顶：50° 四坡截顶冠（单笔刷 6 面，替代旧双坡两楔形 12 面/2 刷）。
     //   旧 50° 双坡在俯瞰实拍里像联排仓库/农舍人字顶，是“没有城市中心感”的首要视觉缺陷；
@@ -11555,6 +11799,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       inRegion, inBuilding, occFree, zoneSpec, u,
     });
   }
+  // 【R671】所有世界刷体/细节层生成完毕后，调用安全屋作用域登记的细节净空执行器，
+  //   把 func_detail 层侵入安全屋室内净空盒的旋转棱柱（c3 的 18u 高路缘/广场板）切掉并保留室外街景。
+  if (roomDetailCtx.carve) roomDetailCtx.carve();
   let vmfText = doc.toString();
   // 【R592】城市夜景灯光总闸：按 --night-light-scale 统一缩放 light/light_spot 的亮度分量（仅第 4 个数），
   //   颜色与 _distance 不动；_lightHDR "-1 -1 -1 1" 是 HDR 继承标记，不缩放。只作用于城市主题 night。
