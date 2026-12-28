@@ -25,6 +25,25 @@ const KEEP_SUPPLY_CLASSES = new Set([
   "weapon_first_aid_kit_spawn",
 ]);
 
+// 【R669】各类补给世界模型的 hull_min.z（从本机 pak01 VPK 内 MDL studiohdr 偏移 104 实读，单位 u，带符号）。
+// 贴地口径：origin.z = 可行走顶面 z - hull_min.z + 0.25（0.25u 防共面），
+// 让模型碰撞盒底面刚好落在真实路面/广场顶面上，而不是统一用 H+8 导致悬空或埋入路面。
+const SUPPLY_HULL_MIN_Z = {
+  weapon_ammo_spawn: -1.16,
+  weapon_first_aid_kit_spawn: -0.18,
+  weapon_pain_pills_spawn: -0.25,
+  weapon_adrenaline_spawn: -0.46,
+  weapon_pipe_bomb_spawn: -4.90,
+  weapon_molotov_spawn: -5.25,
+  weapon_autoshotgun: -2.29,
+  weapon_hunting_rifle: -1.89,
+  weapon_rifle_desert: -5.33,
+  weapon_smg_spawn: -5.60,
+  weapon_pumpshotgun_spawn: -3.04,
+  weapon_pistol_spawn: -1.92,
+};
+const SUPPLY_GROUND_EPS = 0.25;
+
 // 7 站固定补给：每站两件，同类站位沿路线法向左右交替，避免全部堆在同一侧。
 // 物品顺序即同站两件的展开顺序；spawnflags=2 表示 Must Exist（沿用 R661/R666 口径）。
 const STATIONS = [
@@ -71,6 +90,227 @@ function readOrigin(entityText) {
   const p = m[1].trim().split(/\s+/).map(Number);
   if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
   return { x: p[0], y: p[1], z: Number.isFinite(p[2]) ? p[2] : 0 };
+}
+
+// 【R669b】按模型名估算道具的水平占位半径（u）。道具不在 coord2map 的 occ 占位表里
+// （街景道具/车辆/花池多为后置点实体），若只查 occFree 会把补给放进报刊亭、垃圾桶、
+// 沙袋甚至车厢内部（R669 首轮静态邻近审计实测最小中心距仅 4.0u）。这里只做保守圆盘估算，
+// 宁可让补给换一个候选点，也不允许穿模。
+const PROP_RADIUS_RULES = [
+  [/props_vehicles\//i, 145],                         // 轿车/皮卡/警车：车身长边半对角线保守值
+  [/wood_pallet/i, 58],                               // 木托盘（含碎托盘堆）
+  [/concretebags/i, 62],                              // 沙袋堆
+  [/newspaper_dispensers/i, 46],                      // 报刊亭
+  [/garbage_can/i, 36],                               // 垃圾桶
+  [/dumpster/i, 90],                                  // 垃圾箱
+  [/highway_barrel/i, 32],                            // 公路油桶
+  [/oil_drum/i, 32],
+  [/orange_cone/i, 18],                               // 锥桶
+  [/firehydrant/i, 20],                               // 消防栓
+  [/mail_dropbox/i, 36],
+  [/electrical_box/i, 38],
+  [/street_lamp|trafficlight/i, 22],                  // 灯杆/信号灯杆
+  [/bollards_512/i, 96],                              // 一排防撞柱
+  [/barricade/i, 84],
+  [/planter001_128/i, 96],                            // 长花池
+  [/bench/i, 72],                                     // 长椅
+  [/shopping_cart/i, 40],
+  [/booth02/i, 84],
+  [/tire001/i, 26],
+  [/plasticcrate|static_crate_40/i, 32],
+  [/mall_big_plant|mall_bigleaves_plant/i, 62],       // 大型盆栽
+  [/urban_bush|mall_grass_bush/i, 46],                // 灌木
+  [/handrail/i, 48],
+  [/coffee_table/i, 50],
+  [/ac_outdoor/i, 40],
+  [/chair/i, 30],
+  [/computer_monitor/i, 18],
+];
+
+function propRadiusFor(model) {
+  // 返回模型保守占位半径；未列出的道具按 32u 小件处理，避免漏掉未知碰撞体。
+  for (const [rx, r] of PROP_RADIUS_RULES) if (rx.test(model)) return r;
+  return 32;
+}
+
+// 【R669b】扫描 doc.entities 里全部 prop_* 实体，产出带半径的占位圆盘表。
+// 只读取 classname/origin/model，不修改实体；func_detail 等刷体实体不在此列。
+function collectPropObstacles(doc) {
+  const out = [];
+  for (const e of doc.entities || []) {
+    const cls = readClass(e);
+    if (!cls.startsWith("prop_")) continue;
+    const origin = readOrigin(e);
+    if (!origin) continue;
+    const m = /"model"\s+"([^"]+)"/.exec(e);
+    const model = m ? m[1] : "";
+    out.push({ x: origin.x, y: origin.y, z: origin.z, r: propRadiusFor(model), model, cls });
+  }
+  return out;
+}
+
+// 【R669】从一段 VMF 文本中拆出全部 solid 块（用于 func_detail 实体内部刷体）。
+// 说明：VmfDoc.solids 只存 world 刷体，而 R603 之后的城市路面/广场大量刷体在 func_detail 里，
+// 只看 world 会漏掉真正可行走面，因此必须连同 doc.entities 中的 func_detail 一并解析。
+function extractSolidBlocks(text) {
+  const out = [];
+  const re = /^[ \t]*solid[ \t]*$/gm;
+  let m;
+  while ((m = re.exec(text))) {
+    const brace = text.indexOf("{", m.index + m[0].length);
+    if (brace < 0) break;
+    let depth = 0, end = -1;
+    for (let i = brace; i < text.length; i++) {
+      const c = text[i];
+      if (c === "{") depth++;
+      else if (c === "}") {
+        depth--;
+        if (depth === 0) { end = i + 1; break; }
+      }
+    }
+    if (end < 0) break;
+    out.push(text.slice(brace, end));
+    re.lastIndex = end;
+  }
+  return out;
+}
+
+// 【R669】解析一把刷子为平面半空间集合：外法向 n = -cross(p2-p1, p3-p1)（与 vmf.mjs 写出顺序一致）。
+// 同时记录面材质，供落点审计区分真实路面与装饰/工具面。
+function parseBrushPlanes(solidText) {
+  const planes = [];
+  const re = /"plane"\s+"\(([^)]+)\)\s+\(([^)]+)\)\s+\(([^)]+)\)"[\s\S]{0,240}?"material"\s+"([^"]+)"/g;
+  let m;
+  while ((m = re.exec(solidText))) {
+    const a = m[1].trim().split(/\s+/).map(Number);
+    const b = m[2].trim().split(/\s+/).map(Number);
+    const c = m[3].trim().split(/\s+/).map(Number);
+    if (a.length < 3 || b.length < 3 || c.length < 3) continue;
+    if (![...a, ...b, ...c].every(Number.isFinite)) continue;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz);
+    if (L < 1e-9) continue;
+    // VMF 平面三点顺序使叉积朝内，取反得到外法向；点位于所有外法向平面负侧即刷体内部。
+    nx = -nx / L; ny = -ny / L; nz = -nz / L;
+    planes.push({ px: a[0], py: a[1], pz: a[2], nx, ny, nz, mat: m[4] });
+  }
+  if (planes.length < 4) return null;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (const p of planes) {
+    if (p.px < x0) x0 = p.px; if (p.px > x1) x1 = p.px;
+    if (p.py < y0) y0 = p.py; if (p.py > y1) y1 = p.py;
+    if (p.pz < z0) z0 = p.pz; if (p.pz > z1) z1 = p.pz;
+  }
+  return { planes, x0, y0, z0, x1, y1, z1 };
+}
+
+// 【R669】构建全图刷体表（world + func_detail），只在每次补给落点抬升时构建一次。
+function collectDocSolids(doc) {
+  const solids = [];
+  const take = (txt) => {
+    const b = parseBrushPlanes(txt);
+    if (b) solids.push(b);
+  };
+  for (const s of doc.solids || []) take(s);
+  for (const e of doc.entities || []) {
+    if (!/^[ \t]*solid[ \t]*$/m.test(e)) continue;
+    for (const sb of extractSolidBlocks(e)) take(sb);
+  }
+  return solids;
+}
+
+// 【R669】判断点是否在刷体内部（外法向半空间交集，容差 1u 抵消浮点误差）。
+function pointInsideBrush(b, x, y, z) {
+  for (const p of b.planes) {
+    const d = p.nx * (x - p.px) + p.ny * (y - p.py) + p.nz * (z - p.pz);
+    if (d > 1.0) return false;
+  }
+  return true;
+}
+
+// 【R669】查询 (x,y) 处、高度落在 [zLo,zHi] 内的最高上表面，返回 { z, mat } 或 null。
+function topSurfaceInRange(solids, x, y, zLo, zHi) {
+  let best = null;
+  for (const b of solids) {
+    if (x < b.x0 - 1 || x > b.x1 + 1 || y < b.y0 - 1 || y > b.y1 + 1) continue;
+    if (b.z1 + 1 < zLo || b.z0 - 1 > zHi) continue;
+    for (const p of b.planes) {
+      if (p.nz <= 1e-4) continue; // 只考虑朝上的顶面
+      const z = p.pz - (p.nx * (x - p.px) + p.ny * (y - p.py)) / p.nz;
+      if (z < zLo || z > zHi) continue;
+      if (!pointInsideBrush(b, x, y, z)) continue;
+      if (!best || z > best.z) best = { z, mat: p.mat };
+    }
+  }
+  return best;
+}
+
+// 【R669】补给实体统一竖向拍面：
+// 1) 不改变任何 XY、站点顺序、随机流、刷体、灯光与实体 id；
+// 2) 若 origin 被最终路面/高架广场/斑马线刷体盖住（上方 0~64u 内有顶面），取该真实顶面；
+// 3) 否则取 origin 下方 128u 内最高顶面（如屋顶急救包，按真实楼板高度贴地而不是悬空 8u）；
+// 4) 目标高度 = 真实顶面 - 模型 hull_min.z + 0.25u，按类贴地而非一律 top+8；
+// 5) 找不到上下表面的保持原状并记入 unresolved，绝不猜坐标。
+function snapUrbanSupplyEntities(doc) {
+  const solids = collectDocSolids(doc);
+  const adjusted = [];
+  const unchanged = [];
+  const unresolved = [];
+  let scanned = 0;
+  for (let i = 0; i < doc.entities.length; i++) {
+    const e = doc.entities[i];
+    const cls = readClass(e);
+    // 只处理已知贴地偏移的 weapon_* 补给；其他点实体一律不动。
+    if (!(cls in SUPPLY_HULL_MIN_Z)) continue;
+    const origin = readOrigin(e);
+    if (!origin) continue;
+    const m = /"origin"\s+"([^"]+)"/.exec(e);
+    if (!m) continue;
+    scanned++;
+    const hullMin = SUPPLY_HULL_MIN_Z[cls];
+    // 先查 origin 上方 64u 内是否有刷体顶面（埋地/埋入高架广场），再查下方 128u 内最高面。
+    let surf = topSurfaceInRange(solids, origin.x, origin.y, origin.z + 0.05, origin.z + 64);
+    if (!surf) surf = topSurfaceInRange(solids, origin.x, origin.y, origin.z - 128, origin.z + 0.05);
+    if (!surf) {
+      unresolved.push({ cls, x: origin.x, y: origin.y, z: origin.z });
+      continue;
+    }
+    const toZ = Math.round((surf.z - hullMin + SUPPLY_GROUND_EPS) * 100) / 100;
+    const deltaZ = Math.round((toZ - origin.z) * 100) / 100;
+    const rec = {
+      cls,
+      x: Math.round(origin.x * 100) / 100,
+      y: Math.round(origin.y * 100) / 100,
+      from_z: Math.round(origin.z * 100) / 100,
+      to_z: toZ,
+      surface_z: Math.round(surf.z * 100) / 100,
+      hull_min_z: hullMin,
+      offset_above_surface: Math.round((toZ - surf.z) * 100) / 100,
+      delta_z: deltaZ,
+      surface_material: surf.mat,
+    };
+    if (Math.abs(deltaZ) <= 0.05) {
+      unchanged.push(rec);
+      continue;
+    }
+    const bits = m[1].trim().split(/\s+/);
+    bits[2] = String(toZ);
+    doc.entities[i] = e.replace(m[0], `"origin" "${bits.slice(0, 3).join(" ")}"`);
+    adjusted.push(rec);
+  }
+  return {
+    scanned,
+    adjusted_count: adjusted.length,
+    unchanged_count: unchanged.length,
+    unresolved_count: unresolved.length,
+    items: adjusted,
+    unchanged,
+    unresolved,
+  };
 }
 
 function buildRoute(routePts, startIdx = 0) {
@@ -130,7 +370,9 @@ function findSpot(pt, ctx, stationIdx, itemIdx, existingPts) {
   const firstSide = stationIdx % 2 === 0 ? 1 : -1;
   const sideOrder = [firstSide, -firstSide];
   const offBase = Math.min(175, pref + itemIdx * 42);
-  const offs = [offBase, Math.max(70, pref * 0.65) + itemIdx * 34, 72 + itemIdx * 30, 120, 165, 0, 45];
+  // 【R669b】offset=0（道路中心/车道中线）从原第 6 位挪到末位：只有在两侧 45~165u
+  // 全部被占时才允许落中线，避免道具避让触发后直接把补给塞到车道中央。
+  const offs = [offBase, Math.max(70, pref * 0.65) + itemIdx * 34, 72 + itemIdx * 30, 120, 165, 45, 0];
   const alongs = [0, 42, -42, 84, -84, 120, -120];
   const diag = { candidates: 0, out_region: 0, in_building: 0, occupied: 0, too_close: 0, bad_z: 0, fallback_used: false };
   const tooClose = (x, y) => {
@@ -163,7 +405,10 @@ function findSpot(pt, ctx, stationIdx, itemIdx, existingPts) {
   }
   // 第二层：兜底落点。城市中心塔基广场登记的是大块预留 AABB（含可行走街面），
   // 会被 inBuilding 整块判占；沿街中心两侧只查可玩区与道具占用，仍避开已放置补给。
-  const fbOffs = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150];
+  // 【R669b】兜底层顺序修正：先试道路中线两侧 ±30~±180（由近及远），把 offset=0 的车道中心
+  // 挪到最后；R669b 实测 fbOffs 原来以 0 开头，道具避让一旦触发就优先把补给放到路中央，
+  // 使 c3 中线落点从 4 件涨到 7 件。车道中心只作最后兜底，与"不占车道"的落点原则一致。
+  const fbOffs = [30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180, -180, 0];
   const fbAlongs = [0, 40, -40, 80, -80];
   for (const al of fbAlongs) {
     for (const off of fbOffs) {
@@ -185,11 +430,37 @@ function findSpot(pt, ctx, stationIdx, itemIdx, existingPts) {
     const x = pt.x + pt.ux * al;
     const y = pt.y + pt.uy * al;
     if (!inRegion([x, y])) { diag.out_region++; continue; }
+    if (!occFree(x, y, 22)) { diag.occupied++; continue; }
     if (tooClose(x, y)) { diag.too_close++; continue; }
     const z = H(x, y) + 8;
     if (!Number.isFinite(z)) { diag.bad_z++; continue; }
     diag.fallback_used = true;
     return { spot: { x, y, z, offset: 0, along: al }, diag };
+  }
+  // 【R669b】第四层：道具密集街口网格兜底。当三层候选都被后置道具圆盘占满
+  // （R669b 实测 c2 站 4 弹药 158 个候选全被占）时，在站点周围 320u 内按 25u 网格
+  // 由近到远搜索第一个合规点，保证 7 站 14 件不因街景道具而缺件。
+  const gridStep = 25, gridMax = 320;
+  const gridCands = [];
+  for (let gx = -gridMax; gx <= gridMax; gx += gridStep) {
+    for (let gy = -gridMax; gy <= gridMax; gy += gridStep) {
+      const d = Math.hypot(gx, gy);
+      if (d > 1 && d <= gridMax) gridCands.push({ gx, gy, d });
+    }
+  }
+  gridCands.sort((a, b) => a.d - b.d || a.gx - b.gx || a.gy - b.gy);
+  for (const c of gridCands) {
+    diag.candidates++;
+    const x = pt.x + c.gx, y = pt.y + c.gy;
+    if (!inRegion([x, y])) { diag.out_region++; continue; }
+    if (!occFree(x, y, 22)) { diag.occupied++; continue; }
+    if (tooClose(x, y)) { diag.too_close++; continue; }
+    const z = H(x, y) + 8;
+    if (!Number.isFinite(z)) { diag.bad_z++; continue; }
+    diag.fallback_used = true;
+    const off = c.gx * nx + c.gy * ny; // 投影到路线法向/切向，保持站点统计可读
+    const al = c.gx * pt.ux + c.gy * pt.uy;
+    return { spot: { x, y, z, offset: Number(off.toFixed(1)), along: Number(al.toFixed(1)) }, diag };
   }
   return { spot: null, diag };
 }
@@ -252,6 +523,22 @@ export function applyUrbanSupplyPlan(doc, ctx) {
     }
     return null;
   };
+  // 【R669b】把后置街景道具接入占位判定：先查原 occ 表，再查带半径的道具圆盘；
+  // 这样 findSpot 三层候选（含兜底层）都会避开报刊亭/车辆/花池等真实碰撞体。
+  const propObs = collectPropObstacles(doc);
+  let propRejectCandidates = 0;
+  const baseOccFree = ctx.occFree;
+  const propAwareOccFree = (x, y, r) => {
+    if (!baseOccFree(x, y, r)) return false;
+    const zRef = ctx.H(x, y) + 8;
+    const rp = Math.max(r, 38); // 兜底层 r=22 也强制保留 38u 玩家/武器活动半宽
+    for (const p of propObs) {
+      if (Math.abs(p.z - zRef) > 180) continue; // 只比较同一高度层的道具（±180u）
+      if (Math.hypot(p.x - x, p.y - y) < p.r + rp) { propRejectCandidates++; return false; }
+    }
+    return true;
+  };
+  const spotCtx = { ...ctx, occFree: propAwareOccFree };
   const added = [];
   const missing = [];
   for (let si = 0; si < STATIONS.length; si++) {
@@ -267,7 +554,7 @@ export function applyUrbanSupplyPlan(doc, ctx) {
     const fracShift = picked ? picked.shift : 0;
     const yaw = (Math.atan2(pt.uy, pt.ux) * 180 / Math.PI).toFixed(1);
     for (let k = 0; k < st.items.length; k++) {
-      const found = findSpot(pt, ctx, si, k, existingPts);
+      const found = findSpot(pt, spotCtx, si, k, existingPts);
       const spot = found.spot;
       if (!spot) {
         missing.push({
@@ -298,6 +585,14 @@ export function applyUrbanSupplyPlan(doc, ctx) {
     }
   }
 
+  // 2.5【R669】统一把全部 weapon_* 补给竖向拍到真实顶面：按模型 hull_min 逐类贴地，
+  // 解决 R668 全图补给埋入 ROAD_LIFT(20) 路面 / 高架广场 32u 的穿模问题；只改 origin 的 z。
+  const snap = snapUrbanSupplyEntities(doc);
+  for (const a of added) {
+    const hit = snap.items.find((it) => Math.abs(it.x - a.x) <= 0.02 && Math.abs(it.y - a.y) <= 0.02);
+    if (hit) a.z = hit.to_z;
+  }
+
   // 3) 写入统计，方便审计脚本核对数量、落点与避让信息
   const counts = {};
   for (const a of added) counts[a.cls] = (counts[a.cls] || 0) + 1;
@@ -319,6 +614,22 @@ export function applyUrbanSupplyPlan(doc, ctx) {
     added_by_class: counts,
     stations: added,
     start_loadout: 4, // 起点安全屋原有 3 枪 + 1 急救包保留（另保留关卡急救包）
+    // 【R669b】道具占位避让审计：索引的 prop_* 数量与因贴近道具被拒的候选点数
+    prop_avoidance: {
+      props_indexed: propObs.length,
+      reject_candidates: propRejectCandidates,
+    },
+    // 【R669】竖向拍面审计：adjusted_count 为修正过 z 的补给数（含埋地抬升与屋顶悬空下调），
+    // unchanged 为已正确贴地的，unresolved 为上下都找不到顶面的（应为 0）。
+    surface_snap: {
+      scanned: snap.scanned,
+      adjusted_count: snap.adjusted_count,
+      unchanged_count: snap.unchanged_count,
+      unresolved_count: snap.unresolved_count,
+      items: snap.items,
+      unchanged: snap.unchanged,
+      unresolved: snap.unresolved,
+    },
   };
   if (stats) stats.urbanSupplyPlan = out;
   return out;
