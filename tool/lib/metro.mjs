@@ -663,12 +663,33 @@ export function buildMetroNetwork(ctx) {
             const _rx0 = hx - HW + 36, _rx1 = hx + HW - 36;
             for (const _bs of [-1, 1]) {
               const _by = hy + _bs * (PF + 80);
+              // 【R663 第三处修复】站台安全栏避让安全屋出口：
+              //   实机 c1 终点门打开后，窗口玻璃栏板 y≈2757.64 横在门外约 41u，玩家跨完桥接台阶
+              //   直接撞上栏板（碰撞停 y≈2781.67，z 已到平台 -721）。这里把落在安全屋南北墙外
+              //   0~120u 门廊带内的栏杆线，在安全屋中心 x 处并入 120u 宽开口（门洞净宽 56，
+              //   立柱落在门垛外），与车门/楼梯口一起按区间合并后切分栏板。
+              const _rawOpen = _openings.map(([ox, ow]) => [hx + ox - ow / 2, hx + ox + ow / 2]);
+              for (const _r of _shelterRects) {
+                const _scx = (_r.x0 + _r.x1) / 2;
+                if (_scx < _rx0 || _scx > _rx1) continue;
+                const _dS = _r.y0 - _by; // 栏杆线在安全屋南墙外（南墙 y0 比栏杆 y 大，正值向南出屋）
+                const _dN = _by - _r.y1; // 栏杆线在安全屋北墙外（正值向北出屋）
+                if ((_dS > -4 && _dS < 120) || (_dN > -4 && _dN < 120)) {
+                  _rawOpen.push([_scx - 60, _scx + 60]);
+                }
+              }
+              _rawOpen.sort((a, b) => a[0] - b[0]);
+              const _openRanges = [];
+              for (const [_a, _b] of _rawOpen) {
+                const _last = _openRanges[_openRanges.length - 1];
+                if (_last && _a <= _last[1] + 0.01) _last[1] = Math.max(_last[1], _b);
+                else _openRanges.push([_a, _b]);
+              }
               let _cur = _rx0;
               // 栏端立柱
               doc.box(_rx0, _by - 8, _z0, _rx0 + 14, _by + 8, _z0 + 52, mRail);
               doc.box(_rx1 - 14, _by - 8, _z0, _rx1, _by + 8, _z0 + 52, mRail);
-              for (const [ox, ow] of _openings) {
-                const _g0 = hx + ox - ow / 2, _g1 = hx + ox + ow / 2;
+              for (const [_g0, _g1] of _openRanges) {
                 if (_g0 - _cur > 8) {
                   doc.box(_cur, _by - 2, _z0 + 2, _g0, _by + 2, _z0 + 40, mRailGlass);
                   doc.box(_cur, _by - 7, _z0 + 40, _g0, _by + 7, _z0 + 47, mRail);

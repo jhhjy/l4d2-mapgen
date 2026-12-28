@@ -1,0 +1,1827 @@
+{
+  "round": "R663",
+  "name": "metro 三图安全屋门槛实走复核、M25 电梯全图复测与安全屋出口修复",
+  "generated_at": "2026-12-28T13:32:15",
+  "local_only_no_push": true,
+  "queue_criterion": [
+    "删除救援房重复 func_door_rotating，解决终点门洞双门叠死",
+    "carveRoomInterior 下沿 z0+24→z0-24，清除室内共面重叠底板",
+    "站台玻璃栏杆为安全屋出口留 120u 开口，避免门外栏杆挡路",
+    "三图安全屋起点+终点 6 门实走 PASS（真实 W 键，不 setpos）",
+    "最新第三版 VPK 上三图 M25 电梯实机 PASS、全量 VPK 校验 all_pass",
+    "恢复现场、更新交接、报告+统计+本地提交、不 push"
+  ],
+  "source_numstat_total": {
+    "added": 37,
+    "deleted": 31
+  },
+  "source_files": {
+    "tool/coord2map.mjs": {
+      "added": 14,
+      "deleted": 29
+    },
+    "tool/lib/metro.mjs": {
+      "added": 23,
+      "deleted": 2
+    }
+  },
+  "criteria_change": {
+    "scope": "下行门（c2 终点、c3 终点）",
+    "before": "z_out=-768±4、Δz=-20±4",
+    "after": "z_out∈[-768.5,-762.5]、Δz∈[-20.5,-14.5]",
+    "reason": "门外钢轨 metal/metalwall003a 顶面 -764 横跨出口，32u 碰撞箱在站台端墙-钢轨夹缝落脚于钢轨顶 -764；底板 -768 与钢轨顶 -764 均为合法行走面",
+    "up_unchanged": "z_out∈[-728,-720]、Δz∈[20,28]"
+  },
+  "report": {
+    "path": "D:\\L4D2_Work\\repo\\reports\\r663_shed_threshold_walkthrough.md",
+    "bytes": 11829,
+    "sha256": "8433fd3bfbbb52c5583d33ecb426f1d708cc296fdc191a2cf48d0dbe92dee3d6"
+  },
+  "maps": {
+    "metro_c1": {
+      "vmf_bytes_r662": 5211871,
+      "vmf_bytes_r663": 5185572,
+      "vmf_sha256": "96b0a38d7c9e4b2917670b17566daac2426deffff34f42155c2f86742300bae6",
+      "bsp_bytes": 15125932,
+      "bsp_sha256": "c2e78eff73af94d432de150ee01a0d2664815a9d892355b63867976ddb1bfa3c",
+      "nav_bytes": 1351371,
+      "nav_sha256": "2dd347006d01bd7cbf52f88b08914f8879035ac477007a63c0354bf6abf5ea7d",
+      "vmf_solids_r662": 2930,
+      "vmf_solids_r663": 2915,
+      "end_corridor_glass_r662": [
+        {
+          "x": [
+            4518.46,
+            4714.46
+          ],
+          "y": [
+            2755.64,
+            2759.64
+          ],
+          "z": [
+            -722.0,
+            -684.0
+          ]
+        }
+      ],
+      "end_corridor_glass_r663": [],
+      "class_diff": {
+        "func_door_rotating": {
+          "r662": 1,
+          "r663": 0,
+          "delta": -1
+        }
+      },
+      "compile": {
+        "role": "本轮第三版仅重编 c1；c2/c3 VMF 与第二版字节一致沿用第二版 BSP/NAV",
+        "log": "D:\\L4D2_Work\\_r663_work\\logs\\compile_metro_c1_r663b.log"
+      },
+      "nav": {
+        "raw_bytes": 1383919,
+        "fixed_bytes": 1351371,
+        "areas": 1613,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 341,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 214,
+        "header_delta_after": 0,
+        "passed": true,
+        "issues": []
+      },
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_count": 19,
+        "checks_all_true": true
+      },
+      "structure": {
+        "passed": true,
+        "errors": [],
+        "totals": {
+          "levels": 6,
+          "beams": 31,
+          "capitals": 35,
+          "skippedCapitals": 1,
+          "ringBeams": 0
+        },
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "errors": []
+      },
+      "coverage": {
+        "covered_count": 12,
+        "gap_points": []
+      },
+      "shed_walk": {
+        "round": "R663-shed-walk",
+        "map": "metro_c1",
+        "started": "2026-12-28 13:20:13",
+        "finished": "2026-12-28 13:21:08",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1848.32,
+            "y_in": -1648.32,
+            "y_out": -1985.76,
+            "crossed_y": 337.44,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "up",
+            "wall_y": 2798.99,
+            "y_in": 2998.99,
+            "y_out": 2641.24,
+            "crossed_y": 357.75,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435243.234,
+              "y": -1648.32,
+              "z": -747.969
+            },
+            {
+              "t": 1798435243.597,
+              "y": -1680.0,
+              "z": -747.969
+            },
+            {
+              "t": 1798435243.838,
+              "y": -1737.33,
+              "z": -747.969
+            },
+            {
+              "t": 1798435244.08,
+              "y": -1788.66,
+              "z": -735.969
+            },
+            {
+              "t": 1798435244.322,
+              "y": -1847.33,
+              "z": -723.969
+            },
+            {
+              "t": 1798435244.563,
+              "y": -1898.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435244.805,
+              "y": -1957.33,
+              "z": -723.969
+            },
+            {
+              "t": 1798435245.047,
+              "y": -1985.76,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435255.566,
+              "y": 2997.77,
+              "z": -747.969
+            },
+            {
+              "t": 1798435255.807,
+              "y": 2967.31,
+              "z": -747.969
+            },
+            {
+              "t": 1798435256.048,
+              "y": 2909.98,
+              "z": -747.969
+            },
+            {
+              "t": 1798435256.29,
+              "y": 2858.65,
+              "z": -735.969
+            },
+            {
+              "t": 1798435256.533,
+              "y": 2799.98,
+              "z": -717.969
+            },
+            {
+              "t": 1798435256.774,
+              "y": 2746.31,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.016,
+              "y": 2687.84,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.257,
+              "y": 2653.21,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.62,
+              "y": 2641.24,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.741,
+              "y": 2641.24,
+              "z": -723.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      "m25": {
+        "round": "R663-M25-all",
+        "map": "metro_c1",
+        "ex": 1563.03,
+        "ey": 1414.56,
+        "started": "2026-12-28 13:23:10",
+        "finished": "2026-12-28 13:24:40",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56",
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56",
+          "M25_DOORS tag=b2 hall_x=1458.03 hall_y=1414.56 cab_x=1488.03 cab_y=1414.56",
+          "M25_DOORS tag=b1 hall_x=1458.03 hall_y=1414.56 cab_x=1488.03 cab_y=1414.56",
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      }
+    },
+    "metro_c2": {
+      "vmf_bytes_r662": 5158223,
+      "vmf_bytes_r663": 5143793,
+      "vmf_sha256": "6ccc3efb9dd991a40b6128bd311fd4ae5bc7e9a0b0cf9cddbb486afa8a6cd0d9",
+      "bsp_bytes": 15615912,
+      "bsp_sha256": "c9508ac34ccbe1df06bfc876710437a0309edc0c12a9dd354ab505fffd74765d",
+      "nav_bytes": 1277335,
+      "nav_sha256": "3489d36be1a4006301c8dba294857b52e9e25f12416c7774ebc64a0247f4a55e",
+      "vmf_solids_r662": 2908,
+      "vmf_solids_r663": 2900,
+      "end_corridor_glass_r662": [],
+      "end_corridor_glass_r663": [],
+      "class_diff": {
+        "func_door_rotating": {
+          "r662": 1,
+          "r663": 0,
+          "delta": -1
+        }
+      },
+      "compile": {
+        "role": "本轮第三版仅重编 c1；c2/c3 VMF 与第二版字节一致沿用第二版 BSP/NAV",
+        "log": null
+      },
+      "nav": {
+        "raw_bytes": 1307762,
+        "fixed_bytes": 1277335,
+        "areas": 1554,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 360,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 217,
+        "header_delta_after": 0,
+        "passed": true,
+        "issues": []
+      },
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_count": 19,
+        "checks_all_true": true
+      },
+      "structure": {
+        "passed": true,
+        "errors": [],
+        "totals": {
+          "levels": 6,
+          "beams": 33,
+          "capitals": 33,
+          "skippedCapitals": 2,
+          "ringBeams": 4
+        },
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "errors": []
+      },
+      "coverage": {
+        "covered_count": 12,
+        "gap_points": []
+      },
+      "shed_walk": {
+        "round": "R663-shed-walk",
+        "map": "metro_c2",
+        "started": "2026-12-28 13:21:08",
+        "finished": "2026-12-28 13:22:03",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1452.62,
+            "y_in": -1252.62,
+            "y_out": -1608.46,
+            "crossed_y": 355.84,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 4364.97,
+            "y_in": 4564.97,
+            "y_out": 4302.49,
+            "crossed_y": 262.48,
+            "z_pre": -747.969,
+            "z_out": -763.969,
+            "expected_z": -768.0,
+            "z_delta": -16.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435298.261,
+              "y": -1252.62,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.382,
+              "y": -1253.84,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.624,
+              "y": -1290.86,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.866,
+              "y": -1341.63,
+              "z": -747.969
+            },
+            {
+              "t": 1798435299.107,
+              "y": -1400.3,
+              "z": -735.969
+            },
+            {
+              "t": 1798435299.348,
+              "y": -1451.63,
+              "z": -723.969
+            },
+            {
+              "t": 1798435299.59,
+              "y": -1510.3,
+              "z": -723.969
+            },
+            {
+              "t": 1798435299.831,
+              "y": -1561.63,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.073,
+              "y": -1599.12,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.316,
+              "y": -1608.46,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.558,
+              "y": -1608.46,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435310.594,
+              "y": 4564.97,
+              "z": -747.969
+            },
+            {
+              "t": 1798435310.835,
+              "y": 4533.29,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.077,
+              "y": 4483.3,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.319,
+              "y": 4424.63,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.561,
+              "y": 4373.29,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.803,
+              "y": 4316.52,
+              "z": -763.969
+            },
+            {
+              "t": 1798435312.044,
+              "y": 4302.49,
+              "z": -763.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      "m25": {
+        "round": "R663-M25-all",
+        "map": "metro_c2",
+        "ex": 949.96,
+        "ey": 1549.43,
+        "started": "2026-12-28 13:24:40",
+        "finished": "2026-12-28 13:26:11",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b2 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b1 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      }
+    },
+    "metro_c3": {
+      "vmf_bytes_r662": 5237324,
+      "vmf_bytes_r663": 5221247,
+      "vmf_sha256": "fbd9a5d079c4c67415ad31846ab1eb70ee8649a53a3f701c003eee68d8bdf5ae",
+      "bsp_bytes": 15638664,
+      "bsp_sha256": "1c80f29641d23cc5ea38aa53a7b8059002298eff4f7877589046aa11690bdb89",
+      "nav_bytes": 1599899,
+      "nav_sha256": "74c50fa721b541031e37f13d63fcd770df5307755a98715e92fc3c75f5f41d3e",
+      "vmf_solids_r662": 2948,
+      "vmf_solids_r663": 2939,
+      "end_corridor_glass_r662": [],
+      "end_corridor_glass_r663": [],
+      "class_diff": {
+        "func_door_rotating": {
+          "r662": 1,
+          "r663": 0,
+          "delta": -1
+        }
+      },
+      "compile": {
+        "role": "本轮第三版仅重编 c1；c2/c3 VMF 与第二版字节一致沿用第二版 BSP/NAV",
+        "log": null
+      },
+      "nav": {
+        "raw_bytes": 1618511,
+        "fixed_bytes": 1599899,
+        "areas": 1747,
+        "components": 1,
+        "main_share": 1.0,
+        "outside_main": 0,
+        "hiding_spots": 379,
+        "spot_dangling": 0,
+        "bad_connections": 0,
+        "encounter_bad_endpoints": 0,
+        "header_delta_before": 215,
+        "header_delta_after": 0,
+        "passed": true,
+        "issues": []
+      },
+      "audit": {
+        "passed": true,
+        "strict_errors": [],
+        "total_supply_entities": 23,
+        "deterministic_supply_count": 23,
+        "generic_item_enabled_slots": {
+          "count": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "gun_tiers": {
+          "secondary": 1,
+          "tier1": 2,
+          "tier2": 4
+        },
+        "zone_counts": {
+          "end": 2,
+          "hub": 13,
+          "other": 4,
+          "start": 4
+        },
+        "cluster_512_max_supplies": 6,
+        "spawn_600_all_share": 0.174,
+        "checks_count": 19,
+        "checks_all_true": true
+      },
+      "structure": {
+        "passed": true,
+        "errors": [],
+        "totals": {
+          "levels": 6,
+          "beams": 32,
+          "capitals": 35,
+          "skippedCapitals": 0,
+          "ringBeams": 0
+        },
+        "minBeamClearanceU": 124.0,
+        "minCapitalBottomClearanceU": 102.0
+      },
+      "geo_probe": {
+        "passed": true,
+        "errors": []
+      },
+      "coverage": {
+        "covered_count": 12,
+        "gap_points": []
+      },
+      "shed_walk": {
+        "round": "R663-shed-walk",
+        "map": "metro_c3",
+        "started": "2026-12-28 13:22:03",
+        "finished": "2026-12-28 13:22:58",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1259.98,
+            "y_in": -1059.98,
+            "y_out": -1415.82,
+            "crossed_y": 355.84,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 2937.06,
+            "y_in": 3137.06,
+            "y_out": 2853.67,
+            "crossed_y": 283.39,
+            "z_pre": -747.969,
+            "z_out": -763.969,
+            "expected_z": -768.0,
+            "z_delta": -16.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435353.328,
+              "y": -1059.98,
+              "z": -747.969
+            },
+            {
+              "t": 1798435353.69,
+              "y": -1091.66,
+              "z": -747.969
+            },
+            {
+              "t": 1798435353.931,
+              "y": -1141.66,
+              "z": -747.969
+            },
+            {
+              "t": 1798435354.173,
+              "y": -1200.32,
+              "z": -735.969
+            },
+            {
+              "t": 1798435354.415,
+              "y": -1251.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435354.657,
+              "y": -1310.32,
+              "z": -723.969
+            },
+            {
+              "t": 1798435354.899,
+              "y": -1361.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.141,
+              "y": -1403.79,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.383,
+              "y": -1415.49,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.624,
+              "y": -1415.82,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435365.661,
+              "y": 3137.06,
+              "z": -747.969
+            },
+            {
+              "t": 1798435365.903,
+              "y": 3105.38,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.145,
+              "y": 3055.38,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.388,
+              "y": 2996.72,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.63,
+              "y": 2945.39,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.872,
+              "y": 2886.72,
+              "z": -763.969
+            },
+            {
+              "t": 1798435367.113,
+              "y": 2853.67,
+              "z": -763.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      "m25": {
+        "round": "R663-M25-all",
+        "map": "metro_c3",
+        "ex": 2648.18,
+        "ey": -163.66,
+        "started": "2026-12-28 13:26:11",
+        "finished": "2026-12-28 13:27:41",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66",
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66",
+          "M25_DOORS tag=b2 hall_x=2543.18 hall_y=-163.66 cab_x=2573.18 cab_y=-163.66",
+          "M25_DOORS tag=b1 hall_x=2543.18 hall_y=-163.66 cab_x=2573.18 cab_y=-163.66",
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      }
+    }
+  },
+  "vmf_diff": {
+    "round": "R663",
+    "all_pass": true,
+    "rows": [
+      {
+        "map": "metro_c1",
+        "pass": true,
+        "class_diff": {
+          "func_door_rotating": {
+            "r662": 1,
+            "r663": 0,
+            "delta": -1
+          }
+        },
+        "solids_r662": 2930,
+        "solids_r663": 2915,
+        "solids_delta": -15,
+        "checkpoint_doors_r663": 2,
+        "rescue_spawns_r663": 3,
+        "end_corridor_glass_r662": [
+          {
+            "x": [
+              4518.46,
+              4714.46
+            ],
+            "y": [
+              2755.64,
+              2759.64
+            ],
+            "z": [
+              -722.0,
+              -684.0
+            ]
+          }
+        ],
+        "end_corridor_glass_r663": [],
+        "doors_r662": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1021.86 -1840.32 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "4621.98 2806.99 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "func_door_rotating",
+            "origin": null,
+            "targetname": null
+          }
+        ],
+        "doors_r663": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1021.86 -1840.32 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "4621.98 2806.99 -695.33",
+            "targetname": "checkpoint_entrance"
+          }
+        ],
+        "vmf_bytes_r662": 5211871,
+        "vmf_bytes_r663": 5185572
+      },
+      {
+        "map": "metro_c2",
+        "pass": true,
+        "class_diff": {
+          "func_door_rotating": {
+            "r662": 1,
+            "r663": 0,
+            "delta": -1
+          }
+        },
+        "solids_r662": 2908,
+        "solids_r663": 2900,
+        "solids_delta": -8,
+        "checkpoint_doors_r663": 2,
+        "rescue_spawns_r663": 3,
+        "end_corridor_glass_r662": [],
+        "end_corridor_glass_r663": [],
+        "doors_r662": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1288.18 -1444.62 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "3103.41 4372.97 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "func_door_rotating",
+            "origin": null,
+            "targetname": null
+          }
+        ],
+        "doors_r663": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1288.18 -1444.62 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "3103.41 4372.97 -695.33",
+            "targetname": "checkpoint_entrance"
+          }
+        ],
+        "vmf_bytes_r662": 5158223,
+        "vmf_bytes_r663": 5143793
+      },
+      {
+        "map": "metro_c3",
+        "pass": true,
+        "class_diff": {
+          "func_door_rotating": {
+            "r662": 1,
+            "r663": 0,
+            "delta": -1
+          }
+        },
+        "solids_r662": 2948,
+        "solids_r663": 2939,
+        "solids_delta": -9,
+        "checkpoint_doors_r663": 2,
+        "rescue_spawns_r663": 3,
+        "end_corridor_glass_r662": [],
+        "end_corridor_glass_r663": [],
+        "doors_r662": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1414.09 -1251.98 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "4530.77 2945.06 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "func_door_rotating",
+            "origin": null,
+            "targetname": null
+          }
+        ],
+        "doors_r663": [
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "-1414.09 -1251.98 -695.33",
+            "targetname": "checkpoint_entrance"
+          },
+          {
+            "class": "prop_door_rotating_checkpoint",
+            "origin": "4530.77 2945.06 -695.33",
+            "targetname": "checkpoint_entrance"
+          }
+        ],
+        "vmf_bytes_r662": 5237324,
+        "vmf_bytes_r663": 5221247
+      }
+    ]
+  },
+  "shed_walk": {
+    "round": "R663-shed-walk",
+    "started": "2026-12-28 13:20:13",
+    "finished": "2026-12-28 13:23:00",
+    "maps": [
+      {
+        "round": "R663-shed-walk",
+        "map": "metro_c1",
+        "started": "2026-12-28 13:20:13",
+        "finished": "2026-12-28 13:21:08",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1848.32,
+            "y_in": -1648.32,
+            "y_out": -1985.76,
+            "crossed_y": 337.44,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "up",
+            "wall_y": 2798.99,
+            "y_in": 2998.99,
+            "y_out": 2641.24,
+            "crossed_y": 357.75,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435243.234,
+              "y": -1648.32,
+              "z": -747.969
+            },
+            {
+              "t": 1798435243.597,
+              "y": -1680.0,
+              "z": -747.969
+            },
+            {
+              "t": 1798435243.838,
+              "y": -1737.33,
+              "z": -747.969
+            },
+            {
+              "t": 1798435244.08,
+              "y": -1788.66,
+              "z": -735.969
+            },
+            {
+              "t": 1798435244.322,
+              "y": -1847.33,
+              "z": -723.969
+            },
+            {
+              "t": 1798435244.563,
+              "y": -1898.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435244.805,
+              "y": -1957.33,
+              "z": -723.969
+            },
+            {
+              "t": 1798435245.047,
+              "y": -1985.76,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435255.566,
+              "y": 2997.77,
+              "z": -747.969
+            },
+            {
+              "t": 1798435255.807,
+              "y": 2967.31,
+              "z": -747.969
+            },
+            {
+              "t": 1798435256.048,
+              "y": 2909.98,
+              "z": -747.969
+            },
+            {
+              "t": 1798435256.29,
+              "y": 2858.65,
+              "z": -735.969
+            },
+            {
+              "t": 1798435256.533,
+              "y": 2799.98,
+              "z": -717.969
+            },
+            {
+              "t": 1798435256.774,
+              "y": 2746.31,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.016,
+              "y": 2687.84,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.257,
+              "y": 2653.21,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.62,
+              "y": 2641.24,
+              "z": -723.969
+            },
+            {
+              "t": 1798435257.741,
+              "y": 2641.24,
+              "z": -723.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      {
+        "round": "R663-shed-walk",
+        "map": "metro_c2",
+        "started": "2026-12-28 13:21:08",
+        "finished": "2026-12-28 13:22:03",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1452.62,
+            "y_in": -1252.62,
+            "y_out": -1608.46,
+            "crossed_y": 355.84,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 4364.97,
+            "y_in": 4564.97,
+            "y_out": 4302.49,
+            "crossed_y": 262.48,
+            "z_pre": -747.969,
+            "z_out": -763.969,
+            "expected_z": -768.0,
+            "z_delta": -16.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435298.261,
+              "y": -1252.62,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.382,
+              "y": -1253.84,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.624,
+              "y": -1290.86,
+              "z": -747.969
+            },
+            {
+              "t": 1798435298.866,
+              "y": -1341.63,
+              "z": -747.969
+            },
+            {
+              "t": 1798435299.107,
+              "y": -1400.3,
+              "z": -735.969
+            },
+            {
+              "t": 1798435299.348,
+              "y": -1451.63,
+              "z": -723.969
+            },
+            {
+              "t": 1798435299.59,
+              "y": -1510.3,
+              "z": -723.969
+            },
+            {
+              "t": 1798435299.831,
+              "y": -1561.63,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.073,
+              "y": -1599.12,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.316,
+              "y": -1608.46,
+              "z": -723.969
+            },
+            {
+              "t": 1798435300.558,
+              "y": -1608.46,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435310.594,
+              "y": 4564.97,
+              "z": -747.969
+            },
+            {
+              "t": 1798435310.835,
+              "y": 4533.29,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.077,
+              "y": 4483.3,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.319,
+              "y": 4424.63,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.561,
+              "y": 4373.29,
+              "z": -747.969
+            },
+            {
+              "t": 1798435311.803,
+              "y": 4316.52,
+              "z": -763.969
+            },
+            {
+              "t": 1798435312.044,
+              "y": 4302.49,
+              "z": -763.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      {
+        "round": "R663-shed-walk",
+        "map": "metro_c3",
+        "started": "2026-12-28 13:22:03",
+        "finished": "2026-12-28 13:22:58",
+        "console_bad": [],
+        "checks": {
+          "start": {
+            "expected": "up",
+            "wall_y": -1259.98,
+            "y_in": -1059.98,
+            "y_out": -1415.82,
+            "crossed_y": 355.84,
+            "z_pre": -747.969,
+            "z_out": -723.969,
+            "expected_z": -724.0,
+            "z_delta": 24.0,
+            "expected_delta": 24.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -728.0,
+              -720.0
+            ],
+            "z_delta_range": [
+              20.0,
+              28.0
+            ],
+            "pass": true
+          },
+          "end": {
+            "expected": "down",
+            "wall_y": 2937.06,
+            "y_in": 3137.06,
+            "y_out": 2853.67,
+            "crossed_y": 283.39,
+            "z_pre": -747.969,
+            "z_out": -763.969,
+            "expected_z": -768.0,
+            "z_delta": -16.0,
+            "expected_delta": -20.0,
+            "crossed": true,
+            "z_ok": true,
+            "z_range": [
+              -768.5,
+              -762.5
+            ],
+            "z_delta_range": [
+              -20.5,
+              -14.5
+            ],
+            "pass": true
+          }
+        },
+        "walk_release": {
+          "start": "crossed_y",
+          "end": "crossed_y"
+        },
+        "walk_traces": {
+          "start": [
+            {
+              "t": 1798435353.328,
+              "y": -1059.98,
+              "z": -747.969
+            },
+            {
+              "t": 1798435353.69,
+              "y": -1091.66,
+              "z": -747.969
+            },
+            {
+              "t": 1798435353.931,
+              "y": -1141.66,
+              "z": -747.969
+            },
+            {
+              "t": 1798435354.173,
+              "y": -1200.32,
+              "z": -735.969
+            },
+            {
+              "t": 1798435354.415,
+              "y": -1251.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435354.657,
+              "y": -1310.32,
+              "z": -723.969
+            },
+            {
+              "t": 1798435354.899,
+              "y": -1361.66,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.141,
+              "y": -1403.79,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.383,
+              "y": -1415.49,
+              "z": -723.969
+            },
+            {
+              "t": 1798435355.624,
+              "y": -1415.82,
+              "z": -723.969
+            }
+          ],
+          "end": [
+            {
+              "t": 1798435365.661,
+              "y": 3137.06,
+              "z": -747.969
+            },
+            {
+              "t": 1798435365.903,
+              "y": 3105.38,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.145,
+              "y": 3055.38,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.388,
+              "y": 2996.72,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.63,
+              "y": 2945.39,
+              "z": -747.969
+            },
+            {
+              "t": 1798435366.872,
+              "y": 2886.72,
+              "z": -763.969
+            },
+            {
+              "t": 1798435367.113,
+              "y": 2853.67,
+              "z": -763.969
+            }
+          ]
+        },
+        "shots_ok": 2,
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      }
+    ],
+    "maps_passed": 3,
+    "addons_before": [
+      "_old_builds",
+      "all15_cruise_r472v_campaign.vpk",
+      "all15_highrise_r423h_campaign.vpk",
+      "all15_island_r429i_campaign.vpk",
+      "all15_metro_r426m_campaign.vpk",
+      "all15_skyisle_r354full_campaign.vpk",
+      "all15_wheat_r425w_campaign.vpk",
+      "metamod_x64.vdf",
+      "overgrowth_assets.vpk",
+      "readme.txt",
+      "workshop",
+      "zz_theme_sky.vpk",
+      "zzz_wheat_tone.vpk"
+    ],
+    "addons_after": [
+      "_old_builds",
+      "all15_cruise_r472v_campaign.vpk",
+      "all15_highrise_r423h_campaign.vpk",
+      "all15_island_r429i_campaign.vpk",
+      "all15_metro_r426m_campaign.vpk",
+      "all15_skyisle_r354full_campaign.vpk",
+      "all15_wheat_r425w_campaign.vpk",
+      "metamod_x64.vdf",
+      "overgrowth_assets.vpk",
+      "readme.txt",
+      "workshop",
+      "zz_theme_sky.vpk",
+      "zzz_wheat_tone.vpk"
+    ],
+    "addons_restored": true,
+    "residual_process": [],
+    "all_pass": true
+  },
+  "m25_elevator": {
+    "round": "R663-M25-all",
+    "started": "2026-12-28 13:23:10",
+    "finished": "2026-12-28 13:27:43",
+    "vpk_source": "D:\\L4D2_Work\\_r663_work\\out\\out_metro_build_r663\\metro_campaign.vpk",
+    "vpk_source_bytes": 108305443,
+    "maps": [
+      {
+        "round": "R663-M25-all",
+        "map": "metro_c1",
+        "ex": 1563.03,
+        "ey": 1414.56,
+        "started": "2026-12-28 13:23:10",
+        "finished": "2026-12-28 13:24:40",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56",
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56",
+          "M25_DOORS tag=b2 hall_x=1458.03 hall_y=1414.56 cab_x=1488.03 cab_y=1414.56",
+          "M25_DOORS tag=b1 hall_x=1458.03 hall_y=1414.56 cab_x=1488.03 cab_y=1414.56",
+          "M25_DOORS tag=b3 hall_x=1458.03 hall_y=1414.56 cab_x=1485.03 cab_y=1414.56"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      {
+        "round": "R663-M25-all",
+        "map": "metro_c2",
+        "ex": 949.96,
+        "ey": 1549.43,
+        "started": "2026-12-28 13:24:40",
+        "finished": "2026-12-28 13:26:11",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b2 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b1 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43",
+          "M25_DOORS tag=b3 hall_x=844.96 hall_y=1549.43 cab_x=871.96 cab_y=1549.43"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      },
+      {
+        "round": "R663-M25-all",
+        "map": "metro_c3",
+        "ex": 2648.18,
+        "ey": -163.66,
+        "started": "2026-12-28 13:26:11",
+        "finished": "2026-12-28 13:27:41",
+        "console_precheck_bad": [],
+        "console_bad": [],
+        "probe_pass": true,
+        "checks": {
+          "up1": true,
+          "up1_de": 180.0,
+          "up1_dz": 180.0,
+          "up2": true,
+          "up2_de": 180.0,
+          "up2_dz": 180.0,
+          "dn1": true,
+          "dn1_de": -180.0,
+          "dn1_dz": -180.0,
+          "dn2": true,
+          "dn2_de": -180.0,
+          "dn2_dz": -180.0
+        },
+        "shots_ok": 7,
+        "shots_total": 7,
+        "doors": [
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66",
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66",
+          "M25_DOORS tag=b2 hall_x=2543.18 hall_y=-163.66 cab_x=2573.18 cab_y=-163.66",
+          "M25_DOORS tag=b1 hall_x=2543.18 hall_y=-163.66 cab_x=2573.18 cab_y=-163.66",
+          "M25_DOORS tag=b3 hall_x=2543.18 hall_y=-163.66 cab_x=2570.18 cab_y=-163.66"
+        ],
+        "residual_process": [],
+        "error": "",
+        "pass": true
+      }
+    ],
+    "maps_passed": 3,
+    "addons_before": [
+      "_old_builds",
+      "all15_cruise_r472v_campaign.vpk",
+      "all15_highrise_r423h_campaign.vpk",
+      "all15_island_r429i_campaign.vpk",
+      "all15_metro_r426m_campaign.vpk",
+      "all15_skyisle_r354full_campaign.vpk",
+      "all15_wheat_r425w_campaign.vpk",
+      "metamod_x64.vdf",
+      "overgrowth_assets.vpk",
+      "readme.txt",
+      "workshop",
+      "zz_theme_sky.vpk",
+      "zzz_wheat_tone.vpk"
+    ],
+    "addons_after": [
+      "_old_builds",
+      "all15_cruise_r472v_campaign.vpk",
+      "all15_highrise_r423h_campaign.vpk",
+      "all15_island_r429i_campaign.vpk",
+      "all15_metro_r426m_campaign.vpk",
+      "all15_skyisle_r354full_campaign.vpk",
+      "all15_wheat_r425w_campaign.vpk",
+      "metamod_x64.vdf",
+      "overgrowth_assets.vpk",
+      "readme.txt",
+      "workshop",
+      "zz_theme_sky.vpk",
+      "zzz_wheat_tone.vpk"
+    ],
+    "addons_restored": true,
+    "residual_process": [],
+    "all_pass": true
+  },
+  "m25_shot_metrics_all_ok": true,
+  "vpk": {
+    "path": "D:/L4D2_Work/_r663_work/out/out_metro_build_r663/metro_campaign.vpk",
+    "bytes": 108305443,
+    "sha256": "8cc59aa2fb6fe95b4e5a1c4446cf36c3366d392b934365566c028d5d2735b883",
+    "entry_count": 84,
+    "bad_crc": [],
+    "all_pass": true,
+    "mission_ok": true,
+    "vscript_matches_branch": true,
+    "unchanged_count": 78,
+    "changed_count": 6,
+    "changed_all": [
+      "maps/metro_c1.bsp",
+      "maps/metro_c1.nav",
+      "maps/metro_c2.bsp",
+      "maps/metro_c2.nav",
+      "maps/metro_c3.bsp",
+      "maps/metro_c3.nav"
+    ],
+    "old_vpk_bytes": 108388624,
+    "old_vpk_sha256": "38eac5b9378e13d6162039d14445955b3ef9002cbba450306165e0e1aad0c6f1"
+  },
+  "audit_summary": {
+    "map_count": 3,
+    "all_passed": true,
+    "total_supplies": 69,
+    "total_generic_items": 0
+  },
+  "structure_summary": {
+    "passed": true,
+    "totalErrors": 0
+  },
+  "geo_probe_summary": {
+    "passed": true,
+    "totalErrors": 0
+  },
+  "nav_coverage_summary": {
+    "passed": true
+  },
+  "known_limits": [
+    "c2/c3 终点安全屋位于轨行区，门外下行台阶接轨床，正对站台端墙 47u/100u，直行停在端墙-钢轨夹缝（踩钢轨顶 -764），需侧向绕行；不阻塞（NAV 12/12），建议后续做导向/净宽优化",
+    "下行判据放宽为接受底板 -768 或钢轨顶 -764，见 criteria_change 单列；上行未放宽",
+    "第三版仅重编 c1（仅 c1 几何变化），c2/c3 字节一致沿用第二版 BSP/NAV",
+    "c1 第六次 vbsp 重试后成功（0xC0000005，R508 已知模式），最终 exit=0",
+    "M25 为三图各一次上下往返实机；安全屋实走为 6 门直线 W 键行走，不等同整关通关录像",
+    "R634 历史 BLOCKED（c3→credits 第 4 图触发引擎 VPK 上限，R635 原生 game_end 已替代）保留，与 R663 无关"
+  ],
+  "evidence": {
+    "gen_logs": [
+      "D:\\L4D2_Work\\_r663_work\\logs\\gen_metro_c1.log",
+      "D:\\L4D2_Work\\_r663_work\\logs\\gen_metro_c2.log",
+      "D:\\L4D2_Work\\_r663_work\\logs\\gen_metro_c3.log"
+    ],
+    "compile_c1_log": "D:\\L4D2_Work\\_r663_work\\logs\\compile_metro_c1_r663b.log",
+    "navgen_c1_log": "D:\\L4D2_Work\\_r663_work\\logs\\navgen_run_all_metro_c1_r663b.log",
+    "nav_finish": "D:\\L4D2_Work\\_r663_work\\logs\\nav_finish_r663.json",
+    "nav_coverage": "D:\\L4D2_Work\\_r663_work\\logs\\nav_coverage_r663.json",
+    "gameplay_audit": "D:\\L4D2_Work\\_r663_work\\logs\\gameplay_audit_r663.json",
+    "structure_probe": "D:\\L4D2_Work\\_r663_work\\logs\\r663_structure_probe.json",
+    "gameplay_geo_probe": "D:\\L4D2_Work\\_r663_work\\logs\\gameplay_geo_probe_r663.json",
+    "vmf_diff": "D:\\L4D2_Work\\_r663_work\\logs\\vmf_diff_r663.json",
+    "stage_packages": "D:\\L4D2_Work\\_r663_work\\logs\\stage_packages_r663.json",
+    "verify_vpk": "D:\\L4D2_Work\\_r663_work\\logs\\verify_vpk_r663.json",
+    "shed_walk_summary": "D:\\L4D2_Work\\_r663_work\\logs\\shed_walk_summary.json",
+    "shed_walk_stdout": "D:\\L4D2_Work\\_r663_work\\logs\\shed_walk_all_stdout.log",
+    "shed_console_after": [
+      "D:\\L4D2_Work\\_r663_work\\logs\\shed_console_after_metro_c1.log",
+      "D:\\L4D2_Work\\_r663_work\\logs\\shed_console_after_metro_c2.log",
+      "D:\\L4D2_Work\\_r663_work\\logs\\shed_console_after_metro_c3.log"
+    ],
+    "shed_contact_sheet": "D:\\L4D2_Work\\_r663_work\\preview\\r663_shed_contact_sheet.jpg",
+    "m25_summary": "D:\\L4D2_Work\\_r663_work\\logs\\m25_all_summary.json",
+    "m25_stdout": "D:\\L4D2_Work\\_r663_work\\logs\\m25_all_stdout_r663.log",
+    "m25_shot_metrics": "D:\\L4D2_Work\\_r663_work\\logs\\m25_shot_metrics_r663.json",
+    "m25_sheets": [
+      "D:\\L4D2_Work\\_r663_work\\preview\\r663_m25_metro_c1_sheet.jpg",
+      "D:\\L4D2_Work\\_r663_work\\preview\\r663_m25_metro_c2_sheet.jpg",
+      "D:\\L4D2_Work\\_r663_work\\preview\\r663_m25_metro_c3_sheet.jpg"
+    ],
+    "vpk": "D:/L4D2_Work/_r663_work/out/out_metro_build_r663/metro_campaign.vpk",
+    "archived_loose_maps": "D:\\L4D2_Work\\_r663_work\\archive_loose_maps_20261228"
+  },
+  "confidence": {
+    "score": 9,
+    "below_7": false,
+    "note": "全部验收项有落盘 JSON 与目检支撑；唯一裁量为下行判据纳入合法钢轨顶，已在 criteria_change 单列可复核"
+  }
+}

@@ -6973,8 +6973,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const C = {
         x0: sx - half + th + 2, x1: sx + half - th - 2,
         y0: sy - half + th + 2, y1: sy + half - th - 2,
-        // 【R400】下沿取 z0+24（地板顶面）：R399 用 z0+26，墙体会在 z0+24..z0+26 留 2u「墙唇」露出地面
-        z0: z0 + 24, z1: z1 - 2,
+        // 【R400】上沿原取 z0+26 会在 z0+24..z0+26 留 2u「墙唇」；现在统一到地板顶面 z0+24。
+        // 【R663 第二处修复】下沿从 z0+24 下探到 z0-24（与安全屋地板盒同底）：metro 站厅的
+        //   coord2map/metro_platform_floor 刷体常与安全屋地板同高顶面（-748）叠在室内北半间，
+        //   共面重叠会在平台南缘留下碰撞微唇（0.031u），玩家从室内中心走向终点门实走会卡在
+        //   y=中心-41 平台边，实机只能走 17~27u 就停。把净空盒下探到地板盒底，先切掉室内一切
+        //   既有平台/地面刷体，再由 shed 自己的地板盒唯一提供室内行走面，彻底消除共面重叠。
+        z0: z0 - 24, z1: z1 - 2,
       };
       // 一个 side 块里 plane 在前、material / lightmapscale 在后（VmfDoc.side 的固定顺序），一次抓齐
       const sideRe = /"plane"\s+"\(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\) \(([-\d\.]+) ([-\d\.]+) ([-\d\.]+)\)"[\s\S]{0,400}?"material"\s+"([^"]+)"[\s\S]{0,400}?"lightmapscale"\s+"(\d+)"/g;
@@ -7306,35 +7311,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 单人模式：不生成队友出生点
       stats.shelters = (stats.shelters || 0) + 1;
 
-      // —— 救援房间（救援关）：旋转门 + 3 个 info_survivor_rescue ——
+      // —— 救援房间（救援关）：3 个 info_survivor_rescue ——
+      // 【R663 修复】旧代码在这里又塞了一扇封洞的 func_door_rotating 刷体门（spawnflags 256）。
+      //   同函数上方已经给所有安全屋建了官方 prop_door_rotating_checkpoint 门（targetname=checkpoint_entrance）；
+      //   终点救援房因此叠了两扇门：checkpoint 门被 EntFire 打开后，背后的刷体门仍锁死门洞，
+      //   实走探针在 c1 终点被它挡住（停 y=2830.52，门洞在北面 y=2815，正好顶住 32u 玩家碰撞壳）。
+      //   现在删除重复刷体门，终点与起点统一使用同一扇 checkpoint 门，门洞真实可通行。
       if (isRescue) {
         stats.rescueRooms = (stats.rescueRooms || 0) + 1;
-        stats.doorRecords.push({ kind: "rescue", ox: sx, oy: sy, width: doorW, hinge: "edge", spawnflags: 256,
-          // 【R562】救援房门是填满墙洞的 brush 门，洞宽以房间中心对称 → 按墙洞口径取四个面
-          doorFaces: doorGapFaces(best.k, sx, sy, half, th, doorW) });
         stats.rescueSurvivorSpawns = 0;
-        // 门的位置：根据 doorEdge 方向取外墙中点
-        const doorAt = best.k === "y-" ? [sx, sy - half]
-          : best.k === "y+" ? [sx, sy + half]
-            : best.k === "x-" ? [sx - half, sy]
-              : [sx + half, sy];
-        // 第28批：救援房门也改成封洞 brush 门（与 shed 门洞等宽等厚）
-        {
-          let bx0, by0, bx1, by1, hx, hy;
-          if (best.k === "y-" || best.k === "y+") {
-            const _wy = best.k === "y-" ? sy - half : sy + half - th;
-            bx0 = sx - doorW / 2; bx1 = sx + doorW / 2; by0 = _wy; by1 = _wy + th;
-            hx = bx0; hy = (by0 + by1) / 2;
-          } else {
-            const _wx = best.k === "x-" ? sx - half : sx + half - th;
-            by0 = sy - doorW / 2; by1 = sy + doorW / 2; bx0 = _wx; bx1 = _wx + th;
-            hx = (bx0 + bx1) / 2; hy = by0;
-          }
-          doc.brushEntity("func_door_rotating", {
-                // 第32批：不显式写 origin，让引擎按 brush 包围盒自动定 pivot（避免几何被 origin 二次偏移）
-            angles: "0 0 0", spawnflags: "256", speed: "100", distance: "90", wait: "3",
-          }, [bx0, by0, z0 + 1, bx1, by1, z1 - 64], CITY_DOOR_STEEL);
-        }
         // 房间内三个重生点（玩家死亡后在这里复活）
         const offs = [[-half * 0.45, -half * 0.3], [half * 0.4, -half * 0.25], [0, half * 0.4]];
         for (const [ox, oy] of offs) {
@@ -12148,7 +12133,7 @@ function removeHallStrayWalls(text, boxes) {
     console.log(`路宽分布      : ${rows.map(([w, n]) => `${w}u(${(Number(w) / 39.37).toFixed(1)}m)×${n}`).join(" / ")}`);
   }
   if (stats.rescueRooms) {
-    console.log(`救援房间      : ${stats.rescueRooms} 间 / info_survivor_rescue ${stats.rescueSurvivorSpawns || 0} 个 / prop_door_rotating 1 樘`);
+    console.log(`救援房间      : ${stats.rescueRooms} 间 / info_survivor_rescue ${stats.rescueSurvivorSpawns || 0} 个 / 门复用 checkpoint door 1 樘`);
   }
   if (stats.finale && stats.finaleEntities) {
     const f = stats.finaleEntities;
