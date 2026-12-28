@@ -813,6 +813,7 @@ export function buildMetroNetwork(ctx) {
           const _colR = 30 * Math.cos(Math.PI / 8);
           const _colHitShelter = (cx, cy) => _shelterRects.some((r) =>
             cx + _colR > r.x0 && cx - _colR < r.x1 && cy + _colR > r.y0 && cy - _colR < r.y1);
+          const _colBuilt = [];
           for (const cxOff of [-460, 0, 460]) {
             for (const cyOff of [-(HD - 170), HD - 170]) {
               if (_colHitShelter(hx + cxOff, hy + cyOff)) {
@@ -820,7 +821,20 @@ export function buildMetroNetwork(ctx) {
                 continue;
               }
               doc.prism(_octPts(hx + cxOff, hy + cyOff, 30), zF + _PH, _colTop, mWall);
+              _colBuilt.push([hx + cxOff, hy + cyOff]);
             }
+          }
+          // 【R660】普通单层站：在柱顶加“两纵三横”清水混凝土主梁 + 八边形柱帽。
+          //   梁仅位于 z=ceilZ-36..ceilZ 高空，梁底到可走月台面净空 264u；柱网本身不改，
+          //   安全屋切段由 helper 自动完成，_structCutRects 供下方灯槽/风管断开避让。
+          let _structCutRects = [];
+          if (!_isHub) {
+            const _frameRes = metroBuildStructuralFrame({
+              doc, octPts: _octPts, stats, hx, hy, HW, HD, zTop: _ceilZ,
+              existingCols: _colBuilt, holes: [], shelterRects: _shelterRects,
+              levelTag: `hall_${_hallIdx + 1}`,
+            });
+            _structCutRects = _frameRes.footprints;
           }
           // 【修正 66】站厅杂物：行李堆 / 交通锥 / 木托盘 / 塑料箱 / 高速护栏桶。
           // 上一版的站厅"干净得像刚开业"，地铁真正的味道是"人撤离过"——地上必有行李和杂物。
@@ -1015,13 +1029,23 @@ export function buildMetroNetwork(ctx) {
               _nameBoards++;
             }
             // 吊顶风管：沿两侧月台上方各一条 36×36 的镀锌风管（metal_corrugated03a）
+            // 【R660】主梁落地后风管改走“梁下悬吊”并内收 40u：管顶贴梁底 z=ceilZ-36，
+            //   与柱列/纵梁留出净距，不再穿柱穿梁；每 460u 一根 6×6 吊杆回到顶板。
             const _duct = { top: "metal/metal_corrugated03a", side: "metal/metal_corrugated03a", bottom: "metal/metal_corrugated03a" };
+            const _ductTopZ = _ceilZ - 36;
+            let _ductHangers = 0;
             for (const _dy of [-1, 1]) {
-              const _yy = hy + _dy * (HD - 150);
+              const _yy = hy + _dy * (HD - 110);
               // 【R603-W3-M21】末站东侧两间功能房占 x≥615，风管提前在 HW−200 收口避免穿房间。
               const _ductEnd = (_hallIdx === routePts.length - 1) ? HW - 200 : HW - 40;
-              doc.box(hx - HW + 40, _yy - 18, _ceilZ - 42, hx + _ductEnd, _yy + 18, _ceilZ - 6, _duct);
+              doc.box(hx - HW + 40, _yy - 18, _ductTopZ - 36, hx + _ductEnd, _yy + 18, _ductTopZ, _duct);
+              for (const _hxo of [-690, -230, 230, 690]) {
+                if (Math.abs(_hxo) > HW - 70) continue;
+                doc.box(hx + _hxo - 3, _yy - 3, _ductTopZ, hx + _hxo + 3, _yy + 3, _ceilZ, mMet);
+                _ductHangers++;
+              }
             }
+            stats.metroDuctHangers = (stats.metroDuctHangers || 0) + _ductHangers;
             // 【R603-W1-M14】墙面海报框：每面墙 2 块（x=hx±290，避开中央检修门与 ±397..697 玻璃灯箱），
             //   88×10×166 竖版，贴 metro_poster_a/_b；原 _pk*520（±1040）实际悬在站厅墙外，已修。
             let _posterN = 0;
@@ -1164,13 +1188,24 @@ export function buildMetroNetwork(ctx) {
           }
           // 【R603-W1-M10】吊顶灯槽：原 2 排×5 个 220×60 小盒（k=-2..2 最外两盏在 HW=787 时 x=±1120 已伸出站厅外）
           //   改每厅 2 条连续发光灯槽：y=hy±HD*0.45，x=hx±(HW−90)，zF+292..300，底面 metro_light_tube（冷白自发光）。
+          // 【R660】主梁横穿灯槽：连续灯槽在三榀横梁处断开成 4 段（留 4u 暗缝），
+          //   避免与 z=ceilZ-36..ceilZ 的梁体互穿；横梁外仅灯槽原样保留。
           {
             const _mTube = { top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "coord2map/metro_light_tube" };
+            let _stripCuts = 0;
             for (const s of [1, -1]) {
               const _ly = hy + s * (HD * 0.45);
-              doc.box(hx - (HW - 90), _ly - 22, _ceilZ - 8, hx + (HW - 90), _ly + 22, _ceilZ, _mTube);
-              stats.metroLightStrips = (stats.metroLightStrips || 0) + 1;
+              const _cuts = [];
+              for (const [fx0, fy0, fx1, fy1] of _structCutRects) {
+                if (_ly + 28 > fy0 && _ly - 28 < fy1) _cuts.push([fx0 - 4, fx1 + 4]);
+              }
+              _stripCuts += _cuts.length;
+              for (const [a, b] of metroSplitIntervals(hx - (HW - 90), hx + (HW - 90), _cuts, 24)) {
+                doc.box(a, _ly - 22, _ceilZ - 8, b, _ly + 22, _ceilZ, _mTube);
+                stats.metroLightStrips = (stats.metroLightStrips || 0) + 1;
+              }
             }
+            stats.metroLightStripCuts = (stats.metroLightStripCuts || 0) + _stripCuts;
           }
           stats.metroHallWalls = (stats.metroHallWalls || 0) + 1;
           // 【R563 二十二次裁定】站台吊顶挂两块玻璃灯箱，专治 visual.family_ok 只有 4 类：
@@ -1532,6 +1567,183 @@ export function buildMetroNetwork(ctx) {
 // 层级标高（相对 zF=-768）：B3 月台 z3=-724 → B2 站厅 z2=-544 → B1 地下街 z1=-364；
 // 每层板厚 20、净高约 160；第三站 routePts[2] 固定为三层枢纽，其余三站保持 A 段单层站厅。
 // =============================================================================
+// =============================================================================
+// R660 地铁现代结构体系：梁-板-柱主框架、柱帽与中庭洞口暗边梁（中文注释）
+// 规则来源：reports/r660_metro_structure_rules_sources.md
+//   ① 不新增落地柱：沿用现有 3×2 柱网（纵向 3 根柱线、横向两排柱），
+//      以“两纵三横”现浇主梁把离散圆柱连成可读的门式框架；
+//   ② 梁高 36u≈0.91m、梁宽 28u≈0.71m，对应大跨度地铁站 0.8–1.2m 主梁；
+//   ③ 每个梁柱节点下方做八边形加宽柱帽（外接半径 46u、高 22u），
+//      与白瓷砖圆柱形成“柱身—柱帽—主梁—板底”的完整传力层次；
+//   ④ 枢纽三层（B3 顶/B2 顶/B1 顶）重复同一套板下框架；中庭洞口内沿
+//      在板底暗藏 20u 宽×30u 深边梁，仰视可见清晰洞口加强框；
+//   ⑤ 全部构件进 func_detail，梁底距各层可走地面≥102u（远高于玩家 72u），
+//      不新增地面碰撞/NAV 障碍；遇楼板洞口、电梯核心筒外皮与安全屋自动断开。
+// =============================================================================
+
+/** 一维区间差集：从 [lo,hi] 中扣除若干切段，返回长度不小于 minLen 的剩余段。 */
+function metroSplitIntervals(lo, hi, cuts, minLen = 24) {
+  let spans = [[lo, hi]];
+  for (const [c0, c1] of cuts) {
+    const a = Math.min(c0, c1), b = Math.max(c0, c1);
+    const next = [];
+    for (const [s0, s1] of spans) {
+      if (b <= s0 || a >= s1) { next.push([s0, s1]); continue; }
+      if (a > s0) next.push([s0, Math.min(s1, a)]);
+      if (b < s1) next.push([Math.max(s0, b), s1]);
+    }
+    spans = next;
+  }
+  return spans.filter(([a, b]) => b - a >= minLen);
+}
+
+/** 点到轴对齐矩形的最近距离（用于判断柱帽八边形是否探入洞口/安全屋）。 */
+function metroPointRectDist(cx, cy, r) {
+  const dx = Math.max(r[0] - cx, 0, cx - r[2]);
+  const dy = Math.max(r[1] - cy, 0, cy - r[3]);
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * 生成一层地铁结构框架（普通站 1 层、枢纽 3 层共用）。
+ * 返回 footprints（梁+洞口边梁的平面矩形）供灯槽/风管避让，结构明细写入 stats.metroStructure。
+ */
+function metroBuildStructuralFrame(cfg) {
+  const {
+    doc, octPts, stats, hx, hy, HW, HD, zTop, existingCols = [],
+    holes = [], shelterRects = [], atriumHole = null, levelTag = "frame",
+    beamDepth = 36, beamWidth = 28, capitalHeight = 22, capitalRadius = 46,
+    minLongitudinal = 48, minTransverse = 72,
+  } = cfg;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  // 梁顶与板底/吊顶紧贴，顶面不可见用 nodraw；梁底/梁侧为外露清水混凝土
+  const matBeam = {
+    top: "TOOLS/TOOLSNODRAW", side: "concrete/concrete_floor_02",
+    bottom: "concrete/concrete_floor_02", uv: 0.8,
+  };
+  const matCap = {
+    top: "concrete/concrete_floor_02", side: "concrete/concrete_floor_02",
+    bottom: "concrete/concrete_floor_02", uv: 0.8,
+  };
+  const colsX = [-460, 0, 460].map((v) => hx + v);
+  const rowS = hy - (HD - 170), rowN = hy + (HD - 170);
+  const top = Math.round(zTop);
+  const bottom = Math.round(zTop - beamDepth);
+  const halfW = beamWidth / 2;
+  const xEdge = 28;                      // 纵梁两端退离站墙 28u，避免穿门楣/洞口
+  const level = {
+    tag: levelTag, zTop: top, zBottom: bottom,
+    rowYs: [r2(rowS), r2(rowN)], colXs: colsX.map(r2),
+    beams: [], capitals: [], skippedCapitals: [], ringBeams: [],
+    cutCount: 0,
+  };
+  const footprints = [];
+  doc.beginDetail();                     // 全部进 func_detail：不切 VIS、不改 NAV 地面连通
+
+  // —— 1) 两纵梁：沿 X 方向压在柱列上，贯通站厅全长 ——
+  for (const [yc, axTag] of [[rowS, "rowS"], [rowN, "rowN"]]) {
+    const cuts = [];
+    for (const h of holes) {
+      if (yc + halfW > h[1] + 0.01 && yc - halfW < h[3] - 0.01) cuts.push([h[0], h[2]]);
+    }
+    for (const s of shelterRects) {
+      if (yc + halfW > s.y0 - 12 && yc - halfW < s.y1 + 12) cuts.push([s.x0 - 12, s.x1 + 12]);
+    }
+    level.cutCount += cuts.length;
+    for (const [a, b] of metroSplitIntervals(hx - HW + xEdge, hx + HW - xEdge, cuts, minLongitudinal)) {
+      const x0 = r2(a), x1 = r2(b), y0 = r2(yc - halfW), y1 = r2(yc + halfW);
+      doc.box(x0, y0, bottom, x1, y1, top, matBeam);
+      const rec = { axis: "x", tag: axTag, x0, y0, x1, y1, z0: bottom, z1: top };
+      level.beams.push(rec);
+      footprints.push([x0, y0, x1, y1]);
+    }
+  }
+
+  // —— 2) 三横梁：每根柱线一榀，只跨两排柱之间（两端留给边跨悬挑板，不撞隧道门洞） ——
+  for (const xc of colsX) {
+    const cuts = [];
+    for (const h of holes) {
+      if (xc + halfW > h[0] + 0.01 && xc - halfW < h[2] - 0.01) cuts.push([h[1], h[3]]);
+    }
+    for (const s of shelterRects) {
+      if (xc + halfW > s.x0 - 12 && xc - halfW < s.x1 + 12) cuts.push([s.y0 - 12, s.y1 + 12]);
+    }
+    level.cutCount += cuts.length;
+    for (const [a, b] of metroSplitIntervals(rowS, rowN, cuts, minTransverse)) {
+      const y0 = r2(a), y1 = r2(b), x0 = r2(xc - halfW), x1 = r2(xc + halfW);
+      doc.box(x0, y0, bottom, x1, y1, top, matBeam);
+      const rec = { axis: "y", tag: `col_${Math.round(xc - hx)}`, x0, y0, x1, y1, z0: bottom, z1: top };
+      level.beams.push(rec);
+      footprints.push([x0, y0, x1, y1]);
+    }
+  }
+
+  // —— 3) 柱帽：八边形加宽柱头，位于梁底正下方；探入洞口/安全屋时跳过该节点 ——
+  const capSafeR = capitalRadius * 0.98;   // 略保守：接近八边形内切圆半径 42.5u
+  for (const [cx, cy] of existingCols) {
+    let skip = "";
+    if (holes.some((h) => metroPointRectDist(cx, cy, h) <= capSafeR)) skip = "hole";
+    else if (shelterRects.some((s) => metroPointRectDist(cx, cy, [s.x0, s.y0, s.x1, s.y1]) <= capitalRadius)) skip = "shelter";
+    if (skip) {
+      level.skippedCapitals.push({ cx: r2(cx), cy: r2(cy), reason: skip });
+      continue;
+    }
+    const z0 = bottom - capitalHeight;
+    doc.prism(octPts(cx, cy, capitalRadius), z0, bottom, matCap);
+    level.capitals.push({ cx: r2(cx), cy: r2(cy), z0, z1: bottom, r: capitalRadius });
+  }
+
+  // —— 4) 中庭暗边梁：藏在楼板洞口内沿、板底以下，不占洞口上方空间 ——
+  if (atriumHole) {
+    const [ax0, ay0, ax1, ay1] = atriumHole;
+    const ew = 20, ed = 30;
+    const ez1 = top, ez0 = top - ed;
+    const ringRects = [
+      [ax0, ay0, ax1, ay0 + ew],               // 南沿
+      [ax0, ay1 - ew, ax1, ay1],               // 北沿
+      [ax0, ay0 + ew, ax0 + ew, ay1 - ew],     // 西沿
+      [ax1 - ew, ay0 + ew, ax1, ay1 - ew],     // 东沿
+    ];
+    for (const [x0, y0, x1, y1] of ringRects) {
+      const rx0 = r2(x0), ry0 = r2(y0), rx1 = r2(x1), ry1 = r2(y1);
+      if (rx1 - rx0 < 2 || ry1 - ry0 < 2) continue;
+      // 边梁顶面/底面/内侧面从洞口仰视均可见，全部用清水混凝土
+      doc.box(rx0, ry0, ez0, rx1, ry1, ez1, matCap);
+      level.ringBeams.push({ x0: rx0, y0: ry0, x1: rx1, y1: ry1, z0: ez0, z1: ez1 });
+      footprints.push([rx0, ry0, rx1, ry1]);
+    }
+  }
+
+  doc.endDetail();
+
+  // —— 5) 汇总到 stats.metroStructure（由 coord2map 写入 gen.stats.json 供探针核对） ——
+  if (!stats.metroStructure) {
+    stats.metroStructure = {
+      version: "R660",
+      spec: {
+        colOffsetsU: [-460, 0, 460], rowOffsetFromCenterU: HD - 170,
+        beamDepthU: beamDepth, beamWidthU: beamWidth,
+        capitalHeightU: capitalHeight, capitalRadiusU: capitalRadius,
+        atriumEdgeWidthU: 20, atriumEdgeDepthU: 30,
+        beamMaterial: "concrete/concrete_floor_02", detailEntity: "func_detail",
+      },
+      levels: [], totals: { levels: 0, beams: 0, capitals: 0, skippedCapitals: 0, ringBeams: 0 },
+    };
+  }
+  stats.metroStructure.levels.push(level);
+  const t = stats.metroStructure.totals;
+  t.levels = stats.metroStructure.levels.length;
+  t.beams = stats.metroStructure.levels.reduce((n, l) => n + l.beams.length, 0);
+  t.capitals = stats.metroStructure.levels.reduce((n, l) => n + l.capitals.length, 0);
+  t.skippedCapitals = stats.metroStructure.levels.reduce((n, l) => n + l.skippedCapitals.length, 0);
+  t.ringBeams = stats.metroStructure.levels.reduce((n, l) => n + l.ringBeams.length, 0);
+  stats.metroStructuralFrameLevels = t.levels;
+  stats.metroStructuralBeams = t.beams;
+  stats.metroStructuralCapitals = t.capitals;
+  stats.metroStructuralRingBeams = t.ringBeams;
+  return { footprints, level };
+}
+
 // 矩形差集：从 base 矩形里挖掉若干洞，返回剩余矩形列表（四叉切分，保证不重叠）
 export function metroSubtractRects(base, holes) {
   let rects = [base.slice()];
@@ -1661,6 +1873,32 @@ function buildMetroHub(c) {
   stats.metroHubSlabPieces = slabB2 + slabB1;
   stats.metroHubAtrium = atrium ? 1 : 0;
 
+  // —— 1a) 【R660】枢纽三层板下结构框架：B3 站台顶（B2 板底）、B2 站厅顶（B1 板底）、
+  //   B1 地下街顶（结构 soffit 底）各做一套“两纵三横主梁 + 柱帽”。
+  //   电梯井壁本身是核心筒，框架梁在核心筒外皮断开；中庭洞在 B3 顶做 20×30u 暗边梁。
+  const elevatorBlock = [ex - shaftOut, ey - shaftOut, ex + shaftOut, ey + shaftOut];
+  const hubCols = [];
+  for (const cxOff of [-460, 0, 460]) {
+    for (const cyOff of [-(HD - 170), HD - 170]) hubCols.push([hx + cxOff, hy + cyOff]);
+  }
+  const hubFrameB3 = metroBuildStructuralFrame({
+    doc, octPts, stats, hx, hy, HW, HD, zTop: z2 - 20,
+    existingCols: hubCols,
+    holes: [stairENHole, elevatorBlock].concat(atrium ? [atrium] : []),
+    atriumHole: atrium, levelTag: "hub_b3_ceiling", minLongitudinal: 48, minTransverse: 72,
+  });
+  const hubFrameB2 = metroBuildStructuralFrame({
+    doc, octPts, stats, hx, hy, HW, HD, zTop: z1 - 20,
+    existingCols: hubCols, holes: [stairWSHole, elevatorBlock],
+    levelTag: "hub_b2_ceiling", minLongitudinal: 48, minTransverse: 72,
+  });
+  const hubFrameB1 = metroBuildStructuralFrame({
+    doc, octPts, stats, hx, hy, HW, HD, zTop: zC - 8,
+    existingCols: hubCols, holes: [],
+    levelTag: "hub_b1_ceiling", minLongitudinal: 48, minTransverse: 72,
+  });
+  const hubCutB3 = hubFrameB3.footprints, hubCutB2 = hubFrameB2.footprints, hubCutB1 = hubFrameB1.footprints;
+
   // —— 1b) 三层吊顶灯槽（视觉发光条，配合实体 light 使用）：沿 X 向长条，遇楼板洞口自动断开 ——
   //   【R603-Q4 视觉精修】旧实拍 Q2/Q3 天花板是一整片灰铝板没有任何灯具，空得像仓库；补连续灯槽后
   //   天花有节奏，同时给出“光源在哪”的视觉依据。B3 吊顶=B2 板底，B2 吊顶=B1 板底，B1 吊顶=结构 soffit。
@@ -1687,9 +1925,10 @@ function buildMetroHub(c) {
         }
       }
     };
-    addStrips(z2 - 20, b2Holes, [hy - HD * 0.34, hy, hy + HD * 0.34]);   // B3 站台吊顶
-    addStrips(z1 - 20, b1Holes, [hy - HD * 0.30, hy + HD * 0.30]);        // B2 站厅吊顶
-    addStrips(zC - 8, [], [hy - HD * 0.34, hy, hy + HD * 0.34]);          // B1 地下街吊顶
+    // 【R660】灯槽同时避让楼板洞口与结构梁（梁宽 28u，addStrips 自带 14u 退让余量）
+    addStrips(z2 - 20, b2Holes.concat(hubCutB3), [hy - HD * 0.34, hy, hy + HD * 0.34]);   // B3 站台吊顶
+    addStrips(z1 - 20, b1Holes.concat(hubCutB2), [hy - HD * 0.30, hy + HD * 0.30]);        // B2 站厅吊顶
+    addStrips(zC - 8, hubCutB1, [hy - HD * 0.34, hy, hy + HD * 0.34]);                     // B1 地下街吊顶
     stats.metroHubLightFixtures = tubeN;
   }
 

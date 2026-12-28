@@ -11606,6 +11606,7 @@ function removeHallStrayWalls(text, boxes) {
           hubIdx: stats.metroHubIdx ?? 2, hallCount: stats.metroHalls || 0,
           halls: stats.metroHallPts || [], shafts: stats.metroShaftPts || [], route: routePts || [],
           shell: stats.metroShellShape || null,      // 【R620】非矩形并集壳足迹/省空腔/矩形块/步行折线
+          structure: stats.metroStructure || null,   // 【R660】梁板柱框架/柱帽/中庭暗边梁明细与净空，供结构探针核对
           hub: {
             built: stats.metroHubBuilt || 0, floors: { b3: -724, b2: -544, b1: -364 },
             slabPieces: stats.metroHubSlabPieces || 0, atrium: stats.metroHubAtrium || 0,
