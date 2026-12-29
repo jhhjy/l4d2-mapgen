@@ -1,0 +1,803 @@
+{
+  "round": "R690",
+  "title": "func_rotating 轴向实机纠偏、skyisle 云海修复与 maze 回归验证",
+  "static_audit": {
+    "all_ok": true,
+    "issues": [],
+    "maps": [
+      {
+        "map": "maze_c1",
+        "vmf_bytes": 2149993,
+        "bsp_bytes": 18819932,
+        "nav_bytes": 290272,
+        "vmf_func_rotating": [],
+        "bsp_func_rotating": [],
+        "nav": {
+          "bytes": 290272,
+          "areas": 495,
+          "ladders": 0,
+          "components": 9,
+          "largest_component": 478,
+          "largest_ratio_pct": 96.57,
+          "header_bsp_size": 18819932,
+          "bsp_size_match": true
+        }
+      },
+      {
+        "map": "maze_c2",
+        "vmf_bytes": 2941650,
+        "bsp_bytes": 17845432,
+        "nav_bytes": 433571,
+        "vmf_func_rotating": [],
+        "bsp_func_rotating": [],
+        "nav": {
+          "bytes": 433571,
+          "areas": 683,
+          "ladders": 0,
+          "components": 11,
+          "largest_component": 664,
+          "largest_ratio_pct": 97.22,
+          "header_bsp_size": 17845432,
+          "bsp_size_match": true
+        }
+      },
+      {
+        "map": "maze_c3",
+        "vmf_bytes": 4922894,
+        "bsp_bytes": 27594164,
+        "nav_bytes": 205409,
+        "vmf_func_rotating": [
+          {
+            "name": "maze_blade_0",
+            "origin": "1280.0 512.0 0",
+            "maxspeed": "80",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "maze_blade_1",
+            "origin": "2560.0 3328.0 0",
+            "maxspeed": "80",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "bsp_func_rotating": [
+          {
+            "name": "maze_blade_0",
+            "origin": "1280.0 512.0 0",
+            "maxspeed": "80",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "maze_blade_1",
+            "origin": "2560.0 3328.0 0",
+            "maxspeed": "80",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "nav": {
+          "bytes": 205409,
+          "areas": 484,
+          "ladders": 0,
+          "components": 12,
+          "largest_component": 459,
+          "largest_ratio_pct": 94.83,
+          "header_bsp_size": 27594164,
+          "bsp_size_match": true
+        }
+      },
+      {
+        "map": "skyisle_c1",
+        "vmf_bytes": 377391,
+        "bsp_bytes": 5275836,
+        "nav_bytes": 2786928,
+        "vmf_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -480",
+            "maxspeed": "0.22",
+            "maxrotation": null,
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1400",
+            "maxspeed": "0.3",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2300",
+            "maxspeed": "0.18",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "bsp_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -480",
+            "maxspeed": "0.22",
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1400",
+            "maxspeed": "0.3",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2300",
+            "maxspeed": "0.18",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "nav": {
+          "bytes": 2786928,
+          "areas": 1651,
+          "ladders": 0,
+          "components": 24,
+          "largest_component": 894,
+          "largest_ratio_pct": 54.15,
+          "header_bsp_size": 5275836,
+          "bsp_size_match": true
+        }
+      },
+      {
+        "map": "skyisle_c2",
+        "vmf_bytes": 377728,
+        "bsp_bytes": 5467616,
+        "nav_bytes": 2786968,
+        "vmf_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -320",
+            "maxspeed": "0.22",
+            "maxrotation": null,
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1140",
+            "maxspeed": "0.3",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2180",
+            "maxspeed": "0.18",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "bsp_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -320",
+            "maxspeed": "0.22",
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1140",
+            "maxspeed": "0.3",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2180",
+            "maxspeed": "0.18",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "nav": {
+          "bytes": 2786968,
+          "areas": 1651,
+          "ladders": 0,
+          "components": 24,
+          "largest_component": 894,
+          "largest_ratio_pct": 54.15,
+          "header_bsp_size": 5467616,
+          "bsp_size_match": true
+        }
+      },
+      {
+        "map": "skyisle_c3",
+        "vmf_bytes": 377151,
+        "bsp_bytes": 5145884,
+        "nav_bytes": 2821679,
+        "vmf_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -600",
+            "maxspeed": "0.22",
+            "maxrotation": null,
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1620",
+            "maxspeed": "0.3",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2460",
+            "maxspeed": "0.18",
+            "maxrotation": null,
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "bsp_func_rotating": [
+          {
+            "name": "",
+            "origin": "0 0 -600",
+            "maxspeed": "0.22",
+            "flags": {
+              "raw": "67",
+              "int": 67,
+              "start_on": true,
+              "reverse": true,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -1620",
+            "maxspeed": "0.3",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          },
+          {
+            "name": "",
+            "origin": "0 0 -2460",
+            "maxspeed": "0.18",
+            "flags": {
+              "raw": "65",
+              "int": 65,
+              "start_on": true,
+              "reverse": false,
+              "bit4_roll": false,
+              "bit8_x": false,
+              "not_solid": true,
+              "default_yaw": true
+            }
+          }
+        ],
+        "nav": {
+          "bytes": 2821679,
+          "areas": 1710,
+          "ladders": 0,
+          "components": 24,
+          "largest_component": 951,
+          "largest_ratio_pct": 55.61,
+          "header_bsp_size": 5145884,
+          "bsp_size_match": true
+        }
+      }
+    ]
+  },
+  "probes": {
+    "maze_c3": {
+      "ok": true,
+      "axis_ok": true,
+      "expect_axis": "yaw",
+      "ready_n": 2,
+      "done_n": 2,
+      "rotation": {
+        "0": {
+          "samples": 5,
+          "origin": [
+            1280.0,
+            512.0,
+            0.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 162.666,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 162.666
+        },
+        "1": {
+          "samples": 5,
+          "origin": [
+            2560.0,
+            3328.0,
+            0.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 160.001,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 160.001
+        }
+      },
+      "script_errors": [],
+      "console_bad": [],
+      "elapsed_sec": 23.7
+    },
+    "skyisle_c1": {
+      "ok": true,
+      "axis_ok": true,
+      "expect_axis": "yaw",
+      "ready_n": 3,
+      "done_n": 3,
+      "rotation": {
+        "0": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -480.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": -0.4473,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": -0.4473
+        },
+        "1": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -1400.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.61,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.61
+        },
+        "2": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -2300.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.36,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.36
+        }
+      },
+      "script_errors": [],
+      "console_bad": [],
+      "elapsed_sec": 23.4
+    },
+    "skyisle_c2": {
+      "ok": true,
+      "axis_ok": true,
+      "expect_axis": "yaw",
+      "ready_n": 3,
+      "done_n": 3,
+      "rotation": {
+        "0": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -320.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": -0.4473,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": -0.4473
+        },
+        "1": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -1140.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.61,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.61
+        },
+        "2": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -2180.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.36,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.36
+        }
+      },
+      "script_errors": [],
+      "console_bad": [],
+      "elapsed_sec": 23.4
+    },
+    "skyisle_c3": {
+      "ok": true,
+      "axis_ok": true,
+      "expect_axis": "yaw",
+      "ready_n": 3,
+      "done_n": 3,
+      "rotation": {
+        "0": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -600.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": -0.4473,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": -0.4473
+        },
+        "1": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -1620.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.61,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.61
+        },
+        "2": {
+          "samples": 5,
+          "origin": [
+            0.0,
+            0.0,
+            -2460.0
+          ],
+          "max_delta": {
+            "pitch": 0.0,
+            "yaw": 0.36,
+            "roll": 0.0
+          },
+          "dominant_axis": "yaw",
+          "delta_deg": 0.36
+        }
+      },
+      "script_errors": [],
+      "console_bad": [],
+      "elapsed_sec": 23.4
+    }
+  },
+  "console_retest": {
+    "all_pass": true,
+    "map_count": 6,
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13,
+    "maps": [
+      {
+        "map": "maze_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.4,
+        "shot_ok": true,
+        "shot_bytes": 2362487,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\maze_c1_r690.png"
+      },
+      {
+        "map": "maze_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6,
+        "shot_ok": true,
+        "shot_bytes": 2595415,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\maze_c2_r690.png"
+      },
+      {
+        "map": "maze_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.5,
+        "shot_ok": true,
+        "shot_bytes": 2445116,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\maze_c3_r690.png"
+      },
+      {
+        "map": "skyisle_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.0,
+        "shot_ok": true,
+        "shot_bytes": 1865135,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\skyisle_c1_r690.png"
+      },
+      {
+        "map": "skyisle_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.1,
+        "shot_ok": true,
+        "shot_bytes": 2233188,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\skyisle_c2_r690.png"
+      },
+      {
+        "map": "skyisle_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.0,
+        "shot_ok": true,
+        "shot_bytes": 2119308,
+        "shot_path": "D:\\L4D2_Work\\_r690_work\\shots\\skyisle_c3_r690.png"
+      }
+    ]
+  },
+  "repack": {
+    "maze": {
+      "old_bytes": 100148173,
+      "new_bytes": 100147603,
+      "new_sha256": "4f04b83215fc94444fbf54392246606c80f36e730331aa33ee0cdea260461c37",
+      "entries": 21,
+      "unchanged_entries_checked": 15,
+      "issues": []
+    },
+    "skyisle": {
+      "old_bytes": 22237814,
+      "new_bytes": 27801261,
+      "new_sha256": "6cc379e06f5f3b753ea30e67e3b4ae835541cdddf97a034af6182d45be79ad60",
+      "entries": 28,
+      "unchanged_entries_checked": 22,
+      "issues": []
+    }
+  },
+  "final_packages": {
+    "maze": {
+      "bytes": 100147603,
+      "sha256": "4f04b83215fc94444fbf54392246606c80f36e730331aa33ee0cdea260461c37"
+    },
+    "skyisle": {
+      "bytes": 27801261,
+      "sha256": "6cc379e06f5f3b753ea30e67e3b4ae835541cdddf97a034af6182d45be79ad60"
+    }
+  },
+  "study": {
+    "record": "r690_study_func_rotating_skyisle.md",
+    "sources": "r690_study_func_rotating_skyisle_sources.json",
+    "sources_count": null
+  },
+  "artifacts_root": "D:\\L4D2_Work\\_r690_work"
+}

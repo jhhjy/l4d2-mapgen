@@ -3602,13 +3602,13 @@ if THEME == "mechanism" and TRAPS_ON:
         # 两片刀臂，水平旋转，轴心在庭院中心；离地 42，玩家站着会被扫到
         _arms.append(vmf.make_prism(Vec(_bcx - 8, _bcy - 8, 42), Vec(_bcx + 104, _bcy + 8, 72), ACCENT).solid)
         _arms.append(vmf.make_prism(Vec(_bcx - 104, _bcy - 8, 42), Vec(_bcx + 8, _bcy + 8, 72), ACCENT).solid)
-        # 【R689】func_rotating 的 spawnflags 是位掩码：1=Start ON、4=Z 轴旋转（水平转）、
-        #   64=Not Solid；旧值 "0" 既不启转又默认绕 Y 轴（会竖着甩），实机 GetAngles 两秒不动。
-        #   修正为 69（1|4|64）：出生 0.2s 后自动水平旋转，纯视觉刀臂不参与碰撞，
-        #   实际伤害交给下方 trigger_hurt，避免实体推挤玩家/BOT 或堵住庭院。
+        # 【R690】func_rotating 轴向经本机源码+实机探针定案：默认轴 QAngle(0,1,0) 即 yaw，绕竖直轴水平旋转；
+        #   R689 误信位名 SF_BRUSH_ROTATE_Z_AXIS(4) 设为 69，实机 GetAngles 只有 roll 变化=绕水平轴翻滚，
+        #   会把水平刀臂立起来扫过地板/天花板。正确值为 65（1=Start ON | 64=Not Solid），保留默认 yaw 水平转；
+        #   Not Solid 让纯视觉刀臂不参与碰撞，实际伤害仍由下方 maze_blade_hurt_* trigger_hurt 承担。
         _blade = Entity(vmf, {"classname": "func_rotating", "targetname": f"maze_blade_{_bi}",
                               "origin": f"{_bcx} {_bcy} 0", "maxspeed": "80",
-                              "fanfriction": "20", "spawnflags": "69"}, solids=_arms)
+                              "fanfriction": "20", "spawnflags": "65"}, solids=_arms)
         vmf.add_ent(_blade)
         _bhurt = vmf.make_prism(Vec(_bcx - 118, _bcy - 118, 0), Vec(_bcx + 118, _bcy + 118, 100),
                                 "TOOLS/TOOLSTRIGGER").solid

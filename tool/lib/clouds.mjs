@@ -59,10 +59,15 @@ export function addCloudLayers(doc, b) {
       [cx + hx, cy + hy],
       [cx - hx, cy + hy],
     ];
+    // 【R690】func_rotating 默认轴（不设 4/8）即 yaw 绕竖直轴水平转，适合水平云板缓慢旋转；
+    // 位 4 枚举名叫 Z_AXIS，但实机写的是 QAngle(0,0,1) 的 z 分量(roll)，会绕水平轴翻滚，绝不能加。
+    // 负 maxspeed 会被 fabs 吞掉，反向改用位 2(Reverse Direction)；
+    // 纯视觉云层补 64(Not Solid) → 正向 65=Start ON(1)|Not Solid(64)，反向 67=1|2|64。
+    const reverseFlag = L.speed < 0 ? 2 : 0;
     doc.prismEntity("func_rotating", {
       origin: `${cx.toFixed(2)} ${cy.toFixed(2)} ${L.z.toFixed(2)}`,
-      maxspeed: String(L.speed),
-      spawnflags: "1",
+      maxspeed: String(Math.abs(L.speed)),
+      spawnflags: String(65 + reverseFlag),
     }, quad, L.z, L.z + 4, { top: L.mat, side: "TOOLS/TOOLSNODRAW", bottom: L.mat });
   }
 }

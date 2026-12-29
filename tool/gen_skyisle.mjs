@@ -384,18 +384,30 @@ for (let i = 0; i < 26; i++) {
 // =====================================================================
 // 6) 云层（加法云板，站在台地边缘向下看就是云海）
 // =====================================================================
-function cloudPlane(z, half, mat, speed) {
-  const quad = [[-half, -half], [half, -half], [half, half], [-half, half]];
+function cloudPlane(z, radius, mat, speed) {
+  // 【R690】原地水平旋转的云海圆盘：原先 4800/5000 半宽正方形旋转后角半径 6788/7071，会穿出
+  // 半宽 5200 的天空盒（按 0.3°/s 约 8 秒即出界）。改为 24 边形圆盘，外接圆半径≤5150，
+  // 任意旋转角度都留在天空盒内；面积与视野覆盖接近原方形且不会出现缺角。
+  const poly = [];
+  for (let i = 0; i < 24; i++) {
+    const ang = -Math.PI + (i + 0.5) * (Math.PI * 2 / 24);
+    poly.push([Math.cos(ang) * radius, Math.sin(ang) * radius]);
+  }
+  // 【R690】func_rotating 实机定案：只设 1(Start ON) 时默认轴走 yaw，正好绕竖直轴水平旋转；
+  // 不能加 4/8（源码里 Z_AXIS=4 对应 QAngle(0,0,1)=roll，实机会绕水平轴翻滚把云板立起来）。
+  // 速度负号会被 Spawn/SetTargetSpeed 的 fabs 吞掉，反向必须用 2(Reverse Direction) 位；
+  // 64(Not Solid)：云层是纯视觉笔刷，不能让坠落玩家/投掷物落在云板上。故 65=1|64，反向层 67=1|2|64。
+  const reverseFlag = speed < 0 ? 2 : 0;
   doc.prismEntity("func_rotating", {
-    origin: `0 0 ${z}`, maxspeed: String(speed), spawnflags: "1",
-  }, quad, z, z + 4, { top: mat, side: MAT.nodraw, bottom: mat });
+    origin: `0 0 ${z}`, maxspeed: String(Math.abs(speed)), spawnflags: String(65 + reverseFlag),
+  }, poly, z, z + 4, { top: mat, side: MAT.nodraw, bottom: mat });
 }
 // 【R355 视觉】云海抬高：原第一层在 -1600，从台地边缘看下去只剩一条灰带。
-// 现在第一层压到 -480（仍在岛体之下、绝不参与密封），从边缘向下 13° 就是云顶；
-// 另两层保持纵深。半宽都收在天空盒 (±5200) 以内，避免笔刷顶穿天空盒壁。
-cloudPlane(-480 + VARIANT.cloudDz[0], 4800, MAT.cloud2, -0.22);   // 云海第一层：贴着岛体边缘的云顶
-cloudPlane(-1400 + VARIANT.cloudDz[1], 5000, MAT.cloud, 0.30);    // 云海第二层
-cloudPlane(-2300 + VARIANT.cloudDz[2], 5000, MAT.cloud2, 0.18);   // 云海第三层（最远）
+// 现在云海抬到台地之下：三关第一层分别 -480/-320/-600（仍在岛体之下、绝不参与密封）。
+// 【R690】为满足旋转包络不越出 ±5200 天空盒，三层圆盘外接半径改为 5050/5150/5150（原方形半宽 4800/5000/5000）。
+cloudPlane(-480 + VARIANT.cloudDz[0], 5050, MAT.cloud2, -0.22);   // 云海第一层：贴着岛体边缘的云顶（反向）
+cloudPlane(-1400 + VARIANT.cloudDz[1], 5150, MAT.cloud, 0.30);    // 云海第二层（正向）
+cloudPlane(-2300 + VARIANT.cloudDz[2], 5150, MAT.cloud2, 0.18);   // 云海第三层（最远，正向）
 
 // =====================================================================
 // 7) 光线与氛围

@@ -697,6 +697,20 @@ try {
     $gameVgui = Join-Path $Game 'materials\vgui'
     New-Item -ItemType Directory -Path $gameMissions -Force | Out-Null
     New-Item -ItemType Directory -Path $gameVgui -Force | Out-Null
+    # 【R690 加固】上一次 navgen 若被强行中断（finally 未执行）会遗留 navgen_*.txt 临时任务文件；
+    # 实测残留的 navgen_maze_c1.txt 会让下次 +map maze_c1 加载时弹出
+    # 「Exceeded limit of number of vpk files supported (512)!」引擎错误框并卡在加载阶段。
+    # 启动前把所有历史 navgen_*.txt 统一移入归档目录（不永久删除），保证本次任务文件唯一。
+    $staleMissions = @(Get-ChildItem -LiteralPath $gameMissions -Filter 'navgen_*.txt' -File -ErrorAction SilentlyContinue)
+    if ($staleMissions.Count -gt 0) {
+        $staleDir = Join-Path $loadingArchiveDir ('stale_' + $Stamp)
+        New-Item -ItemType Directory -Path $staleDir -Force | Out-Null
+        foreach ($sm in $staleMissions) {
+            Move-Item -LiteralPath $sm.FullName -Destination (Join-Path $staleDir $sm.Name) -Force -ErrorAction SilentlyContinue
+        }
+        ("NAVGEN_STALE_MISSION_ARCHIVED=count={0} dir={1}" -f $staleMissions.Count, $staleDir) |
+            Out-File -LiteralPath $OutLog -Append -Encoding utf8
+    }
     $missionSafe = 'navgen' + ($Map -replace '[^A-Za-z0-9]', '')
     $navMissionText = @"
 "mission"

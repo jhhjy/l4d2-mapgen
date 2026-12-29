@@ -3228,11 +3228,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         landmark_type: "tower",
       });
       stats.towers = (stats.towers || 0) + 1;
-      // 钟楼钟（#20）：顶部挂一根旋转指针（func_rotating 世界笔刷，Z 轴 60°/s）
+      // 钟楼钟（#20）：顶部挂一根旋转指针（func_rotating 世界笔刷，60°/s）
       if (opt.clockHands) {
+        // 【R690】func_rotating 源码+实机定案：默认轴 QAngle(0,1,0) 即 yaw，绕竖直轴水平旋转；
+        // 位 4（枚举名 Z_AXIS）写入 QAngle(0,0,1)=roll，实机会绕水平轴翻滚，不能设。
+        // 旧写法 maxrotation 不是引擎键会被忽略（maxspeed 缺省回退 100°/s），改为 maxspeed="60"；
+        // 65=Start ON(1)|Not Solid(64)：自动水平旋转且纯视觉不阻挡。
+        // R690 学习线补充：brushEntity 不会自动补 origin，必须显式给旋转支点（指针中心），否则会绕世界原点公转。
         doc.brushEntity("func_rotating", {
           targetname: `TowerClock_${stats.towers}`,
-          maxrotation: "60", start: "1", spawnflags: "1",
+          origin: `${r2(bcx)} ${r2(bcy)} ${r2(z1 - 100)}`,
+          maxspeed: "60", spawnflags: "65",
         }, [bcx - 3, bcy - 3, z1 - 160, bcx + 3, bcy + 3, z1 - 40], "coord2map/facade_concrete");
         stats.clocks = (stats.clocks || 0) + 1;
       }
