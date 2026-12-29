@@ -7512,6 +7512,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           targetname: _clLandmarkName,
           origin: `${r2(sx)} ${r2(sy)} ${_clLandmarkZ}`,
         });
+        // 【R681 实机走图修复】旧链末关（无 info_changelevel、非 finaleRescue 的 trigger_finale 官方链，
+        //   如 metro_c3）在 TerrorNavMesh::FindGoalArea() 三条路径（outward checkpoint / nav_flow_target /
+        //   trigger_finale+FINALE 属性）全落空，导致 flow 距离无效：-dev 下实测弹 "NAV ERRORS / Map is
+        //   unplayable!"，info_survivor_rescue 也报 negative flow，导演与 BOT 流依赖全部失效。
+        //   这里按引擎约定（terrornav.cpp:3384-3392）在终点屋中心放置名为 nav_flow_target 的 info_target，
+        //   让 FindGoalArea 以最近 NAV area 作为 flow goal；c1/c2 官方换关关与救援关不受影响。
+        const _clNeedFlowTarget = isRescue && !opt.finaleRescue && !(opt.checkpointChangelevel && _clHasNext);
+        if (_clNeedFlowTarget) {
+          doc.entity("info_target", {
+            targetname: "nav_flow_target",
+            origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 32)}`,
+          });
+          stats.flowTargetOldChain = (stats.flowTargetOldChain || 0) + 1;
+        }
         if (!opt.checkpointChangelevel) {
           // 旧实验桩：点实体 info_changelevel 无 map/landmark，Spawn 即被移除，仅历史保留。
           doc.entity("info_changelevel", {
@@ -7556,16 +7570,21 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // = 2176（合并进同一区域，避免两个重叠 attr 区互相覆盖）；终点安全屋仍只打 CHECKPOINT(0x800)。
         // 仅在官方检查点模式下生效，旧链/未开启主题保持原 spawnflags=2048 不变。
         const _clRoomAttrFlags = (opt.checkpointChangelevel && !isRescue) ? (2048 | 128) : 2048;
+        // 【R681 真实走图修复】属性区 XY 必须从安全屋外沿再内缩一个墙厚 th，只覆盖室内净空：
+        //   旧盒 [sx-half, sy-half] 起算会把南墙外仅 1~3u 擦到的门外 NAV 小 area 一并打上
+        //   CHECKPOINT/NO_MOBS，BOT 刚走到门外小 area 就触发“已到检查点”并停下等队友，
+        //   真实走图 c1 3 个 BOT 被卡在门外 55s（area 411/尺 1u 重叠）。内缩 th 后室内与门槛
+        //   area 仍与室内净空重叠保留打位，门外纯外侧 area 不再被误打。
         if (!_officialFinaleShed) {
           doc.brushEntity("func_nav_attribute_region", {
             targetname: "attr_checkpoint_room",
             spawnflags: String(_clRoomAttrFlags),
-          }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
+          }, [sx - half + th, sy - half + th, z0, sx + half - th, sy + half - th, _clAttrTop], "TOOLS/TOOLSNODRAW");
           // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
           doc.brushEntity("func_nav_attribute_region", {
             targetname: "attr_nomobs_room",
             spawnflags: "8192",
-          }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
+          }, [sx - half + th, sy - half + th, z0, sx + half - th, sy + half - th, _clAttrTop], "TOOLS/TOOLSNODRAW");
         } else {
           // 终局关终点屋只保留 SPAWN_FINALE 区（见下方 attr_finale_room），并记账便于静态审计。
           stats.officialFinaleShedNoNomobs = (stats.officialFinaleShedNoNomobs || 0) + 1;
@@ -7620,6 +7639,10 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           angles: `0 ${_doorYaw} 0`,
           targetname: _clDoorName,
           spawnflags: "8192",
+          // 【R681 实机走图修复】官方 l4d_deadline01/tutorial05 VMF 的检查点门都显式写
+          // returndelay=-1（CBasePropDoor::WillAutoReturn 判 != -1；缺省会按 0 在开门后约 0.1s 自动回弹），
+          // 导致主机刚过门门就自动关上、跟随 BOT 被锁在门外。这里对齐官方显式关闭自动回弹。
+          returndelay: "-1",
           distance: "90",
           hardware: "1",
           skin: "0",
@@ -7651,8 +7674,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 房间内三个重生点（玩家死亡后在这里复活）
         const offs = [[-half * 0.45, -half * 0.3], [half * 0.4, -half * 0.25], [0, half * 0.4]];
         for (const [ox, oy] of offs) {
+          // 【R681 实机走图修复】旧版把 3 个救援重生点写在 z0+4（比地板顶面 z0+24 低 20u，嵌进地板刷），
+          //   c1 实机有 2 个点 NearestNavArea 因高度落在 z=-768..-764 的层下孤立 nav 小岛 410/3460，
+          //   这些 area 不在主连通图内 flow=-1 → console 报 negative flow、救援点失效。
+          //   改为地板顶面 +4（z0+28），与玩家站立面一致，确保落在主可行走 area 上。
           doc.entity("info_survivor_rescue", {
-            origin: `${r2(sx + ox)} ${r2(sy + oy)} ${r2(z0 + 4)}`,
+            origin: `${r2(sx + ox)} ${r2(sy + oy)} ${r2(z0 + 28)}`,
             angles: `0 ${Math.round((Math.atan2(ox, oy) * 180) / Math.PI)} 0`,
           });
           stats.rescueSurvivorSpawns += 1;
