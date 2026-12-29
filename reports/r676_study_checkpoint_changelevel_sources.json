@@ -1,0 +1,243 @@
+{
+  "round": "R676",
+  "date": "2026-12-29",
+  "nature": "只读学习线（未编译、未启动游戏、未改 D:\\L4D2_Work\\repo、未写 _r676_work）",
+  "deliverables": [
+    "D:\\L4D2_Work\\_r676_study\\R676_学习报告_检查点换关源码核实与生成器评估.md",
+    "D:\\L4D2_Work\\_r676_study\\sources_r676.json",
+    "D:\\L4D2_Work\\_r676_study\\nav_spawn_attr_audit_r676.py",
+    "D:\\L4D2_Work\\_r676_study\\vmf_checkpoint_extract_r676.py",
+    "D:\\L4D2_Work\\_r676_study\\official_deadline01_checkpoint.json",
+    "D:\\L4D2_Work\\_r676_study\\official_tutorial05_checkpoint.json",
+    "D:\\L4D2_Work\\_r676_study\\gen_city_c1_r676_checkpoint.json",
+    "D:\\L4D2_Work\\_r676_study\\gen_city_c2_r676_checkpoint.json",
+    "D:\\L4D2_Work\\_r676_study\\audit_attr_region_vs_nav_r676.py",
+    "D:\\L4D2_Work\\_r676_study\\audit_r676_patched_room_r676.py",
+    "D:\\L4D2_Work\\_r676_study\\audit_r676_room_areas_r676.py"
+  ],
+  "sources": [
+    {
+      "id": "S01",
+      "type": "web",
+      "title": "VDC: info_changelevel",
+      "url": "https://developer.valvesoftware.com/wiki/Info_changelevel",
+      "accessed": "2026-12-29",
+      "evidence": "info_changelevel 是 brush entity（不是点实体）；'Place an info_landmark with identical name in both maps that marks the same location in each map.'；'prop_door_rotating_checkpoint leading to the saferoom with this trigger that is also properly marked with CHECKPOINT nav attributes must be present when this entity spawns for transition to be possible.'；map 为空/当前图 或 landmark 为空 → 不 spawn。",
+      "confidence": 10
+    },
+    {
+      "id": "S02",
+      "type": "web",
+      "title": "VDC: func_nav_attribute_region",
+      "url": "https://developer.valvesoftware.com/wiki/Func_nav_attribute_region",
+      "accessed": "2026-12-29",
+      "evidence": "brush entity，在 nav_generate/nav_generate_incremental 完成时把 nav attribute 涂到重叠 nav 区；Tip 称 attributes 在其 spawn 后自动应用、每回合亦应用（现版说明，较 2009 源多一层；本轮结论主要依 2009 源与实测 nav）。",
+      "confidence": 8
+    },
+    {
+      "id": "S03",
+      "type": "local_source",
+      "title": "本地旧源：changelevel.cpp（换关全链路）",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\changelevel.cpp",
+      "lines": {
+        "GetTransitionedLandmarkOffset(新图同名 landmark - s_landmarkPosition)": "70-80",
+        "KeyValue(map/landmark 读入)": "139-166",
+        "Spawn（图/图名/landmark 缺失或同图即 UTIL_Remove；InitTrigger；SetTouch+Think）": "170-214",
+        "IsValidChangelevel": "218-230",
+        "InfoChangelevelPlayerCollector（存活/非ghost/IsTouching+NOCLIP+SPAWN_CHECKPOINT/人类在区内/outside/zombie inside）": "264-330",
+        "ChangelevelThink（每 1.0s ForEachActor）": "344-352",
+        "UpdateChangelevel（门关/GetCheckpoint(WorldSpaceCenter)/door open 早退/outside/IsTransitionAllowed→StartChangeLevel）": "356-457",
+        "OnCheckpointDoorOpened / OnCheckpointDoorClosed": "461-493",
+        "Activate（landmark 同名实体的 cluster<0 警告）": "497-514",
+        "StartChangeLevel（inhibit/nav_edit/已激活；记 s_landmarkName+s_landmarkPosition；LockAllDoors；SaveEntities；OnBeginTransition+OnBeginChangeLevel；Freeze）": "613-700",
+        "ChangeLevelSpeechDelay / ChangeLevelNow（→DirectorChangelevel(m_mapName,NULL)）": "704-727",
+        "SavedEntity::Recreate（pos += GetTransitionedLandmarkOffset()）": "819-843",
+        "SaveEntities（以 FindEntityByName(m_landmarkName) 作 PVS 锚点）": "1178-1259",
+        "RestoreTransitionedEntities（GetInitialCheckpoint extent±150 去 weapon_spawn 再 Recreate）": "1299-1367",
+        "ResetTransitionedEntities（ClearTransitionedLandmarkName）": "1373-1380"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S04",
+      "type": "local_source",
+      "title": "本地旧源：checkpoint.cpp（checkpoint zone / 门归属 / 初始检查点）",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\checkpoint.cpp",
+      "lines": {
+        "OnRoundRestart（outwardFacing 取 extent 对角线内最近 info_changelevel；门枚举 extent±slop50、顶+HumanHeight72、prop_door_rotating_checkpoint 且 takedamage==DAMAGE_EVENTS_ONLY）": "170-252",
+        "CheckpointRespawn": "256-279",
+        "Update / OnCheckpointLeft": "375-",
+        "AreAllDoorsClosed（0 扇门返回 false）": "626-642",
+        "LockAllDoors（Close+Lock）": "647-659",
+        "InitializeCheckpoints（收集 SPAWN_CHECKPOINT 且非退化 → 连通 zone → OnRoundRestart）": "777-816",
+        "CheckpointRoundRestart / UpdateCheckpoints": "823-846",
+        "GetCheckpoint（pos±100..±1000 搜索盒与 extent 相交）": "864-884",
+        "GetLastCheckpoint（返回首个 outwardFacing）": "908-919",
+        "GetInitialCheckpoint（GetTransitionedLandmarkName 找 landmark；最近非 outward；首个无条件接受）": "926-964"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S05",
+      "type": "local_source",
+      "title": "本地旧源：terrornav.cpp / terrornav.h / terrornavfile.cpp（nav 属性位/保存/运行期涂位）",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\",
+      "lines": {
+        "terrornav.h SPAWN_CHECKPOINT=0x800 / SPAWN_NO_MOBS=0x2000": "133,135",
+        "terrornav.h SPAWN_SAVED_ATTRIBUTES 含 CHECKPOINT/NO_MOBS": "153-155",
+        "terrornav.cpp SetSpawnAttributes(|=)": "1951-1954",
+        "terrornav.cpp OnServerActivate→InitializeCheckpoints": "2857-2875(2872)",
+        "terrornav.cpp OnRoundRestart→CheckpointRoundRestart": "3828-3849",
+        "terrornav.cpp Update→UpdateCheckpoints": "4242-4248",
+        "terrornav.cpp CheckpointSetter（需 HasNodes，SetSpawnAttributes）": "4527-4540",
+        "terrornav.cpp PostCustomAnalysis：func_/point_nav_attribute_region 涂位": "4809-4821",
+        "terrornav.cpp PostCustomAnalysis：info_changelevel WorldSpaceAABB→CheckpointSetter": "4855-4863",
+        "terrornav.cpp AddWalkableSeeds（info_landmark 作种子）": "5662-5692",
+        "terrornav.cpp CFuncNavAttributeRegion::Spawn（IsLoaded 才即时涂）": "6066-6095",
+        "terrornav.cpp InputApplyNavAttributes（regionExtent.Init(this)；areaExtent.hi.z+=1.0；IsOverlapping；ClipRayToEntity startsolid；OR spawnflags）": "6099-6144(6116,6117,6122-6124,6126)",
+        "terrornavfile.cpp TerrorNavArea::Save（attributes+NO_MOBS等写盘）": "146-153",
+        "terrornavfile.cpp TerrorNavArea::Load（读 m_spawnAttributes）": "203",
+        "terrornavfile.cpp TerrorNavMesh::Load": "371-387",
+        "terrornavfile.cpp TerrorNavMesh::PostLoad（遍历 func_/point_nav_attribute_region → AcceptInput ApplyNavAttributes）": "394-417"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S06",
+      "type": "local_source",
+      "title": "本地旧源：gameinterface.cpp / director.cpp / nav_generate.cpp（开图时序）",
+      "lines": {
+        "gameinterface.cpp CServerGameDLL::ServerActivate（实体Activate循环；LevelInitPostEntityAllSystems；TheNavMesh->Load 1359；TheDirector->OnMapLoaded 1363）": "1321-1368",
+        "director.cpp CDirector::OnMapLoaded 调用 TheNavMesh->OnServerActivate()": "5860-5865",
+        "director.cpp DirectorChangelevel 的 engine->ChangeLevel(pNextMap, pLandmark)": "4246",
+        "director.cpp 转场清理段读/清 GetTransitionedLandmarkName": "4414-4425",
+        "nav_generate.cpp PostCustomAnalysis() 唯一调用点": "3865"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S07",
+      "type": "local_source",
+      "title": "本地旧源：playerchangelevel.cpp（玩家状态保存与恢复）",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\playerchangelevel.cpp",
+      "lines": {
+        "PlayerSaveData::Restore 里 clearPos += GetTransitionedLandmarkOffset() 再 Teleport": "820-849",
+        "CTerrorPlayer::OnBeginChangeLevel（存 PlayerSaveData+targetMap 进 g_SavedPlayers；FL_FROZEN）": "1199-1239",
+        "g_SavedPlayers 声明/消费": "1191、1256、1410-1480、1534+"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S08",
+      "type": "local_source",
+      "title": "本地旧源：props.cpp（prop_door_rotating_checkpoint 与门-换关事件）",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\props.cpp",
+      "lines": {
+        "CPropDoorRotatingCheckpoint::Spawn（m_takedamage=DAMAGE_EVENTS_ONLY、m_bForceClosed=true）": "8058-8080",
+        "OnCheckpointDoorUnlocked": "8084-",
+        "UnlockThink（解锁完成 m_takedamage=DAMAGE_YES）": "8159-8173",
+        "OnDoorOpened/OnDoorClosed（FindEntityByClassnameNearest(info_changelevel, origin, 2000) 发 CheckpointDoorOpened/Closed）": "8170-8215",
+        "IsCheckpointExitDoor() = m_hasUnlockSequence": "8001-8004",
+        "DoorUnlockedFilter（checkpoint_exit 名字特别处理）": "6685-6695",
+        "僵尸不能开 checkpoint 门": "5467-5479"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S09",
+      "type": "local_source",
+      "title": "本地旧源：functorutils.h / triggers.cpp / nav.h",
+      "lines": {
+        "functorutils.h ForEachActor（player + NextBot，含普通/特感 AI）": "303-340",
+        "triggers.cpp CBaseTrigger::InitTrigger（SOLID_BSP+FSOLID_TRIGGER；SetModel(GetModelName)）": "323-349",
+        "triggers.cpp CBaseTrigger::IsTouching": "518",
+        "nav.h Extent::Init(entity)=WorldSpaceSurroundingBounds": "171-174",
+        "nav.h Extent::IsOverlapping（hi.z >= other.lo.z）": "214-219"
+      },
+      "confidence": 9
+    },
+    {
+      "id": "S10",
+      "type": "local_vmf",
+      "title": "Valve SDK VMF：l4d_deadline01.vmf",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\sdk_content\\DeadLine2\\mapsrc\\l4d_deadline01.vmf",
+      "evidence": "info_landmark landmark_manager L9755-9757 origin (76.8196,499.393,8)；info_changelevel L10128-10130 map=l4d_deadline02/landmark=landmark_manager，brush bbox x[-16,256] y[240,592] z[0,85]；checkpoint_entrance L10037-10059 origin (175,623,52.37)；checkpoint_exit L10813-10835 origin (175,443,52.37)；无 func_nav_attribute_region。",
+      "confidence": 10
+    },
+    {
+      "id": "S11",
+      "type": "local_vmf",
+      "title": "Valve SDK VMF：tutorial05_complete.vmf",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\sdk_content\\mapsrc\\Your_First_L4D_Level_Tutorial\\tutorial05_complete.vmf",
+      "evidence": "info_changelevel L2836-2838 map=tutorial05_part2_complete/landmark=landmark_tutorial，brush bbox x[784,1008] y[-624,-256] z[128,256]；info_landmark landmark_tutorial L2962-2963 origin (896,-448,192)；checkpoint_entrance L2927-2949 origin (808,-248,180.617)。",
+      "confidence": 10
+    },
+    {
+      "id": "S12",
+      "type": "local_vmf",
+      "title": "相邻图配对：l4d_deadline02.vmf / tutorial05_part2_complete.vmf",
+      "evidence": "deadline02.vmf L39496-39498 info_landmark landmark_manager origin (76.8196,499.393,8) 与 deadline01 出口同名同坐标；tutorial05_part2_complete.vmf L1735-1737 info_landmark landmark_tutorial origin (896,-448,192) 与 tutorial05 出口同名同坐标。",
+      "confidence": 10
+    },
+    {
+      "id": "S13",
+      "type": "local_nav_audit",
+      "title": "官方 NAV 实测：l4d_deadline01.nav / l4d_deadline02.nav",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\sdk_content\\DeadLine2\\maps\\",
+      "evidence": "脚本 nav_spawn_attr_audit_r676.py 实测：deadline01 296 areas，CHECKPOINT=4（id 6/17/56/109 均出口屋），NO_MOBS=0；deadline02 320 areas，CHECKPOINT=15（含 id 1/25/35 PLAYER_START|CHECKPOINT 起点屋），NO_MOBS=0；tutorial05.nav/tutorial05_part2.nav 为 version 15，nav_parser.py:181 拒读未统计。",
+      "confidence": 10
+    },
+    {
+      "id": "S14",
+      "type": "local_nav_audit",
+      "title": "本地旧生成 NAV 实测：R667 city_c1/c2、R668 highrise_c1",
+      "evidence": "city_c1.nav 6578 areas、city_c2.nav 6578 areas、highrise_c1.nav 12018 areas：CHECKPOINT 与 NO_MOBS 均为 0（全部 spawn_attr=0）。与 R667/R668 VMF 中确实存在 func_nav_attribute_region（spawnflags 2048/8192）形成对照。",
+      "confidence": 9
+    },
+    {
+      "id": "S15",
+      "type": "local_vmf_audit",
+      "title": "R676 实验 VMF 快照实测（_r676_work\\vmf\\city_c1.vmf / city_c2.vmf，12:55）",
+      "evidence": "city_c1：info_landmark landmark_city_c1 @(-1133.86,-496.58,448)、landmark_city_c2 @(3695.38,126.8,448)、rescue_room @(3695.38,126.8,576)；info_changelevel checkpoint_changelevel_city_c2 map=city_c2 landmark=landmark_city_c2 bbox x[3507.4,3883.4] y[-61.2,314.8] z[440,584]；4 个 func_nav_attribute_region（2048/8192）bbox z 均 [416,440]（旧 flush 顶）；两扇门均 targetname checkpoint_entrance，起点 (-1161.86,-688.58,492.67)、终点 (3667.38,-65.2,492.67)。city_c2 同构（info_changelevel map=city_c3 landmark=landmark_city_c3；起点 landmark_city_c2）。",
+      "confidence": 10
+    },
+    {
+      "id": "S16",
+      "type": "local_nav_audit",
+      "title": "R676 patched NAV 实测：_r676_work\\logs\\r676_nav_patched_city_c1.nav",
+      "evidence": "6603 areas；唯一 CHECKPOINT 面 id 12644（0x2800=CHECKPOINT|NO_MOBS，25x25 @(3687.5,-62.5,435.03)）；终点屋地面 z400-500 共 8 个面（id 304/1043/12643/1598/2630/12641/12644/12635）并集 xy=[3525,-75]-[3875,300]，其余 7 面为 0x0；12644 对角线 35.36u < 其中心到 info_changelevel 中心 204.5u（→outwardFacing=false）；若整屋 8 面全打则 extent 对角线 513u、中心距 15u（→outwardFacing=true）。",
+      "confidence": 9
+    },
+    {
+      "id": "S17",
+      "type": "generator_snapshot",
+      "title": "生成器只读快照：repo\\tool\\coord2map.mjs、build_type_campaign.ps1、nav_parser.py",
+      "evidence": "coord2map.mjs:449-451 checkpointChangelevel 默认关；7493-7501 逐边唯一 landmark 命名/默认 checkpoint_landmark；7504 landmarkZ=z0+32(实验)/z0+4(旧)；7509-7514 旧点 info_changelevel（无 map/landmark）；7515-7527 实验 brush info_changelevel [sx±half∓12, z0+24, z1-24]；7535-7546 func_nav_attribute_region，_clAttrTop=z0+24+64(实验)/z0+24(旧)；7564-7591 门命名；7591 targetname checkpoint_entrance（两屋同名）；7630-7633 rescue_room info_landmark；7790-7821 实验态有下一关时取消旧 finale_end_trigger→changelevel 链；build_type_campaign.ps1:672-674 Name/Next=${Base}_c1/c2/c3；nav_parser.py:181 只支持 version 16。",
+      "confidence": 9
+    },
+    {
+      "id": "S18",
+      "type": "local_fgd",
+      "title": "现版 FGD：left4dead2.fgd",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd",
+      "evidence": "L328 spawnflags 2048 = Checkpoint；L330 8192 = No mobs；L367/371 func_nav_attribute_region 与 point_nav_attribute_region 定义。",
+      "confidence": 10
+    }
+  ],
+  "confidence_summary": {
+    "官方全链路核实（进区/门关/僵尸/缺员/landmark/保存恢复）": 9.0,
+    "静态 NAV 可持久化 CHECKPOINT 且官方 nav 有": 10.0,
+    "旧生成 nav 为 0 的根因（region 顶面=地板顶面，与 nav 面积差 0.03125）": 8.5,
+    "PostLoad 运行期补位存在且早于 InitializeCheckpoints": 9.0,
+    "当前代码 z0+88 可让运行期涂上 0x800": 8.0,
+    "逐边唯一 landmark 命名与源码一致": 9.5,
+    "同名 marker / 点 info_changelevel 的问题判断": 9.0,
+    "25x25 单小块 patch 的残留风险（inside 判定、outwardFacing、门归属）": 9.0,
+    "综合": 8.5
+  },
+  "caveats": [
+    "本地 L4D2 源码为 2009 快照，现版 server.dll 可能已改（VDC func_nav_attribute_region 称每回合都会重涂）；本轮未进游戏实测。",
+    "tutorial05.nav 为旧版 (version 15)，未纳入 nav 位统计。",
+    "以上技术建议均为子代理建议，裁定归主代理。"
+  ]
+}

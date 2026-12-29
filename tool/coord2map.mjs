@@ -446,6 +446,9 @@ const opt = {
   // 天气与时段（auto = 按概率抽签；可手动锁定）
   weather: str(args.weather, "auto"),
   nextMap: str(args["next-map"], ""),
+  // 【R676 实验】官方检查点转场开关（默认关）：开启后才能生成真正的 brush info_changelevel
+  // + 逐边唯一 info_landmark，并移除旧的 finale_end_trigger→changelevel 过渡链；默认行为完全不变。
+  checkpointChangelevel: !!args["checkpoint-changelevel"],
   rainDensity: args["rain-density"] === undefined ? null : num(args["rain-density"], 0),
   rainScale: num(args["rain-scale"], 1),   // 雨量倍率：0.3 小雨 / 1 默认 / 2 暴雨
   rainAlpha: args["rain-alpha"] === undefined ? null : num(args["rain-alpha"], 0),
@@ -7487,35 +7490,61 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   }
   // 单人模式：安全屋门洞保持敞开
 })();
+        // 【R676】官方检查点实验：两间安全屋的 info_landmark 改用逐关边唯一名：
+        //   起点屋 = landmark_<本图名>（供上一关的 info_changelevel 落到本图起点）；
+        //   终点屋 = landmark_<下一关名>（本图换关触发器在当前图的锚点）；
+        // 这样同一张图内两个 marker 不重名，且下一关起点屋天然有同名 marker 与之配对。
+        const _clNextMap = String(opt.nextMap || "").trim();
+        const _clHasNext = _clNextMap !== "" && _clNextMap.toLowerCase() !== "credits";
+        const _clLandmarkName = opt.checkpointChangelevel
+          ? (isRescue ? `landmark_${_clNextMap || "end"}` : `landmark_${opt.name}`)
+          : "checkpoint_landmark";
+        // 官方 landmark 需在可行走地面上方（z0+24 为地板顶面，抬高 8u 避免嵌入地板刷触发
+        // "landmark embedded in solid / break level transitions" 警告）；默认旧行为保持 z0+4 不动。
+        const _clLandmarkZ = opt.checkpointChangelevel ? z0 + 32 : z0 + 4;
         doc.entity("info_landmark", {
-          targetname: "checkpoint_landmark",
-          origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 4)}`,
+          targetname: _clLandmarkName,
+          origin: `${r2(sx)} ${r2(sy)} ${_clLandmarkZ}`,
         });
-                // 【P2第1步】CHECKPOINT 打位唯一来源：引擎 PostCustomAnalysis 只按类名扫描
-        // info_changelevel，取其 WorldSpaceAABB 经 ForAllAreasOverlappingExtent 与区做重叠判定后
-        // 由 CheckpointSetter 打 SPAWN_CHECKPOINT（terrornav.cpp:4857-4862；CheckpointSetter 4535）。
-        // 注意：这条链路用的是 Extent::IsOverlapping（nav.h:214-219），X/Y/Z 三轴同时判定，
-        // 不是 nav_area.cpp:1952 那个只看 XY 的重载。点实体的 AABB 退化为 origin 单点，其 Z 必须
-        // 落进区 GetExtent 的 z 带内；旧 landmark 用 z0+4（埋在地板下 20u），Z 不重叠 → 打不上位。
-        // 故 info_changelevel 抬高到地板顶面 z0+24（nav 行走面），与室内地板盒顶面齐平；
-        // targetname 沿用 checkpoint_landmark 习惯，不改救援区实体。
-        doc.entity("info_changelevel", {
-          targetname: "checkpoint_landmark",
-          origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 24)}`,
-        });
+        if (!opt.checkpointChangelevel) {
+          // 旧实验桩：点实体 info_changelevel 无 map/landmark，Spawn 即被移除，仅历史保留。
+          doc.entity("info_changelevel", {
+            targetname: "checkpoint_landmark",
+            origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 24)}`,
+          });
+        } else if (isRescue && _clHasNext) {
+          // 【R676 实验】官方刷体 info_changelevel：覆盖终点安全屋室内可行走空间，
+          // 内缩 12u 避开墙体，底面贴地板顶面 z0+24、顶面留 24u 净空；
+          // 引擎 InfoChangelevel 要求至少一名幸存者踩在 SPAWN_CHECKPOINT 的 nav area 上且
+          // 全部存活幸存者都在触发体内（changelevel.cpp:264-318），故必须覆盖整间房而非门口小块。
+          doc.brushEntity("info_changelevel", {
+            targetname: `checkpoint_changelevel_${_clNextMap}`,
+            map: _clNextMap,
+            landmark: _clLandmarkName,
+            spawnflags: "0",
+          }, [sx - half + 12, sy - half + 12, z0 + 24, sx + half - 12, sy + half - 12, z1 - 24], "TOOLS/TOOLSTRIGGER");
+          stats.officialCheckpointChangelevel = (stats.officialCheckpointChangelevel || 0) + 1;
+        }
+        // 【P2第1步保留说明】CHECKPOINT 打位由下面的 func_nav_attribute_region（spawnflags=2048）
+        // 负责：常规开图时 TerrorNavMesh::PostLoad 调 ApplyNavAttributes 运行时补位
+        // （terrornavfile.cpp:394-417）；nav_generate 时由 PostCustomAnalysis 调（terrornav.cpp:4809-4863、6099-6144），
+        // 所以不依赖持久化 NAV 二进制位。
         // 【裁定31 live】CHECKPOINT 打位：照官方 c1m4_atrium 的 navattr_scavenge_checkpoint
         // 实测 spawnflags=2048(0x800) 抄。func_nav_attribute_region 是带体积 brush 实体，
         // 包住安全屋地面，体积门 regionExtent.IsOverlapping + ClipRayToEntity startsolid
         // （terrornav.cpp:6117-6124），绕开 info_changelevel 点 AABB 不相交的问题。
+        // 【R676 实验】仅实验开关下把区域盒上沿抬到 z0+88（穿过地板面 440..441），
+        // 否则原盒顶面 440.0 低于 nav 行走面 440.03125，Extent::IsOverlapping 判假，只能刷到门口少量区。
+        const _clAttrTop = opt.checkpointChangelevel ? z0 + 24 + 64 : z0 + 24;
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_checkpoint_room",
           spawnflags: "2048",
-        }, [sx - half, sy - half, z0, sx + half, sy + half, z0 + 24], "TOOLS/TOOLSNODRAW");
+        }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
         // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_nomobs_room",
           spawnflags: "8192",
-        }, [sx - half, sy - half, z0, sx + half, sy + half, z0 + 24], "TOOLS/TOOLSNODRAW");
+        }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
         // 【裁定47 系统修复】checkpoint 门三件：铰链 origin 落门洞侧缘铰链脚（不再放房间中心）
         // + 官方字段集（spawnflags 8192 / distance 90 / hardware 1 / speed 200 /
         // disableshadows 1 / rendercolor / axis）+ func_detail 门套刷。
@@ -7761,6 +7790,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
     // 终点安全屋往往就在灯塔/码头的路线上，玩家一进终点屋就被换图，救援关等于没得玩。
     if (!opt.finaleRescue) {
       const _ex = endRoomCenter[0], _ey = endRoomCenter[1], _ez = H(_ex, _ey);
+      const _officialClMode = opt.checkpointChangelevel && Boolean(opt.nextMap) && opt.nextMap !== "credits";
+      if (_officialClMode) {
+        // 【R676 实验】有下一关的检查点关改用官方 info_changelevel 刷体，不再生成旧的
+        // trigger_multiple→point_servercommand changelevel（无状态继承）过渡链。
+        stats.officialCheckpointMode = 1;
+      } else {
       doc.entity("game_end", { targetname: "finale_game_end" });
       doc.entity("point_servercommand", { targetname: "finale_endcmd" });
       // 【修正 76】地铁里这块 1400×1400×392 的换图触发把**整个站厅+月台**都罩住了，
@@ -7783,6 +7818,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         _finaleTouchOut,
       ]);
       stats.finaleEndTrigger = 1;
+      }
     }
 
     // ——— 终点形式（2026-11-20 新增）：在终屋旁停一辆救援载具 ———

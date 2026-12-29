@@ -1,0 +1,199 @@
+{
+  "round": "R676",
+  "date": "2026-12-29",
+  "title": "官方检查点转场 info_changelevel 单图实机试验",
+  "mode": "isolated_single_map_trial_default_off",
+  "result": {
+    "ok": true,
+    "reason": "official_checkpoint_transition_ok",
+    "elapsed_sec": 56.7,
+    "observe_sec": 45.69,
+    "checks": {
+      "host_hp_73": true,
+      "bot_hp_66_61_56": true,
+      "weapon_rifle": true,
+      "survivors_4": true
+    },
+    "arrive": {
+      "survivors": "4",
+      "bots": "3",
+      "host_hp": "73",
+      "host_weapon": "weapon_rifle",
+      "bot_hp": "66,61,56"
+    },
+    "markers": {
+      "ready": true,
+      "phase1": true,
+      "phase1_ok": true,
+      "phase2": true,
+      "map_next_seen": true,
+      "intermission_seen": false,
+      "arrive_seen": true,
+      "script_errors": [],
+      "premature_map_before_phase1_ok": false
+    }
+  },
+  "probe": {
+    "map_from": "city_c1",
+    "map_to": "city_c2",
+    "generator_flag": "--checkpoint-changelevel",
+    "flag_default": false,
+    "nav_source": "R675 original NAV",
+    "bsp_compile": "vbsp only",
+    "survivors": 4,
+    "bots": 3,
+    "host_hp": 73,
+    "bot_hp": [
+      66,
+      61,
+      56
+    ],
+    "host_weapon": "weapon_rifle",
+    "host_pos_c2": [
+      -852.23,
+      -1591.3,
+      506.031
+    ]
+  },
+  "console_evidence": {
+    "host_changelevel_lines": 1,
+    "map_city_c2_lines": 1,
+    "going_to_intermission_lines": 0,
+    "saving_lines": 19,
+    "script_error_lines": 0
+  },
+  "nav_audit_r675_city_c1": {
+    "areas_total": 6603,
+    "checkpoint_attr_0x800_areas": 1,
+    "checkpoint_area_ids": [
+      12644
+    ],
+    "checkpoint_area_spawn_attr": "0x2800",
+    "checkpoint_area_size_xy": 25,
+    "host_room_area_id": 304,
+    "host_room_area_spawn_attr": "0x0",
+    "attr_region_old_z": [
+      416,
+      440
+    ],
+    "attr_region_fixed_z": [
+      416,
+      504
+    ],
+    "nav_walk_surface_z": 440.03125
+  },
+  "vmf_counts": {
+    "city_c1": {
+      "info_changelevel": 1,
+      "info_landmark": [
+        "landmark_city_c1",
+        "landmark_city_c2",
+        "rescue_room"
+      ],
+      "prop_door_rotating_checkpoint": 2,
+      "func_nav_attribute_region": 4,
+      "finale_end_trigger": 0,
+      "trigger_multiple": 0,
+      "game_end": 0,
+      "point_servercommand": 0
+    },
+    "city_c2": {
+      "info_changelevel": 1,
+      "info_landmark": [
+        "landmark_city_c2",
+        "landmark_city_c3",
+        "rescue_room"
+      ],
+      "prop_door_rotating_checkpoint": 2,
+      "func_nav_attribute_region": 4,
+      "finale_end_trigger": 0,
+      "trigger_multiple": 0,
+      "game_end": 0,
+      "point_servercommand": 0
+    }
+  },
+  "artifacts": {
+    "coord2map.mjs": {
+      "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+      "bytes": 861399,
+      "sha256": "456b681295d80a54d50bb13afc6a9b8e20dfc0a8c0d98fd4e94971470713e91b"
+    },
+    "city_c1.vmf": {
+      "path": "D:\\L4D2_Work\\_r676_work\\vmf\\city_c1.vmf",
+      "bytes": 10931909,
+      "sha256": "59e283eae334a32f532c36925a75c614ae7191211ba70634a7d2021f93d0f47b"
+    },
+    "city_c2.vmf": {
+      "path": "D:\\L4D2_Work\\_r676_work\\vmf\\city_c2.vmf",
+      "bytes": 10304701,
+      "sha256": "a151fdc0e6ff3261646974ca6a7b7e65be1eadab6dd2a5c200f04f764d04d510"
+    },
+    "city_c1.bsp": {
+      "path": "D:\\L4D2_Work\\_r676_work\\vmf\\city_c1.bsp",
+      "bytes": 7052068,
+      "sha256": "6c099b7d5ae49f989b633318b41a21cddad310505f8a2acb7912ec41cebaf420"
+    },
+    "city_c2.bsp": {
+      "path": "D:\\L4D2_Work\\_r676_work\\vmf\\city_c2.bsp",
+      "bytes": 6605304,
+      "sha256": "cb1b26e548e1ff4133471e1bb51e0cb374b51e4b690d98d993e718cb860d9e25"
+    },
+    "city_c1_nav_r675": {
+      "path": "D:\\L4D2_Work\\_r675_work\\out_r675\\city\\city_c1.nav",
+      "bytes": 11709740,
+      "sha256": "90a9e78ed47edafbd3493c594885830a7506262d30433cf92ea226d8c5d40cf1"
+    },
+    "city_c2_nav_r675": {
+      "path": "D:\\L4D2_Work\\_r675_work\\out_r675\\city\\city_c2.nav",
+      "bytes": 20592045,
+      "sha256": "f4e869921ef2fdac30bf37c4600e10008dd32164615f295f2a76995c2ab6518c"
+    },
+    "checkpoint_probe_result.json": {
+      "path": "D:\\L4D2_Work\\_r676_work\\logs\\checkpoint_probe_result.json",
+      "bytes": 2660,
+      "sha256": "830ad12040e0549d5a00443f568fb506c400d45c85fa9552717f694d6a24ddbb"
+    },
+    "checkpoint_probe_console.log": {
+      "path": "D:\\L4D2_Work\\_r676_work\\logs\\checkpoint_probe_console.log",
+      "bytes": 15252,
+      "sha256": "bb44b0ef001698c3451c1a225580d208df6526460a464649339a610b65f143d4"
+    },
+    "study_report": {
+      "path": "D:\\L4D2_Work\\_r676_study\\R676_学习报告_检查点换关源码核实与生成器评估.md",
+      "bytes": 42142,
+      "sha256": "0093a67b4d42e7e0c75cf25dd4eaae2470fd381f131a99f1f0ce147da65dad64"
+    },
+    "study_sources": {
+      "path": "D:\\L4D2_Work\\_r676_study\\sources_r676.json",
+      "bytes": 16149,
+      "sha256": "ff6bcae6ea6a60ae707e2bdf30095ef181a169e02b960b0bed55bf70d359238f"
+    },
+    "trial_report": {
+      "path": "D:\\L4D2_Work\\repo\\reports\\r676_official_checkpoint_changelevel_trial.md",
+      "bytes": 19607,
+      "sha256": "27282c29156ee208b315451024848372c8fcd2b748d069a30feddcb50a83ccd4"
+    }
+  },
+  "confidence_scores": {
+    "single_map_c1_c2_transition_and_state": 9.5,
+    "root_cause_attr_box_z_overlap": 9.5,
+    "runtime_postload_old_nav_attribute_paint": 9.0,
+    "default_off_no_production_change": 8.5,
+    "city_highrise_c2_c3_and_highrise_c1_c2_unverified": 6.0,
+    "all_themes_unverified": 5.0,
+    "door_open_negative_not_tested": 6.0,
+    "arrival_host_area_minus1_cause": 4.0,
+    "old_chain_state_loss_source_based": 8.0,
+    "overall": 9.0
+  },
+  "decision": {
+    "promote_default_now": false,
+    "keep_flag_default_off": true,
+    "next_step": "R676 不切默认；下一轮先在 city/highrise 启用并回归 c1→c2、c2→c3、VPK，再决定全主题"
+  },
+  "production_unchanged": {
+    "final_packages": "R675 version unchanged",
+    "baseline_head": "59a083aa55be8982648a9fe57781f068bc757c8f",
+    "r676_scope": "experimental flag default off; production VPK untouched"
+  }
+}
