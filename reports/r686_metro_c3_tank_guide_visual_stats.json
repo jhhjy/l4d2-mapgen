@@ -1,0 +1,679 @@
+{
+  "generated_at": "2026-12-30T02:14:06",
+  "round": "R686",
+  "files": {
+    "c1_vmf": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c1.vmf",
+      "bytes": 5184638,
+      "sha256": "3bb050733a4e476f224c091ac2878e7476894fb276fa25485da9bd3706301a7b"
+    },
+    "c1_bsp": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c1.bsp",
+      "bytes": 15125020,
+      "sha256": "7f011ad64af2437b810ca31157f0a024c7e884c8455a8d88cc516bcc924baa4d"
+    },
+    "c2_vmf": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c2.vmf",
+      "bytes": 5159306,
+      "sha256": "1b1c74696bc1b624f9c807afdb0ab8433a5f825ed5dd1fd5849a4b9204f02948"
+    },
+    "c2_bsp": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c2.bsp",
+      "bytes": 15668668,
+      "sha256": "b35a62feae082d85149fb54e6fdf5fb6b3f5da11e27102595bfe284b06b4a2a3"
+    },
+    "c3_vmf": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c3.vmf",
+      "bytes": 5255951,
+      "sha256": "65a029ffdb654fc17a036a602f22a169facb110cd1a1185431bc0c1c0913fde9"
+    },
+    "c3_bsp": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c3.bsp",
+      "bytes": 18113964,
+      "sha256": "0db5891691de6f8f45fccf37616b1b8a7f1a34a4673b15b74514b5b270a55143"
+    },
+    "c3_nav": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_c3.nav",
+      "bytes": 1700412,
+      "sha256": "b67f4b5bb3eb0be8e3d4ed4e19d080d84219a67b5a289fcab853a3a2cbe47879"
+    },
+    "out_vpk": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_campaign.vpk",
+      "bytes": 113203025,
+      "sha256": "d48b4e97febb6641a69c11ad4c555599f7cbcd19d81960aa947f56c60cfb1b78"
+    },
+    "final_packages_vpk": {
+      "path": "D:\\L4D2_Work\\final_packages\\metro_campaign.vpk",
+      "bytes": 113203025,
+      "sha256": "d48b4e97febb6641a69c11ad4c555599f7cbcd19d81960aa947f56c60cfb1b78"
+    },
+    "final_sums": {
+      "path": "D:\\L4D2_Work\\final_packages\\SHA256SUMS.txt",
+      "bytes": 780,
+      "sha256": "ed9f8a2605b56e6de0393c03f151df16fd6dc0a98e31c29461c73e9b1fe7a062"
+    },
+    "final_readme": {
+      "path": "D:\\L4D2_Work\\final_packages\\README.md",
+      "bytes": 12574,
+      "sha256": "8b47ebeedb14f9f8baf8e29b9e51edc01c3b8c10edf7c17edacf7e2820e02829"
+    },
+    "vmt_exit_sign": {
+      "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\metro_exit_sign.vmt",
+      "bytes": 189,
+      "sha256": "daf0749dd2e77e3cd8981af9757fa46e488e5bf7e43c50eb1c92b476beb6f7cc"
+    },
+    "vtf_exit_sign": {
+      "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\metro_exit_sign.vtf",
+      "bytes": 699264,
+      "sha256": "63753358ab6e45fefa7d6ece2edd21ae4a5ed234582c5b8e738cd9ed1e64b0d8"
+    }
+  },
+  "baseline_r685": {
+    "c3_vmf_sha256": "aa4b908a6ae0b375c76eecd2c1ef4068c7683763ed09224e8e706b8a4214b47d",
+    "c3_bsp_sha256": "1a4436e7ec60b854eb66340076a7bf581bcb3dd73adcd15ed164ba4ebfb58373",
+    "c3_nav_sha256": "4b5052205e4a8bc5d390dc7151eeae5b5a777630b942cc574349cd3980df6702",
+    "vpk_bytes": 111567066,
+    "vpk_sha256": "468018dc61ecccf92d4ab3838f06efb53b829ba485283fa075d682f1d5677fab",
+    "vpk_entries": 88
+  },
+  "static_audit": {
+    "vmf_all_pass": true,
+    "vmf_checks": {
+      "trigger_finale_eq1": true,
+      "game_end_eq0": true,
+      "old_chain_hits_eq0": true,
+      "outtro_eq1": true,
+      "func_nav_attr_region_eq4": true,
+      "info_survivor_position_eq8": true,
+      "info_survivor_rescue_eq3": true,
+      "trigger_multiple_eq1": true,
+      "logic_relay_eq4": true,
+      "logic_auto_eq2": true,
+      "trigger_finale_origin_ok": true,
+      "trigger_finale_model_ok": true,
+      "trigger_finale_outputs_ok": true,
+      "attr_finale_room_bbox_ok": true,
+      "attr_rescue_bbox_ok": true,
+      "truck_check_bbox_ok": true,
+      "metro_train_4_1_present": true,
+      "checkpoint_entrance_returndelay_neg1": true,
+      "metro_pre_supplies_eq3": true,
+      "pre_supplies_all_in_room_area12": true,
+      "pre_supplies_all_in_0x40": true,
+      "pre_supplies_outside_0x8000": true,
+      "guide_entities_all_present": true,
+      "guide_brushes_solidity1": true,
+      "guide_signs_solidity1": true,
+      "guide_sprites_visible_config_ok": true,
+      "guide_no_trigger_outputs": true,
+      "supply_in_0x8000_eq0": true
+    },
+    "vmf_check_count": 28,
+    "nav_key_all_pass": true,
+    "nav_key_ok": {
+      "finale_0x40_count_eq171": true,
+      "finale_0x40_flat_count_eq101": true,
+      "finale_0x40_no_upper": true,
+      "finale_0x40_out_of_box_eq_baseline_13": true,
+      "rescue_0x8000_count_eq15": true,
+      "rescue_0x8000_flat_count_eq15": true,
+      "rescue_0x8000_ramp_count_0": true,
+      "rescue_0x8000_subset_0x40": true,
+      "spots_flat_and_0x8040": true,
+      "start_0x2880_count_eq14": true,
+      "rescue_0x8000_out_of_ring_0": true,
+      "rescue_0x8000_overlap_room_0": true,
+      "all_spot_in_nav": true,
+      "all_finale_attrs_in_largest_component": true,
+      "pre_supplies_flat_and_0x40": true,
+      "tank_bot_all_0x40_reach_ring": true,
+      "topology_same_as_old_nav": true
+    },
+    "nav_key_count": 17,
+    "bsp_key_all_pass": true,
+    "bsp_key_ok": {
+      "trigger_finale_1": true,
+      "game_end_0": true,
+      "outtro_1": true,
+      "has_FinaleTrigger": true,
+      "has_TruckCheck": true,
+      "has_attr_finale_room": true,
+      "has_attr_rescue_vehicle": true,
+      "has_metro_train_4_1": true,
+      "has_metro_finale_guides": true,
+      "guide_brushes_solidity1_in_bsp": true,
+      "guide_sprites_glow_config_in_bsp": true,
+      "pre_supplies_in_bsp": true
+    },
+    "c1_c2_canonical_ok": true,
+    "c1_vmf_sha256": "3bb050733a4e476f224c091ac2878e7476894fb276fa25485da9bd3706301a7b",
+    "c2_vmf_sha256": "1b1c74696bc1b624f9c807afdb0ab8433a5f825ed5dd1fd5849a4b9204f02948",
+    "nav": {
+      "total_areas": 1773,
+      "connected_components": 45,
+      "largest_component_areas": 1714,
+      "old_nav_baseline": {
+        "total_areas": 1773,
+        "connected_components": 45,
+        "largest_component_areas": 1714,
+        "nav_sha256": "38d215f503dd2dfc8849e02a965eeaa5518491fccc48674ddfd194c066a11526"
+      },
+      "finale_0x40_count": 171,
+      "finale_0x40_flat_count": 101,
+      "finale_0x40_area2d": 1011875.0,
+      "finale_0x40_out_of_box": 13,
+      "finale_0x40_upper_gt_minus700": 0,
+      "rescue_0x8000_count": 15,
+      "rescue_0x8000_flat_count": 15,
+      "rescue_0x8000_ramp_count": 0,
+      "start_0x2880_count": 14,
+      "spots": [
+        {
+          "origin": [
+            3925.0,
+            2625.0,
+            -720.0
+          ],
+          "area_id": 49,
+          "center": [
+            3925.0,
+            2625.0,
+            -723.97
+          ],
+          "spawn_attr": 32832,
+          "flat": true,
+          "component": 0
+        },
+        {
+          "origin": [
+            3950.0,
+            2762.5,
+            -720.0
+          ],
+          "area_id": 452,
+          "center": [
+            3950.0,
+            2762.5,
+            -723.97
+          ],
+          "spawn_attr": 32832,
+          "flat": true,
+          "component": 0
+        },
+        {
+          "origin": [
+            4200.0,
+            2762.5,
+            -720.0
+          ],
+          "area_id": 454,
+          "center": [
+            4200.0,
+            2762.5,
+            -723.97
+          ],
+          "spawn_attr": 32832,
+          "flat": true,
+          "component": 0
+        },
+        {
+          "origin": [
+            4212.5,
+            2612.5,
+            -720.0
+          ],
+          "area_id": 38,
+          "center": [
+            4212.5,
+            2612.5,
+            -723.97
+          ],
+          "spawn_attr": 32832,
+          "flat": true,
+          "component": 0
+        }
+      ],
+      "tank_bot_path_from_0x40": {
+        "source_areas": 171,
+        "reachable": 171,
+        "unreachable": 0,
+        "min_hops": 0,
+        "max_hops": 45,
+        "avg_hops": 19.23,
+        "routes_touching_0x8000": 170
+      },
+      "pre_supplies": [
+        {
+          "classname": "weapon_first_aid_kit_spawn",
+          "point": [
+            4440.0,
+            3270.0,
+            -740.0
+          ],
+          "area_id": 12,
+          "spawn_attr": 64,
+          "flat": true
+        },
+        {
+          "classname": "weapon_ammo_spawn",
+          "point": [
+            4490.0,
+            3270.0,
+            -742.0
+          ],
+          "area_id": 12,
+          "spawn_attr": 64,
+          "flat": true
+        },
+        {
+          "classname": "weapon_pipe_bomb_spawn",
+          "point": [
+            4540.0,
+            3270.0,
+            -742.0
+          ],
+          "area_id": 12,
+          "spawn_attr": 64,
+          "flat": true
+        }
+      ]
+    },
+    "bsp": {
+      "bsp_bytes": 18113964,
+      "bsp_sha256": "0db5891691de6f8f45fccf37616b1b8a7f1a34a4673b15b74514b5b270a55143",
+      "entity_count": 523,
+      "class_counts": {
+        "trigger_finale": 1,
+        "game_end": 0,
+        "env_outtro_stats": 1,
+        "func_nav_attribute_region": 4,
+        "info_survivor_position": 8,
+        "info_survivor_rescue": 3,
+        "trigger_multiple": 1,
+        "logic_relay": 4,
+        "logic_auto": 2,
+        "prop_dynamic": 98,
+        "func_train": 0,
+        "path_track": 0,
+        "func_brush": 13,
+        "env_sprite": 5,
+        "weapon_first_aid_kit_spawn": 5,
+        "weapon_ammo_spawn": 7,
+        "weapon_pipe_bomb_spawn": 3
+      },
+      "has_metro_finale_guides": true,
+      "guide_brushes_solidity1_in_bsp": true,
+      "guide_sprites_glow_config_in_bsp": true
+    }
+  },
+  "guide_visual_probe": {
+    "ok": true,
+    "reason": "guide_visual_ok",
+    "elapsed_sec": 93.3,
+    "views": {
+      "approach_east": "灯带外侧白底绿框 < EXIT > 正向清晰可见",
+      "west_post_front": "西柱灯带正面 < EXIT > 正向清晰可见",
+      "approach_se": "东南斜视仅见灯箱窄条白绿边，可接受",
+      "ring_south": "南横条单芯琥珀线连续平滑，无黑黄梯格",
+      "ring_west": "西竖条与西南转角连续平滑，无竖条虚线",
+      "ring_north": "北横条位于既有站台抬高台基投影内，自环带中心视角被混凝土台基遮挡（已知残余）"
+    },
+    "shots": [
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_approach_east.png",
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_approach_se.png",
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_west_post_front.png",
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_ring_south.png",
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_ring_north.png",
+      "D:\\L4D2_Work\\_r686_work\\shots\\guide_ring_west.png"
+    ]
+  },
+  "tank_full_gameplay_probe": {
+    "ok": true,
+    "reason": "finale_full_gameplay_ok",
+    "elapsed_sec": 253.0,
+    "tank_probe_ok": true,
+    "markers": {
+      "mode": "normal",
+      "loaded": true,
+      "armed_seen": true,
+      "foreground_ok": true,
+      "real_use_ok": true,
+      "real_use_timeout": false,
+      "real_use_line": "[R686_TK] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4076,2897,-722,tc=1,tg_dis=?,tg_state=4}",
+      "wave_spawn_lines": [
+        "[R686_TK] WAVE_SPAWN idx=1 pend=46 t=4 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+        "[R686_TK] WAVE_SPAWN idx=2 pend=42 t=19 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=42,cnt=8,combat=0,tankin=0}",
+        "[R686_TK] WAVE_SPAWN idx=3 pend=47 t=64 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=47,cnt=3,combat=0,tankin=0}",
+        "[R686_TK] WAVE_SPAWN idx=4 pend=46 t=80 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}"
+      ],
+      "wave_spawn_count": 4,
+      "tank_seen_count": 2,
+      "tank_lines": [
+        "[R686_TK] TANK_SEEN idx=1 t=31 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0 pos=4400,2507,-723:a455:az-723:d2159217",
+        "[R686_TK] TANK_SEEN idx=2 t=92 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0 pos=3850,3012,-720:a4436:az-722:d2136767"
+      ],
+      "tank_probe_mode_line": "[R686_TK] TANK_PROBE_MODE obs_sec=25 kill_during_obs=0 god=1",
+      "tank_pos_count": 100,
+      "tank_reach_count": 0,
+      "tank_reach_lines": [],
+      "tank_obs_start_lines": [
+        "[R686_TK] TANK_OBS_START idx=1 t=31 obs_sec=25 pos=4400,2507,-723:a455:az-723:d2159217",
+        "[R686_TK] TANK_OBS_START idx=2 t=92 obs_sec=25 pos=3850,3012,-720:a4436:az-722:d2136767"
+      ],
+      "tank_obs_end_lines": [
+        "[R686_TK] TANK_OBS_END idx=1 t=56 reach_logged=0 window_elapsed=1",
+        "[R686_TK] TANK_OBS_END idx=2 t=117 reach_logged=0 window_elapsed=1"
+      ],
+      "tank_obs_end_count": 2,
+      "flow_timeout": false,
+      "vehicle_ready": true,
+      "vehicle_ready_line": "[R686_TK] VEHICLE_READY dt=121 tanks=2 waves=4 max_infected=32 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4076,2897,-722,tc=1,tg_dis=?,tg_state=4} flow={room=10318,truck=10318,start=0,max=10318} ra=api_na goalArea{(200,T,T)=-1,(200,F,T)=-1,(200,T,F)=38,(500,T,T)=-1,getNav=-1}",
+      "vehicle_dt": 121.0,
+      "waves_logged": 4.0,
+      "max_infected": 32.0,
+      "bot_walk_timeout": false,
+      "bots_in_ring_line": "[R686_TK] BOTS_IN_RING t=4 inside=3/3 bots=0:4236,2710,-723:38:d=245:ring=1:dead=0:incap=0|1:4296,2723,-723:38:d=280:ring=1:dead=0:incap=0|2:4259,2733,-723:3736:d=245:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+      "bots_in_ring_dt": 4.0,
+      "ring_inside": 3,
+      "ring_total": 3,
+      "bot_last_ring_flags": [
+        1,
+        0,
+        1
+      ],
+      "bot_last_line": "[R686_TK] BOT_WALK t=4 inside=2/3 host=4470,3060,-747:12 flowbot0=9651 bots=0:4270,2725,-723:3736:d=259:ring=1:dead=0:incap=0|1:4393,2705,-723:379:d=370:ring=0:dead=0:incap=0|2:4205,2726,-723:454:d=214:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4076,2897,-722,tc=1,tg_dis=?,tg_state=4} gd=-1/-1/blk-1",
+      "premature_board": false,
+      "premature_line": "",
+      "board_triggered": true,
+      "board_triggered_line": "[R686_TK] BOARD_TRIGGERED t=0 dir={inf=1,inprog=1,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+      "board_pos_line": "[R686_TK] BOARD_POS active_saved=4 abandoned_left=0 team=0:dead=false,incap=false,hp=100,buf=97.524,pos=3925,2625,-720:49,ring=1,room=0|1:dead=false,incap=false,hp=100,buf=97.524,pos=4212,2612,-720:38,ring=1,room=0|2:dead=false,incap=false,hp=100,buf=97.524,pos=4200,2762,-720:454,ring=1,room=0|3:dead=false,incap=false,hp=100,buf=97.524,pos=3950,2762,-720:452,ring=1,room=0",
+      "board_active_saved": 4,
+      "board_abandoned_left": 0,
+      "edge_setup_lines": [],
+      "edge_setup_dead_ok": false,
+      "edge_setup_incap_ok": false,
+      "finale_won": true,
+      "finale_won_line": "[R686_TK] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+      "outro_tick_count": 40,
+      "outro_last_t": 84,
+      "outro_timeout": false,
+      "director_start_exit_logged": true,
+      "director_finish_exit_logged": true,
+      "disconnect_to_lobby_logged": false,
+      "outro_disconnected": true,
+      "probe_done_line": "",
+      "last_info_line": "[R686_TK] OUTRO_TICK t=84 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=74.268,pos=3925,2625,-720:49|1:dead=false,incap=false,hp=100,buf=74.268,pos=4212,2612,-612:38|2:dead=false,incap=false,hp=100,buf=74.268,pos=4200,2762,-576:3735|3:dead=false,incap=false,hp=100,buf=74.268,pos=3950,2762,-720:452",
+      "script_errors": []
+    },
+    "per_tank_summary": {
+      "1": {
+        "samples": 50,
+        "first": {
+          "n": 0,
+          "t": 32,
+          "pos": [
+            4408,
+            2532,
+            -723
+          ],
+          "area": 455,
+          "area_z": -723,
+          "dist2_to_ring_center": 159217,
+          "ring": 0,
+          "plat": 0
+        },
+        "last": {
+          "n": 0,
+          "t": 56,
+          "pos": [
+            4677,
+            3001,
+            -747
+          ],
+          "area": 12,
+          "area_z": -747,
+          "dist2_to_ring_center": 412798,
+          "ring": 0,
+          "plat": 0
+        },
+        "dist_first_u": 399.0,
+        "dist_min_u": 318.3,
+        "dist_last_u": 642.5,
+        "ring_hit": false,
+        "plat_hit": false
+      },
+      "2": {
+        "samples": 50,
+        "first": {
+          "n": 0,
+          "t": 93,
+          "pos": [
+            3870,
+            3013,
+            -720
+          ],
+          "area": 4436,
+          "area_z": -722,
+          "dist2_to_ring_center": 136767,
+          "ring": 0,
+          "plat": 0
+        },
+        "last": {
+          "n": 0,
+          "t": 117,
+          "pos": [
+            4495,
+            3096,
+            -747
+          ],
+          "area": 12,
+          "area_z": -747,
+          "dist2_to_ring_center": 412798,
+          "ring": 0,
+          "plat": 0
+        },
+        "dist_first_u": 369.8,
+        "dist_min_u": 273.1,
+        "dist_last_u": 642.5,
+        "ring_hit": false,
+        "plat_hit": false
+      }
+    },
+    "script_errors": null
+  },
+  "tank_ring_probe": {
+    "ok": true,
+    "reason": "tank_ring_reach_ok",
+    "elapsed_sec": 138.8,
+    "tank_reach_evidence": true,
+    "ring_reach_early_stop": true,
+    "tank_probe_ok": true,
+    "markers": {
+      "real_use_ok": true,
+      "tank_seen_count": 2,
+      "tank_pos_count": 100,
+      "tank_reach_count": 1,
+      "tank_reach_lines": [
+        "[R686_TK] TANK_REACH idx=2 t=111 pos=4277,2668,-723:a38:az-723:d230248 ring=1 plat=1"
+      ],
+      "tank_probe_mode_line": "[R686_TK] TANK_PROBE_MODE obs_sec=25 kill_during_obs=0 god=1",
+      "script_errors": []
+    },
+    "per_tank_summary": {
+      "1": {
+        "samples": 51,
+        "first": {
+          "n": 0,
+          "t": 33,
+          "pos": [
+            4731,
+            3463,
+            -723
+          ],
+          "area": 4244,
+          "area_z": -723,
+          "dist2_to_ring_center": 959198,
+          "ring": 0,
+          "plat": 0
+        },
+        "last": {
+          "n": 0,
+          "t": 57,
+          "pos": [
+            4207,
+            2568,
+            -723
+          ],
+          "area": 38,
+          "area_z": -723,
+          "dist2_to_ring_center": 30248,
+          "ring": 0,
+          "plat": 0
+        },
+        "dist_first_u": 979.4,
+        "dist_min_u": 173.9,
+        "dist_last_u": 173.9,
+        "ring_hit": false,
+        "plat_hit": false
+      },
+      "2": {
+        "samples": 49,
+        "first": {
+          "n": 0,
+          "t": 93,
+          "pos": [
+            4809,
+            2991,
+            -711
+          ],
+          "area": 4222,
+          "area_z": -720,
+          "dist2_to_ring_center": 641461,
+          "ring": 0,
+          "plat": 0
+        },
+        "last": {
+          "n": 0,
+          "t": 116,
+          "pos": [
+            4236,
+            2615,
+            -723
+          ],
+          "area": 38,
+          "area_z": -723,
+          "dist2_to_ring_center": 30248,
+          "ring": 1,
+          "plat": 1
+        },
+        "dist_first_u": 800.9,
+        "dist_min_u": 173.9,
+        "dist_last_u": 173.9,
+        "ring_hit": true,
+        "plat_hit": true
+      }
+    }
+  },
+  "vpk_repack": {
+    "ok": true,
+    "old_vpk": {
+      "path": "D:\\L4D2_Work\\_r686_work\\original\\metro_campaign_r685.vpk",
+      "bytes": 111567066,
+      "sha256": "468018dc61ecccf92d4ab3838f06efb53b829ba485283fa075d682f1d5677fab",
+      "entries": 88
+    },
+    "new_vpk": {
+      "path": "D:\\L4D2_Work\\_r686_work\\out_r686\\metro\\metro_campaign.vpk",
+      "bytes": 113203025,
+      "sha256": "d48b4e97febb6641a69c11ad4c555599f7cbcd19d81960aa947f56c60cfb1b78",
+      "entries": 92
+    },
+    "replaced": [
+      "maps/metro_c3.bsp",
+      "maps/metro_c3.nav"
+    ],
+    "added": [
+      "materials/coord2map/neon_bar_amber.vmt",
+      "materials/coord2map/neon_bar_amber.vtf",
+      "materials/coord2map/metro_exit_sign.vmt",
+      "materials/coord2map/metro_exit_sign.vtf"
+    ],
+    "map_entries": [
+      {
+        "name": "maps/metro_c3.nav",
+        "len": 1700412,
+        "crc": 1098625071,
+        "sha256": "b67f4b5bb3eb0be8e3d4ed4e19d080d84219a67b5a289fcab853a3a2cbe47879",
+        "disk_sha256": "b67f4b5bb3eb0be8e3d4ed4e19d080d84219a67b5a289fcab853a3a2cbe47879",
+        "disk_bytes": 1700412,
+        "old_len": 1697572,
+        "old_crc": 1711025239
+      },
+      {
+        "name": "maps/metro_c3.bsp",
+        "len": 18113964,
+        "crc": 3804335395,
+        "sha256": "0db5891691de6f8f45fccf37616b1b8a7f1a34a4673b15b74514b5b270a55143",
+        "disk_sha256": "0db5891691de6f8f45fccf37616b1b8a7f1a34a4673b15b74514b5b270a55143",
+        "disk_bytes": 18113964,
+        "old_len": 17197224,
+        "old_crc": 3579624907
+      }
+    ],
+    "added_entries": [
+      {
+        "name": "materials/coord2map/neon_bar_amber.vtf",
+        "len": 16604,
+        "crc": 85907242,
+        "sha256": "78b4b276271015dc7e3f6417ebf0045de67054719f0a3400f377c52de9533469",
+        "disk_sha256": "78b4b276271015dc7e3f6417ebf0045de67054719f0a3400f377c52de9533469",
+        "disk_bytes": 16604
+      },
+      {
+        "name": "materials/coord2map/metro_exit_sign.vtf",
+        "len": 699264,
+        "crc": 909778131,
+        "sha256": "63753358ab6e45fefa7d6ece2edd21ae4a5ed234582c5b8e738cd9ed1e64b0d8",
+        "disk_sha256": "63753358ab6e45fefa7d6ece2edd21ae4a5ed234582c5b8e738cd9ed1e64b0d8",
+        "disk_bytes": 699264
+      },
+      {
+        "name": "materials/coord2map/neon_bar_amber.vmt",
+        "len": 188,
+        "crc": 391052023,
+        "sha256": "b1f6a2bcd85c751cd0c6f71c5c02d7297cd622e068115c4f828cbdf45e6d46ce",
+        "disk_sha256": "b1f6a2bcd85c751cd0c6f71c5c02d7297cd622e068115c4f828cbdf45e6d46ce",
+        "disk_bytes": 188
+      },
+      {
+        "name": "materials/coord2map/metro_exit_sign.vmt",
+        "len": 189,
+        "crc": 1990450209,
+        "sha256": "daf0749dd2e77e3cd8981af9757fa46e488e5bf7e43c50eb1c92b476beb6f7cc",
+        "disk_sha256": "daf0749dd2e77e3cd8981af9757fa46e488e5bf7e43c50eb1c92b476beb6f7cc",
+        "disk_bytes": 189
+      }
+    ],
+    "unchanged_entries_checked": 86,
+    "unchanged_bytes_identical": true,
+    "materials_entries_count": 81,
+    "materials_entries_sample": [
+      "materials/coord2map/metro_exit_sign.vmt",
+      "materials/coord2map/metro_exit_sign.vtf",
+      "materials/coord2map/neon_bar_amber.vmt",
+      "materials/coord2map/neon_bar_amber.vtf",
+      "materials/coord2map/neon_tube_amber.vmt",
+      "materials/coord2map/neon_tube_amber.vtf"
+    ],
+    "issues": []
+  },
+  "study": {
+    "report": "reports/r686_study_tank_guide.md",
+    "sources": "reports/r686_study_sources.json",
+    "disposition": "只读学习线 o_0004taofC32 完成；其 P0（func_brush Solidity 键名）与 P1（光晕 rendermode/spawnflags/GlowProxySize）在本轮实机前核实并修正；视频学习线 o_00047nSdSak 仍执行中，未伪造报告"
+  },
+  "confidence": {
+    "overall": 9.1,
+    "notes": "构建/静态/VPK/实机全链与 Tank 定向入环均有日志与哈希；唯一明确残余是北侧环带地贴被既有台基遮挡与视频学习线未完成"
+  }
+}

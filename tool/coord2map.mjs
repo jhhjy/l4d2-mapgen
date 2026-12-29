@@ -8690,8 +8690,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //      三点均在 0x40 内、0x8000 外，y=3270 距北侧内墙约 50u，避开南门、电台与 3 个救援站位；
         //      三件均为无碰撞点实体，不占 NAV、不挡 BOT 细格链，也不改 trigger_finale/TruckCheck/属性盒。
         //      原有 R661“门外 2 件”保留不动，形成“门外 + 屋内”两段补给。
-        //   2) 沿列车侧登车环带铺 solid=0 琥珀导视边框、两座发光导视柱与出口灯箱：
+        //   2) 沿列车侧登车环带铺 Solidity=1（Never Solid，真正无碰撞）琥珀导视边框、两座发光导视柱与出口灯箱：
         //      只做视觉引导，不参与碰撞/NAV 烘焙，不改任何触发连接。
+        //      【R686 学习线 P0 修正】func_brush 无碰撞键名必须是 FGD 定义的 Solidity="1"；
+        //      旧版误写 solid="0" 是无效键，引擎回落 Solidity=0(Toggle) 会在启用时变成实心刷体，
+        //      可能让导视柱/灯带挡住玩家、BOT 或 Tank，必须逐项显式写 Solidity。
         if (_isMetroOfficial && _metroOfficial) {
           const _mo2 = _metroOfficial;
           const _preSupply = [
@@ -8715,45 +8718,97 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             top: "coord2map/neon_tube_amber", side: "coord2map/neon_tube_amber",
             bottom: "coord2map/neon_tube_amber",
           };
-          // 环带四边内缩地贴：站台面 -724 上方 0.5~3u，只高出地面 3u 且 solid=0。
+          // 【R686 实拍目检修正】地贴分方向用两种渐变材质并校正贴图密度：
+          //   南北向横条（长轴 x、宽 6u 沿 y）用横带 neon_bar_amber（渐变沿 V/y），
+          //   东西向竖条（长轴 y、宽 6u 沿 x）用竖管 neon_tube_amber（渐变沿 U/x）；
+          //   uvScale=6/64=0.094 使 64px 贴图恰好跨过 6u 条宽，呈现单条白热芯+两侧琥珀光晕；
+          //   R685 用 0.04 会让 2.56u 重复一次，实拍呈密集黑黄梯纹，已在本轮修正。
+          const _ringBarMat = {
+            top: "coord2map/neon_bar_amber", side: "coord2map/neon_bar_amber",
+            bottom: "coord2map/neon_bar_amber",
+          };
+          const _ringUv = 6 / 64; // 6u 条宽刚好铺满 64px 渐变贴图一次
+          // 环带四边内缩地贴：站台面 -724 上方 0.3~0.6u，只高出地面 0.6u 且 Solidity=1 无碰撞。
+          // 同名两个 func_brush（各 2 条边），均无碰撞、无输出；东/西竖条用竖管渐变
           doc.brushEntityMulti("func_brush", {
-            targetname: "metro_finale_guide_ring", solid: "0", spawnflags: "0", disableshadows: "1",
+            targetname: "metro_finale_guide_ring", solidity: "1", spawnflags: "0", disableshadows: "1",
           }, [
-            [_gx0 + 10, _gy0 + 10, _pz + 0.5, _gx0 + 16, _gy1 - 10, _pz + 3],
-            [_gx1 - 16, _gy0 + 10, _pz + 0.5, _gx1 - 10, _gy1 - 10, _pz + 3],
-            [_gx0 + 16, _gy0 + 4, _pz + 0.5, _gx1 - 16, _gy0 + 10, _pz + 3],
-            [_gx0 + 16, _gy1 - 16, _pz + 0.5, _gx1 - 16, _gy1 - 10, _pz + 3],
-          ], _glowMat, null, 0.04);
+            // 【R686 二次目检】条厚从 2.5u 压到 0.3u（+0.3~+0.6）：原先东西竖条的垂直侧立面
+            //   沿长轴重复采样竖管渐变，实拍出现每 6u 一段的虚线；压成贴地薄条后侧立面 <1px 消失。
+            [_gx0 + 10, _gy0 + 10, _pz + 0.3, _gx0 + 16, _gy1 - 10, _pz + 0.6],
+            [_gx1 - 16, _gy0 + 10, _pz + 0.3, _gx1 - 10, _gy1 - 10, _pz + 0.6],
+          ], _glowMat, null, _ringUv);
+          // 南/北横条用横带渐变，避免沿长轴把竖管渐变拉成密集阶梯纹
+          doc.brushEntityMulti("func_brush", {
+            targetname: "metro_finale_guide_ring", solidity: "1", spawnflags: "0", disableshadows: "1",
+          }, [
+            [_gx0 + 16, _gy0 + 4, _pz + 0.3, _gx1 - 16, _gy0 + 10, _pz + 0.6],
+            [_gx0 + 16, _gy1 - 16, _pz + 0.3, _gx1 - 16, _gy1 - 10, _pz + 0.6],
+          ], _ringBarMat, null, _ringUv);
           // 两座导视柱：环带南沿外侧左右各一，柱身 12×12×150、上段琥珀灯带 + 出口灯箱。
+          // 【R686 目检后重做】灯箱改为双面发光薄刷（见下方 _signMat），不再依赖有旋转朝向、
+          //   且在 L4D2 实机渲染异常的 exit_sign001.mdl；东西来向都能直接读到正向 EXIT。
           const _guidePosts = [
-            { x: _gx0 - 8, y: _gy0 - 8, tag: "w", yaw: 180 },
-            { x: _gx1 + 8, y: _gy0 - 8, tag: "e", yaw: 180 },
+            { x: _gx0 - 8, y: _gy0 - 8, tag: "w" },
+            { x: _gx1 + 8, y: _gy0 - 8, tag: "e" },
           ];
           const _postMat = {
             top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a",
           };
           for (const _p of _guidePosts) {
             doc.brushEntityMulti("func_brush", {
-              targetname: `metro_finale_guide_post_${_p.tag}`, solid: "0", spawnflags: "0", disableshadows: "1",
+              targetname: `metro_finale_guide_post_${_p.tag}`, solidity: "1", spawnflags: "0", disableshadows: "1",
             }, [
               [_p.x - 6, _p.y - 6, _pz - 0.5, _p.x + 6, _p.y + 6, _pz + 150],
             ], _postMat, null, 0.04);
+            // 柱顶灯带 14×14×46：uvScale=14/64=0.219 让竖管渐变在 14u 宽上只走一遍，呈单芯琥珀灯柱
             doc.brushEntityMulti("func_brush", {
-              targetname: `metro_finale_guide_lamp_${_p.tag}`, solid: "0", spawnflags: "0", disableshadows: "1",
+              targetname: `metro_finale_guide_lamp_${_p.tag}`, solidity: "1", spawnflags: "0", disableshadows: "1",
             }, [
               [_p.x - 7, _p.y - 7, _pz + 92, _p.x + 7, _p.y + 7, _pz + 138],
-            ], _glowMat, null, 0.04);
-            doc.entity("prop_dynamic", {
-              model: "models/props_urban/exit_sign001.mdl",
-              targetname: `metro_finale_guide_sign_${_p.tag}`,
-              origin: `${_p.x} ${_p.y} ${_pz + 154}`,
-              angles: `0 ${_p.yaw} 0`, solid: "0", disableshadows: "1",
-            });
+            ], _glowMat, null, 14 / 64);
+            // 【R686 三次目检】灯箱若居中扣在导视柱体上，会被柱体与站台顶棚混凝土台遮住
+            //   （BSP 灯箱中心 z=-570 高于柱顶/顶棚底面 -574，实拍完全不可见——原版
+            //   exit_sign001.mdl 不可见也同因，并非模型资源异常）。
+            //   最终改为在每根导视柱的灯带外侧 ±X 面外挂双面可见的出口灯箱薄板：
+            //   每柱 2 块（+X 朝东、-X 朝西），4 块 14×7×0.5u 无碰撞自发光 func_brush，
+            //   贴在灯带外表面（半宽 7u）。
+            // 【R686 四次目检】贴图相位必须对齐灯箱左下角：若按 14/512 写 uvScale，
+            //   y=2585、z=-612.5 落在贴图周期中间，512×256 会在板中央环绕成"十字接缝"。
+            //   改取 uvScale = 2585/(512×185)：y=2585 恰为 185 个周期（U=0），
+            //   板宽 512×uvScale=13.973u；z0 = -88×(256×uvScale)=-614.81 恰为 88 个周期（V=0），
+            //   板高 6.986u；东西两面 U 轴虽正负相反，但板宽恰一周期故两边都对齐且正向；
+            //   VTF 已上下翻转，配合 V=+Z 与 ±X 面轴向后，东西来向都读到正向 EXIT。
+            const _signMat = {
+              top: "coord2map/metro_exit_sign", side: "coord2map/metro_exit_sign",
+              bottom: "coord2map/metro_exit_sign",
+            };
+            const _signUv = 2585 / (512 * 185);
+            const _signW = 512 * _signUv;
+            const _signH = 256 * _signUv;
+            const _signY0 = 2585;
+            const _signZ0 = -88 * _signH;
+            for (const _s of [
+              { side: "east", x0: _p.x + 7.0, x1: _p.x + 7.5 },
+              { side: "west", x0: _p.x - 7.5, x1: _p.x - 7.0 },
+            ]) {
+              doc.brushEntityMulti("func_brush", {
+                targetname: `metro_finale_guide_sign_${_p.tag}_${_s.side}`, solidity: "1", spawnflags: "0", disableshadows: "1",
+              }, [
+                [_s.x0, _signY0, _signZ0, _s.x1, _signY0 + _signW, _signZ0 + _signH],
+              ], _signMat, null, _signUv);
+            }
+            // 【R686 学习线 P1 修正】光晕必须显式 rendermode=5(Additive)、spawnflags=1(Start on)，
+            //   否则默认 Start off 根本不显示；GlowProxySize 从 6 提到 10（> 灯柱半宽 7u），
+            //   使代理球能穿出灯柱几何而不被可见性测试剔除；贴图改用本图已验证的 light_glow03.vmt。
             doc.entity("env_sprite", {
-              model: "sprites/glow01.vmt", origin: `${_p.x} ${_p.y} ${_pz + 120}`,
-              rendercolor: "255 176 64", renderamt: "190", scale: "3.0", GlowProxySize: "6",
+              targetname: `metro_finale_guide_glow_${_p.tag}`,
+              model: "sprites/light_glow03.vmt", origin: `${_p.x} ${_p.y} ${_pz + 120}`,
+              rendercolor: "255 176 64", renderamt: "190", rendermode: "5", spawnflags: "1",
+              scale: "3.0", GlowProxySize: "10",
             });
             doc.entity("light", {
+              targetname: `metro_finale_guide_light_${_p.tag}`,
               origin: `${_p.x} ${_p.y} ${_pz + 124}`,
               _light: "255 176 72 70", _lightHDR: "-1 -1 -1 1", _distance: "340",
             });

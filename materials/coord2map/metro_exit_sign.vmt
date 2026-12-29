@@ -1,0 +1,6 @@
+// R686 metro exit sign: white panel, green frame, EXIT glyphs cropped from stock exit_sign001.
+"UnlitGeneric"
+{
+	"$basetexture" "coord2map/metro_exit_sign"
+	"$surfaceprop" "glass"
+}

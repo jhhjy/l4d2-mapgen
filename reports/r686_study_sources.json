@@ -1,0 +1,450 @@
+{
+  "schema": "r686_study_sources_v1",
+  "study": "R686 finale Tank ring-entry read-only probe & platform wayfinding visibility study",
+  "date": "2026-12-29",
+  "timezone": "Asia/Shanghai",
+  "scope": "read-only study; no game launch, no compile, no map/script/autopilot lock/repo writes",
+  "artifacts": [
+    "D:\\L4D2_Work\\_r686_study\\r686_study_tank_guide.md",
+    "D:\\L4D2_Work\\_r686_study\\r686_study_sources.json"
+  ],
+  "overall_confidence": 8.6,
+  "confidence_note": "Source/static evidence 9.5; unverified in-game visual/collision behavior 7.5-8",
+  "sources": [
+    {
+      "id": "S01",
+      "kind": "local_source",
+      "title": "CDirector IsTankInPlay and active tank count",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director.cpp",
+      "lines": "261, 584, 3592-3612, 7358-7381",
+      "quote": "DEFINE_SCRIPTFUNC( IsTankInPlay, \"Returns true if any tanks are aggro on survivors\" ); ... if ( !bot || !bot->GetBodyInterface()->IsArousal( IBody::NEUTRAL ) ) ++m_tankCount;",
+      "supports": ["C01", "C02", "C06"],
+      "confidence": 10
+    },
+    {
+      "id": "S02",
+      "kind": "local_source",
+      "title": "Finale halftime / final boss spawn and exit conditions",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_scriptedevents.cpp",
+      "lines": "1079-1119, 1184-1205, 1220-1256",
+      "quote": "Finale state = FINALE_FINAL_BOSS ... Final Tank has spawned. ... else if ( !IsTankInPlay() && !IsAnySurvivorInCombat() )",
+      "supports": ["C02", "C03"],
+      "confidence": 10
+    },
+    {
+      "id": "S03",
+      "kind": "local_source",
+      "title": "TankAttack aggro, rock throw, chase and suicide failsafe",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\tank\\tankbehavior\\tankattack.cpp",
+      "lines": "30-42, 72-88, 105-125, 199-212, 257-305, 333-372, 388-412",
+      "quote": "body->SetArousal( IBody::INTENSE ) ... Tank committing suicide at ... m_chasePath.Update(me, m_victim, cost) ... Approach(m_victim->GetAbsOrigin())",
+      "supports": ["C02", "C04", "C05", "C07"],
+      "confidence": 10
+    },
+    {
+      "id": "S04",
+      "kind": "local_source",
+      "title": "TankBehavior initial action in finale",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\tank\\tankbehavior\\tankbehavior.cpp",
+      "lines": "22-35, 39-70",
+      "quote": "if ( TheDirector->IsFinale() || ShouldAdvanceOnSurvivors() ) return new TankAttack( me );",
+      "supports": ["C02"],
+      "confidence": 10
+    },
+    {
+      "id": "S05",
+      "kind": "local_source",
+      "title": "ChooseVictim target selection",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\bosszombieplayerbot.cpp",
+      "lines": "231-370",
+      "quote": "nearest visible survivor; fallback closest survivor ignoring visibility; switch if new victim 200u closer and visible or visible while current is not",
+      "supports": ["C05", "R02"],
+      "confidence": 10
+    },
+    {
+      "id": "S06",
+      "kind": "local_source",
+      "title": "TankLocomotion traversability and ignored entities",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\tank\\tanklocomotion.cpp",
+      "lines": "45-65, 72-110",
+      "quote": "NAV_MESH_TANK_ONLY allowed; NAV_MESH_MOB_ONLY and area->IsBlocked(TEAM_ZOMBIE) rejected; ignores breakable/physics props/flimsy but not func_brush",
+      "supports": ["C04", "C09"],
+      "confidence": 10
+    },
+    {
+      "id": "S07",
+      "kind": "local_source",
+      "title": "Tank maximum jump height",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\tank\\tanklocomotion.h",
+      "lines": "35-38",
+      "quote": "return 200.0f;",
+      "supports": ["C04"],
+      "confidence": 10
+    },
+    {
+      "id": "S08",
+      "kind": "local_source",
+      "title": "InfectedPathCost crouch, jump height and breakable wall rules",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombiebot\\infected\\infected.h",
+      "lines": "452-565",
+      "quote": "deltaZ > GetMaxJumpHeight -> -1; NAV_MESH_CROUCH -> -1; NAV_BREAKABLEWALL * 10",
+      "supports": ["C04"],
+      "confidence": 10
+    },
+    {
+      "id": "S09",
+      "kind": "local_source",
+      "title": "PlayerLocomotion step height and run speed",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nextbot\\player\\nextbotplayerlocomotion.h",
+      "lines": "132-153",
+      "quote": "GetStepHeight() = 18.0f; GetRunSpeed() = 230.0f;",
+      "supports": ["C04", "R01"],
+      "confidence": 10
+    },
+    {
+      "id": "S10",
+      "kind": "local_source",
+      "title": "Finale Tank spawn area selection and filters",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombiemanager.cpp",
+      "lines": "1899-1918, 3472-3593",
+      "quote": "finale collects from m_finaleSpawnSet; rejects jump/crouch, tank_only/mob_only, player starts, rescue vehicle, blocked TEAM_ZOMBIE, completely visible not fogged",
+      "supports": ["C03", "R02"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S11",
+      "kind": "local_source",
+      "title": "CFuncBrush Solidity keyfield and Spawn/TurnOn/TurnOff",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\modelentities.cpp",
+      "lines": "27-28, 41-56, 175-204",
+      "quote": "DEFINE_KEYFIELD( m_iSolidity, FIELD_INTEGER, \"Solidity\" ); SetSolid(SOLID_VPHYSICS); if (m_iSolidity == BRUSHSOLID_NEVER) AddSolidFlags(FSOLID_NOT_SOLID);",
+      "supports": ["C08", "C09"],
+      "confidence": 10
+    },
+    {
+      "id": "S12",
+      "kind": "local_source",
+      "title": "Brush solidity enum",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\modelentities.h",
+      "lines": "46-48",
+      "quote": "BRUSHSOLID_TOGGLE = 0, BRUSHSOLID_NEVER = 1, BRUSHSOLID_ALWAYS = 2",
+      "supports": ["C08"],
+      "confidence": 10
+    },
+    {
+      "id": "S13",
+      "kind": "local_source",
+      "title": "CBaseEntity operator new zero-initializes all fields",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\baseentity.cpp",
+      "lines": "3851-3861",
+      "quote": "All fields in the object are all initialized to 0. ... return calloc( 1, stAllocateBlock );",
+      "supports": ["C08"],
+      "confidence": 10
+    },
+    {
+      "id": "S14",
+      "kind": "local_fgd",
+      "title": "L4D2 base.fgd func_brush, env_sprite, GlowProxySize and prop solid",
+      "path": "C:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\base.fgd",
+      "lines": "1437-1442, 2364-2376, 5626-5673",
+      "quote": "Solidity default 1; Never Solid; GlowProxySize must be larger than distance from sprite center to empty space; prop solid choices 0 Not Solid",
+      "supports": ["C08", "C11", "C12", "C13"],
+      "confidence": 10
+    },
+    {
+      "id": "S15",
+      "kind": "local_source",
+      "title": "env_sprite Spawn StartOn behavior and CSpriteOriented yaw",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\sprite.cpp",
+      "lines": "222-241, 883-891",
+      "quote": "named sprite without Start on is turned off; oriented sprite Spawn adds 180 to yaw",
+      "supports": ["C12"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S16",
+      "kind": "local_script",
+      "title": "R685 guide pillar/ring/sprite/light generator",
+      "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+      "lines": "8719-8766",
+      "quote": "func_brush writes solid: \"0\"; prop_dynamic sign angles yaw 180; env_sprite GlowProxySize 6 with no rendermode; light inside lamp",
+      "supports": ["C08", "C10", "C11", "C12", "C13"],
+      "confidence": 10
+    },
+    {
+      "id": "S17",
+      "kind": "local_script",
+      "title": "exit_sign001 orientation convention and existing exit sign yaw usage",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+      "lines": "184-199, 1318-1331",
+      "quote": "exit_sign001.mdl hull 26x17u, thin face normal toward +/-X; yaw 0 +X, 90 +Y, 180 -X, 270 -Y",
+      "supports": ["C10"],
+      "confidence": 8.5
+    },
+    {
+      "id": "S18",
+      "kind": "local_vmf",
+      "title": "R685 compiled-source guide entity key-values",
+      "path": "D:\\L4D2_Work\\_r685_work\\out_r685\\metro\\metro_c3.vmf",
+      "lines": "233683-233691, 234130-234160",
+      "quote": "func_brush metro_finale_guide_ring: solid \"0\", spawnflags \"0\"; signs angles \"0 180 0\"; env_sprite GlowProxySize \"6\" no rendermode; light origin inside lamp",
+      "supports": ["C08", "C10", "C11", "C12", "C13"],
+      "confidence": 10
+    },
+    {
+      "id": "S19",
+      "kind": "local_bsp",
+      "title": "R685 metro_c3.bsp entity lump read-only check",
+      "path": "D:\\L4D2_Work\\_r685_work\\out_r685\\metro\\metro_c3.bsp",
+      "lines": "entity lump strings at byte offsets 4703584+",
+      "quote": "whole-BSP count of \"Solidity\" is 0; metro_finale_guide_ring/post_w/lamp_w entities contain \"solid\" \"0\" and no \"Solidity\"",
+      "supports": ["C08"],
+      "confidence": 10
+    },
+    {
+      "id": "S20",
+      "kind": "local_script",
+      "title": "Current R686 finale Tank probe",
+      "path": "D:\\L4D2_Work\\_r686_work\\r686_tank_probe.nut.tmpl",
+      "lines": "20, 461-482, 714-719, 742-800",
+      "quote": "all survivors pinned at R679_FINALE_HOST/BOTS; tank presence starts on tank_cnt>0; R679FireKill(tank) at window end; TANK_OBS_SEC=25",
+      "supports": ["C06", "C07", "R01", "R02", "R03", "R04"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S21",
+      "kind": "local_script",
+      "title": "Current R686 guide visual probe",
+      "path": "D:\\L4D2_Work\\_r686_work\\r686_guide_visual_probe.nut",
+      "lines": "16-30, 90-123, 140-144",
+      "quote": "gv_views/gv_targets; GvPoseLog records origin and eye angles; SetOrigin teleport for static shots; god/director_stop",
+      "supports": ["R06"],
+      "confidence": 9
+    },
+    {
+      "id": "S22",
+      "kind": "local_script",
+      "title": "NavMesh VScript API proven usage",
+      "path": "D:\\L4D2_Work\\repo\\tool\\r254_nav_query.nut",
+      "lines": "11, 33",
+      "quote": "NavMesh.GetNavArea(Vector(x,y,z), 256); NavMesh.GetNavAreasFromBuildPath(...)",
+      "supports": ["R04"],
+      "confidence": 9
+    },
+    {
+      "id": "S23",
+      "kind": "local_script",
+      "title": "NavArea API proven usage",
+      "path": "D:\\L4D2_Work\\repo\\tool\\r277_navprobe.nut",
+      "lines": "19-22, 44-53",
+      "quote": "a.IsBlocked(), a.IsCrouch(), a.IsFlat(), a.GetID(), a.GetCenter()",
+      "supports": ["R04"],
+      "confidence": 9
+    },
+    {
+      "id": "S24",
+      "kind": "web",
+      "title": "L4D2 VScript Script Functions reference",
+      "url": "https://developer.valvesoftware.com/wiki/Left_4_Dead_2/Script_Functions/en",
+      "quote": "Director.IsTankInPlay: Returns true if any tanks are aggro on survivors.",
+      "supports": ["C01"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S25",
+      "kind": "web",
+      "title": "Valve Developer Community: func_brush",
+      "url": "https://developer.valvesoftware.com/wiki/Func_brush",
+      "quote": "Solidity 0 Toggle, 1 Never Solid, 2 Always Solid; StartDisabled makes brush invisible and non-solid.",
+      "supports": ["C08"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S26",
+      "kind": "web",
+      "title": "Valve Developer Community: env_sprite",
+      "url": "https://developer.valvesoftware.com/wiki/Env_sprite",
+      "quote": "env_sprite always faces the viewer; Start On; GlowProxySize; only certain render modes render transparency.",
+      "supports": ["C12", "C13"],
+      "confidence": 9
+    },
+    {
+      "id": "S27",
+      "kind": "local_vmf",
+      "title": "Existing same-map env_sprite uses rendermode 5 and spawnflags 1",
+      "path": "D:\\L4D2_Work\\_r685_work\\out_r685\\metro\\metro_c3.vmf",
+      "lines": "228216-228224",
+      "quote": "rendermode \"5\"; spawnflags \"1\"; targetname \"metro_keyglow_alley\"",
+      "supports": ["C12"],
+      "confidence": 9.5
+    },
+    {
+      "id": "S28",
+      "kind": "local_material",
+      "title": "neon_tube_amber UnlitGeneric material",
+      "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\neon_tube_amber.vmt",
+      "lines": "1-6",
+      "quote": "\"UnlitGeneric\" { \"$basetexture\" \"coord2map/neon_tube_amber\" }",
+      "supports": ["C13"],
+      "confidence": 10
+    }
+  ],
+  "claims": [
+    {
+      "id": "C01",
+      "claim": "Director.IsTankInPlay() means any active (non-NEUTRAL arousal) tank is aggro on survivors, not mere tank entity existence.",
+      "verdict": "fact",
+      "confidence": 10,
+      "sources": ["S01", "S24"]
+    },
+    {
+      "id": "C02",
+      "claim": "In finale TankAttack starts immediately and sets arousal INTENSE; FINALE_FINAL_BOSS is the second tank stage and waits for !IsTankInPlay() before FINALE_HORDE_ESCAPE.",
+      "verdict": "fact",
+      "confidence": 10,
+      "sources": ["S01", "S02", "S03", "S04"]
+    },
+    {
+      "id": "C03",
+      "claim": "Finale Tank spawns come from m_finaleSpawnSet (0x40) and filters reject jump/crouch, MOB_ONLY, blocked TEAM_ZOMBIE, player starts, rescue vehicle, and fully visible non-fogged areas; tank can spawn inside ring/platform if 0x40 areas qualify.",
+      "verdict": "fact",
+      "confidence": 9.5,
+      "sources": ["S10"]
+    },
+    {
+      "id": "C04",
+      "claim": "Tank pathing allows TANK_ONLY, rejects MOB_ONLY/TEAM_ZOMBIE blocked/CROUCH and deltaZ above 200u, penalizes breakable walls x10; invalid ChasePath falls back to direct Approach, so in-ring-box is not equal to on-NAV.",
+      "verdict": "fact",
+      "confidence": 10,
+      "sources": ["S03", "S06", "S07", "S08", "S09"]
+    },
+    {
+      "id": "C05",
+      "claim": "TankChooseVictim prioritizes closest visible survivor, can fall back to closest ignoring visibility, reconsiders every 0.3s, switches when new victim is 200u closer and visible or current is not visible.",
+      "verdict": "fact",
+      "confidence": 10,
+      "sources": ["S05"]
+    },
+    {
+      "id": "C06",
+      "claim": "Tank AI can self-suicide when stuck 10s without visibility, 60s without seeing survivors, or 30s in stasis; passive probes must suppress these timers or keep visibility.",
+      "verdict": "fact",
+      "confidence": 10,
+      "sources": ["S01", "S03", "S20"]
+    },
+    {
+      "id": "C07",
+      "claim": "Current R686 probe pins all survivors in finale room and kills the tank after a 25s window; it does not place a bait survivor in/through the ring and cannot guarantee tank has a reason to enter the ring.",
+      "verdict": "fact",
+      "confidence": 9,
+      "sources": ["S20", "S05"]
+    },
+    {
+      "id": "C08",
+      "claim": "R685 guide func_brush entities write solid \"0\" instead of Solidity \"1\"; compiled BSP contains zero Solidity keys; CBaseEntity operator new zero-initializes so m_iSolidity is 0/Toggle and Spawn makes them solid.",
+      "verdict": "fact",
+      "confidence": 9.5,
+      "sources": ["S11", "S12", "S13", "S14", "S16", "S18", "S19", "S25"]
+    },
+    {
+      "id": "C09",
+      "claim": "If guide posts remain solid, their 12x12x150 columns at ring south corners can block/snag players and Tank; TankLocomotion does not ignore func_brush, so Tank ring-entry results are confounded until fixed.",
+      "verdict": "recommendation_risk",
+      "confidence": 8.5,
+      "sources": ["S06", "S16", "S18"]
+    },
+    {
+      "id": "C10",
+      "claim": "Both exit signs use angles 0 180 0 (normal -X); relative to ring center the west sign is back-facing (dot -0.878) and east sign is front-facing (+0.878); recommended yaw toward ring center is about 28.6 and 151.4 degrees assuming model front +X.",
+      "verdict": "fact_and_calculation",
+      "confidence": 8.5,
+      "sources": ["S16", "S17", "S18"]
+    },
+    {
+      "id": "C11",
+      "claim": "R685 guide env_sprite omits rendermode; same-map existing sprites use rendermode 5. Setting rendermode 5 and spawnflags 1 is recommended.",
+      "verdict": "fact_and_recommendation",
+      "confidence": 8.5,
+      "sources": ["S14", "S16", "S18", "S26", "S27"]
+    },
+    {
+      "id": "C12",
+      "claim": "env_sprite GlowProxySize 6 is smaller than 7u half-width of the 14x14 lamp box, so the proxy sphere is fully inside geometry and may be culled; set 8-10 or move sprite out.",
+      "verdict": "fact_and_risk",
+      "confidence": 8.5,
+      "sources": ["S14", "S16", "S18", "S26"]
+    },
+    {
+      "id": "C13",
+      "claim": "Guide light origin is inside the lamp brush at z+124; move it outside by 4-8u and raise brightness if needed. Neon tube material is UnlitGeneric so tube visibility does not depend on light.",
+      "verdict": "fact_and_recommendation",
+      "confidence": 8.5,
+      "sources": ["S16", "S18", "S28"]
+    },
+    {
+      "id": "C14",
+      "claim": "Recommended non-lethal probe: T0 at IsTankInPlay rising edge, seq==2 plus console Final Tank has spawned for FINAL_BOSS, W=30s, sample 0.2s, separate in_ring_box/on_nav/sustained/spawn_in_ring criteria, bait survivor in ring.",
+      "verdict": "recommendation",
+      "confidence": 8.5,
+      "sources": ["S01", "S02", "S05", "S06", "S08", "S09", "S20", "S22", "S23"]
+    },
+    {
+      "id": "C15",
+      "claim": "Survival safeguards: z_tank_health 20000, set three suicide timers to 999 or tank_stuck_failsafe 0, host god 1, bots health buffer 99 each tick, never call Kill/TakeDamage/FireKill on tank; non-lethal run cannot proceed to FINALE_HORDE_ESCAPE.",
+      "verdict": "recommendation",
+      "confidence": 8.5,
+      "sources": ["S01", "S02", "S03", "S20"]
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "P0",
+      "id": "R_P0_1",
+      "action": "Replace func_brush solid \"0\" with Solidity \"1\" for all metro_finale_guide_* brushes (ring, posts, lamps); add VMF/BSP static assertion.",
+      "rationale": "Current BSP has no Solidity key, m_iSolidity=0 Toggle, so guide brushes are solid; posts can block Tank/players and confound Tank probe.",
+      "sources": ["S11", "S12", "S13", "S14", "S16", "S18", "S19"]
+    },
+    {
+      "priority": "P0",
+      "id": "R_P0_2",
+      "action": "Do not interpret Tank ring-entry results from current R686 run until guide posts are non-solid; then rerun Tank probe.",
+      "rationale": "Solid guide posts at ring corners are physical obstacles; TankLocomotion does not ignore func_brush.",
+      "sources": ["S06", "S18"]
+    },
+    {
+      "priority": "P1",
+      "id": "R_P1_1",
+      "action": "Set exit sign yaw per ring-center/view target: west about 28.6 deg, east about 151.4 deg (model front +X); or 90 deg both only if unified north-facing is intentional; verify with screenshot.",
+      "rationale": "Both current signs face -X; west sign is back-facing to ring center (dot -0.878), east sign asymmetric.",
+      "sources": ["S16", "S17", "S18"]
+    },
+    {
+      "priority": "P1",
+      "id": "R_P1_2",
+      "action": "Add env_sprite rendermode 5, spawnflags 1, GlowProxySize 10 (or move sprite outside lamp), and move light 4-8u outside lamp; consider raising _light to 100-150.",
+      "rationale": "Current proxy sphere 6u is inside 14x14 lamp box (half-width 7u), likely culled; light inside lamp; missing rendermode differs from existing same-map sprites.",
+      "sources": ["S14", "S16", "S18", "S26", "S27", "S28"]
+    },
+    {
+      "priority": "P1",
+      "id": "R_P1_3",
+      "action": "For non-lethal Tank probe: start T0 at IsTankInPlay rising edge, gate FINAL_BOSS by seq==2 and console Final Tank has spawned, W=30s, sample 0.2s, split in_ring_box/on_nav/sustained/spawn_in_ring, add bait survivor in ring.",
+      "rationale": "Current probe starts on tank presence, pins all survivors in room, kills tank after 25s; tank has no chase reason to enter ring and results are ambiguous.",
+      "sources": ["S01", "S02", "S05", "S20"]
+    },
+    {
+      "priority": "P1",
+      "id": "R_P1_4",
+      "action": "Add survival safeguards: z_tank_health 20000, suicide timers 999 or tank_stuck_failsafe 0, host god 1, bot health buffer refresh, no Kill/TakeDamage/FireKill on Tank; document that non-lethal run stops at FINALE_FINAL_BOSS.",
+      "rationale": "Tank can be killed by bots or self-suicide (stuck 10s / visibility 60s / stasis 30s); FINAL_BOSS waits for !IsTankInPlay.",
+      "sources": ["S01", "S02", "S03", "S20"]
+    },
+    {
+      "priority": "P2",
+      "id": "R_P2_1",
+      "action": "Extend guide visual probe with approach_south and close-up views; compute eye position as origin+64u; check face dot >=0.5 for primary views; hide viewmodel/HUD and keep real lighting.",
+      "rationale": "Current five views cover ring/posts/wide but not south approach or close-up; automatic dot and occlusion checks make acceptance repeatable.",
+      "sources": ["S21"]
+    }
+  ]
+}
