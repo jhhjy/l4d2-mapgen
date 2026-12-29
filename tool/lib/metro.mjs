@@ -798,6 +798,7 @@ export function buildMetroNetwork(ctx) {
                 stats.metroTrainSkippedForShelter = (stats.metroTrainSkippedForShelter || 0) + 1;
                 continue;
               }
+              const _trainTargetName = `metro_train_${_hallIdx + 1}_${_ti + 1}`;
               doc.entity("prop_dynamic", {
                 model: opt.metroTrainModel,
                 origin: `${r2(_tcx)} ${r2(hy)} ${r2(zF + 46)}`,
@@ -808,9 +809,19 @@ export function buildMetroNetwork(ctx) {
                 angles: "0 0 0", solid: "0", spawnflags: "256", skin: "0", modelscale: "1", disableshadows: "0",
                 // spawnflags 256 = "Start with collision disabled"（base.fgd prop_dynamic_base）：
                 //   solid 0 仍可能被 vbsp 当成碰撞体生成 NAV 障碍，加 256 双保险；楼梯也已避到车体两端。
-                targetname: `metro_train_${_hallIdx + 1}_${_ti + 1}`,
+                targetname: _trainTargetName,
               });
               stats.metroTrainCars = (stats.metroTrainCars || 0) + 1;
+              // 【R684】记录列车锚点与模型包围盒（与官方 subwaycar_all_onetexture 实测一致）：
+              //   末站官方终局链（TruckCheck 站台登车环带 / attr_rescue_vehicle / info_survivor_position）
+              //   直接按末站列车实际位置推导，避免把坐标写死在 coord2map 后换种子即失配。
+              stats.metroTrainAnchors = stats.metroTrainAnchors || [];
+              stats.metroTrainAnchors.push({
+                hall: _hallIdx + 1, car: _ti + 1, targetname: _trainTargetName,
+                origin: [Number(r2(_tcx)), Number(r2(hy)), Number(r2(zF + 46))],
+                bbox: [Number(r2(_tcx - 256.4)), Number(r2(hy - 59.6)), -724.1,
+                       Number(r2(_tcx + 256.4)), Number(r2(hy + 59.2)), -565.6],
+              });
             }
           }
           // 站厅细节（2026-11-20）：只上游戏自带模型 + 少量笔刷，控制笔刷数。

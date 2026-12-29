@@ -123,6 +123,12 @@ param(
     # 只有显式传 -NoCheckpointChangelevel 才回退旧 trigger_multiple→point_servercommand 链。
     [switch]$NoCheckpointChangelevel,
 
+    # 【R684】关闭地铁末关官方 trigger_finale 终局（仅离开 metro c3 重演旧链时使用）：
+    # 默认对 metro 无下一关的 c3 显式传 --finale-rescue --finale-chance 0，
+    # 在 coord2map 内走地铁专用官方终局分支（复用末站列车 metro_train_4_1）；
+    # 只有显式传 -NoMetroOfficialFinale 才回退旧 finale_end_trigger→game_end 链。
+    [switch]$NoMetroOfficialFinale,
+
     # 【R640】可选 L4D2 游戏根目录：默认仍是本机真实安装路径，行为完全不变；
     # 传入隔离的 fake game 目录即可在无 bin/旧 loose 文件的干净环境里复现全链生成（只出 VMF）。
     [string]$GameDir = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
@@ -1233,6 +1239,13 @@ if ($Type -eq 'maze') {
         # 不受官方模式影响；仍保留 -NoCheckpointChangelevel 可整类回退旧链。
         if (($Type -eq 'highrise' -or $Type -eq 'metro') -and (-not $NoCheckpointChangelevel)) {
             $argv += '--checkpoint-changelevel'
+        }
+        # 【R684】metro 末关（无下一关的 c3）显式启用官方 trigger_finale 终局：
+        #   c1/c2 已有 _hasNextMap 强制 finaleRescue=false，此分支只在 c3 触发；
+        #   coord2map 在官方终局分支内按 opt.metro 走地铁专用链（复用末站列车，
+        #   不生成城市卡车）。-NoMetroOfficialFinale 保留旧链回退能力。
+        if ($Type -eq 'metro' -and $L.Next -eq '' -and (-not $NoMetroOfficialFinale)) {
+            $argv += @('--finale-rescue', '--finale-chance', '0')
         }
         # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。
         if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }

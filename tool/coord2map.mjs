@@ -8225,7 +8225,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
         return true;
       };
-      if (!_isIslandBoat && !_useLhFinale) {
+      // 【R684】地铁官方终局复用既有停靠列车，不需要城市卡车撤离车道搜索，跳过。
+      if (!_isIslandBoat && !_useLhFinale && !opt.metro) {
         const _legacyX1 = RECT[2] - 512;
         const _legacyStep = (_legacyX1 - (ex + 360)) / 5;
         // 候选 1：旧版正东方向原坐标，保证 c1/c2 行为/几何逐位不变。
@@ -8407,6 +8408,59 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 车从车道远端开回终点屋旁（path01 远端 → path06 停车点），避免“车一叫就开走”的旧缺陷。
         const _finZ0 = Math.floor(groundMin(ex, ey, 200, 200)) - 4;
         const _finFloorTop = _finZ0 + 24;
+        // 【R684】地铁 c3 官方终局专用分支（仅 opt.metro && 无下一关 && finaleRescue）：
+        //   不复用城市卡车链——直接复用 metro.mjs 已放置的末站列车 metro_train_4_1，
+        //   由列车实测锚点推导列车侧站台“登车环带 / 0x8000 救援区 / 4 个上车站位”，
+        //   不生成 TruckProp，也不走城市卡车 path_track/车道搜索。列车锚点由
+        //   metro.mjs stats.metroTrainAnchors 提供（R684 新增），坐标按环带外沿对齐 50u 栅格。
+        //   R684 学习线 W2：显式限定无下一关（防直接 CLI 误把检查点关当终局关），默认 builder 路径不变。
+        const _isMetroOfficial = !!opt.metro && !_hasNextMap;
+        let _metroOfficial = null;
+        if (_isMetroOfficial) {
+          const _anchors = Array.isArray(stats.metroTrainAnchors) ? stats.metroTrainAnchors : [];
+          // R684 学习线 W3：当前末站终局链按单节停靠列车设计，若未来 --metro-train-cars>=2 让 hall4 出现多节车，
+          // 环带只覆盖首节会漏掉后车；这里显式断言，避免静默生成半覆盖环带。
+          const _hall4Anchors = _anchors.filter((a) => a && a.hall === 4);
+          if (_hall4Anchors.length !== 1) {
+            throw new Error("R684：metro 官方终局仅支持末站单节列车（hall4 anchors=" + _hall4Anchors.length + "）");
+          }
+          const _anchor = _anchors.find((a) => a && a.targetname === "metro_train_4_1") || _hall4Anchors[0];
+          if (!_anchor || !Array.isArray(_anchor.origin)) {
+            throw new Error("R684：metro 官方终局缺少 metro_train_* 列车锚点（stats.metroTrainAnchors 为空）");
+          }
+          const _bx = _anchor.origin[0], _by = _anchor.origin[1];
+          // 环带：沿列车全长的站台登车带（450u × 238u），北缘贴住列车南侧车体边（train.y-59.6），
+          // 西/东/南外沿对齐 50u 栅格；R683 实测 [3850,2600]–[4300,2838]。
+          const _ringX0 = Math.floor((_bx - 225) / 50) * 50;
+          const _ringX1 = Math.floor((_bx + 225) / 50) * 50;
+          const _ringY1 = Math.floor(_by - 59.6);
+          const _ringY0 = Math.floor((_ringY1 - 238) / 50) * 50;
+          // 高度按终点屋地板顶推导：R683 目标 [-760,-680]（floorTop=-748 时 80u 高），
+          // 顶面 -680 只覆盖站台 -724 层与坡道，不碰上层 -677/-611 檐口 NAV。
+          const _ringZ0 = _finFloorTop - 12;
+          const _ringZ1 = _finFloorTop + 68;
+          // 0x8000 救援属性区（R684 学习线 K1/W1 修正）：
+          //   - xy 左右各收 12.5u 留边距；北侧再收到 _ringY1-89=2749（R683 为 2838），
+          //     只覆盖站台 15 个 -724 平地 NAV 区、排除北沿 6 个台阶坡道区（y 2750..2800）。
+          //   - 原因：源码 RescueVehicleAreaDepth 数父链时坡道 depth=4 > 平地 depth=3，
+          //     若含坡道，GetRescueVehicleArea 会选坡道 3722，其非救援邻区 4314 中心 4300,2800
+          //     正好压在环带东界，BOT 可能站到环外；收到 2749 后引擎选平地 452，邻区 4312 完全在环内。
+          //   - 顶面只到 floorTop+25.5（-722.5），低于上层 -677 檐口。
+          const _attrX0 = _ringX0 + 12.5, _attrX1 = _ringX1 - 12.5;
+          const _attrZ0 = _ringZ0, _attrZ1 = _finFloorTop + 25.5;
+          const _rescueY1 = _ringY1 - 89;
+          // 站台面 -724 = floorTop+24；4 个候选站位为 R683 NAV 实测站台平地 center（offset 相对列车中心），
+          // 顺序按西外侧→西内侧→东内侧→东外侧排布，朝向列车中心。
+          const _platZ = _finFloorTop + 24;
+          const _spotOffsets = [[-151.46, -272.64], [-126.46, -135.14], [123.54, -135.14], [136.04, -285.14]];
+          const _spots = _spotOffsets.map(([dx, dy]) => [Number(r2(_bx + dx)), Number(r2(_by + dy)), _platZ]);
+          _metroOfficial = {
+            train: _anchor, bx: _bx, by: _by,
+            ring: [_ringX0, _ringY0, _ringZ0, _ringX1, _ringY1, _ringZ1],
+            rescueAttr: [_attrX0, _ringY0, _attrZ0, _attrX1, _rescueY1, _attrZ1],
+            spots: _spots, platZ: _platZ,
+          };
+        }
         // 1) 官方 trigger_finale 点实体：模型必须是真实 studio 电台（不再是笔刷 trigger_multiple）
         doc.entity("trigger_finale", {
           targetname: "FinaleTrigger",
@@ -8441,14 +8495,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //    卡车区 nav area 仍会被 CollateNavAreas 排除（zombiemanager.cpp:1042），其余被墙体/
         //    拐角遮挡的街面与走廊成为合法刷怪点；同时 AreAllSurvivorsInFinaleArea 仅把终局屋
         //    及近邻 900u 视作终局区，不会把全图都算成终局区。顶面高度仍严格高于 nav 角点 z。
+        // 【R684】地铁专用：只覆盖地面层（z 顶 = _finZ0+72 = -700），R683 实测 171 区 / 101 平地；
+        // 城市全高 +600 在地铁会误收 59 个 -677/-611 檐口区，禁止沿用。
+        const _finaleAttrBox = _isMetroOfficial
+          ? [ex - 900, ey - 900, _finZ0, ex + 240, ey + 900, _finZ0 + 72]
+          : [ex - 900, ey - 900, _finZ0, ex + 240, ey + 900, _finZ0 + 600];
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_finale_room",
           spawnflags: "64",
-        }, [ex - 900, ey - 900, _finZ0, ex + 240, ey + 900, _finZ0 + 600], "TOOLS/TOOLSNODRAW");
+        }, _finaleAttrBox, "TOOLS/TOOLSNODRAW");
         stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
         stats.finaleSpawnRegion = {
-          minX: Number(r2(ex - 900)), minY: Number(r2(ey - 900)), minZ: Number(r2(_finZ0)),
-          maxX: Number(r2(ex + 240)), maxY: Number(r2(ey + 900)), maxZ: Number(r2(_finZ0 + 600)),
+          minX: Number(r2(_finaleAttrBox[0])), minY: Number(r2(_finaleAttrBox[1])), minZ: Number(r2(_finaleAttrBox[2])),
+          maxX: Number(r2(_finaleAttrBox[3])), maxY: Number(r2(_finaleAttrBox[4])), maxZ: Number(r2(_finaleAttrBox[5])),
         };
         // 2.5) 【R677 学习线缺口 G1 补位】SPAWN_RESCUE_VEHICLE(0x8000) 导航属性区：
         //    TerrorNavMesh::GetRescueVehicleArea() 依赖该位定位撤离载具；缺此位时 BOT 不会把
@@ -8464,11 +8523,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //    其中心在 TruckCheck 之外，若被选中 BOT 会在环外停住。现将顶面压到 floorTop-1（482，
         //    低于所有 483 起步的斜坡区），并把 xy 内缩到 [tx-176, tx+154]×[ty-233, ty+211]，
         //    保证只有 z=463 平地救援区、且所有中心都在 TruckCheck 环带内，BOT 可从终点屋直达登车。
+        // 【R684】地铁专用 0x8000 盒：列车侧站台环带内缩后的固定盒（R683 实测 21 区 = 15 平地 + 6 坡道），
+        // 不复用城市 tx/ty 卡车公式；盒体不碰终点室 room area12（x max 4287.5 < 西墙 4400）。
+        const _rescueAttrBox = _isMetroOfficial
+          ? _metroOfficial.rescueAttr
+          : [tx - 176, ty - 233, _finFloorTop - 36, tx + 154, ty + 211, _finFloorTop - 1];
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_rescue_vehicle",
           spawnflags: "32768",
-        }, [tx - 176, ty - 233, _finFloorTop - 36, tx + 154, ty + 211, _finFloorTop - 1], "TOOLS/TOOLSNODRAW");
+        }, _rescueAttrBox, "TOOLS/TOOLSNODRAW");
         stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
+        stats.finaleRescueRegion = _rescueAttrBox.map((v) => Number(r2(v)));
         // 3) 撤离开始继电器：主任清完终局波次后向 trigger_finale 发 FinaleEscapeStarted，
         //    由 trigger_finale 的 FinaleEscapeStarted 输出启动本继电器。
         //    【R677 实测裁定】卡车改为在停车点常驻停放（不再用 func_train 从远端驶回）：
@@ -8498,30 +8563,49 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         doc.entity("logic_auto", {}, [
           ["OnMapSpawn", "attr_finale_room", "ApplyNavAttributes", "", "1.0", "-1"],
         ]);
-        // 4) 常驻停放卡车：原点 z = 终点屋地板顶 + 3（车模 hull 最低点约 -2.8u，正好落在
-        //    483 地板上）；保留旧朝向 0 0 0（车身长轴沿 Y，停在停车位不挡终点屋东侧通道）。
-        const _truckZ = _finFloorTop + 3;
-        doc.entity("prop_dynamic", {
-          model: "models/props/de_nuke/truck_nuke.mdl",
-          targetname: "TruckProp",
-          origin: `${r2(tx)} ${r2(ty)} ${r2(_truckZ)}`, angles: "0 0 0",
-          disableshadows: "1", solid: "6",
-        });
-        stats.finaleRoute = {
-          mode: "static_parked_truck",
-          tx: Number(r2(tx)), ty: Number(r2(ty)),
-          truckZ: Number(r2(_truckZ)),
-          direction: "parked",
-        };
-        log(`官方终局链：静止卡车停在 (${Math.round(tx)},${Math.round(ty)},${Math.round(_truckZ)})，FinaleEscapeStarted 后 1s 宣告就绪并开放登车`);
+        // 【R684】地铁官方终局：不生成城市卡车 TruckProp，复用既有 metro_train_4_1（prop_dynamic,
+        // solid=0/spawnflags=256）；列车侧站台环带、4 个站位与属性盒由 _metroOfficial 统一记录。
+        if (_isMetroOfficial) {
+          const _mo = _metroOfficial;
+          stats.finaleRoute = {
+            mode: "metro_static_train",
+            train: _mo.train.targetname,
+            trainOrigin: _mo.train.origin,
+            trainBbox: _mo.train.bbox,
+            ring: _mo.ring.map((v) => Number(r2(v))),
+            rescueAttr: _mo.rescueAttr.map((v) => Number(r2(v))),
+            spots: _mo.spots,
+          };
+          log(`地铁官方终局链：复用停靠列车 ${_mo.train.targetname}，站台登车环带=[${_mo.ring.join(",")}]，救援属性区=[${_mo.rescueAttr.join(",")}]`);
+        } else {
+          // 4) 常驻停放卡车：原点 z = 终点屋地板顶 + 3（车模 hull 最低点约 -2.8u，正好落在
+          //    483 地板上）；保留旧朝向 0 0 0（车身长轴沿 Y，停在停车位不挡终点屋东侧通道）。
+          const _truckZ = _finFloorTop + 3;
+          doc.entity("prop_dynamic", {
+            model: "models/props/de_nuke/truck_nuke.mdl",
+            targetname: "TruckProp",
+            origin: `${r2(tx)} ${r2(ty)} ${r2(_truckZ)}`, angles: "0 0 0",
+            disableshadows: "1", solid: "6",
+          });
+          stats.finaleRoute = {
+            mode: "static_parked_truck",
+            tx: Number(r2(tx)), ty: Number(r2(ty)),
+            truckZ: Number(r2(_truckZ)),
+            direction: "parked",
+          };
+          log(`官方终局链：静止卡车停在 (${Math.round(tx)},${Math.round(ty)},${Math.round(_truckZ)})，FinaleEscapeStarted 后 1s 宣告就绪并开放登车`);
+        }
         // 5) 载具登车触发：以停车位为中心覆盖车身四周可站立环带（x±190、y±245、z
         //    floorTop-36..floorTop+128 同时覆盖 483 主地面与 463 低地面）；entireteam=2 +
         //    OnEntireTeamStartTouch，只有全部存活幸存者同时进入环带才触发；StartDisabled=1，
         //    由 FinaleRelay 延迟 1s Enable。
+        const _truckCheckBox = _isMetroOfficial
+          ? _metroOfficial.ring
+          : [tx - 190, ty - 245, _finFloorTop - 36, tx + 190, ty + 245, _finFloorTop + 128];
         doc.brushEntity("trigger_multiple", {
           targetname: "TruckCheck", StartDisabled: "1", spawnflags: "1", wait: "1",
           entireteam: "2", allowincap: "0", allowghost: "0",
-        }, [tx - 190, ty - 245, _finFloorTop - 36, tx + 190, ty + 245, _finFloorTop + 128], trigMat, [
+        }, _truckCheckBox, trigMat, [
           // 【R679 G4 直连裁定】ForceSurvivorPositions 由 TruckCheck 直接发给 FinaleTrigger：
           //   finaletrigger.h:159-175 规定 inputdata.pCaller 为 CBaseTrigger 时，只收集
           //   GetTouchingEntities() 里存活的幸存者，反映真实登车顺序；旧链路经 FinaleBoardRelay
@@ -8531,6 +8615,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           ["OnEntireTeamStartTouch", "FinaleBoardRelay", "Trigger"],
         ]);
         stats.finaleEntities.trigger_multiple++;
+        stats.finaleBoardBox = _truckCheckBox.map((v) => Number(r2(v)));
         // 6) 登车结算继电器：只负责 2.5s 后发 FinaleEscapeFinished（主任 OnFinaleEscapeFinished → 置胜）
         //    与 12.5s 后发 OuttroStats.RollStatsCrawl；ForceSurvivorPositions 已按 G4 上移到 TruckCheck 直连。
         //    【R677 学习线缺口 G2 补位】coop 模式 ShouldShowCredits() 为真，OnFinaleEscapeFinished
@@ -8554,15 +8639,20 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //    供 CDirector::OnForceSurvivorPositions 按登车顺序分配。
         //    R677 第三轮修正：原南侧 (tx,ty+221) 落在 REGION y≤3149 之外会被点实体
         //    裁剪逻辑删除，故全部改用已核 NAV+REGION 的落点。
-        const _boardSpots = [
-          [tx + 106, ty + 51, 463],   // 东南 4392.41,3060.11（nav 1049）
-          [tx + 126, ty + 111, 463],  // 东南偏南 4412.41,3120.11（nav 1049）
-          [tx + 106, ty - 49, 463],   // 东北 4392.41,2960.11（nav 1353）
-          [tx, ty - 209, 483],        // 北侧 4286.41,2800.11（nav 1172）
-        ];
+        const _boardSpots = _isMetroOfficial
+          ? _metroOfficial.spots.map(([sx, sy, sz]) => [sx, sy, sz])
+          : [
+              [tx + 106, ty + 51, 463],   // 东南 4392.41,3060.11（nav 1049）
+              [tx + 126, ty + 111, 463],  // 东南偏南 4412.41,3120.11（nav 1049）
+              [tx + 106, ty - 49, 463],   // 东北 4392.41,2960.11（nav 1353）
+              [tx, ty - 209, 483],        // 北侧 4286.41,2800.11（nav 1172）
+            ];
+        // 【R684】地铁站位朝向上车目标 = 列车中心；城市保持朝向卡车中心 (tx,ty)。
+        const _boardFaceX = _isMetroOfficial ? _metroOfficial.bx : tx;
+        const _boardFaceY = _isMetroOfficial ? _metroOfficial.by : ty;
         for (let i = 0; i < 4; i++) {
           const [sx, sy, sz] = _boardSpots[i];
-          const yaw = Math.round((Math.atan2(ty - sy, tx - sx) * 180) / Math.PI + 360) % 360;
+          const yaw = Math.round((Math.atan2(_boardFaceY - sy, _boardFaceX - sx) * 180) / Math.PI + 360) % 360;
           doc.entity("info_survivor_position", {
             origin: `${r2(sx)} ${r2(sy)} ${r2(sz + 4)}`,
             angles: `0 ${yaw} 0`,
@@ -8570,10 +8660,31 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           });
           stats.finaleEntities.info_survivor_position++;
         }
+        stats.finaleBoardSpots = _boardSpots.map(([sx2, sy2, sz2], i2) => ({
+          order: i2 + 1,
+          origin: [Number(r2(sx2)), Number(r2(sy2)), Number(r2(sz2 + 4))],
+          target: [_boardFaceX, _boardFaceY],
+        }));
+        if (_isMetroOfficial) {
+          stats.finaleMode = "official_trigger_finale_metro";
+          stats.metroFinale = {
+            train: _metroOfficial.train.targetname,
+            trainOrigin: _metroOfficial.train.origin,
+            trainBbox: _metroOfficial.train.bbox,
+            ring: _metroOfficial.ring.map((v) => Number(r2(v))),
+            rescueAttr: _metroOfficial.rescueAttr.map((v) => Number(r2(v))),
+            spots: _metroOfficial.spots,
+            platformZ: _metroOfficial.platZ,
+            finZ0: _finZ0,
+            finFloorTop: _finFloorTop,
+          };
+        }
         // 8) 【R677 死接线清理】本分支不再生成 ReturnBlock、ReturnNav、MapDirector 相关
         //    SurvivorPosForce/Release、FinaleEnd(game_end)、FinaleRelay2；下方报告/测试会
         //    用 VMF 静态审计断言这些实体在非海岛 city/highrise c3 中全部为 0。
-        log(`官方终局链：trigger_finale + SPAWN_FINALE区 + 静止卡车 + 全员登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无封路/无MapDirector/game_end）`);
+        log(_isMetroOfficial
+          ? `地铁官方终局链：trigger_finale + SPAWN_FINALE地面层区 + 复用列车 metro_train_4_1 + 站台登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无卡车/无封路/无MapDirector/game_end）`
+          : `官方终局链：trigger_finale + SPAWN_FINALE区 + 静止卡车 + 全员登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无封路/无MapDirector/game_end）`);
       }
     }
 
