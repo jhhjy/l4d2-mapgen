@@ -1,0 +1,1560 @@
+{
+  "generated_at": "2026-12-30",
+  "read_only_scope_note": "本审计仅统计/分析，未改 island/wheat/maze 或 metro keycard/warnstrip 生成器与 canonical 图；metro_c3 仅做 R687 已批准的环带视觉坐标内收。",
+  "fgd_evidence": {
+    "file": "Left 4 Dead 2/bin/base.fgd",
+    "lines": "1437-1442",
+    "func_brush": "Solidity: 0=Toggle, 1=Never Solid, 2=Always Solid",
+    "engine_evidence": "reports/r686_study_tank_guide.md §2.1（源码 modelentities.cpp/h + CBaseEntity operator new calloc 清零：VMF 缺 Solidity 时 m_iSolidity=0 Toggle）"
+  },
+  "source_occurrences": [
+    {
+      "id": "S1",
+      "file": "tool/coord2map.mjs",
+      "lines": [
+        4337,
+        4348
+      ],
+      "targetname": "island_sea",
+      "invalid_key": "solid:\"0\"",
+      "call_sites": 2,
+      "intended": "海面视觉面；注释与既有学习口径要求纯视觉、不参与碰撞",
+      "actual_fallback": "solid 非 func_brush FGD 键，被编译保留但引擎忽略；Solidity 缺失 => m_iSolidity=0(Toggle)，启用态按实心处理",
+      "campaigns_maps": "island c1/c2/c3，每图 99 个，共 297 个 BSP func_brush",
+      "risk": "中：整片海面成为实心 collider，掉海落在水面而非海床，可能拦抛射物/产生非预期碰撞；修改为 Never Solid 后可能影响海面周边 NAV sampling，必须重烘并验证",
+      "fix_suggestion": "两处分支均改 `solidity: \"1\"`；单独起 island 战役修补轮：重编 island c1/c2/c3 + nav_generate + BSP/VMF 零无效键审计 + 实机海面跌落/边缘 spot check，通过后才替换正式包"
+    },
+    {
+      "id": "S2",
+      "file": "tool/coord2map.mjs",
+      "lines": [
+        10633,
+        10636,
+        10638,
+        10676,
+        10692
+      ],
+      "targetname": "farm_paddy_levee / farm_paddy_mud / farm_paddy_water / farm_paddy_rack_post / farm_paddy_nursery",
+      "invalid_key": "solid:\"0\"",
+      "call_sites": 5,
+      "intended": "水田梯田/田埂/泥水/苗架/育苗棚视觉装饰；源码注释明确“只做视觉，不制造孤立 NAV 岛、不挡玩家”",
+      "actual_fallback": "同 S1；Solidity 缺失按 Toggle 实心处理，多层台地/密集田块成为真实碰撞体",
+      "campaigns_maps": "wheat c2 共 33 个（levee 9、mud 9、water 9、rack_post 4、nursery 2）；wheat c1/c3 当前 0 个",
+      "risk": "高：大面积多层视觉台地变成不可忽略的实心障碍，可能堵 BOT/玩家、改变路线与实机/NAV 验收结论；因 wheat c2 已验收，修复会改变 NAV 与碰撞，必须独立重建验证",
+      "fix_suggestion": "5 处全部改 `solidity: \"1\"`；起 wheat 战役修补轮：重编三图 + nav_generate；先比 c1/c3 VMF hash 是否不受影响，再对 c2 全路线 BFS/实机走图与稻田区域 spot check；通过后更新 wheat 正式包"
+    },
+    {
+      "id": "S3",
+      "file": "tool/lib/metro.mjs",
+      "lines": [
+        2427
+      ],
+      "targetname": "metro_keycard_alley / metro_keycard_control",
+      "invalid_key": "solid:\"0\"",
+      "call_sites": 1,
+      "intended": "钥匙卡小件展示刷体（伴随 trigger/拾取逻辑），应无碰撞",
+      "actual_fallback": "同 S1；Solidity 缺失按 Toggle 实心处理",
+      "campaigns_maps": "metro c1/c2/c3，每图 2 个（alley/control），共 6 个",
+      "risk": "低：小件贴附刷体参与碰撞，可能影响准星/投掷物/贴边微碰撞与领卡交互手感",
+      "fix_suggestion": "改为 `solidity: \"1\"`；并入 metro 三图下一轮统一重建（顺带处理 S4），重建+NV/NAV 审计+钥匙卡拾取与 alley spot check 后更新正式包"
+    },
+    {
+      "id": "S4",
+      "file": "tool/lib/metro.mjs",
+      "lines": [
+        2536
+      ],
+      "targetname": "metro_alley_warnstrip",
+      "invalid_key": "solid:\"0\"",
+      "call_sites": 1,
+      "intended": "侧巷警告条视觉刷体，应不参与碰撞",
+      "actual_fallback": "同 S1；Solidity 缺失按 Toggle 实心处理",
+      "campaigns_maps": "metro c1/c2/c3，每图 1 个，共 3 个",
+      "risk": "低-中：地面贴条若实心属于多余碰撞，虽高度低于跨步高度，但可能影响子弹/投掷物/贴边微碰撞",
+      "fix_suggestion": "改为 `solidity: \"1\"`；与 S3 合并重建 metro 三图，静态零无效键+实机侧巷通过后更新正式包"
+    },
+    {
+      "id": "S5",
+      "file": "tool/make_maze_alone.py",
+      "lines": [
+        3562,
+        3622
+      ],
+      "targetname": "maze_spikes_* / maze_rhythm_spikes",
+      "invalid_key": "solid:\"2\"（同类无效键；不是 solid:\"0\"）",
+      "call_sites": 2,
+      "intended": "源码注释写“可见地刺：func_brush solid=2（永不实心），只负责看得见危险，真正伤害由 trigger_hurt 负责”；预期 Never Solid",
+      "actual_fallback": "solid 无效键；Solidity 缺失按 Toggle 实心处理。并且注释把 2 误当成“永不实心”，FGD 中 1 才是 Never Solid、2 是 Always Solid",
+      "campaigns_maps": "maze c1/c2/c3：每图 4/3/8 个 maze_spikes_* + 各 1 个 maze_rhythm_spikes，共 18 个",
+      "risk": "中高：每个地刺实体由 4×4 根 10×10×44u 小柱组成，若实心成为约 118×118u 的障碍阵列，与“只负责可见、伤害由 trigger_hurt”设计相反，可能挡 BOT/玩家并干扰机关节奏",
+      "fix_suggestion": "两处改为 `solidity: \"1\"`（Never Solid），同步改正误导注释为“1=Never Solid”；不要写 solidity:\"2\"（Always Solid）。起 maze 修补轮：重编三图 + nav_generate + 机关/NAV 实机 spot check 后更新正式包"
+    }
+  ],
+  "secondary_related_findings": [
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 2796,
+      "targetname": "电梯井护栏 func_brush（parentname: _en）",
+      "finding": "未写 Solidity（也无无效 solid 键）；缺省零初始化按 Toggle 启用态实心，护栏可能正是需要实体阻挡，当前可能工作正常但配置不明确",
+      "suggestion": "下次 elevator/city/highrise 相关重建时显式写 `solidity: \"2\"`（Always Solid）并实机确认护栏阻挡与 BOT/电梯联动，不在本轮改 canonical"
+    },
+    {
+      "file": "tool/gen_cruise.mjs",
+      "line": 181,
+      "targetname": "sea haze func_brush（USE_SEA_HAZE=false 当前禁用）",
+      "finding": "空 keys `{}` 无 Solidity，且该分支被常量关闭；BSP 审计 cruise 三图 0 个 func_brush，无即时风险",
+      "suggestion": "若未来启用 sea haze，必须显式选择 `solidity: \"1\"`(纯视觉) 或 `\"2\"`(需阻挡)，不得留空；当前无需改动"
+    }
+  ],
+  "source_scan_rows": [
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 4337,
+      "call_line": 4335,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "{ targetname: \"island_sea\", solid: \"0\", spawnflags: \"1\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 4348,
+      "call_line": 4346,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "{ targetname: \"island_sea\", solid: \"0\", spawnflags: \"1\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 10633,
+      "call_line": 10633,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "doc.brushEntity(\"func_brush\", { solid: \"0\", spawnflags: \"1\", targetname: \"farm_paddy_levee\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 10636,
+      "call_line": 10636,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "doc.brushEntity(\"func_brush\", { solid: \"0\", spawnflags: \"1\", targetname: \"farm_paddy_mud\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 10638,
+      "call_line": 10638,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "doc.brushEntity(\"func_brush\", { solid: \"0\", spawnflags: \"1\", targetname: \"farm_paddy_water\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 10676,
+      "call_line": 10676,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "doc.brushEntity(\"func_brush\", { solid: \"0\", spawnflags: \"1\", targetname: \"farm_paddy_rack_post\" },"
+    },
+    {
+      "file": "tool/coord2map.mjs",
+      "line": 10692,
+      "call_line": 10692,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "doc.brushEntity(\"func_brush\", { solid: \"0\", spawnflags: \"1\", targetname: \"farm_paddy_nursery\" },"
+    },
+    {
+      "file": "tool/lib/metro.mjs",
+      "line": 2427,
+      "call_line": 2426,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "targetname: `metro_keycard_${keyId}`, solid: \"0\", spawnflags: \"0\","
+    },
+    {
+      "file": "tool/lib/metro.mjs",
+      "line": 2536,
+      "call_line": 2535,
+      "classname": "func_brush",
+      "value": "0",
+      "text": "targetname: \"metro_alley_warnstrip\", solid: \"0\", spawnflags: \"0\","
+    },
+    {
+      "file": "tool/make_maze_alone.py",
+      "line": 3562,
+      "call_line": 3561,
+      "classname": "func_brush",
+      "value": "2",
+      "text": "\"solid\": \"2\", \"spawnflags\": \"0\"}, solids=_spike_brushes)"
+    },
+    {
+      "file": "tool/make_maze_alone.py",
+      "line": 3622,
+      "call_line": 3621,
+      "classname": "func_brush",
+      "value": "2",
+      "text": "\"solid\": \"2\", \"spawnflags\": \"0\"}, solids=_rhaz_vis_solids))"
+    }
+  ],
+  "bsp_audit_summary": {
+    "island": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 297,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "island_c1.bsp",
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          }
+        },
+        {
+          "map": "island_c2.bsp",
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          }
+        },
+        {
+          "map": "island_c3.bsp",
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          }
+        }
+      ]
+    },
+    "wheat": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 33,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "wheat_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "wheat_c2.bsp",
+          "func_brush_total": 33,
+          "func_brush_with_invalid_solid": 33,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 33
+          },
+          "targetname_counts": {
+            "farm_paddy_levee": 9,
+            "farm_paddy_mud": 9,
+            "farm_paddy_water": 9,
+            "farm_paddy_rack_post": 4,
+            "farm_paddy_nursery": 2
+          }
+        },
+        {
+          "map": "wheat_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    },
+    "city": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 0,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "city_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "city_c2.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "city_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    },
+    "highrise": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 0,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "highrise_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "highrise_c2.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "highrise_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    },
+    "metro": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 9,
+      "valid_solidity_func_brush_total": 10,
+      "per_map": [
+        {
+          "map": "metro_c1.bsp",
+          "func_brush_total": 3,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          }
+        },
+        {
+          "map": "metro_c2.bsp",
+          "func_brush_total": 3,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          }
+        },
+        {
+          "map": "metro_c3.bsp",
+          "func_brush_total": 13,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 10,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          }
+        }
+      ]
+    },
+    "maze": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 18,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "maze_c1.bsp",
+          "func_brush_total": 5,
+          "func_brush_with_invalid_solid": 5,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "2": 5
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_spikes_3": 1,
+            "maze_rhythm_spikes": 1
+          }
+        },
+        {
+          "map": "maze_c2.bsp",
+          "func_brush_total": 4,
+          "func_brush_with_invalid_solid": 4,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "2": 4
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_rhythm_spikes": 1
+          }
+        },
+        {
+          "map": "maze_c3.bsp",
+          "func_brush_total": 9,
+          "func_brush_with_invalid_solid": 9,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {
+            "2": 9
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_spikes_3": 1,
+            "maze_spikes_4": 1,
+            "maze_spikes_5": 1,
+            "maze_spikes_6": 1,
+            "maze_spikes_7": 1,
+            "maze_rhythm_spikes": 1
+          }
+        }
+      ]
+    },
+    "bridge": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 0,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "bridge_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "bridge_c2.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "bridge_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    },
+    "cruise": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 0,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "cruise_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "cruise_c2.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "cruise_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    },
+    "skyisle": {
+      "maps": 3,
+      "invalid_solid_func_brush_total": 0,
+      "valid_solidity_func_brush_total": 0,
+      "per_map": [
+        {
+          "map": "skyisle_c1.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "skyisle_c2.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        },
+        {
+          "map": "skyisle_c3.bsp",
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "invalid_solid_values": {},
+          "targetname_counts": {}
+        }
+      ]
+    }
+  },
+  "bsp_audit_detail": {
+    "campaigns": {
+      "island": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\island\\island_c1.bsp",
+          "bytes": 24080609,
+          "entity_count": 288,
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "groups": {
+            "island_sea": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          },
+          "samples": [
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\island\\island_c2.bsp",
+          "bytes": 24706343,
+          "entity_count": 346,
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "groups": {
+            "island_sea": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          },
+          "samples": [
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\island\\island_c3.bsp",
+          "bytes": 23098171,
+          "entity_count": 359,
+          "func_brush_total": 99,
+          "func_brush_with_invalid_solid": 99,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 99
+          },
+          "groups": {
+            "island_sea": 99
+          },
+          "targetname_counts": {
+            "island_sea": 99
+          },
+          "samples": [
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "island_sea",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            }
+          ]
+        }
+      ],
+      "wheat": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\wheat\\wheat_c1.bsp",
+          "bytes": 23908121,
+          "entity_count": 169,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\wheat\\wheat_c2.bsp",
+          "bytes": 42065876,
+          "entity_count": 230,
+          "func_brush_total": 33,
+          "func_brush_with_invalid_solid": 33,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 33
+          },
+          "groups": {
+            "farm_paddy": 33
+          },
+          "targetname_counts": {
+            "farm_paddy_levee": 9,
+            "farm_paddy_mud": 9,
+            "farm_paddy_water": 9,
+            "farm_paddy_rack_post": 4,
+            "farm_paddy_nursery": 2
+          },
+          "samples": [
+            {
+              "targetname": "farm_paddy_levee",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_mud",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_water",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_levee",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_mud",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_water",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_levee",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_mud",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_water",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_rack_post",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_rack_post",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            },
+            {
+              "targetname": "farm_paddy_rack_post",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "1",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\wheat\\wheat_c3.bsp",
+          "bytes": 24357934,
+          "entity_count": 297,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ],
+      "city": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\city\\city_c1.bsp",
+          "bytes": 66651371,
+          "entity_count": 722,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\city\\city_c2.bsp",
+          "bytes": 63042694,
+          "entity_count": 595,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\city\\city_c3.bsp",
+          "bytes": 55031024,
+          "entity_count": 746,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ],
+      "highrise": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\highrise\\highrise_c1.bsp",
+          "bytes": 66653707,
+          "entity_count": 722,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\highrise\\highrise_c2.bsp",
+          "bytes": 63045018,
+          "entity_count": 595,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\highrise\\highrise_c3.bsp",
+          "bytes": 55033260,
+          "entity_count": 746,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ],
+      "metro": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\metro\\metro_c1.bsp",
+          "bytes": 15124478,
+          "entity_count": 488,
+          "func_brush_total": 3,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "groups": {
+            "metro_keycard": 2,
+            "metro_alley": 1
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          },
+          "samples": [
+            {
+              "targetname": "metro_keycard_alley",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_keycard_control",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_alley_warnstrip",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\metro\\metro_c2.bsp",
+          "bytes": 15668134,
+          "entity_count": 487,
+          "func_brush_total": 3,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "groups": {
+            "metro_keycard": 2,
+            "metro_alley": 1
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          },
+          "samples": [
+            {
+              "targetname": "metro_keycard_alley",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_keycard_control",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_alley_warnstrip",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r687_work\\out_r687\\metro\\metro_c3.bsp",
+          "bytes": 18113924,
+          "entity_count": 523,
+          "func_brush_total": 13,
+          "func_brush_with_invalid_solid": 3,
+          "func_brush_with_valid_solidity": 10,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "0": 3
+          },
+          "groups": {
+            "metro_keycard": 2,
+            "metro_alley": 1
+          },
+          "targetname_counts": {
+            "metro_keycard_alley": 1,
+            "metro_keycard_control": 1,
+            "metro_alley_warnstrip": 1
+          },
+          "samples": [
+            {
+              "targetname": "metro_keycard_alley",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_keycard_control",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "metro_alley_warnstrip",
+              "solid": "0",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ],
+          "source": "r687_current"
+        }
+      ],
+      "maze": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\maze\\maze_c1.bsp",
+          "bytes": 17320136,
+          "entity_count": 303,
+          "func_brush_total": 5,
+          "func_brush_with_invalid_solid": 5,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "2": 5
+          },
+          "groups": {
+            "maze_spikes": 4,
+            "maze_rhythm": 1
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_spikes_3": 1,
+            "maze_rhythm_spikes": 1
+          },
+          "samples": [
+            {
+              "targetname": "maze_spikes_0",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_1",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_2",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_3",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_rhythm_spikes",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\maze\\maze_c2.bsp",
+          "bytes": 16334484,
+          "entity_count": 352,
+          "func_brush_total": 4,
+          "func_brush_with_invalid_solid": 4,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "2": 4
+          },
+          "groups": {
+            "maze_spikes": 3,
+            "maze_rhythm": 1
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_rhythm_spikes": 1
+          },
+          "samples": [
+            {
+              "targetname": "maze_spikes_0",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_1",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_2",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_rhythm_spikes",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ]
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\maze\\maze_c3.bsp",
+          "bytes": 26228704,
+          "entity_count": 413,
+          "func_brush_total": 9,
+          "func_brush_with_invalid_solid": 9,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {
+            "2": 9
+          },
+          "groups": {
+            "maze_spikes": 8,
+            "maze_rhythm": 1
+          },
+          "targetname_counts": {
+            "maze_spikes_0": 1,
+            "maze_spikes_1": 1,
+            "maze_spikes_2": 1,
+            "maze_spikes_3": 1,
+            "maze_spikes_4": 1,
+            "maze_spikes_5": 1,
+            "maze_spikes_6": 1,
+            "maze_spikes_7": 1,
+            "maze_rhythm_spikes": 1
+          },
+          "samples": [
+            {
+              "targetname": "maze_spikes_0",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_1",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_2",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_3",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_4",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_5",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_6",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_spikes_7",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            },
+            {
+              "targetname": "maze_rhythm_spikes",
+              "solid": "2",
+              "solidity": null,
+              "spawnflags": "0",
+              "origin": null
+            }
+          ]
+        }
+      ],
+      "bridge": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\bridge\\bridge_c1.bsp",
+          "bytes": 3081112,
+          "entity_count": 60,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\bridge\\bridge_c2.bsp",
+          "bytes": 4380048,
+          "entity_count": 78,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\bridge\\bridge_c3.bsp",
+          "bytes": 2566492,
+          "entity_count": 75,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ],
+      "cruise": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\cruise\\cruise_c1.bsp",
+          "bytes": 10512472,
+          "entity_count": 113,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\cruise\\cruise_c2.bsp",
+          "bytes": 10333716,
+          "entity_count": 143,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\cruise\\cruise_c3.bsp",
+          "bytes": 10209312,
+          "entity_count": 92,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ],
+      "skyisle": [
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\skyisle\\skyisle_c1.bsp",
+          "bytes": 3740984,
+          "entity_count": 105,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\skyisle\\skyisle_c2.bsp",
+          "bytes": 3932592,
+          "entity_count": 105,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        },
+        {
+          "path": "D:\\L4D2_Work\\_r682_work\\extracted_after\\skyisle\\skyisle_c3.bsp",
+          "bytes": 3611756,
+          "entity_count": 105,
+          "func_brush_total": 0,
+          "func_brush_with_invalid_solid": 0,
+          "func_brush_with_valid_solidity": 0,
+          "func_brush_with_solid_and_solidity": 0,
+          "invalid_solid_values": {},
+          "groups": {},
+          "targetname_counts": {},
+          "samples": []
+        }
+      ]
+    },
+    "sources_note": "R682 后解包成品；metro_c3 另附 R687 最新产物"
+  },
+  "recommended_fix_order": [
+    "1. wheat c2（33 条 farm_paddy_*，高风险）— 独立重建三图 + NAV/实机验证",
+    "2. maze c1/c2/c3（18 条地刺，solid:\"2\" 同类问题，中高风险）— 改 solidity:\"1\" + 重建/机关验证",
+    "3. island c1/c2/c3（297 条 island_sea，中风险）— 改 solidity:\"1\" + 重建/NAV/落海验证",
+    "4. metro c1/c2/c3（9 条 keycard/warnstrip，低风险）— 改 solidity:\"1\" + 重建/拾取/侧巷验证",
+    "5. 次级清理：coord2map.mjs:2796 护栏显式化 solidity:\"2\"（随下次重建验证）；gen_cruise 无即时风险"
+  ],
+  "not_affected_now": {
+    "city": "3 图 0 个 invalid func_brush / 0 个 func_brush",
+    "highrise": "3 图 0 个 invalid func_brush / 0 个 func_brush",
+    "bridge": "3 图 0 个 invalid func_brush",
+    "cruise": "3 图 0 个 invalid func_brush",
+    "skyisle": "3 图 0 个 invalid func_brush"
+  }
+}

@@ -8728,6 +8728,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             bottom: "coord2map/neon_bar_amber",
           };
           const _ringUv = 6 / 64; // 6u 条宽刚好铺满 64px 渐变贴图一次
+          // 【R687 实拍修正】北侧玻璃屏蔽门（y=2755.6..2759.6，含台基高 38u）位于环带北缘前方，
+          //   原北横条 y=_gy1-16..-10（2822..2828）在屏门以北的抬高台面上，从站台面看被台基完全遮挡；
+          //   原东/西竖条也一路伸到 y=2828，西竖条同样被屏门玻璃截断。
+          //   不改 ring/TruckCheck/0x8000 属性盒与 NAV 拓扑，只收短“视觉地贴”的北边界：
+          //   北外边取 _mo2.rescueAttr 北界（2749，距屏门立柱南面 2749.6 留 0.6u 净空），
+          //   北横条 2743..2749 落在站台平地，四边形成完整闭合且在可走平台面全可见的矩形；
+          //   东西竖条同步止于 2743（与南边竖向起点 2610 对称）。
+          //   R687 备选评估：① 两段翼条绕过屏门虽可见但中心仍断线，导视环带失去闭合感；
+          //   ② 台基/屏门顶面（-684/-718）会脱离地面导视语义且易被当成可通行踏面，故不采用。
+          const _ringNorthY = _mo2.rescueAttr[4]; // 2749：0x8000 救援区北界，也是屏门障碍前最近整数线
           // 环带四边内缩地贴：站台面 -724 上方 0.3~0.6u，只高出地面 0.6u 且 Solidity=1 无碰撞。
           // 同名两个 func_brush（各 2 条边），均无碰撞、无输出；东/西竖条用竖管渐变
           doc.brushEntityMulti("func_brush", {
@@ -8735,15 +8745,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           }, [
             // 【R686 二次目检】条厚从 2.5u 压到 0.3u（+0.3~+0.6）：原先东西竖条的垂直侧立面
             //   沿长轴重复采样竖管渐变，实拍出现每 6u 一段的虚线；压成贴地薄条后侧立面 <1px 消失。
-            [_gx0 + 10, _gy0 + 10, _pz + 0.3, _gx0 + 16, _gy1 - 10, _pz + 0.6],
-            [_gx1 - 16, _gy0 + 10, _pz + 0.3, _gx1 - 10, _gy1 - 10, _pz + 0.6],
+            [_gx0 + 10, _gy0 + 10, _pz + 0.3, _gx0 + 16, _ringNorthY - 6, _pz + 0.6],
+            [_gx1 - 16, _gy0 + 10, _pz + 0.3, _gx1 - 10, _ringNorthY - 6, _pz + 0.6],
           ], _glowMat, null, _ringUv);
           // 南/北横条用横带渐变，避免沿长轴把竖管渐变拉成密集阶梯纹
           doc.brushEntityMulti("func_brush", {
             targetname: "metro_finale_guide_ring", solidity: "1", spawnflags: "0", disableshadows: "1",
           }, [
             [_gx0 + 16, _gy0 + 4, _pz + 0.3, _gx1 - 16, _gy0 + 10, _pz + 0.6],
-            [_gx0 + 16, _gy1 - 16, _pz + 0.3, _gx1 - 16, _gy1 - 10, _pz + 0.6],
+            [_gx0 + 16, _ringNorthY - 6, _pz + 0.3, _gx1 - 16, _ringNorthY, _pz + 0.6],
           ], _ringBarMat, null, _ringUv);
           // 两座导视柱：环带南沿外侧左右各一，柱身 12×12×150、上段琥珀灯带 + 出口灯箱。
           // 【R686 目检后重做】灯箱改为双面发光薄刷（见下方 _signMat），不再依赖有旋转朝向、
@@ -8814,7 +8824,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             });
           }
           stats.metroFinaleGuide = {
+            // ring 仍是触发/救援属性使用的原环带；visualRing 仅记录地贴实际内收后的可见范围
             ring: [_gx0, _gy0, _gx1, _gy1],
+            visualRing: [_gx0, _gy0, _gx1, _ringNorthY],
             posts: _guidePosts.map((p) => [p.x, p.y, _pz]),
           };
           log("地铁终局前补给：终点屋内新增 3 件（医疗包/弹药/管状炸弹），位置 4440..4540,3270；站台环带导视边框 + 2 座导视柱");
