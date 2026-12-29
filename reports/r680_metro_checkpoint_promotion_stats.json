@@ -1,0 +1,866 @@
+{
+  "round": "R680",
+  "generated_at": "2026-12-29T19:42:27",
+  "all_ok": true,
+  "checks_summary": {
+    "static_audit_119_of_119": true,
+    "build_bsp_sizes_ok": true,
+    "navgen_all_ok": true,
+    "nav_header_and_attributes_ok": true,
+    "world_geometry_identical_to_r664": true,
+    "vpk_audit_ok": true,
+    "final_packages_all_9_ok": true,
+    "probe_c1_c2_ok": true,
+    "probe_c2_c3_ok": true,
+    "c3_old_finale_smoke_ok": true,
+    "probe_consoles_no_errors": true
+  },
+  "code_change": {
+    "file": "tool/build_type_campaign.ps1",
+    "change": "官方检查点 --checkpoint-changelevel 条件从只 highrise 扩展为 highrise/metro（保留 -NoCheckpointChangelevel 开关）"
+  },
+  "static_audit": {
+    "all_ok": true,
+    "total_pass": 119,
+    "total_checks": 119,
+    "maps": {
+      "metro_c1": {
+        "pass_count": 40,
+        "check_count": 40,
+        "all_pass": true,
+        "ok_checks": {
+          "landmark_start_exactly_one": true,
+          "landmark_end_exactly_one": true,
+          "landmark_rescue_room_exactly_one": true,
+          "info_changelevel_count_one": true,
+          "info_changelevel_keys_and_brush_ok": true,
+          "end_landmark_inside_info_changelevel": true,
+          "attr_region_count_four": true,
+          "start_attr_2176_present": true,
+          "start_nomobs_8192_present": true,
+          "start_attr_raised_z0_88": true,
+          "start_nomobs_same_box": true,
+          "start_attr_xy_400_box": true,
+          "end_attr_2048_present": true,
+          "end_nomobs_8192_present": true,
+          "end_attr_raised_z0_88": true,
+          "end_nomobs_same_box": true,
+          "door_count_two": true,
+          "door_names_start_entrance_end_exit": true,
+          "doors_near_rooms": true,
+          "no_game_end_in_c1_c2": true,
+          "no_finale_trigger_in_c1_c2": true,
+          "no_finale_endcmd_in_c1_c2": true,
+          "no_trigger_finale": true,
+          "c3_old_finale_checks_skipped": true,
+          "start_room_trigger_once_as_baseline": true,
+          "class_diff_only_expected": true,
+          "bsp_no_trigger_finale": true,
+          "bsp_landmark_start": true,
+          "bsp_landmark_end": true,
+          "bsp_info_changelevel_brush_ok": true,
+          "bsp_no_game_end": true,
+          "bsp_finale_trigger_named_absent": true,
+          "nav_header_bsp_size_match": true,
+          "nav_max_view_distance_2000": true,
+          "nav_start_room_has_checkpoint_and_player_start": true,
+          "nav_end_room_has_checkpoint_nomobs": true,
+          "nav_end_room_has_exit_zone": true,
+          "nav_start_room_connected": true,
+          "nav_bfs_start_to_end": true,
+          "nav_main_share_ge_0_94": true
+        },
+        "landmarks": {
+          "landmark_metro_c1": [
+            -993.86,
+            -1648.32,
+            -740.0
+          ],
+          "landmark_metro_c2": [
+            4649.98,
+            2998.99,
+            -740.0
+          ],
+          "rescue_room": [
+            4649.98,
+            2998.99,
+            -612.0
+          ]
+        },
+        "info_changelevel": {
+          "targetname": "checkpoint_changelevel_metro_c2",
+          "map": "metro_c2",
+          "landmark": "landmark_metro_c2",
+          "spawnflags": "0",
+          "brush": true,
+          "bbox": [
+            4461.98,
+            2810.99,
+            -748.0,
+            4837.98,
+            3186.99,
+            -604.0
+          ]
+        },
+        "attr_regions": [
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2176",
+            "bbox": [
+              -1193.86,
+              -1848.32,
+              -772.0,
+              -793.86,
+              -1448.32,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              -1193.86,
+              -1848.32,
+              -772.0,
+              -793.86,
+              -1448.32,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2048",
+            "bbox": [
+              4449.98,
+              2798.99,
+              -772.0,
+              4849.98,
+              3198.99,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              4449.98,
+              2798.99,
+              -772.0,
+              4849.98,
+              3198.99,
+              -684.0
+            ]
+          }
+        ],
+        "class_diff_vs_r664": {
+          "game_end": 1,
+          "info_changelevel": 1,
+          "point_servercommand": 1,
+          "trigger_multiple": 1
+        },
+        "anon_trigger_once_count": 2,
+        "start_room_anon_trigger_once": 1,
+        "nav": {
+          "areas": 1635,
+          "components": 33,
+          "main_areas": 1575,
+          "main_share": 0.963303,
+          "attr_hist": {
+            "0x2800": 16,
+            "0x2880": 14
+          },
+          "header_bsp_size": 15124984,
+          "nav_max_view_distance": 2000.0,
+          "start_room_area_count": 14,
+          "start_room_attrs": {
+            "0x2880": 14
+          },
+          "start_main_area": 13,
+          "end_room_area_count": 15,
+          "end_room_attrs": {
+            "0x2800": 15
+          },
+          "end_main_area": 11,
+          "bfs_start_to_end_hops": 64,
+          "bfs_start_to_end_visited": 1318,
+          "bfs_end_to_start_hops": 64,
+          "r664_baseline": {
+            "areas": 1613,
+            "components": 26,
+            "main_share": 0.976441,
+            "nav_max_view_distance": 0.0
+          }
+        },
+        "files": {
+          "vmf_bytes": 5184598,
+          "vmf_sha256": "43d6e8cc12d1293980e81a00eb93c3cc0c6507d90ec7348687a6f8be57d98e27",
+          "bsp_bytes": 15124984,
+          "bsp_sha256": "2cc3324408c464501b4ed6cf18c9bd5d8dd4e737d0b91286660bd15726bb1e6d",
+          "nav_bytes": 1419664,
+          "nav_sha256": "999391bd7c4ef9e1a461d95e49c012f6226753325468171cda0b1bc9f9fa9671"
+        },
+        "vmf_entity_count": 528,
+        "bsp_entity_count": 492
+      },
+      "metro_c2": {
+        "pass_count": 40,
+        "check_count": 40,
+        "all_pass": true,
+        "ok_checks": {
+          "landmark_start_exactly_one": true,
+          "landmark_end_exactly_one": true,
+          "landmark_rescue_room_exactly_one": true,
+          "info_changelevel_count_one": true,
+          "info_changelevel_keys_and_brush_ok": true,
+          "end_landmark_inside_info_changelevel": true,
+          "attr_region_count_four": true,
+          "start_attr_2176_present": true,
+          "start_nomobs_8192_present": true,
+          "start_attr_raised_z0_88": true,
+          "start_nomobs_same_box": true,
+          "start_attr_xy_400_box": true,
+          "end_attr_2048_present": true,
+          "end_nomobs_8192_present": true,
+          "end_attr_raised_z0_88": true,
+          "end_nomobs_same_box": true,
+          "door_count_two": true,
+          "door_names_start_entrance_end_exit": true,
+          "doors_near_rooms": true,
+          "no_game_end_in_c1_c2": true,
+          "no_finale_trigger_in_c1_c2": true,
+          "no_finale_endcmd_in_c1_c2": true,
+          "no_trigger_finale": true,
+          "c3_old_finale_checks_skipped": true,
+          "start_room_trigger_once_as_baseline": true,
+          "class_diff_only_expected": true,
+          "bsp_no_trigger_finale": true,
+          "bsp_landmark_start": true,
+          "bsp_landmark_end": true,
+          "bsp_info_changelevel_brush_ok": true,
+          "bsp_no_game_end": true,
+          "bsp_finale_trigger_named_absent": true,
+          "nav_header_bsp_size_match": true,
+          "nav_max_view_distance_2000": true,
+          "nav_start_room_has_checkpoint_and_player_start": true,
+          "nav_end_room_has_checkpoint_nomobs": true,
+          "nav_end_room_has_exit_zone": true,
+          "nav_start_room_connected": true,
+          "nav_bfs_start_to_end": true,
+          "nav_main_share_ge_0_94": true
+        },
+        "landmarks": {
+          "landmark_metro_c2": [
+            -1260.18,
+            -1252.62,
+            -740.0
+          ],
+          "landmark_metro_c3": [
+            3131.41,
+            4564.97,
+            -740.0
+          ],
+          "rescue_room": [
+            3131.41,
+            4564.97,
+            -612.0
+          ]
+        },
+        "info_changelevel": {
+          "targetname": "checkpoint_changelevel_metro_c3",
+          "map": "metro_c3",
+          "landmark": "landmark_metro_c3",
+          "spawnflags": "0",
+          "brush": true,
+          "bbox": [
+            2943.41,
+            4376.97,
+            -748.0,
+            3319.41,
+            4752.97,
+            -604.0
+          ]
+        },
+        "attr_regions": [
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2176",
+            "bbox": [
+              -1460.18,
+              -1452.62,
+              -772.0,
+              -1060.18,
+              -1052.62,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              -1460.18,
+              -1452.62,
+              -772.0,
+              -1060.18,
+              -1052.62,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2048",
+            "bbox": [
+              2931.41,
+              4364.97,
+              -772.0,
+              3331.41,
+              4764.97,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              2931.41,
+              4364.97,
+              -772.0,
+              3331.41,
+              4764.97,
+              -684.0
+            ]
+          }
+        ],
+        "class_diff_vs_r664": {
+          "game_end": 1,
+          "info_changelevel": 1,
+          "point_servercommand": 1,
+          "trigger_multiple": 1
+        },
+        "anon_trigger_once_count": 2,
+        "start_room_anon_trigger_once": 1,
+        "nav": {
+          "areas": 1576,
+          "components": 41,
+          "main_areas": 1510,
+          "main_share": 0.958122,
+          "attr_hist": {
+            "0x2800": 8,
+            "0x2880": 11
+          },
+          "header_bsp_size": 15668628,
+          "nav_max_view_distance": 2000.0,
+          "start_room_area_count": 10,
+          "start_room_attrs": {
+            "0x2880": 10
+          },
+          "start_main_area": 12,
+          "end_room_area_count": 7,
+          "end_room_attrs": {
+            "0x2800": 7
+          },
+          "end_main_area": 13,
+          "bfs_start_to_end_hops": 71,
+          "bfs_start_to_end_visited": 1366,
+          "bfs_end_to_start_hops": 71,
+          "r664_baseline": {
+            "areas": 1556,
+            "components": 32,
+            "main_share": 0.970437,
+            "nav_max_view_distance": 0.0
+          }
+        },
+        "files": {
+          "vmf_bytes": 5159266,
+          "vmf_sha256": "5c5cb1b383b0dc8fc55bb7d5577132922b119778ccda1114817bcf27008a7215",
+          "bsp_bytes": 15668628,
+          "bsp_sha256": "1084f54fe95e50aa646c11d8e5180d02acc7d457b77856aa08bddbb5ed660338",
+          "nav_bytes": 1364196,
+          "nav_sha256": "7cb994268c6fd23fa40f92d2f9d627f2070138cc6bfe7811ccc6014cb0479818"
+        },
+        "vmf_entity_count": 527,
+        "bsp_entity_count": 491
+      },
+      "metro_c3": {
+        "pass_count": 39,
+        "check_count": 39,
+        "all_pass": true,
+        "ok_checks": {
+          "landmark_start_exactly_one": true,
+          "landmark_end_exactly_one": true,
+          "landmark_rescue_room_exactly_one": true,
+          "info_changelevel_count_zero": true,
+          "attr_region_count_four": true,
+          "start_attr_2176_present": true,
+          "start_nomobs_8192_present": true,
+          "start_attr_raised_z0_88": true,
+          "start_nomobs_same_box": true,
+          "start_attr_xy_400_box": true,
+          "end_attr_2048_present": true,
+          "end_nomobs_8192_present": true,
+          "c3_end_attr_kept_z0_24": true,
+          "end_nomobs_same_box": true,
+          "door_count_two": true,
+          "door_names_both_entrance": true,
+          "doors_near_rooms": true,
+          "old_finale_game_end_one": true,
+          "old_finale_trigger_multiple_one": true,
+          "old_finale_trigger_keys_and_box_ok": true,
+          "old_finale_endcmd_present": true,
+          "no_trigger_finale": true,
+          "no_info_changelevel_in_c3": true,
+          "c3_start_room_trigger_once_cleared": true,
+          "class_diff_only_expected": true,
+          "bsp_no_trigger_finale": true,
+          "bsp_landmark_start": true,
+          "bsp_landmark_end": true,
+          "bsp_no_info_changelevel": true,
+          "bsp_old_game_end_one": true,
+          "bsp_old_trigger_multiple_one": true,
+          "nav_header_bsp_size_match": true,
+          "nav_max_view_distance_2000": true,
+          "nav_start_room_has_checkpoint_and_player_start": true,
+          "nav_c3_end_room_has_area": true,
+          "nav_c3_end_room_has_area_main_300": true,
+          "nav_start_room_connected": true,
+          "nav_bfs_start_to_end": true,
+          "nav_main_share_ge_0_94": true
+        },
+        "landmarks": {
+          "landmark_metro_c3": [
+            -1386.09,
+            -1059.98,
+            -740.0
+          ],
+          "checkpoint_landmark": [
+            4558.77,
+            3137.06,
+            -768.0
+          ],
+          "rescue_room": [
+            4558.77,
+            3137.06,
+            -612.0
+          ]
+        },
+        "info_changelevel": null,
+        "attr_regions": [
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2176",
+            "bbox": [
+              -1586.09,
+              -1259.98,
+              -772.0,
+              -1186.09,
+              -859.98,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              -1586.09,
+              -1259.98,
+              -772.0,
+              -1186.09,
+              -859.98,
+              -684.0
+            ]
+          },
+          {
+            "name": "attr_checkpoint_room",
+            "flags": "2048",
+            "bbox": [
+              4358.77,
+              2937.06,
+              -772.0,
+              4758.77,
+              3337.06,
+              -748.0
+            ]
+          },
+          {
+            "name": "attr_nomobs_room",
+            "flags": "8192",
+            "bbox": [
+              4358.77,
+              2937.06,
+              -772.0,
+              4758.77,
+              3337.06,
+              -748.0
+            ]
+          }
+        ],
+        "class_diff_vs_r664": {
+          "info_changelevel": 2,
+          "trigger_once": 1
+        },
+        "anon_trigger_once_count": 1,
+        "start_room_anon_trigger_once": 0,
+        "nav": {
+          "areas": 1773,
+          "components": 45,
+          "main_areas": 1714,
+          "main_share": 0.966723,
+          "attr_hist": {
+            "0x2800": 1,
+            "0x2880": 15,
+            "0x10000": 3
+          },
+          "header_bsp_size": 15674684,
+          "nav_max_view_distance": 2000.0,
+          "start_room_area_count": 14,
+          "start_room_attrs": {
+            "0x2880": 14
+          },
+          "start_main_area": 14,
+          "end_room_area_count": 2,
+          "end_room_attrs": {
+            "0x0": 2
+          },
+          "end_main_area": 12,
+          "bfs_start_to_end_hops": 68,
+          "bfs_start_to_end_visited": 1543,
+          "bfs_end_to_start_hops": 68,
+          "r664_baseline": {
+            "areas": 1756,
+            "components": 33,
+            "main_share": 0.976082,
+            "nav_max_view_distance": 0.0
+          }
+        },
+        "files": {
+          "vmf_bytes": 5231501,
+          "vmf_sha256": "a32e1a15f67be3c557013fb3aeb7367771e8664271b87a109e4f70b99c898332",
+          "bsp_bytes": 15674684,
+          "bsp_sha256": "995feba7df5762bab1fc13c5f170bf01e20333ded8a5b60db7a3a1cf25f896a5",
+          "nav_bytes": 1700412,
+          "nav_sha256": "304ef05bd3a1d8352e5917c47cf46585d83184b33611a7d330564b9610157da5"
+        },
+        "vmf_entity_count": 537,
+        "bsp_entity_count": 498
+      }
+    }
+  },
+  "world_geometry_vs_r664": {
+    "metro_c1": {
+      "equal": true,
+      "chars": 4806714,
+      "sha256": "ec0dbbad06bfdb79a5eb74eaa575771f944b2b0382ad34d17774808416097e61"
+    },
+    "metro_c2": {
+      "equal": true,
+      "chars": 4784914,
+      "sha256": "e4b1b645fcea0223a46f7c0205584c7a767265a7e8b73196a0ed581eadd035d4"
+    },
+    "metro_c3": {
+      "equal": true,
+      "chars": 4859110,
+      "sha256": "708ea25ab884298364f097f607e03c9157ea13b3f0451ba4315f87e04f17a51d"
+    }
+  },
+  "navgen": {
+    "all_ok": true,
+    "maps": [
+      {
+        "map": "metro_c1",
+        "exit": 0,
+        "nav_bytes": 1419664
+      },
+      {
+        "map": "metro_c2",
+        "exit": 0,
+        "nav_bytes": 1364196
+      },
+      {
+        "map": "metro_c3",
+        "exit": 0,
+        "nav_bytes": 1700412
+      }
+    ],
+    "driver_log": "D:\\L4D2_Work\\_r680_work\\logs\\navgen_r680_driver.log"
+  },
+  "vpk_audit": {
+    "all_ok": true,
+    "packages": [
+      {
+        "type": "metro",
+        "vpk": "D:\\L4D2_Work\\_r680_work\\out_r680\\metro\\metro_campaign.vpk",
+        "bytes": 110048366,
+        "sha256": "4c91a2291c710fae831506f641328e91fe9c134ccc1e7be8905ed987e3a897bd",
+        "entries": 88,
+        "bsp_entries": [
+          "maps/metro_c3.bsp:15674684",
+          "maps/metro_c2.bsp:15668628",
+          "maps/metro_c1.bsp:15124984",
+          "maps/credits.bsp:1398632"
+        ],
+        "nav_entries": [
+          "maps/metro_c3.nav:1700412",
+          "maps/metro_c2.nav:1364196",
+          "maps/metro_c1.nav:1419664"
+        ],
+        "mission_entry": "missions/metro.txt",
+        "issues": [],
+        "ok": true
+      }
+    ]
+  },
+  "final_packages_update": {
+    "timestamp": "2026-12-29T19:41:01",
+    "old": {
+      "backup": "D:\\L4D2_Work\\_r680_work\\original\\metro_campaign_r664.vpk",
+      "bytes": 108446315,
+      "sha256": "7785366a64c822161f566b4bed801982ec3552746799616df2fcb06d6a475159"
+    },
+    "new": {
+      "bytes": 110048366,
+      "sha256": "4c91a2291c710fae831506f641328e91fe9c134ccc1e7be8905ed987e3a897bd",
+      "entries": 88
+    },
+    "sums_entries": 9,
+    "mismatch": [],
+    "all_ok": true
+  },
+  "probes": {
+    "metro_c1_to_c2": {
+      "ok": true,
+      "reason": "official_checkpoint_transition_ok",
+      "checks": {
+        "host_hp_73": true,
+        "bot_hp_66_61_56": true,
+        "weapon_rifle": true,
+        "survivors_4": true,
+        "bots_3": true,
+        "no_premature": true,
+        "no_intermission": true,
+        "no_script_errors": true
+      },
+      "markers": {
+        "ready": true,
+        "phase1": true,
+        "phase1_ok": true,
+        "phase2": true,
+        "map_next_seen": true,
+        "intermission_seen": false,
+        "arrive_seen": true,
+        "script_errors": [],
+        "premature_map_before_phase1_ok": false
+      },
+      "arrive": {
+        "survivors": "4",
+        "bots": "3",
+        "host_hp": "73",
+        "host_weapon": "weapon_rifle",
+        "bot_hp": "66,61,56",
+        "host_pos": "-1260.18,-1252.62,-747.969",
+        "host_area": "12"
+      },
+      "info_lines": [
+        "[R680] THINK_START is_c2=0",
+        "[R680] READY nav=1635 players=4 bots=3 host_spawn=-903.86,-1708.32,-747.969 bot_out_count=3",
+        "[R680] PHASE1 only_host_inside host_hp=73 bot_hp=66,61,56 host_weapon=weapon_rifle door=state=0,locked=0 host_area=11 bots=3",
+        "[R680] PHASE1_WAIT elapsed=1.5 door=state=0,locked=0 host_hp=73 bot_hp=66,61,56",
+        "[R680] PHASE1_WAIT elapsed=3 door=state=0,locked=0 host_hp=73 bot_hp=66,61,56",
+        "[R680] PHASE1_OK only_host_no_transition",
+        "[R680] PHASE2 all_inside door=state=0,locked=0 host_hp=73 bot_hp=66,61,56 host_weapon=weapon_rifle survivors=4 bots=3",
+        "[R680] WAIT elapsed=2 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=4 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=6 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=8 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] THINK_START is_c2=1",
+        "[R680] ARRIVE map=metro_c2 survivors=4 bots=3 host_hp=73 host_weapon=weapon_rifle bot_hp=66,61,56 host_pos=-1260.18,-1252.62,-747.969 host_area=12"
+      ],
+      "elapsed_sec": 55.0,
+      "console": {
+        "bytes": 12235,
+        "counts": {
+          "SCRIPT ERROR": 0,
+          "Script Error": 0,
+          "AN ERROR HAS OCCUR": 0,
+          "Failed to compile": 0,
+          "Missing Hiding Spot": 0,
+          "Corrupt navigation": 0,
+          "Failed to find": 0,
+          "Host_Error": 0,
+          "FATAL": 0,
+          "Engine Error": 0,
+          "landmark embedded": 0,
+          "break level transitions": 0
+        },
+        "error_total": 0,
+        "host_changelevel": 1,
+        "going_to_intermission": 0,
+        "host_hp_zero_note": false
+      }
+    },
+    "metro_c2_to_c3": {
+      "ok": true,
+      "reason": "official_checkpoint_transition_ok",
+      "checks": {
+        "host_hp_73": true,
+        "bot_hp_66_61_56": true,
+        "weapon_rifle": true,
+        "survivors_4": true,
+        "bots_3": true,
+        "no_premature": true,
+        "no_intermission": true,
+        "no_script_errors": true
+      },
+      "markers": {
+        "ready": true,
+        "phase1": true,
+        "phase1_ok": true,
+        "phase2": true,
+        "map_next_seen": true,
+        "intermission_seen": false,
+        "arrive_seen": true,
+        "script_errors": [],
+        "premature_map_before_phase1_ok": false
+      },
+      "arrive": {
+        "survivors": "4",
+        "bots": "3",
+        "host_hp": "73",
+        "host_weapon": "weapon_rifle",
+        "bot_hp": "66,61,56",
+        "host_pos": "-1386.09,-1059.98,-747.969",
+        "host_area": "14"
+      },
+      "info_lines": [
+        "[R680] THINK_START is_c2=0",
+        "[R680] READY nav=1576 players=4 bots=3 host_spawn=-1170.18,-1312.62,-747.969 bot_out_count=3",
+        "[R680] PHASE1 only_host_inside host_hp=73 bot_hp=66,61,56 host_weapon=weapon_rifle door=state=0,locked=0 host_area=13 bots=3",
+        "[R680] PHASE1_WAIT elapsed=1.5 door=state=0,locked=0 host_hp=73 bot_hp=66,61,56",
+        "[R680] PHASE1_WAIT elapsed=3 door=state=0,locked=0 host_hp=73 bot_hp=66,61,56",
+        "[R680] PHASE1_OK only_host_no_transition",
+        "[R680] PHASE2 all_inside door=state=0,locked=0 host_hp=73 bot_hp=66,61,56 host_weapon=weapon_rifle survivors=4 bots=3",
+        "[R680] WAIT elapsed=2 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=4 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=6 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] WAIT elapsed=8 door=state=0,locked=1 host_hp=73 bot_hp=66,61,56",
+        "[R680] THINK_START is_c2=1",
+        "[R680] ARRIVE map=metro_c3 survivors=4 bots=3 host_hp=73 host_weapon=weapon_rifle bot_hp=66,61,56 host_pos=-1386.09,-1059.98,-747.969 host_area=14"
+      ],
+      "elapsed_sec": 55.0,
+      "console": {
+        "bytes": 11815,
+        "counts": {
+          "SCRIPT ERROR": 0,
+          "Script Error": 0,
+          "AN ERROR HAS OCCUR": 0,
+          "Failed to compile": 0,
+          "Missing Hiding Spot": 0,
+          "Corrupt navigation": 0,
+          "Failed to find": 0,
+          "Host_Error": 0,
+          "FATAL": 0,
+          "Engine Error": 0,
+          "landmark embedded": 0,
+          "break level transitions": 0
+        },
+        "error_total": 0,
+        "host_changelevel": 1,
+        "going_to_intermission": 0,
+        "host_hp_zero_note": false
+      }
+    }
+  },
+  "c3_old_finale_smoke": {
+    "ok": true,
+    "reason": "metro_c3_old_finale_smoke_ok",
+    "checks": {
+      "load_seen": true,
+      "ready": true,
+      "touch_sent": true,
+      "intermission_seen": true,
+      "no_script_errors": true,
+      "no_engine_errors": true
+    },
+    "markers": {
+      "ready": true,
+      "touch_sent": true,
+      "intermission_seen": true,
+      "no_intermission_timeout": true,
+      "script_errors": [],
+      "engine_errors": []
+    },
+    "info_lines": [
+      "[R680_FINALE] THINK_START",
+      "Unable to access ChromeHTMLControllerUnable to access ChromeHTMLController[R680_FINALE] READY nav=1773 host_hp=0",
+      "[R680_FINALE] TOUCH_SENT pos=4558.77,3137.06,-740"
+    ],
+    "trigger": {
+      "bbox": [
+        4258.77,
+        2837.06,
+        -760.0,
+        4858.77,
+        3437.06,
+        -368.0
+      ],
+      "center": [
+        4558.77,
+        3137.06,
+        -740.0
+      ]
+    },
+    "elapsed_sec": 24.4,
+    "console": {
+      "bytes": 6446,
+      "counts": {
+        "SCRIPT ERROR": 0,
+        "Script Error": 0,
+        "AN ERROR HAS OCCUR": 0,
+        "Failed to compile": 0,
+        "Missing Hiding Spot": 0,
+        "Corrupt navigation": 0,
+        "Failed to find": 0,
+        "Host_Error": 0,
+        "FATAL": 0,
+        "Engine Error": 0,
+        "landmark embedded": 0,
+        "break level transitions": 0
+      },
+      "error_total": 0,
+      "host_changelevel": 0,
+      "going_to_intermission": 3,
+      "host_hp_zero_note": true
+    }
+  },
+  "study_line": {
+    "files": [
+      "audit_metro_r680.py",
+      "metro_checkpoint_audit_r680.json",
+      "r680_metro_extract.json",
+      "r680_study_metro_checkpoint.md",
+      "sources_r680.json"
+    ],
+    "audit_checks": {
+      "total": 90,
+      "passed": 90,
+      "failed": []
+    },
+    "top_keys": [
+      "generatedAt",
+      "note",
+      "maps",
+      "checks",
+      "summary"
+    ]
+  },
+  "artifact_paths": {
+    "static_audit": "D:\\L4D2_Work\\_r680_work\\logs\\static_audit_r680.json",
+    "vpk_audit": "D:\\L4D2_Work\\_r680_work\\logs\\vpk_audit_r680.json",
+    "final_packages_update": "D:\\L4D2_Work\\_r680_work\\logs\\final_packages_update_r680.json",
+    "build_log": "D:\\L4D2_Work\\_r680_work\\logs\\build_formal_metro_r680.log",
+    "package_log": "D:\\L4D2_Work\\_r680_work\\logs\\package_metro_r680.log",
+    "checkpoint_probe_c1_c2": "D:\\L4D2_Work\\_r680_work\\logs\\checkpoint_probe_result_metro_c1_to_c2.json",
+    "checkpoint_probe_c2_c3": "D:\\L4D2_Work\\_r680_work\\logs\\checkpoint_probe_result_metro_c2_to_c3.json",
+    "finale_smoke": "D:\\L4D2_Work\\_r680_work\\logs\\finale_smoke_result_metro_c3_old_finale.json",
+    "out_dir": "D:\\L4D2_Work\\_r680_work\\out_r680\\metro",
+    "vpk": "D:\\L4D2_Work\\_r680_work\\out_r680\\metro\\metro_campaign.vpk"
+  }
+}

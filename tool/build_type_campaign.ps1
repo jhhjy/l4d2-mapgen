@@ -1227,8 +1227,11 @@ if ($Type -eq 'maze') {
         # 【R678】官方检查点转场正式接入：highrise 类型（city/highrise 共用）三关统一追加
         # --checkpoint-changelevel：c1/c2 生成 info_changelevel + 抬高 CHECKPOINT 属性区；
         # c3 需要起点屋 landmark_<map> 供 c2→c3 落地（coord2map 内按“有无下一关”门控，
-        # 不会在 c3 终点屋生成 info_changelevel 或改变终局属性区）。其他主题暂保持旧链不变。
-        if ($Type -eq 'highrise' -and (-not $NoCheckpointChangelevel)) {
+        # 不会在 c3 终点屋生成 info_changelevel 或改变终局属性区）。
+        # 【R680】metro 推广：地铁同样三关启用官方检查点（c1→c2、c2→c3）；c3 无下一关，
+        # 由 coord2map 的 _clHasNext 门控保持旧终点屋与 finale_end_trigger→game_end 终局链，
+        # 不受官方模式影响；仍保留 -NoCheckpointChangelevel 可整类回退旧链。
+        if (($Type -eq 'highrise' -or $Type -eq 'metro') -and (-not $NoCheckpointChangelevel)) {
             $argv += '--checkpoint-changelevel'
         }
         # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。

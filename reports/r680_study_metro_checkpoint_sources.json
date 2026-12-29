@@ -1,0 +1,203 @@
+{
+  "study": "R680 只读学习：L4D2 官方检查点转场在 metro 地铁主题的适用性与风险",
+  "date": "2026-12-29",
+  "environment": "本机 Windows（仓库副本已脱敏）",
+  "readonly": true,
+  "urls": [],
+  "note": "全部引用为本地源码 / 本地学习报告 / 本地 R680 快照；无网络 URL。路径用正斜杠表示；行号为 2026-12-29 读取时的源码行号。",
+  "sources": [
+    {
+      "id": "src-changelevel-spawn",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/changelevel.cpp",
+      "lines": "169-230",
+      "quote": "info_changelevel Spawn: map 空/等于当前图/landmark 空 → UTIL_Remove；spawnflags=0 时 SetTouch + ChangelevelThink (10s + entindex%10*0.1 首次，此后 1.0s)；IsValidChangelevel 三条校验",
+      "used_for": "info_changelevel 生效前提与 map/landmark 校验"
+    },
+    {
+      "id": "src-changelevel-collector",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/changelevel.cpp",
+      "lines": "264-340",
+      "quote": "InfoChangelevelPlayerCollector: IsTouching(actor) && actor->GetLastKnownArea()->HasSpawnAttributes(SPAWN_CHECKPOINT) → inside；僵尸 touching+CHECKPOINT → m_isZombieInside",
+      "used_for": "幸存者/僵尸“在检查点内”判定规则"
+    },
+    {
+      "id": "src-changelevel-update",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/changelevel.cpp",
+      "lines": "344-457",
+      "quote": "UpdateChangelevel: GetCheckpoint(WorldSpaceCenter()) → AreAllDoorsClosed()；m_isDoorOpen 时 return；无人在外 → StartChangeLevel",
+      "used_for": "换关条件 / 门必须关闭 / GetCheckpoint 查找"
+    },
+    {
+      "id": "src-changelevel-landmark",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/changelevel.cpp",
+      "lines": "497-514, 613-700, 70-81",
+      "quote": "Activate: GetClusterForOrigin(landmark)<0 → Warning 'info_changelevel to map %s has a landmark embedded in solid! This will break level transitions!'；StartChangeLevel 记录 s_landmarkPosition；GetTransitionedLandmarkOffset = 新图landmark - s_landmarkPosition",
+      "used_for": "landmark 嵌实体警告与跨图偏移规则"
+    },
+    {
+      "id": "src-checkpoint-onroundrestart",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/checkpoint.cpp",
+      "lines": "51-68, 107-132, 170-252, 626-642, 734-816, 864-880",
+      "quote": "extent=area 并集；UTIL_FindEntityByClassnameNearest 用 WorldSpaceCenter；dist=extent.hi.DistTo(lo)；dist 半径找 info_changelevel；outwardFacing=info&&IsValidChangelevel；门枚举 slop=GenerationStepSize*2、z+HumanHeight；AreAllDoorsClosed 无门=false；InitializeCheckpoints 连续 0x800 成 zone；GetCheckpoint 100..1000 搜索",
+      "used_for": "Checkpoint zone 形成、对角线/outwardFacing、门枚举规则"
+    },
+    {
+      "id": "src-props-doorname",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/props.cpp",
+      "lines": "6685-6695, 7985-8004",
+      "quote": "DoorUnlockedFilter: entityname=='checkpoint_exit' 的锁门仍返回 true；IsCheckpointExitDoor() 返回 m_hasUnlockSequence（不是看名字）",
+      "used_for": "checkpoint_exit / checkpoint_entrance 命名规则及实际作用"
+    },
+    {
+      "id": "src-props-door-events",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/props.cpp",
+      "lines": "8178-8202",
+      "quote": "CPropDoorRotatingCheckpoint::OnDoorClosed/OnDoorOpened: gEntList.FindEntityByClassnameNearest('info_changelevel', WorldSpaceCenter(), 2000.0f) → AcceptInput CheckpointDoorClosed/Opened",
+      "used_for": "门事件无需 VMF connections；2000u 绑定半径（metro 终点门 194.99u / 起点门 7455u）"
+    },
+    {
+      "id": "src-terrornav-postloadfile",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/terrornavfile.cpp",
+      "lines": "394-417",
+      "quote": "TerrorNavMesh::PostLoad: 对 func_nav_attribute_region / point_nav_attribute_region 调 ApplyNavAttributes（常规开图热路径）",
+      "used_for": "常规开图靠 attr region 补打位；不依赖 NAV 持久位"
+    },
+    {
+      "id": "src-terrornav-attrregion",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/terrornav.cpp",
+      "lines": "6099-6144",
+      "quote": "InputApplyNavAttributes: areaExtent.hi.z += 1.0 (6116); regionExtent.IsOverlapping(areaExtent) (6117); ClipRayToEntity + tr.startsolid (6122-6124); SetSpawnAttributes(GetSpawnAttributes() | m_spawnflags) (6126, OR)",
+      "used_for": "attr 区顶面高度判定原理（−748 判假 / −684 命中）、OR 叠加（r678 R1 解除）"
+    },
+    {
+      "id": "src-terrornav-checkpointsetter",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/terrornav.cpp",
+      "lines": "4527-4540, 4596-4863",
+      "quote": "PostCustomAnalysis（navgen 阶段）先 attr 区（4809-4821）再逐个 info_changelevel 用 CheckpointSetter 把重叠 area SetSpawnAttributes(SPAWN_CHECKPOINT)（assignment，4535/4855-4863）",
+      "used_for": "navgen 与常规开图两条打位路径的区别；SET 覆盖 NO_MOBS 仅发生在生成阶段"
+    },
+    {
+      "id": "src-terrornav-onserveractivate",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/terrornav.cpp",
+      "lines": "2857-2881",
+      "quote": "TerrorNavMesh::OnServerActivate → InitializeCheckpoints()",
+      "used_for": "开图时序：PostLoad 打位 → OnServerActivate 建 checkpoint zone"
+    },
+    {
+      "id": "src-terrornav-bits",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/terror/terrornav.h",
+      "lines": "128-138",
+      "quote": "SPAWN_FINALE=0x40, SPAWN_PLAYER_START=0x80, SPAWN_CHECKPOINT=0x800, SPAWN_NO_MOBS=0x2000, SPAWN_RESCUE_CLOSET=0x10000",
+      "used_for": "spawn_attr 位值"
+    },
+    {
+      "id": "src-navmesh-const",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/nav.h",
+      "lines": "21",
+      "quote": "const float GenerationStepSize = 25.0f;",
+      "used_for": "门枚举 slop = GenerationStepSize*2 = 50"
+    },
+    {
+      "id": "src-navmesh-overlap",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/nav_mesh.h",
+      "lines": "474-529",
+      "quote": "ForAllAreasOverlappingExtent: extent.IsOverlapping(areaExtent)",
+      "used_for": "CheckpointSetter/navgen 的 extent 重叠语义"
+    },
+    {
+      "id": "src-triggers-istouching",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/triggers.cpp",
+      "lines": "518-523",
+      "quote": "CBaseTrigger::IsTouching: m_hTouchingEntities.Find(pOther)（物理碰撞 touch 列表）",
+      "used_for": "IsTouching 是碰撞壳 touch 而非点判定 → 刷体内缩 12u < 玩家半宽 16u 仍可触发"
+    },
+    {
+      "id": "gen-coord2map-checkpoint",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/repo/tool/coord2map.mjs",
+      "lines": "7493-7572, 7613-7625, 7820-7851",
+      "quote": "_clHasNext/_clEndActive/_clLandmarkName/_clLandmarkZ；_clAttrRaise=checkpointChangelevel&&(!isRescue||_clHasNext)，_clAttrTop=_clAttrRaise?z0+24+64:z0+24；_clDoorName；_officialFinaleShed；_officialClMode；metro ±300 trigger",
+      "used_for": "检查点实体生成规则与 c3 旧链门控"
+    },
+    {
+      "id": "gen-build-type",
+      "type": "local_source",
+      "path": "D:/L4D2_Work/repo/tool/build_type_campaign.ps1",
+      "lines": "1224-1236",
+      "quote": "R680: metro 与 highrise 同加 --checkpoint-changelevel；c1/c2 传 --next-map+--finale-chance 0；注释称 c3 由 _clHasNext 门控保持旧终点屋与 finale_end_trigger→game_end 链",
+      "used_for": "R680 metro 推广入口与 c3 边界意图"
+    },
+    {
+      "id": "snapshot-vmf",
+      "type": "local_snapshot",
+      "path": "D:/L4D2_Work/_r680_work/out_r680/metro/metro_c{1,2,3}.vmf",
+      "sha256": {
+        "metro_c1": "43d6e8cc12d1293980e81a00eb93c3cc0c6507d90ec7348687a6f8be57d98e27",
+        "metro_c2": "5c5cb1b383b0dc8fc55bb7d5577132922b119778ccda1114817bcf27008a7215",
+        "metro_c3": "a32e1a15f67be3c557013fb3aeb7367771e8664271b87a109e4f70b99c898332"
+      },
+      "mtime": "2026-12-29 19:29:11 / 19:30:14 / 19:31:27",
+      "used_for": "R680 metro 实测对象（只读）"
+    },
+    {
+      "id": "snapshot-nav",
+      "type": "local_snapshot",
+      "path": "D:/L4D2_Work/_r664_work/nav/fixed/metro_c{1,2,3}.nav",
+      "mtime": "2026-12-28 14:12:34~36",
+      "bytes": { "metro_c1": 1351371, "metro_c2": 1296714, "metro_c3": 1628080 },
+      "used_for": "r664 NAV（最新可用的 metro NAV，未重生成）：区域几何/旧打位核对"
+    },
+    {
+      "id": "report-r676",
+      "type": "local_report",
+      "path": "D:/L4D2_Work/_r676_study/R676_学习报告_检查点换关源码核实与生成器评估.md",
+      "used_for": "检查点换关源码基线、打位机制与落地要点"
+    },
+    {
+      "id": "report-r677",
+      "type": "local_report",
+      "path": "D:/L4D2_Work/_r677_study/R677_学习报告_c3终局官方finale链与死接线设计.md",
+      "used_for": "c3 终局 trigger_finale 链边界（不适用于 metro c3）"
+    },
+    {
+      "id": "report-r678",
+      "type": "local_report",
+      "path": "D:/L4D2_Work/_r678_study/R678_study_checkpoint_changelevel_promotion.md",
+      "used_for": "检查点推广 110 项审计口径、重叠 attr 区风险 R1、晋级/门控规则"
+    },
+    {
+      "id": "artifact-audit-script",
+      "type": "local_artifact",
+      "path": "D:/L4D2_Work/_r680_study/audit_metro_r680.py",
+      "used_for": "本次只读审计脚本（可复跑）"
+    },
+    {
+      "id": "artifact-audit-json",
+      "type": "local_artifact",
+      "path": "D:/L4D2_Work/_r680_study/metro_checkpoint_audit_r680.json",
+      "quote": "summary: 90/90 pass, 0 failed",
+      "used_for": "90 项静态检查与几何明细"
+    },
+    {
+      "id": "artifact-report",
+      "type": "local_artifact",
+      "path": "D:/L4D2_Work/_r680_study/r680_study_metro_checkpoint.md",
+      "used_for": "本学习记录正文"
+    }
+  ]
+}
