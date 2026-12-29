@@ -1,0 +1,2061 @@
+{
+  "round": "R672",
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T10:27:33",
+  "scope": "highrise/city 六图生成器修复（planter001_192 避让半径 120 + 非 metro 安全屋门外下行台阶）+ 六图全链重建 + 六图 112 件逐件冷启动拾取 + highrise_c1 整关 BOT 自动走图 + 两套 VPK 重打与 console 复测",
+  "code_changes": {
+    "tool/coord2map.mjs": {
+      "insertions": 24,
+      "deletions": 0
+    },
+    "tool/lib/urban_supplies.mjs": {
+      "insertions": 12,
+      "deletions": 1
+    },
+    "total": {
+      "insertions": 36,
+      "deletions": 1
+    }
+  },
+  "generator_stats": {
+    "highrise_c1": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    },
+    "highrise_c2": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    },
+    "highrise_c3": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    },
+    "city_c1": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    },
+    "city_c2": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    },
+    "city_c3": {
+      "nonMetroShedBridge": {
+        "down": 1,
+        "steps": 1
+      }
+    }
+  },
+  "bake": {
+    "timestamp": "20261229_082146",
+    "maps": [
+      {
+        "map": "highrise_c1",
+        "prebake_bytes": 46827364,
+        "baked_bytes": 66670696,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 53.9,
+        "hwnd": 12518762,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 168,
+        "console_has_error": false
+      },
+      {
+        "map": "highrise_c2",
+        "prebake_bytes": 43215752,
+        "baked_bytes": 63059356,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "hwnd": 9307042,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 164,
+        "console_has_error": false
+      },
+      {
+        "map": "highrise_c3",
+        "prebake_bytes": 35201420,
+        "baked_bytes": 55045024,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "hwnd": 27658208,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 170,
+        "console_has_error": false
+      },
+      {
+        "map": "city_c1",
+        "prebake_bytes": 46825056,
+        "baked_bytes": 66668380,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 52.9,
+        "hwnd": 30148500,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 168,
+        "console_has_error": false
+      },
+      {
+        "map": "city_c2",
+        "prebake_bytes": 43213456,
+        "baked_bytes": 63057052,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "hwnd": 4522166,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 168,
+        "console_has_error": false
+      },
+      {
+        "map": "city_c3",
+        "prebake_bytes": 35199196,
+        "baked_bytes": 55042792,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "hwnd": 9241300,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 170,
+        "console_has_error": false
+      }
+    ],
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13,
+    "all_ok": true
+  },
+  "nav_audit": {
+    "timestamp": "2026-12-29T09:16:27",
+    "summary": {
+      "total": 6,
+      "issue_rows": 0,
+      "issue_types": [],
+      "dangling_spot_total": 0,
+      "bsp_size_mismatch_total": 0
+    },
+    "all_pass": true,
+    "rows": [
+      {
+        "source": "r672/highrise/highrise_c1",
+        "nav_bytes": 11709740,
+        "bsp_bytes": 66670696,
+        "header_bsp_delta": 0,
+        "areas": 6603,
+        "components": 85,
+        "main_share": 0.9671,
+        "hiding_spots": 1513,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      },
+      {
+        "source": "r672/highrise/highrise_c2",
+        "nav_bytes": 20592040,
+        "bsp_bytes": 63059356,
+        "header_bsp_delta": 0,
+        "areas": 8766,
+        "components": 76,
+        "main_share": 0.9774,
+        "hiding_spots": 1819,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      },
+      {
+        "source": "r672/highrise/highrise_c3",
+        "nav_bytes": 13792000,
+        "bsp_bytes": 55045024,
+        "header_bsp_delta": 0,
+        "areas": 6956,
+        "components": 81,
+        "main_share": 0.9728,
+        "hiding_spots": 1546,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      },
+      {
+        "source": "r672/city/city_c1",
+        "nav_bytes": 11709740,
+        "bsp_bytes": 66668380,
+        "header_bsp_delta": 0,
+        "areas": 6603,
+        "components": 85,
+        "main_share": 0.9671,
+        "hiding_spots": 1513,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      },
+      {
+        "source": "r672/city/city_c2",
+        "nav_bytes": 20592045,
+        "bsp_bytes": 63057052,
+        "header_bsp_delta": 0,
+        "areas": 8766,
+        "components": 76,
+        "main_share": 0.9774,
+        "hiding_spots": 1819,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      },
+      {
+        "source": "r672/city/city_c3",
+        "nav_bytes": 13792000,
+        "bsp_bytes": 55042792,
+        "header_bsp_delta": 0,
+        "areas": 6956,
+        "components": 81,
+        "main_share": 0.9728,
+        "hiding_spots": 1546,
+        "spot_dangling": 0,
+        "encounter_bad_endpoints": 0,
+        "bad_connections": 0,
+        "bad_visibility": 0,
+        "issues": []
+      }
+    ]
+  },
+  "nav_reachability_summary": {
+    "maps": 6,
+    "supplies_total": 112,
+    "nav_verified_total": 112,
+    "safehouse_in_main_total": 6,
+    "highrise_supplies": 56,
+    "highrise_verified": 56,
+    "city_supplies": 56,
+    "city_verified": 56
+  },
+  "nav_reachability_rows": [
+    {
+      "map": "highrise_c1",
+      "type": "highrise",
+      "bsp_bytes": 66670696,
+      "nav_bytes": 11709740,
+      "bsp_size_match": true,
+      "areas": 6603,
+      "components": 85,
+      "main_share": 0.9671,
+      "supplies": 19,
+      "nav_verified": 19,
+      "max_abs_dz": 0.82,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          3695.38,
+          126.8,
+          440.0
+        ],
+        "door_y": -65.20153319622769,
+        "area_id": 304,
+        "area_z": 440.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 6386,
+        "in_main_component": true
+      }
+    },
+    {
+      "map": "highrise_c2",
+      "type": "highrise",
+      "bsp_bytes": 63059356,
+      "nav_bytes": 20592040,
+      "bsp_size_match": true,
+      "areas": 8766,
+      "components": 76,
+      "main_share": 0.9774,
+      "supplies": 18,
+      "nav_verified": 18,
+      "max_abs_dz": 2.59,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          3765.03,
+          3890.09,
+          500.0
+        ],
+        "door_y": 3698.089567243717,
+        "area_id": 236,
+        "area_z": 500.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 8568,
+        "in_main_component": true
+      }
+    },
+    {
+      "map": "highrise_c3",
+      "type": "highrise",
+      "bsp_bytes": 55045024,
+      "nav_bytes": 13792000,
+      "bsp_size_match": true,
+      "areas": 6956,
+      "components": 81,
+      "main_share": 0.9728,
+      "supplies": 19,
+      "nav_verified": 19,
+      "max_abs_dz": 5.97,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          4646.41,
+          3009.11,
+          483.0
+        ],
+        "door_y": 2817.10621528803,
+        "area_id": 189,
+        "area_z": 483.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 6767,
+        "in_main_component": true
+      }
+    },
+    {
+      "map": "city_c1",
+      "type": "city",
+      "bsp_bytes": 66668380,
+      "nav_bytes": 11709740,
+      "bsp_size_match": true,
+      "areas": 6603,
+      "components": 85,
+      "main_share": 0.9671,
+      "supplies": 19,
+      "nav_verified": 19,
+      "max_abs_dz": 0.82,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          3695.38,
+          126.8,
+          440.0
+        ],
+        "door_y": -65.20153319622769,
+        "area_id": 304,
+        "area_z": 440.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 6386,
+        "in_main_component": true
+      }
+    },
+    {
+      "map": "city_c2",
+      "type": "city",
+      "bsp_bytes": 63057052,
+      "nav_bytes": 20592045,
+      "bsp_size_match": true,
+      "areas": 8766,
+      "components": 76,
+      "main_share": 0.9774,
+      "supplies": 18,
+      "nav_verified": 18,
+      "max_abs_dz": 2.59,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          3765.03,
+          3890.09,
+          500.0
+        ],
+        "door_y": 3698.089567243717,
+        "area_id": 236,
+        "area_z": 500.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 8568,
+        "in_main_component": true
+      }
+    },
+    {
+      "map": "city_c3",
+      "type": "city",
+      "bsp_bytes": 55042792,
+      "nav_bytes": 13792000,
+      "bsp_size_match": true,
+      "areas": 6956,
+      "components": 81,
+      "main_share": 0.9728,
+      "supplies": 19,
+      "nav_verified": 19,
+      "max_abs_dz": 5.97,
+      "bad": [],
+      "safehouse": {
+        "center": [
+          4646.41,
+          3009.11,
+          483.0
+        ],
+        "door_y": 2817.10621528803,
+        "area_id": 189,
+        "area_z": 483.03,
+        "dz": 0.03,
+        "dist_xy": 0.0,
+        "comp": 0,
+        "comp_size": 6767,
+        "in_main_component": true
+      }
+    }
+  ],
+  "vpk_audit": {
+    "all_ok": true,
+    "packages": [
+      {
+        "type": "highrise",
+        "vpk": "D:\\L4D2_Work\\_r672_work\\out_r672\\highrise\\highrise_campaign.vpk",
+        "bytes": 454718557,
+        "sha256": "9aefa3a9f5ba1227116b10cc11364ba8e375a7c417fadde36c0c6806f5140250",
+        "entries": 150,
+        "bsp_entries": [
+          "maps/highrise_c3.bsp:55045024",
+          "maps/highrise_c2.bsp:63059356",
+          "maps/highrise_c1.bsp:66670696",
+          "maps/credits.bsp:1398632"
+        ],
+        "nav_entries": [
+          "maps/highrise_c3.nav:13792000",
+          "maps/highrise_c2.nav:20592040",
+          "maps/highrise_c1.nav:11709740"
+        ],
+        "issues": [],
+        "ok": true
+      },
+      {
+        "type": "city",
+        "vpk": "D:\\L4D2_Work\\_r672_work\\out_r672\\city\\city_campaign.vpk",
+        "bytes": 454711642,
+        "sha256": "7b1bb3684ce94a6297612d80d3e5d456a716efdcc34a2036e76276b597553c42",
+        "entries": 150,
+        "bsp_entries": [
+          "maps/credits.bsp:1398632",
+          "maps/city_c3.bsp:55042792",
+          "maps/city_c2.bsp:63057052",
+          "maps/city_c1.bsp:66668380"
+        ],
+        "nav_entries": [
+          "maps/city_c3.nav:13792000",
+          "maps/city_c2.nav:20592045",
+          "maps/city_c1.nav:11709740"
+        ],
+        "issues": [],
+        "ok": true
+      }
+    ]
+  },
+  "final_packages": {
+    "highrise_campaign.vpk": {
+      "bytes": 454718557,
+      "sha256": "9aefa3a9f5ba1227116b10cc11364ba8e375a7c417fadde36c0c6806f5140250"
+    },
+    "city_campaign.vpk": {
+      "bytes": 454711642,
+      "sha256": "7b1bb3684ce94a6297612d80d3e5d456a716efdcc34a2036e76276b597553c42"
+    },
+    "sha256sums_entries": 9,
+    "sha256sums_mismatch": []
+  },
+  "console_retest": {
+    "timestamp": "20261229_091723",
+    "all_pass": true,
+    "maps": [
+      {
+        "map": "highrise_c1",
+        "campaign": "highrise",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 37.1,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2170327
+      },
+      {
+        "map": "highrise_c2",
+        "campaign": "highrise",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 36.3,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2144832
+      },
+      {
+        "map": "highrise_c3",
+        "campaign": "highrise",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 36.3,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2033615
+      },
+      {
+        "map": "city_c1",
+        "campaign": "city",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 36.2,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2104913
+      },
+      {
+        "map": "city_c2",
+        "campaign": "city",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 36.3,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2144904
+      },
+      {
+        "map": "city_c3",
+        "campaign": "city",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "seconds": 36.2,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "shot_ok": true,
+        "shot_bytes": 2015492
+      }
+    ],
+    "addons_held": 13,
+    "addons_restored": 13,
+    "residual_process": []
+  },
+  "shot_metrics": {
+    "all_ok": true,
+    "maps": [
+      {
+        "map": "highrise_c1",
+        "exists": true,
+        "ok": true,
+        "bytes": 2170327,
+        "width": 1280,
+        "height": 720,
+        "mean": 83.09,
+        "std": 50.1,
+        "over245": 0.0006,
+        "dark16": 0.0276
+      },
+      {
+        "map": "highrise_c2",
+        "exists": true,
+        "ok": true,
+        "bytes": 2144832,
+        "width": 1280,
+        "height": 720,
+        "mean": 76.93,
+        "std": 43.45,
+        "over245": 0.0004,
+        "dark16": 0.0413
+      },
+      {
+        "map": "highrise_c3",
+        "exists": true,
+        "ok": true,
+        "bytes": 2033615,
+        "width": 1280,
+        "height": 720,
+        "mean": 77.7,
+        "std": 28.02,
+        "over245": 0.0004,
+        "dark16": 0.0185
+      },
+      {
+        "map": "city_c1",
+        "exists": true,
+        "ok": true,
+        "bytes": 2104913,
+        "width": 1280,
+        "height": 720,
+        "mean": 86.01,
+        "std": 49.48,
+        "over245": 0.0007,
+        "dark16": 0.0171
+      },
+      {
+        "map": "city_c2",
+        "exists": true,
+        "ok": true,
+        "bytes": 2144904,
+        "width": 1280,
+        "height": 720,
+        "mean": 76.94,
+        "std": 43.46,
+        "over245": 0.0004,
+        "dark16": 0.0414
+      },
+      {
+        "map": "city_c3",
+        "exists": true,
+        "ok": true,
+        "bytes": 2015492,
+        "width": 1280,
+        "height": 720,
+        "mean": 78.85,
+        "std": 26.87,
+        "over245": 0.0004,
+        "dark16": 0.0123
+      }
+    ],
+    "sheet": "D:\\L4D2_Work\\_r672_work\\preview_r672_console_sheet.jpg",
+    "sheet_bytes": 437643
+  },
+  "pickup_final_all": {
+    "summary": {
+      "maps": 6,
+      "items": 112,
+      "ok": 112,
+      "picked": 88,
+      "stationary_ammo": 24,
+      "elapsed_total_sec": 2417.5,
+      "elapsed_avg_sec": 21.58,
+      "all_pass": true
+    },
+    "maps": [
+      {
+        "map": "highrise_c1",
+        "type": "highrise",
+        "items": 19,
+        "collected": 19,
+        "pass": 19,
+        "expected": 19,
+        "all_pass": true,
+        "ok": 19,
+        "picked": 15,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 411.5,
+        "updated": "2026-12-29T09:32:11"
+      },
+      {
+        "map": "highrise_c2",
+        "type": "highrise",
+        "items": 18,
+        "collected": 18,
+        "pass": 18,
+        "expected": 18,
+        "all_pass": true,
+        "ok": 18,
+        "picked": 14,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 388.2,
+        "updated": "2026-12-29T09:38:43"
+      },
+      {
+        "map": "highrise_c3",
+        "type": "highrise",
+        "items": 19,
+        "collected": 19,
+        "pass": 19,
+        "expected": 19,
+        "all_pass": true,
+        "ok": 19,
+        "picked": 15,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 407.9,
+        "updated": "2026-12-29T09:45:35"
+      },
+      {
+        "map": "city_c1",
+        "type": "city",
+        "items": 19,
+        "collected": 19,
+        "pass": 19,
+        "expected": 19,
+        "all_pass": true,
+        "ok": 19,
+        "picked": 15,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 410.9,
+        "updated": "2026-12-29T10:25:25"
+      },
+      {
+        "map": "city_c2",
+        "type": "city",
+        "items": 18,
+        "collected": 18,
+        "pass": 18,
+        "expected": 18,
+        "all_pass": true,
+        "ok": 18,
+        "picked": 14,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 391.3,
+        "updated": "2026-12-29T09:59:06"
+      },
+      {
+        "map": "city_c3",
+        "type": "city",
+        "items": 19,
+        "collected": 19,
+        "pass": 19,
+        "expected": 19,
+        "all_pass": true,
+        "ok": 19,
+        "picked": 15,
+        "stationary_ammo": 4,
+        "failed_source_idx": [],
+        "elapsed_sec": 407.7,
+        "updated": "2026-12-29T10:05:58"
+      }
+    ],
+    "items": [
+      {
+        "map": "highrise_c1",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 4,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 5,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 22.0
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 6,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 7,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 8,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 9,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 10,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 22.0
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 11,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 12,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 22.0
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 13,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 14,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 15,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 16,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 17,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c1",
+        "source_idx": 18,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.2
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 4,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 5,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 6,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 7,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 8,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 9,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 10,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 11,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 12,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 13,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 14,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 15,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 16,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "highrise_c2",
+        "source_idx": 17,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 4,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 5,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 6,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 7,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 8,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 9,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 10,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 11,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 12,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 13,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 14,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 15,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 16,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 17,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "highrise_c3",
+        "source_idx": 18,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 22.2
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 4,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 5,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 6,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 7,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 8,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 9,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 10,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 11,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 12,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 13,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 14,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 15,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 16,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 17,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c1",
+        "source_idx": 18,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 4,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 5,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 6,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 7,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 8,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 9,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 10,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.9
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 11,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 22.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 12,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 23.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 13,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 22.1
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 14,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 15,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 22.0
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 16,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c2",
+        "source_idx": 17,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 0,
+        "cls": "weapon_smg",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.2
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 1,
+        "cls": "weapon_pumpshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.8
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 2,
+        "cls": "weapon_pistol",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 3,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 4,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.7
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 5,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 6,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 7,
+        "cls": "weapon_autoshotgun",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 8,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 9,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 10,
+        "cls": "weapon_pain_pills_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 11,
+        "cls": "weapon_hunting_rifle",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 12,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.2
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 13,
+        "cls": "weapon_first_aid_kit_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.3
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 14,
+        "cls": "weapon_molotov_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 15,
+        "cls": "weapon_adrenaline_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.6
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 16,
+        "cls": "weapon_pipe_bomb_spawn",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.4
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 17,
+        "cls": "weapon_rifle_desert",
+        "ok": true,
+        "picked": true,
+        "stationary_ammo": false,
+        "ammo_present": null,
+        "elapsed_sec": 21.5
+      },
+      {
+        "map": "city_c3",
+        "source_idx": 18,
+        "cls": "weapon_ammo_spawn",
+        "ok": true,
+        "picked": false,
+        "stationary_ammo": true,
+        "ammo_present": true,
+        "elapsed_sec": 21.4
+      }
+    ]
+  },
+  "walk_probe_highrise_c1": {
+    "final_pass": {
+      "ok": true,
+      "elapsed_sec": 63.5,
+      "waypoint_count": 71,
+      "done_kv": {
+        "ok": "1",
+        "reason": "reached_safehouse",
+        "reached": "71",
+        "total": "71",
+        "max_idx": "71",
+        "cheat": "0",
+        "infected_killed": "0",
+        "time": "45.2",
+        "x": "3638.32",
+        "y": "185.429",
+        "z": "440.031",
+        "area": "304",
+        "doors": "start:state=2,locked=0,opened=1",
+        "state": "2,locked=0,opened=1"
+      },
+      "goal_enter": {
+        "t": "43.7",
+        "x": "3622.36",
+        "y": "156.379",
+        "z": "440.031",
+        "y_over_door": "221.579",
+        "dist_goal": "88.7332"
+      },
+      "door_found": [
+        {
+          "idx": "0",
+          "kind": "start",
+          "renamed": "1",
+          "x": "-1161.86",
+          "y": "-688.58",
+          "z": "492.67"
+        },
+        {
+          "idx": "1",
+          "kind": "end",
+          "renamed": "1",
+          "x": "3667.38",
+          "y": "-65.2",
+          "z": "492.67"
+        }
+      ],
+      "door_opens": [
+        {
+          "kind": "start",
+          "why": "ready",
+          "t": "0"
+        },
+        {
+          "kind": "end",
+          "why": "approach",
+          "t": "31"
+        }
+      ],
+      "door_states": [
+        {
+          "why": "end_open",
+          "t": "31",
+          "doors": "start:state=2,locked=0,opened=1",
+          "state": "2,locked=0,opened=1"
+        }
+      ],
+      "teleports": [],
+      "stall_warns": [],
+      "script_errors": [],
+      "wp_reach_count": 71
+    },
+    "run1_stall_evidence": {
+      "ok": false,
+      "elapsed_sec": 63.2,
+      "done_kv": {
+        "ok": "0",
+        "reason": "stall",
+        "reached": "11",
+        "total": "66",
+        "max_idx": "11",
+        "cheat": "0",
+        "infected_killed": "0",
+        "time": "44.5",
+        "x": "-306.53",
+        "y": "-893.108",
+        "z": "458.031",
+        "area": "1543",
+        "doors": "start:state=2,locked=0,opened=1",
+        "state": "2,locked=0,opened=0"
+      },
+      "stall_warns": [
+        {
+          "t": "21.5",
+          "idx": "11",
+          "stall": "12.1",
+          "x": "-306.53",
+          "y": "-893.108",
+          "z": "458.031",
+          "area": "1543"
+        }
+      ],
+      "max_idx": 10
+    },
+    "waypoint_plan": {
+      "ok": true,
+      "path_area_count": 69,
+      "path_area_len": 5859.3,
+      "waypoint_count": 71,
+      "waypoint_route_len": 5897.5,
+      "start": {
+        "p": [
+          -1133.86,
+          -496.58,
+          452.0
+        ],
+        "area": 331,
+        "dist": 2.98
+      },
+      "goal": {
+        "p": [
+          3695.38,
+          206.8,
+          420.0
+        ],
+        "area": 304,
+        "dist": 10.02
+      },
+      "edge_filter": "过滤 |dz|>40u 的 NAV 相邻高差跳变边（R672 首跑停滞 area1006(z458)→area642(z531) 落差 73u）"
+    }
+  },
+  "learning": {
+    "repo_report": "reports/r672_study_walk_pickup.md",
+    "bytes": 30568,
+    "sha256": "ae7704bfec2087ab3751e8c35634a915413c012c4eab79aceb386f7d34747580"
+  }
+}

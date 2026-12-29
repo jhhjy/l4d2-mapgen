@@ -7397,7 +7397,29 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         }
         stats.metroShedBridgeSteps = (stats.metroShedBridgeSteps || 0) + 1;
       } else {
+        // 非 metro（highrise/city 等）保留旧地板低盒，维持既有安全屋结构与世界刷计数；
+        // 该盒顶面 z0+2 埋在室内地板（顶面 z0+24）内部，只起历史占位作用，不承担门外接坡。
         doc.box(sx - 96, sy - 96, z0 - 16, sx + 96, sy + 96, z0 + 2, m);
+        // 【R672】非 metro 终点/救援安全屋门外补一级下行台阶：
+        //   室内地板顶面 = z0+24；门外街面（groundMin 基准）= z0+4，落差 20u 超过引擎 18u 步高，
+        //   raw NAV 会把终点安全屋判为独立分量（c1/c2/c3 六图离线核实终点均孤立），BOT 无法进屋。
+        //   起点屋已有 emitReliefRamp 接坡，故这里只处理 isRescue（终点与中途救援房），
+        //   在墙外皮外侧放 32u 深、门净宽 doorW=56u 的中间台阶，顶面 z0+14，
+        //   形成「室内 z0+24 → 台阶 z0+14（10u）→ 街面 z0+4（10u）」两级可跨下行。
+        if (isRescue) {
+          const _stepD = 32, _stepZ0 = z0 + 2, _stepZ1 = z0 + 14;
+          if (best.k === "y-") {
+            doc.box(sx - doorW / 2, sy - half - _stepD, _stepZ0, sx + doorW / 2, sy - half, _stepZ1, m);
+          } else if (best.k === "y+") {
+            doc.box(sx - doorW / 2, sy + half, _stepZ0, sx + doorW / 2, sy + half + _stepD, _stepZ1, m);
+          } else if (best.k === "x-") {
+            doc.box(sx - half - _stepD, sy - doorW / 2, _stepZ0, sx - half, sy + doorW / 2, _stepZ1, m);
+          } else {
+            doc.box(sx + half, sy - doorW / 2, _stepZ0, sx + half + _stepD, sy + doorW / 2, _stepZ1, m);
+          }
+          stats.nonMetroShedBridgeDown = (stats.nonMetroShedBridgeDown || 0) + 1;
+          stats.nonMetroShedBridgeSteps = (stats.nonMetroShedBridgeSteps || 0) + 1;
+        }
       }
       // 【R606 安全屋白瓷砖过曝修正】metro 安全屋由红砖墙改贴 A 款白瓷砖后墙面反照率明显提高，
       //   R606 首轮 c1 实拍 H2_02 四向墙面均值 188~202、过曝像素 26%~33%（>25% 门禁），必须降灯。
@@ -12030,6 +12052,8 @@ function removeHallStrayWalls(text, boxes) {
           },
         } : null,
         farm: stats.farm || null,                      // 【R618】田类方案/作物计数/水田级数/互斥校验
+        // 【R672】非 metro 安全屋门外下行中间台阶审计：down=新建台阶数、steps=涉及安全屋数（每图应 1）
+        nonMetroShedBridge: { down: stats.nonMetroShedBridgeDown || 0, steps: stats.nonMetroShedBridgeSteps || 0 },
         urbanSupplyPlan: stats.urbanSupplyPlan || null, // 【R667】城市类确定性补给计划/落点/缺失明细
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
