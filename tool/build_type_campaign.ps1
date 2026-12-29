@@ -118,6 +118,11 @@ param(
     # 确需把新自制资产同步进真实游戏时必须显式加 -DeployAssets。
     [switch]$DeployAssets,
 
+    # 【R678】关闭官方检查点转场（仅影响 highrise 类型＝city/highrise）：默认对 c1/c2 检查点关
+    # 自动追加 --checkpoint-changelevel（官方 info_changelevel + info_landmark + SPAWN_CHECKPOINT）；
+    # 只有显式传 -NoCheckpointChangelevel 才回退旧 trigger_multiple→point_servercommand 链。
+    [switch]$NoCheckpointChangelevel,
+
     # 【R640】可选 L4D2 游戏根目录：默认仍是本机真实安装路径，行为完全不变；
     # 传入隔离的 fake game 目录即可在无 bin/旧 loose 文件的干净环境里复现全链生成（只出 VMF）。
     [string]$GameDir = 'D:\SteamLibrary\steamapps\common\Left 4 Dead 2'
@@ -1219,6 +1224,13 @@ if ($Type -eq 'maze') {
         # 【R675】有下一关的 c1/c2 是检查点关：强制清零 finaleChance，避免种子抽签把
         # 检查点图变成救援终局（首名幸存者进安全屋 game_end → intermission，无法换关）。
         if ($L.Next -ne '') { $argv += @('--next-map', $L.Next, '--finale-chance', '0') }
+        # 【R678】官方检查点转场正式接入：highrise 类型（city/highrise 共用）三关统一追加
+        # --checkpoint-changelevel：c1/c2 生成 info_changelevel + 抬高 CHECKPOINT 属性区；
+        # c3 需要起点屋 landmark_<map> 供 c2→c3 落地（coord2map 内按“有无下一关”门控，
+        # 不会在 c3 终点屋生成 info_changelevel 或改变终局属性区）。其他主题暂保持旧链不变。
+        if ($Type -eq 'highrise' -and (-not $NoCheckpointChangelevel)) {
+            $argv += '--checkpoint-changelevel'
+        }
         # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。
         if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }
         # 【R510】缓存模式下不给生成器 --compile：编译统一放到后置步骤之后，

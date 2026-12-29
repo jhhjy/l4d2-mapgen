@@ -7496,12 +7496,18 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 这样同一张图内两个 marker 不重名，且下一关起点屋天然有同名 marker 与之配对。
         const _clNextMap = String(opt.nextMap || "").trim();
         const _clHasNext = _clNextMap !== "" && _clNextMap.toLowerCase() !== "credits";
+        // 【R678 推广】官方检查点命名规则按“起点/终点”拆开：
+        //   - 起点屋恒为 landmark_<本图名>（哪怕本关是 c3 终局关，也要让上一关的
+        //     info_changelevel 按 landmark_city_c3 等名字找到落点）；
+        //   - 终点屋仅有下一关（c1/c2）时命名 landmark_<下一关名>，无下一关的终局关保持旧名
+        //     checkpoint_landmark，避免终局关多出无用出口 landmark 或属性区变化。
+        const _clEndActive = Boolean(opt.checkpointChangelevel) && isRescue && _clHasNext;
         const _clLandmarkName = opt.checkpointChangelevel
-          ? (isRescue ? `landmark_${_clNextMap || "end"}` : `landmark_${opt.name}`)
+          ? (isRescue ? (_clHasNext ? `landmark_${_clNextMap}` : "checkpoint_landmark") : `landmark_${opt.name}`)
           : "checkpoint_landmark";
         // 官方 landmark 需在可行走地面上方（z0+24 为地板顶面，抬高 8u 避免嵌入地板刷触发
-        // "landmark embedded in solid / break level transitions" 警告）；默认旧行为保持 z0+4 不动。
-        const _clLandmarkZ = opt.checkpointChangelevel ? z0 + 32 : z0 + 4;
+        // "landmark embedded in solid / break level transitions" 警告）；终局关终点屋保持旧 z0+4。
+        const _clLandmarkZ = (opt.checkpointChangelevel && (!isRescue || _clHasNext)) ? z0 + 32 : z0 + 4;
         doc.entity("info_landmark", {
           targetname: _clLandmarkName,
           origin: `${r2(sx)} ${r2(sy)} ${_clLandmarkZ}`,
@@ -7512,9 +7518,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             targetname: "checkpoint_landmark",
             origin: `${r2(sx)} ${r2(sy)} ${r2(z0 + 24)}`,
           });
-        } else if (isRescue && _clHasNext) {
-          // 【R676 实验】官方刷体 info_changelevel：覆盖终点安全屋室内可行走空间，
-          // 内缩 12u 避开墙体，底面贴地板顶面 z0+24、顶面留 24u 净空；
+        } else if (_clEndActive) {
+          // 【R676 实验 / R678 推广】官方刷体 info_changelevel：仅 c1/c2 等有下一关的检查点关生成，
+          // 覆盖终点安全屋室内可行走空间，内缩 12u 避开墙体，底面贴地板顶面 z0+24、顶面留 24u 净空；
           // 引擎 InfoChangelevel 要求至少一名幸存者踩在 SPAWN_CHECKPOINT 的 nav area 上且
           // 全部存活幸存者都在触发体内（changelevel.cpp:264-318），故必须覆盖整间房而非门口小块。
           doc.brushEntity("info_changelevel", {
@@ -7533,12 +7539,19 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         // 实测 spawnflags=2048(0x800) 抄。func_nav_attribute_region 是带体积 brush 实体，
         // 包住安全屋地面，体积门 regionExtent.IsOverlapping + ClipRayToEntity startsolid
         // （terrornav.cpp:6117-6124），绕开 info_changelevel 点 AABB 不相交的问题。
-        // 【R676 实验】仅实验开关下把区域盒上沿抬到 z0+88（穿过地板面 440..441），
-        // 否则原盒顶面 440.0 低于 nav 行走面 440.03125，Extent::IsOverlapping 判假，只能刷到门口少量区。
-        const _clAttrTop = opt.checkpointChangelevel ? z0 + 24 + 64 : z0 + 24;
+        // 【R676 实验 / R678 推广】检查点属性区仅在官方模式且本屋参与转场时抬到 z0+88：
+        //   起点屋（含终局关的起点屋，供上一关落地/回合开始）与 c1/c2 终点屋都抬；
+        //   终局关终点屋（R677 已有 0x40 SPAWN_FINALE 区）保持旧 z0+24，避免与终局属性重叠。
+        //   否则原盒顶面 440.0 低于 nav 行走面 440.03125，Extent::IsOverlapping 判假，只能刷到门口少量区。
+        const _clAttrRaise = Boolean(opt.checkpointChangelevel) && (!isRescue || _clHasNext);
+        const _clAttrTop = _clAttrRaise ? z0 + 24 + 64 : z0 + 24;
+        // 【R678 推广】起点安全屋按官方 deadline 口径同时打 PLAYER_START(0x80)|CHECKPOINT(0x800)
+        // = 2176（合并进同一区域，避免两个重叠 attr 区互相覆盖）；终点安全屋仍只打 CHECKPOINT(0x800)。
+        // 仅在官方检查点模式下生效，旧链/未开启主题保持原 spawnflags=2048 不变。
+        const _clRoomAttrFlags = (opt.checkpointChangelevel && !isRescue) ? (2048 | 128) : 2048;
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_checkpoint_room",
-          spawnflags: "2048",
+          spawnflags: String(_clRoomAttrFlags),
         }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
         // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
         doc.brushEntity("func_nav_attribute_region", {
@@ -7585,11 +7598,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           doc.box(_wx, _hy, z1 - 64, _wx + th, _hy + doorW, z1 - 60, m);    // 门楣 trim
         }
         doc.endDetail();
+        // 【R678 推广】官方检查点模式下终点屋门改名 checkpoint_exit（起点屋保持 checkpoint_entrance），
+        // 对齐官方 deadline 命名：props.cpp DoorUnlockedFilter 与 terrornav 均按这两个名字识别，
+        // 出口门在锁定状态仍可见；旧链与终局关保持原名不变。
+        const _clDoorName = (opt.checkpointChangelevel && isRescue && _clHasNext) ? "checkpoint_exit" : "checkpoint_entrance";
         doc.entity("prop_door_rotating_checkpoint", {
           model: "models/props_doors/checkpoint_door_-02.mdl",
           origin: `${r2(_hx)} ${r2(_hy)} ${r2(_doorZ)}`,
           angles: `0 ${_doorYaw} 0`,
-          targetname: "checkpoint_entrance",
+          targetname: _clDoorName,
           spawnflags: "8192",
           distance: "90",
           hardware: "1",
