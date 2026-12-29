@@ -8685,6 +8685,85 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         log(_isMetroOfficial
           ? `地铁官方终局链：trigger_finale + SPAWN_FINALE地面层区 + 复用列车 metro_train_4_1 + 站台登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无卡车/无封路/无MapDirector/game_end）`
           : `官方终局链：trigger_finale + SPAWN_FINALE区 + 静止卡车 + 全员登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无封路/无MapDirector/game_end）`);
+        // 【R685】地铁 c3 终局前补给 + 站台环带导视升级（承接 R684 视频学习线 P0/P1）：
+        //   1) 终点屋 room area12 内、靠北墙西段补 1 组终局前补给（医疗包 + 弹药堆 + 管状炸弹）。
+        //      三点均在 0x40 内、0x8000 外，y=3270 距北侧内墙约 50u，避开南门、电台与 3 个救援站位；
+        //      三件均为无碰撞点实体，不占 NAV、不挡 BOT 细格链，也不改 trigger_finale/TruckCheck/属性盒。
+        //      原有 R661“门外 2 件”保留不动，形成“门外 + 屋内”两段补给。
+        //   2) 沿列车侧登车环带铺 solid=0 琥珀导视边框、两座发光导视柱与出口灯箱：
+        //      只做视觉引导，不参与碰撞/NAV 烘焙，不改任何触发连接。
+        if (_isMetroOfficial && _metroOfficial) {
+          const _mo2 = _metroOfficial;
+          const _preSupply = [
+            { cls: "weapon_first_aid_kit_spawn", x: 4440, y: 3270, z: _finFloorTop + 8 },
+            { cls: "weapon_ammo_spawn", x: 4490, y: 3270, z: _finFloorTop + 6 },
+            { cls: "weapon_pipe_bomb_spawn", x: 4540, y: 3270, z: _finFloorTop + 6 },
+          ];
+          for (const _s of _preSupply) {
+            doc.entity(_s.cls, {
+              origin: `${_s.x} ${_s.y} ${_s.z}`, angles: "0 0 0",
+              spawnflags: "2", count: "1",
+            });
+          }
+          stats.metroFinalePreSupplies = _preSupply.map((s2) => ({
+            cls: s2.cls, origin: [s2.x, s2.y, s2.z],
+          }));
+          const _rg = _mo2.ring; // [x0,y0,z0,x1,y1,z1]
+          const _pz = _mo2.platZ;
+          const _gx0 = _rg[0], _gy0 = _rg[1], _gx1 = _rg[3], _gy1 = _rg[4];
+          const _glowMat = {
+            top: "coord2map/neon_tube_amber", side: "coord2map/neon_tube_amber",
+            bottom: "coord2map/neon_tube_amber",
+          };
+          // 环带四边内缩地贴：站台面 -724 上方 0.5~3u，只高出地面 3u 且 solid=0。
+          doc.brushEntityMulti("func_brush", {
+            targetname: "metro_finale_guide_ring", solid: "0", spawnflags: "0", disableshadows: "1",
+          }, [
+            [_gx0 + 10, _gy0 + 10, _pz + 0.5, _gx0 + 16, _gy1 - 10, _pz + 3],
+            [_gx1 - 16, _gy0 + 10, _pz + 0.5, _gx1 - 10, _gy1 - 10, _pz + 3],
+            [_gx0 + 16, _gy0 + 4, _pz + 0.5, _gx1 - 16, _gy0 + 10, _pz + 3],
+            [_gx0 + 16, _gy1 - 16, _pz + 0.5, _gx1 - 16, _gy1 - 10, _pz + 3],
+          ], _glowMat, null, 0.04);
+          // 两座导视柱：环带南沿外侧左右各一，柱身 12×12×150、上段琥珀灯带 + 出口灯箱。
+          const _guidePosts = [
+            { x: _gx0 - 8, y: _gy0 - 8, tag: "w", yaw: 180 },
+            { x: _gx1 + 8, y: _gy0 - 8, tag: "e", yaw: 180 },
+          ];
+          const _postMat = {
+            top: "metal/metalwall003a", side: "metal/metalwall003a", bottom: "metal/metalwall003a",
+          };
+          for (const _p of _guidePosts) {
+            doc.brushEntityMulti("func_brush", {
+              targetname: `metro_finale_guide_post_${_p.tag}`, solid: "0", spawnflags: "0", disableshadows: "1",
+            }, [
+              [_p.x - 6, _p.y - 6, _pz - 0.5, _p.x + 6, _p.y + 6, _pz + 150],
+            ], _postMat, null, 0.04);
+            doc.brushEntityMulti("func_brush", {
+              targetname: `metro_finale_guide_lamp_${_p.tag}`, solid: "0", spawnflags: "0", disableshadows: "1",
+            }, [
+              [_p.x - 7, _p.y - 7, _pz + 92, _p.x + 7, _p.y + 7, _pz + 138],
+            ], _glowMat, null, 0.04);
+            doc.entity("prop_dynamic", {
+              model: "models/props_urban/exit_sign001.mdl",
+              targetname: `metro_finale_guide_sign_${_p.tag}`,
+              origin: `${_p.x} ${_p.y} ${_pz + 154}`,
+              angles: `0 ${_p.yaw} 0`, solid: "0", disableshadows: "1",
+            });
+            doc.entity("env_sprite", {
+              model: "sprites/glow01.vmt", origin: `${_p.x} ${_p.y} ${_pz + 120}`,
+              rendercolor: "255 176 64", renderamt: "190", scale: "3.0", GlowProxySize: "6",
+            });
+            doc.entity("light", {
+              origin: `${_p.x} ${_p.y} ${_pz + 124}`,
+              _light: "255 176 72 70", _lightHDR: "-1 -1 -1 1", _distance: "340",
+            });
+          }
+          stats.metroFinaleGuide = {
+            ring: [_gx0, _gy0, _gx1, _gy1],
+            posts: _guidePosts.map((p) => [p.x, p.y, _pz]),
+          };
+          log("地铁终局前补给：终点屋内新增 3 件（医疗包/弹药/管状炸弹），位置 4440..4540,3270；站台环带导视边框 + 2 座导视柱");
+        }
       }
     }
 
