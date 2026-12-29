@@ -1,0 +1,2506 @@
+{
+  "round": "R673",
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T10:58:20",
+  "scope": "R672 NAV 体积/visibility 缩小根因只读复核 + 六图 NAV 高差邻接边方向/边界落差全量审计 + city_c1 单 BOT 整关走图 + 3 BOT 窄门拥堵压力尝试 + 只读学习线；不改正式 NAV/不重打包；本地提交不 push。",
+  "root_cause_view_distance": {
+    "conclusion": "R672 自定义 navgen 夹具漏设 nav_max_view_distance 2000，cvar=0 走引擎默认 1500u；旧轮 R668/R671 走 tool/nav_generate_map.ps1 显式 2000。",
+    "evidence": {
+      "old_script": "repo/tool/nav_generate_map.ps1:537-545 默认 NavMaxViewDistance=2000 并写入 bindCmd",
+      "r672_script": "_r672_work/navgen_r672_one.ps1:85 注入命令为 sv_pausable 0;sv_cheats 1;nav_quicksave 0;nav_generate;nav_save（无 nav_max_view_distance）",
+      "engine_default": "game/server/terror/terrornav.cpp:66 default 0 = 1500 units; :1775-1781 radius<=0 -> DEF_NAV_VIEW_DISTANCE",
+      "file_tail": "terrornavfile.cpp:451-470 把 NavMaxViewDistance.GetFloat() 写入 NAV 文件尾并在读盘时回灌；旧文件尾 2000.0，新文件尾 0.0",
+      "byte_attribution": "学习线 compare_nav_sections.py：c1 文件 -4,556,701 B 中 vis 段 -4,559,370 B（100.06%），c3 vis 段占文件减少 99.96%，其余分段基本不变",
+      "engine_log_avg": "学习线记录旧/新 NavMesh Visibility List Lengths avg：c1 467->346(0.741)、c2 822->611(0.743)、c3 641->481(0.750)，与 1500/2000=0.75 同量级"
+    },
+    "rows": [
+      {
+        "map": "highrise_c1",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\highrise\\highrise_c1.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\highrise\\highrise_c1.nav",
+        "old_bytes": 16266441,
+        "new_bytes": 11709740,
+        "bytes_delta": -4556701,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 6588,
+        "new_areas": 6603,
+        "old_visibility_entries": 2766149,
+        "new_visibility_entries": 1854263,
+        "visibility_ratio": 0.6703,
+        "old_vis_avg": 419.877,
+        "new_vis_avg": 280.821,
+        "old_inherit_nonzero_areas": 1710,
+        "new_inherit_nonzero_areas": 2363,
+        "old_vis_max": 1562,
+        "new_vis_max": 1144
+      },
+      {
+        "map": "highrise_c2",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\highrise\\highrise_c2.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\highrise\\highrise_c2.nav",
+        "old_bytes": 30937134,
+        "new_bytes": 20592040,
+        "bytes_delta": -10345094,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 8766,
+        "new_areas": 8766,
+        "old_visibility_entries": 5545651,
+        "new_visibility_entries": 3477100,
+        "visibility_ratio": 0.627,
+        "old_vis_avg": 632.632,
+        "new_vis_avg": 396.658,
+        "old_inherit_nonzero_areas": 2512,
+        "new_inherit_nonzero_areas": 3561,
+        "old_vis_max": 2066,
+        "new_vis_max": 1470
+      },
+      {
+        "map": "highrise_c3",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\highrise\\highrise_c3.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\highrise\\highrise_c3.nav",
+        "old_bytes": 20005063,
+        "new_bytes": 13792000,
+        "bytes_delta": -6213063,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 6959,
+        "new_areas": 6956,
+        "old_visibility_entries": 3497066,
+        "new_visibility_entries": 2254999,
+        "visibility_ratio": 0.6448,
+        "old_vis_avg": 502.524,
+        "new_vis_avg": 324.18,
+        "old_inherit_nonzero_areas": 2000,
+        "new_inherit_nonzero_areas": 2693,
+        "old_vis_max": 1562,
+        "new_vis_max": 1163
+      },
+      {
+        "map": "city_c1",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\city\\city_c1.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\city\\city_c1.nav",
+        "old_bytes": 16266431,
+        "new_bytes": 11709740,
+        "bytes_delta": -4556691,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 6588,
+        "new_areas": 6603,
+        "old_visibility_entries": 2766147,
+        "new_visibility_entries": 1854263,
+        "visibility_ratio": 0.6703,
+        "old_vis_avg": 419.877,
+        "new_vis_avg": 280.821,
+        "old_inherit_nonzero_areas": 1710,
+        "new_inherit_nonzero_areas": 2363,
+        "old_vis_max": 1562,
+        "new_vis_max": 1144
+      },
+      {
+        "map": "city_c2",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\city\\city_c2.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\city\\city_c2.nav",
+        "old_bytes": 30937124,
+        "new_bytes": 20592045,
+        "bytes_delta": -10345079,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 8766,
+        "new_areas": 8766,
+        "old_visibility_entries": 5545649,
+        "new_visibility_entries": 3477101,
+        "visibility_ratio": 0.627,
+        "old_vis_avg": 632.632,
+        "new_vis_avg": 396.658,
+        "old_inherit_nonzero_areas": 2512,
+        "new_inherit_nonzero_areas": 3561,
+        "old_vis_max": 2067,
+        "new_vis_max": 1470
+      },
+      {
+        "map": "city_c3",
+        "old_file": "D:\\L4D2_Work\\_r671_work\\out_r671\\city\\city_c3.nav",
+        "new_file": "D:\\L4D2_Work\\_r672_work\\out_r672\\city\\city_c3.nav",
+        "old_bytes": 20005043,
+        "new_bytes": 13792000,
+        "bytes_delta": -6213043,
+        "old_tail_max_view_distance": 2000.0,
+        "new_tail_max_view_distance": 0.0,
+        "old_areas": 6959,
+        "new_areas": 6956,
+        "old_visibility_entries": 3497062,
+        "new_visibility_entries": 2254999,
+        "visibility_ratio": 0.6448,
+        "old_vis_avg": 502.524,
+        "new_vis_avg": 324.18,
+        "old_inherit_nonzero_areas": 2000,
+        "new_inherit_nonzero_areas": 2693,
+        "old_vis_max": 1562,
+        "new_vis_max": 1163
+      }
+    ],
+    "decision": "只做口径披露，不重建六图；后续若因其他改动重建 highrise/city NAV，必须补回 nav_max_view_distance 2000。R672 六图审计/拾取/走图已过，1500u 对玩法影响未 A/B 实测（信心 6.5/10）。",
+    "confidence": 9.2
+  },
+  "edge_direction_audit": {
+    "threshold_center_dz": 40.0,
+    "rows": [
+      {
+        "map": "highrise_c1",
+        "areas": 6603,
+        "bytes": 11709740,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 13017,
+          "one_way_pairs": 305,
+          "one_way_ascent": 1,
+          "one_way_descent": 304,
+          "bidirectional_pairs": 12712,
+          "bidirectional_high_dz": 39,
+          "one_way_high_dz": 299,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 2,
+          "bidir_high_interface_gt40": 2,
+          "bidir_high_no_shared_edge": 3,
+          "bidir_high_obstacle_top": 5,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "642": {
+            "center": [
+              -300.0,
+              -800.0,
+              531.09
+            ],
+            "attr": "0x20000000",
+            "links": [
+              [
+                642,
+                "->",
+                514,
+                -91.06
+              ],
+              [
+                642,
+                "->",
+                897,
+                -85.06
+              ],
+              [
+                642,
+                "->",
+                1006,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1160,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1316,
+                -91.06
+              ],
+              [
+                642,
+                "->",
+                1543,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1892,
+                -88.56
+              ],
+              [
+                642,
+                "->",
+                2482,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                2484,
+                -85.06
+              ],
+              [
+                642,
+                "->",
+                3562,
+                -73.29
+              ],
+              [
+                642,
+                "->",
+                3571,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                9780,
+                -88.06
+              ],
+              [
+                642,
+                "->",
+                9909,
+                -88.06
+              ],
+              [
+                642,
+                "->",
+                15091,
+                -82.06
+              ]
+            ]
+          },
+          "1006": {
+            "center": [
+              -525.0,
+              -862.5,
+              458.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                642,
+                "->",
+                1006,
+                -73.06
+              ],
+              [
+                847,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                847,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2482,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9646,
+                -0.92
+              ],
+              [
+                1006,
+                "->",
+                9662,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9663,
+                -5.2
+              ],
+              [
+                1006,
+                "->",
+                9670,
+                -2.89
+              ],
+              [
+                1006,
+                "->",
+                9694,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9705,
+                -1.73
+              ],
+              [
+                2482,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9705,
+                "->",
+                1006,
+                1.73
+              ],
+              [
+                9694,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9663,
+                "->",
+                1006,
+                5.2
+              ],
+              [
+                9662,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9646,
+                "->",
+                1006,
+                0.92
+              ],
+              [
+                9670,
+                "->",
+                1006,
+                2.89
+              ]
+            ]
+          },
+          "640": {
+            "center": [
+              -650.0,
+              -625.0,
+              440.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                640,
+                "->",
+                1005,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1151,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1541,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                2479,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                3550,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                9511,
+                0.0
+              ],
+              [
+                1005,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                1151,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                1541,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                2479,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                3550,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                9511,
+                "->",
+                640,
+                0.0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "map": "highrise_c2",
+        "areas": 8766,
+        "bytes": 20592040,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 17976,
+          "one_way_pairs": 352,
+          "one_way_ascent": 7,
+          "one_way_descent": 345,
+          "bidirectional_pairs": 17624,
+          "bidirectional_high_dz": 40,
+          "one_way_high_dz": 339,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 3,
+          "bidir_high_interface_gt40": 3,
+          "bidir_high_no_shared_edge": 3,
+          "bidir_high_obstacle_top": 6,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "1006": {
+            "center": [
+              3650.0,
+              3237.5,
+              518.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                1006,
+                "->",
+                2155,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2927,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2930,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                4628,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                4629,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14027,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14028,
+                -9.0
+              ],
+              [
+                1006,
+                "->",
+                14029,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14061,
+                0.0
+              ],
+              [
+                14061,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14029,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14027,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14028,
+                "->",
+                1006,
+                9.0
+              ],
+              [
+                2155,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                2927,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                2930,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                4628,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                4629,
+                "->",
+                1006,
+                0.0
+              ]
+            ]
+          },
+          "640": {
+            "center": [
+              3200.0,
+              3900.0,
+              480.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                19,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                168,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                19,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                168,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1329,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                13823,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                13862,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                15794,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                15795,
+                0.0
+              ],
+              [
+                1329,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                15795,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                13862,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                13823,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                15794,
+                "->",
+                640,
+                0.0
+              ]
+            ]
+          },
+          "515": {
+            "center": [
+              -1050.0,
+              1662.5,
+              808.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                515,
+                "->",
+                717,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1162,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1415,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                3012,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5332,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5333,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5347,
+                0.0
+              ],
+              [
+                717,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                1162,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                1415,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                3012,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5332,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5333,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5347,
+                "->",
+                515,
+                0.0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "map": "highrise_c3",
+        "areas": 6956,
+        "bytes": 13792000,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 14356,
+          "one_way_pairs": 322,
+          "one_way_ascent": 0,
+          "one_way_descent": 322,
+          "bidirectional_pairs": 14034,
+          "bidirectional_high_dz": 42,
+          "one_way_high_dz": 318,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 4,
+          "bidir_high_interface_gt40": 4,
+          "bidir_high_no_shared_edge": 4,
+          "bidir_high_obstacle_top": 8,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "515": {
+            "center": [
+              -850.0,
+              100.0,
+              791.03
+            ],
+            "attr": "0x20000000",
+            "links": [
+              [
+                368,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                368,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1059,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                2719,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                4722,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                4723,
+                0.0
+              ],
+              [
+                1059,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                2719,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                4722,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                4723,
+                "->",
+                515,
+                0.0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "map": "city_c1",
+        "areas": 6603,
+        "bytes": 11709740,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 13017,
+          "one_way_pairs": 305,
+          "one_way_ascent": 1,
+          "one_way_descent": 304,
+          "bidirectional_pairs": 12712,
+          "bidirectional_high_dz": 39,
+          "one_way_high_dz": 299,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 2,
+          "bidir_high_interface_gt40": 2,
+          "bidir_high_no_shared_edge": 3,
+          "bidir_high_obstacle_top": 5,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "642": {
+            "center": [
+              -300.0,
+              -800.0,
+              531.09
+            ],
+            "attr": "0x20000000",
+            "links": [
+              [
+                642,
+                "->",
+                514,
+                -91.06
+              ],
+              [
+                642,
+                "->",
+                897,
+                -85.06
+              ],
+              [
+                642,
+                "->",
+                1006,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1160,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1316,
+                -91.06
+              ],
+              [
+                642,
+                "->",
+                1543,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                1892,
+                -88.56
+              ],
+              [
+                642,
+                "->",
+                2482,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                2484,
+                -85.06
+              ],
+              [
+                642,
+                "->",
+                3562,
+                -73.29
+              ],
+              [
+                642,
+                "->",
+                3571,
+                -73.06
+              ],
+              [
+                642,
+                "->",
+                9780,
+                -88.06
+              ],
+              [
+                642,
+                "->",
+                9909,
+                -88.06
+              ],
+              [
+                642,
+                "->",
+                15091,
+                -82.06
+              ]
+            ]
+          },
+          "1006": {
+            "center": [
+              -525.0,
+              -862.5,
+              458.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                642,
+                "->",
+                1006,
+                -73.06
+              ],
+              [
+                847,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                847,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2482,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9646,
+                -0.92
+              ],
+              [
+                1006,
+                "->",
+                9662,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9663,
+                -5.2
+              ],
+              [
+                1006,
+                "->",
+                9670,
+                -2.89
+              ],
+              [
+                1006,
+                "->",
+                9694,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                9705,
+                -1.73
+              ],
+              [
+                2482,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9705,
+                "->",
+                1006,
+                1.73
+              ],
+              [
+                9694,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9663,
+                "->",
+                1006,
+                5.2
+              ],
+              [
+                9662,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                9646,
+                "->",
+                1006,
+                0.92
+              ],
+              [
+                9670,
+                "->",
+                1006,
+                2.89
+              ]
+            ]
+          },
+          "640": {
+            "center": [
+              -650.0,
+              -625.0,
+              440.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                640,
+                "->",
+                1005,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1151,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1541,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                2479,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                3550,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                9511,
+                0.0
+              ],
+              [
+                1005,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                1151,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                1541,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                2479,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                3550,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                9511,
+                "->",
+                640,
+                0.0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "map": "city_c2",
+        "areas": 8766,
+        "bytes": 20592045,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 17976,
+          "one_way_pairs": 352,
+          "one_way_ascent": 7,
+          "one_way_descent": 345,
+          "bidirectional_pairs": 17624,
+          "bidirectional_high_dz": 40,
+          "one_way_high_dz": 339,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 3,
+          "bidir_high_interface_gt40": 3,
+          "bidir_high_no_shared_edge": 3,
+          "bidir_high_obstacle_top": 6,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "1006": {
+            "center": [
+              3650.0,
+              3237.5,
+              518.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                1006,
+                "->",
+                2155,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2927,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                2930,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                4628,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                4629,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14027,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14028,
+                -9.0
+              ],
+              [
+                1006,
+                "->",
+                14029,
+                0.0
+              ],
+              [
+                1006,
+                "->",
+                14061,
+                0.0
+              ],
+              [
+                14061,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14029,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14027,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                14028,
+                "->",
+                1006,
+                9.0
+              ],
+              [
+                2155,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                2927,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                2930,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                4628,
+                "->",
+                1006,
+                0.0
+              ],
+              [
+                4629,
+                "->",
+                1006,
+                0.0
+              ]
+            ]
+          },
+          "640": {
+            "center": [
+              3200.0,
+              3900.0,
+              480.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                19,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                168,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                19,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                168,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                1329,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                13823,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                13862,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                15794,
+                0.0
+              ],
+              [
+                640,
+                "->",
+                15795,
+                0.0
+              ],
+              [
+                1329,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                15795,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                13862,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                13823,
+                "->",
+                640,
+                0.0
+              ],
+              [
+                15794,
+                "->",
+                640,
+                0.0
+              ]
+            ]
+          },
+          "515": {
+            "center": [
+              -1050.0,
+              1662.5,
+              808.03
+            ],
+            "attr": "0x00000000",
+            "links": [
+              [
+                515,
+                "->",
+                717,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1162,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1415,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                3012,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5332,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5333,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                5347,
+                0.0
+              ],
+              [
+                717,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                1162,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                1415,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                3012,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5332,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5333,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                5347,
+                "->",
+                515,
+                0.0
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "map": "city_c3",
+        "areas": 6956,
+        "bytes": 13792000,
+        "nav_max_view_distance": 0.0,
+        "counts": {
+          "undirected_pairs": 14356,
+          "one_way_pairs": 322,
+          "one_way_ascent": 0,
+          "one_way_descent": 322,
+          "bidirectional_pairs": 14034,
+          "bidirectional_high_dz": 42,
+          "one_way_high_dz": 318,
+          "one_way_high_dz_ascent": 0,
+          "bidir_high_interface_le16": 34,
+          "bidir_high_interface_le24": 34,
+          "bidir_high_interface_gt24": 4,
+          "bidir_high_interface_gt40": 4,
+          "bidir_high_no_shared_edge": 4,
+          "bidir_high_obstacle_top": 8,
+          "bidir_high_unexplained": 0
+        },
+        "special_areas": {
+          "515": {
+            "center": [
+              -850.0,
+              100.0,
+              791.03
+            ],
+            "attr": "0x20000000",
+            "links": [
+              [
+                368,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                368,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                1059,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                2719,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                4722,
+                0.0
+              ],
+              [
+                515,
+                "->",
+                4723,
+                0.0
+              ],
+              [
+                1059,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                2719,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                4722,
+                "->",
+                515,
+                0.0
+              ],
+              [
+                4723,
+                "->",
+                515,
+                0.0
+              ]
+            ]
+          }
+        }
+      }
+    ],
+    "study_directed": {
+      "highrise_c1": {
+        "directed_links": 25729,
+        "up_links": 4459,
+        "up_gt_18": 267,
+        "up_gt_41_8": 37,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 4762,
+        "down_lt_m64": 319,
+        "down_lt_m100": 149,
+        "down_lt_m200": 22,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      },
+      "highrise_c2": {
+        "directed_links": 35600,
+        "up_links": 6796,
+        "up_gt_18": 263,
+        "up_gt_41_8": 40,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 7134,
+        "down_lt_m64": 361,
+        "down_lt_m100": 133,
+        "down_lt_m200": 20,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      },
+      "highrise_c3": {
+        "directed_links": 28390,
+        "up_links": 5844,
+        "up_gt_18": 234,
+        "up_gt_41_8": 42,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 6166,
+        "down_lt_m64": 338,
+        "down_lt_m100": 134,
+        "down_lt_m200": 29,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      },
+      "city_c1": {
+        "directed_links": 25729,
+        "up_links": 4459,
+        "up_gt_18": 267,
+        "up_gt_41_8": 37,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 4762,
+        "down_lt_m64": 319,
+        "down_lt_m100": 149,
+        "down_lt_m200": 22,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      },
+      "city_c2": {
+        "directed_links": 35600,
+        "up_links": 6796,
+        "up_gt_18": 263,
+        "up_gt_41_8": 40,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 7134,
+        "down_lt_m64": 361,
+        "down_lt_m100": 133,
+        "down_lt_m200": 20,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      },
+      "city_c3": {
+        "directed_links": 28390,
+        "up_links": 5844,
+        "up_gt_18": 234,
+        "up_gt_41_8": 42,
+        "up_gt_64": 27,
+        "up_gt_100": 4,
+        "up_gt_150": 0,
+        "down_links": 6166,
+        "down_lt_m64": 338,
+        "down_lt_m100": 134,
+        "down_lt_m200": 29,
+        "down_lt_m300": 1,
+        "up_max": 149.21,
+        "down_min": -359.84
+      }
+    },
+    "study_edgelevel": {
+      "highrise_c1": {
+        "dir_links": 25729,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 301,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      },
+      "highrise_c2": {
+        "dir_links": 35600,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 341,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      },
+      "highrise_c3": {
+        "dir_links": 28390,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 315,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      },
+      "city_c1": {
+        "dir_links": 25729,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 301,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      },
+      "city_c2": {
+        "dir_links": 35600,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 341,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      },
+      "city_c3": {
+        "dir_links": 28390,
+        "edge_up_gt64": 0,
+        "edge_down_gt64": 315,
+        "edge_down_gt400": 0,
+        "center_filter_false_kill": 68,
+        "center_filter_false_pass": 0
+      }
+    },
+    "decision": "不修正式 NAV/生成器：单向 >40u 链接全部为高->低合法 drop（无一单向高差上行）；双向中心高差 >40u 由连续坡面/楼梯（共享边界高差≤16u）与 OBSTACLE_TOP(0x4000) 可翻越障碍顶两类构成，未解释异常=0。R672 stall 是规划器把有向边无向化，本轮 make_walk_waypoints_r673.py 已改有向图并过滤 |dz|>40u（保守步行策略）。",
+    "specific_findings": {
+      "area642_1006": "area642(z531.09, MOSTLY_FLAT) 有出边 642->1006(-73.06u) 等 14 条全下行、入边 0；1006 无到 642 的出边",
+      "area640_515": "QUEUE 提到的 area640->515 91u 在新 c1 NAV 不可复现：area515 不存在；area640(z440.03) 仅连 6 个同高邻区（dz=0）",
+      "planner_r673_highrise_c1": {
+        "dz_limit": 40.0,
+        "directed_links_total": 25729,
+        "kept_links": 25352,
+        "filtered_one_way_descent": 299,
+        "filtered_bidirectional_steep": 78,
+        "filtered_other": 0,
+        "kept_high_diff_edges": []
+      }
+    },
+    "confidence": 8.8
+  },
+  "walk": {
+    "waypoint_plan": {
+      "waypoint_count": 71,
+      "path_area_count": 69,
+      "path_area_len": 5859.3,
+      "path_max_edge_dz": 9.0,
+      "policy": {
+        "dz_limit": 40.0,
+        "directed_links_total": 25729,
+        "kept_links": 25352,
+        "filtered_one_way_descent": 299,
+        "filtered_bidirectional_steep": 78,
+        "filtered_other": 0,
+        "kept_high_diff_edges": []
+      },
+      "start": {
+        "p": [
+          -1133.86,
+          -496.58,
+          452.0
+        ],
+        "area": 331,
+        "dist": 2.98
+      },
+      "goal": {
+        "p": [
+          3695.38,
+          206.8,
+          420.0
+        ],
+        "area": 304,
+        "dist": 10.02
+      },
+      "start_door": {
+        "x": -1161.86,
+        "y": -688.58,
+        "z": 492.67
+      },
+      "end_door": {
+        "x": 3667.38,
+        "y": -65.2,
+        "z": 492.67
+      }
+    },
+    "single_city_c1": {
+      "file": "D:\\L4D2_Work\\_r673_work\\logs\\walk_r673_city_c1_b1.json",
+      "note": "最终探针：单 BOT city_c1 整关走图",
+      "map": "city_c1",
+      "bots_target": 1,
+      "stagger": null,
+      "ready": true,
+      "ready_kv": {
+        "t": "0",
+        "nav": "6603",
+        "total_wp": "71",
+        "target_bots": "1",
+        "bots_found": "1",
+        "host_in_list": "1",
+        "players": "4"
+      },
+      "done_kv": {
+        "ok": "1",
+        "reason": "all_bots_reached_safehouse",
+        "bots": "1",
+        "reached_min": "71",
+        "total": "71",
+        "cheat": "0",
+        "time": "40.9",
+        "infected_killed": "0",
+        "min_pair": "999999",
+        "min_pair_after3": "999999",
+        "close_events": "0",
+        "close_ticks": "0",
+        "doors": "start:state=2,locked=0,opened=1",
+        "state": "2,locked=0,opened=1"
+      },
+      "ok": true,
+      "driver_elapsed_sec": 59.2,
+      "per_bot": {
+        "0": {
+          "wp_reach_count": 71,
+          "max_idx": 70,
+          "door_start_t": 1.9,
+          "door_end_t": 37.8
+        }
+      },
+      "goal_enters": [
+        {
+          "bot": "0",
+          "t": "39.4",
+          "x": "3632.53",
+          "y": "155.24",
+          "z": "440.031",
+          "y_over_door": "220.44",
+          "dist_goal": "81.2894",
+          "inside": "1",
+          "near": "1"
+        }
+      ],
+      "bot_done": [
+        {
+          "bot": "0",
+          "ok": "1",
+          "reason": "reached_safehouse",
+          "reached": "71",
+          "total": "71",
+          "max_idx": "71",
+          "cheat": "0",
+          "time": "40.9",
+          "x": "3647.33",
+          "y": "191.865",
+          "z": "440.031",
+          "area": "304",
+          "close_ticks": "0"
+        }
+      ],
+      "teleports": 0,
+      "stall_warns": 0,
+      "script_errors": [],
+      "door_opens": [
+        {
+          "kind": "start",
+          "why": "ready",
+          "t": "0"
+        },
+        {
+          "kind": "end",
+          "why": "approach_bot0",
+          "t": "30.8"
+        }
+      ],
+      "close_events": 0,
+      "load_seen": true,
+      "error": null
+    },
+    "r672_highrise_c1_baseline": {
+      "note": "R672 已通过基线，仅作同模板对照",
+      "done_kv": {
+        "ok": "1",
+        "reason": "reached_safehouse",
+        "reached": "71",
+        "total": "71",
+        "max_idx": "71",
+        "cheat": "0",
+        "infected_killed": "0",
+        "time": "45.2",
+        "x": "3638.32",
+        "y": "185.429",
+        "z": "440.031",
+        "area": "304",
+        "doors": "start:state=2,locked=0,opened=1",
+        "state": "2,locked=0,opened=1"
+      },
+      "ok": true,
+      "driver_elapsed_sec": 63.5
+    },
+    "three_bot_stress": [
+      {
+        "file": "D:\\L4D2_Work\\_r673_work\\logs\\walk_r673_city_c1_b3_attempt1.json",
+        "note": "非正式首跑：目标 1 但探针收集未限流，实际驱动 3 BOT（最坏同时起步）",
+        "map": "city_c1",
+        "bots_target": 1,
+        "stagger": null,
+        "ready": true,
+        "ready_kv": {
+          "t": "0",
+          "nav": "6603",
+          "total_wp": "71",
+          "target_bots": "1",
+          "bots_found": "3",
+          "host_in_list": "1",
+          "players": "4"
+        },
+        "done_kv": {
+          "ok": "0",
+          "reason": "bot_failed",
+          "bots": "3",
+          "reached_min": "66",
+          "total": "71",
+          "cheat": "0",
+          "time": "73.1",
+          "infected_killed": "0",
+          "min_pair": "0",
+          "min_pair_after3": "13.9423",
+          "min_pair_meta": "a=0,b=1,t=0.1",
+          "close_events": "15",
+          "close_ticks": "44",
+          "doors": "start:state=2,locked=0,opened=1",
+          "state": "2,locked=0,opened=1"
+        },
+        "ok": false,
+        "driver_elapsed_sec": 93.6,
+        "per_bot": {
+          "0": {
+            "wp_reach_count": 71,
+            "max_idx": 70,
+            "door_start_t": 1.4,
+            "door_end_t": 34.5
+          },
+          "1": {
+            "wp_reach_count": 69,
+            "max_idx": 68,
+            "door_start_t": 1.7,
+            "door_end_t": 37.8
+          },
+          "2": {
+            "wp_reach_count": 66,
+            "max_idx": 65,
+            "door_start_t": 2.4,
+            "door_end_t": null
+          }
+        },
+        "goal_enters": [
+          {
+            "bot": "0",
+            "t": "37.6",
+            "x": "3648.21",
+            "y": "142.403",
+            "z": "440.031",
+            "y_over_door": "207.603",
+            "dist_goal": "79.8258",
+            "inside": "1",
+            "near": "1"
+          }
+        ],
+        "bot_done": [
+          {
+            "bot": "0",
+            "ok": "1",
+            "reason": "reached_safehouse",
+            "reached": "71",
+            "total": "71",
+            "max_idx": "71",
+            "cheat": "0",
+            "time": "39.1",
+            "x": "3660.36",
+            "y": "187.631",
+            "z": "440.031",
+            "area": "304",
+            "close_ticks": "44"
+          },
+          {
+            "bot": "1",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "69",
+            "total": "71",
+            "max_idx": "69",
+            "cheat": "0",
+            "time": "73",
+            "x": "3649.91",
+            "y": "-89.2312",
+            "z": "420.031",
+            "area": "13914",
+            "close_ticks": "44"
+          },
+          {
+            "bot": "2",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "66",
+            "total": "71",
+            "max_idx": "66",
+            "cheat": "0",
+            "time": "73.1",
+            "x": "3630.14",
+            "y": "-121.487",
+            "z": "420.031",
+            "area": "13914",
+            "close_ticks": "44"
+          }
+        ],
+        "teleports": 0,
+        "stall_warns": 2,
+        "script_errors": [],
+        "door_opens": [
+          {
+            "kind": "start",
+            "why": "ready",
+            "t": "0"
+          },
+          {
+            "kind": "end",
+            "why": "approach_bot0",
+            "t": "31"
+          }
+        ],
+        "close_events": 15,
+        "load_seen": true,
+        "error": null
+      },
+      {
+        "file": "D:\\L4D2_Work\\_r673_work\\logs\\walk_r673_city_c1_b3_v2.json",
+        "note": "3 BOT 同时起步，未加周期解锁/开门",
+        "map": "city_c1",
+        "bots_target": 3,
+        "stagger": null,
+        "ready": true,
+        "ready_kv": {
+          "t": "0",
+          "nav": "6603",
+          "total_wp": "71",
+          "target_bots": "3",
+          "bots_found": "3",
+          "host_in_list": "1",
+          "players": "4"
+        },
+        "done_kv": {
+          "ok": "0",
+          "reason": "bot_failed",
+          "bots": "3",
+          "reached_min": "67",
+          "total": "71",
+          "cheat": "0",
+          "time": "73.6",
+          "infected_killed": "0",
+          "min_pair": "0",
+          "min_pair_after3": "20.0034",
+          "min_pair_meta": "a=0,b=1,t=0.1",
+          "close_events": "20",
+          "close_ticks": "62",
+          "doors": "start:state=2,locked=0,opened=1",
+          "state": "2,locked=0,opened=1"
+        },
+        "ok": false,
+        "driver_elapsed_sec": 92.4,
+        "per_bot": {
+          "0": {
+            "wp_reach_count": 71,
+            "max_idx": 70,
+            "door_start_t": 1.7,
+            "door_end_t": 36.6
+          },
+          "1": {
+            "wp_reach_count": 67,
+            "max_idx": 66,
+            "door_start_t": 2.7,
+            "door_end_t": null
+          },
+          "2": {
+            "wp_reach_count": 67,
+            "max_idx": 66,
+            "door_start_t": 2.3,
+            "door_end_t": null
+          }
+        },
+        "goal_enters": [
+          {
+            "bot": "0",
+            "t": "38.5",
+            "x": "3659.78",
+            "y": "152.669",
+            "z": "440.031",
+            "y_over_door": "217.869",
+            "dist_goal": "64.7911",
+            "inside": "1",
+            "near": "1"
+          }
+        ],
+        "bot_done": [
+          {
+            "bot": "0",
+            "ok": "1",
+            "reason": "reached_safehouse",
+            "reached": "71",
+            "total": "71",
+            "max_idx": "71",
+            "cheat": "0",
+            "time": "40",
+            "x": "3661.06",
+            "y": "199.484",
+            "z": "440.031",
+            "area": "304",
+            "close_ticks": "62"
+          },
+          {
+            "bot": "2",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "67",
+            "total": "71",
+            "max_idx": "67",
+            "cheat": "0",
+            "time": "73.1",
+            "x": "3687.46",
+            "y": "-137.951",
+            "z": "420.031",
+            "area": "462",
+            "close_ticks": "62"
+          },
+          {
+            "bot": "1",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "67",
+            "total": "71",
+            "max_idx": "67",
+            "cheat": "0",
+            "time": "73.6",
+            "x": "3703.62",
+            "y": "-92.6173",
+            "z": "430.031",
+            "area": "12650",
+            "close_ticks": "62"
+          }
+        ],
+        "teleports": 0,
+        "stall_warns": 2,
+        "script_errors": [],
+        "door_opens": [
+          {
+            "kind": "start",
+            "why": "ready",
+            "t": "0"
+          },
+          {
+            "kind": "end",
+            "why": "approach_bot0",
+            "t": "31"
+          }
+        ],
+        "close_events": 20,
+        "load_seen": true,
+        "error": null
+      },
+      {
+        "file": "D:\\L4D2_Work\\_r673_work\\logs\\walk_r673_city_c1_b3_v3_same_start.json",
+        "note": "3 BOT 同时起步，周期解锁+Open，最终门线判据",
+        "map": "city_c1",
+        "bots_target": 3,
+        "stagger": null,
+        "ready": true,
+        "ready_kv": {
+          "t": "0",
+          "nav": "6603",
+          "total_wp": "71",
+          "target_bots": "3",
+          "bots_found": "3",
+          "host_in_list": "1",
+          "players": "4"
+        },
+        "done_kv": {
+          "ok": "0",
+          "reason": "bot_failed",
+          "bots": "3",
+          "reached_min": "67",
+          "total": "71",
+          "cheat": "0",
+          "time": "73.1",
+          "infected_killed": "0",
+          "min_pair": "0",
+          "min_pair_after3": "6.15645",
+          "min_pair_meta": "a=0,b=1,t=0.1",
+          "close_events": "11",
+          "close_ticks": "37",
+          "doors": "start:state=2,locked=0,opened=1",
+          "state": "2,locked=0,opened=1"
+        },
+        "ok": false,
+        "driver_elapsed_sec": 91.3,
+        "per_bot": {
+          "0": {
+            "wp_reach_count": 71,
+            "max_idx": 70,
+            "door_start_t": 1.7,
+            "door_end_t": 36.1
+          },
+          "1": {
+            "wp_reach_count": 67,
+            "max_idx": 66,
+            "door_start_t": 2.7,
+            "door_end_t": null
+          },
+          "2": {
+            "wp_reach_count": 67,
+            "max_idx": 66,
+            "door_start_t": 2.3,
+            "door_end_t": null
+          }
+        },
+        "goal_enters": [
+          {
+            "bot": "0",
+            "t": "37.9",
+            "x": "3649.57",
+            "y": "163.979",
+            "z": "440.031",
+            "y_over_door": "229.179",
+            "dist_goal": "62.7096",
+            "inside": "1",
+            "near": "1"
+          }
+        ],
+        "bot_done": [
+          {
+            "bot": "0",
+            "ok": "1",
+            "reason": "reached_safehouse",
+            "reached": "71",
+            "total": "71",
+            "max_idx": "71",
+            "cheat": "0",
+            "time": "39.4",
+            "x": "3656.7",
+            "y": "202.83",
+            "z": "440.031",
+            "area": "304",
+            "close_ticks": "37"
+          },
+          {
+            "bot": "1",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "67",
+            "total": "71",
+            "max_idx": "67",
+            "cheat": "0",
+            "time": "73.1",
+            "x": "3649.91",
+            "y": "-110.613",
+            "z": "420.031",
+            "area": "13914",
+            "close_ticks": "37"
+          },
+          {
+            "bot": "2",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "67",
+            "total": "71",
+            "max_idx": "67",
+            "cheat": "0",
+            "time": "73.1",
+            "x": "3698.24",
+            "y": "-164.84",
+            "z": "420.031",
+            "area": "462",
+            "close_ticks": "37"
+          }
+        ],
+        "teleports": 0,
+        "stall_warns": 2,
+        "script_errors": [],
+        "door_opens": [
+          {
+            "kind": "start",
+            "why": "ready",
+            "t": "0"
+          },
+          {
+            "kind": "end",
+            "why": "approach_bot0",
+            "t": "30.5"
+          }
+        ],
+        "close_events": 11,
+        "load_seen": true,
+        "error": null
+      },
+      {
+        "file": "D:\\L4D2_Work\\_r673_work\\logs\\walk_r673_city_c1_b3_s4.json",
+        "note": "3 BOT 错峰参数 4s（实测尾随 BOT 仍被 AI 跟随提前带走，实际仍接近同时到达）",
+        "map": "city_c1",
+        "bots_target": 3,
+        "stagger": 4.0,
+        "ready": true,
+        "ready_kv": {
+          "t": "0",
+          "nav": "6603",
+          "total_wp": "71",
+          "target_bots": "3",
+          "bots_found": "3",
+          "host_in_list": "1",
+          "players": "4"
+        },
+        "done_kv": {
+          "ok": "0",
+          "reason": "bot_failed",
+          "bots": "3",
+          "reached_min": "67",
+          "total": "71",
+          "cheat": "0",
+          "time": "73",
+          "infected_killed": "0",
+          "min_pair": "0",
+          "min_pair_after3": "9.21554",
+          "min_pair_meta": "a=0,b=1,t=0.1",
+          "close_events": "15",
+          "close_ticks": "50",
+          "doors": "start:state=2,locked=0,opened=1",
+          "state": "2,locked=0,opened=1"
+        },
+        "ok": false,
+        "driver_elapsed_sec": 91.6,
+        "per_bot": {
+          "0": {
+            "wp_reach_count": 71,
+            "max_idx": 70,
+            "door_start_t": 1.7,
+            "door_end_t": 35.9
+          },
+          "1": {
+            "wp_reach_count": 69,
+            "max_idx": 68,
+            "door_start_t": 2.7,
+            "door_end_t": 37.5
+          },
+          "2": {
+            "wp_reach_count": 67,
+            "max_idx": 66,
+            "door_start_t": 2.3,
+            "door_end_t": null
+          }
+        },
+        "goal_enters": [
+          {
+            "bot": "0",
+            "t": "37.4",
+            "x": "3645",
+            "y": "149.25",
+            "z": "440.031",
+            "y_over_door": "214.45",
+            "dist_goal": "76.4857",
+            "inside": "1",
+            "near": "1"
+          }
+        ],
+        "bot_done": [
+          {
+            "bot": "0",
+            "ok": "1",
+            "reason": "reached_safehouse",
+            "reached": "71",
+            "total": "71",
+            "max_idx": "71",
+            "cheat": "0",
+            "time": "38.9",
+            "x": "3638.49",
+            "y": "188.209",
+            "z": "440.031",
+            "area": "304",
+            "close_ticks": "50"
+          },
+          {
+            "bot": "1",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "69",
+            "total": "71",
+            "max_idx": "69",
+            "cheat": "0",
+            "time": "72.6",
+            "x": "3700.92",
+            "y": "-29.274",
+            "z": "440.031",
+            "area": "1598",
+            "close_ticks": "50"
+          },
+          {
+            "bot": "2",
+            "ok": "0",
+            "reason": "stall",
+            "reached": "67",
+            "total": "71",
+            "max_idx": "67",
+            "cheat": "0",
+            "time": "73",
+            "x": "3657.99",
+            "y": "-156.162",
+            "z": "420.031",
+            "area": "462",
+            "close_ticks": "50"
+          }
+        ],
+        "teleports": 0,
+        "stall_warns": 2,
+        "script_errors": [],
+        "door_opens": [
+          {
+            "kind": "start",
+            "why": "ready",
+            "t": "0"
+          },
+          {
+            "kind": "end",
+            "why": "approach_bot0",
+            "t": "30.9"
+          }
+        ],
+        "close_events": 15,
+        "load_seen": true,
+        "error": null
+      }
+    ],
+    "three_bot_verdict": "FAIL（1/3 完成）：4 次 3 BOT 尝试均只有领跑 BOT0 走完 71/71，BOT1/2 在终点安全屋门廊/墙角卡住 35s 判 stall；门保持 state=2/locked=0/opened=1，无传送、无脚本错误。结论：探针 CommandABot 单目标点+尾随碰撞在终点转角形成拥堵瓶颈，同时说明终点门前/内墙转角对多 BOT 容错差，需后续改进探针或局部加宽/清障。",
+    "confidence_single": 9.2,
+    "confidence_congestion_threshold": 6.8
+  },
+  "learning": {
+    "source_report": "D:\\L4D2_Work\\_r673_study\\R673_学习报告_NAV假边与走图扩面.md",
+    "source_bytes": 39979,
+    "source_sha256": "ff6bc099dd27e87333515aefd438fc44f577d22377fba247b7c00981d37ec467",
+    "repo_report": "D:\\L4D2_Work\\repo\\reports\\r673_study_nav_fake_edges.md",
+    "repo_bytes": 40025,
+    "repo_sha256": "01b7ef3a2fddb916e73655a783c4465a48c71d03f8c6ba90039dc622fc9108c9",
+    "note": "只读学习线 o_000Ss1HrLcK 完成；中文报告已清洗本机用户路径后复制入 repo reports；来源清单与复算脚本留在 _r673_study，未改仓库状态。"
+  },
+  "limits": [
+    "1500u vs 2000u visibility 对导演刷怪/幸存者 Bot 选点的实际玩法影响未做 A/B 实测（信心 6.5/10）。",
+    "area642 入度=0 的 z531 平顶平台现实可达性/设计意图未实机目检（信心 6.0/10）。",
+    "3 BOT 拥堵阈值无历史基线（信心 6.8/10）；本轮压力失败混合了探针 CommandABot 局部绕障局限与真实转角瓶颈，未改地图几何。",
+    "单 BOT city_c1 走图只验证导航主路线/两扇门，不验证机关、电梯、补给拾取（那些由 R672 覆盖）。"
+  ]
+}
