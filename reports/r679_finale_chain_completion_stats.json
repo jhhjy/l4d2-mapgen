@@ -1,0 +1,797 @@
+{
+  "round": "R679",
+  "date": "2026-12-29",
+  "title": "c3 官方终局链正式链路烘焙/VPK 与真实玩法验证（真实 +USE / 四波两坦克 / BOT 入环 / G4 直连 / 离图 / 碰撞走图）",
+  "mode": "自动巡航（本机 Windows，本地提交不 push）",
+  "result": {
+    "all_ok": true,
+    "static_audit_all_ok": true,
+    "checks_total": 132,
+    "checks_pass": 132,
+    "flow_probes_ok": 4,
+    "flow_probes_total": 4,
+    "collision_walk_ok": true,
+    "vpk_audit_all_ok": true,
+    "final_packages_all_ok": true,
+    "bake_all_ok": true,
+    "navgen_all_ok": true,
+    "privacy_all_ok": true
+  },
+  "code_changes": {
+    "head_before": "bad27733448aef9cf44e7c17d7b3fca747cd7f0e",
+    "tracked_files": [
+      {
+        "added": "53",
+        "removed": "19",
+        "path": "tool/coord2map.mjs"
+      }
+    ]
+  },
+  "artifacts": {
+    "maps": {
+      "city_c1": {
+        "kind": "checkpoint",
+        "all_ok": true,
+        "checks_pass": 17,
+        "checks_total": 17,
+        "vmf_bytes": 11432008,
+        "vmf_sha256": "bb90eaeee6979e790ca3d031e8871d512a8a31df683954f66e57a138144e70b3",
+        "bsp_bytes": 66651348,
+        "bsp_sha256": "95e8d5fbe349246a341bd5139d6ee9ec78644ac467feda508fc881293285fe0a",
+        "nav_bytes": 16244186,
+        "nav_sha256": "0a76fc284dd2155546e00feebaaa927601c1dfacd036755f40fc42880d698324",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 6585,
+        "nav_main_share": 0.941838,
+        "counts": {
+          "info_changelevel": 1,
+          "info_landmark": 3,
+          "func_nav_attribute_region": 4,
+          "prop_door_rotating_checkpoint": 2,
+          "trigger_multiple": 0,
+          "game_end": 0,
+          "point_servercommand": 0,
+          "env_cubemap": 0
+        },
+        "nav_geo": {
+          "start_cp_areas": 35,
+          "start_ps_areas": 35,
+          "end_cp_areas": 8,
+          "start_xy": [
+            -1133.86,
+            -496.58
+          ],
+          "end_xy": [
+            3695.38,
+            126.8
+          ]
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "2048",
+          "8192"
+        ]
+      },
+      "city_c2": {
+        "kind": "checkpoint",
+        "all_ok": true,
+        "checks_pass": 17,
+        "checks_total": 17,
+        "vmf_bytes": 10775571,
+        "vmf_sha256": "21f7263c6e4a68efa0a94d7d4cd0db577a6823bc71eabddb26e0c58e98a7e521",
+        "bsp_bytes": 63042680,
+        "bsp_sha256": "9ccaa7e199c05df9a9003a9c13b139ab89fce1c1caaf72d7a816db16f884fe2c",
+        "nav_bytes": 30892010,
+        "nav_sha256": "237f41e0dc23108cf226fe022a58a87907bd86bf553c8765f81d776483d12e92",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 8752,
+        "nav_main_share": 0.954639,
+        "counts": {
+          "info_changelevel": 1,
+          "info_landmark": 3,
+          "func_nav_attribute_region": 4,
+          "prop_door_rotating_checkpoint": 2,
+          "trigger_multiple": 0,
+          "game_end": 0,
+          "point_servercommand": 0,
+          "env_cubemap": 0
+        },
+        "nav_geo": {
+          "start_cp_areas": 59,
+          "start_ps_areas": 59,
+          "end_cp_areas": 13,
+          "start_xy": [
+            -852.23,
+            -1554.5
+          ],
+          "end_xy": [
+            3765.03,
+            3890.09
+          ]
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "2048",
+          "8192"
+        ]
+      },
+      "city_c3": {
+        "kind": "finale_c3",
+        "all_ok": true,
+        "checks_pass": 32,
+        "checks_total": 32,
+        "vmf_bytes": 12651753,
+        "vmf_sha256": "d6be4ce50438896836d9cea4fc39e2cf126e4b88b13dc5dcc96f6f64fa8eb491",
+        "bsp_bytes": 55031004,
+        "bsp_sha256": "3cf333637ccfc2537126eacffaa5c72306f60ee224d5363f17dacaab3e2788d6",
+        "nav_bytes": 20000463,
+        "nav_sha256": "867cb8ecf9b2c1f5f2a8dc4a8cbd0930b7944dea1ea9af772ca48b926fcc01ec",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 6955,
+        "nav_main_share": 0.950971,
+        "counts": {
+          "trigger_finale": 1,
+          "func_nav_attribute_region": 4,
+          "info_survivor_position": 8,
+          "logic_auto": 2,
+          "logic_relay": 4,
+          "trigger_multiple": 1,
+          "prop_dynamic": 1,
+          "env_outtro_stats": 1,
+          "info_changelevel": 0
+        },
+        "nav_geo": {
+          "finale_0x40_count": 243,
+          "finale_main_id": 14,
+          "finale_region_xy": [
+            3746.41,
+            2109.11,
+            4886.41,
+            3909.11
+          ],
+          "finale_overlap_checkpoint_count": 0,
+          "end_room_checkpoint_count": 0,
+          "end_room_nomobs_count": 0,
+          "start_0x880_count": 3,
+          "start_xy": [
+            -1086.9,
+            -1508.75
+          ],
+          "rescue_0x8000_count": 9,
+          "rescue_0x8000_inner_count": 9,
+          "end_xy": [
+            4646.41,
+            3009.11
+          ],
+          "bfs_hops": 0,
+          "bfs_seen": 278
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "64",
+          "32768"
+        ]
+      },
+      "highrise_c1": {
+        "kind": "checkpoint",
+        "all_ok": true,
+        "checks_pass": 17,
+        "checks_total": 17,
+        "vmf_bytes": 11432028,
+        "vmf_sha256": "c7c60467783706ca8f747d03e448572d9d44ab3a8793e0741fcc85702cca118a",
+        "bsp_bytes": 66653684,
+        "bsp_sha256": "a41344c4df5ca86ca8a0acabafb1309cf91ccdf8b2add7aeaf7dc47a3b4b2a5b",
+        "nav_bytes": 16239831,
+        "nav_sha256": "a74590e4b1c90905dfeb7f5e3411037621d6f91177d63b518e8297bdb966c9e9",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 6585,
+        "nav_main_share": 0.941838,
+        "counts": {
+          "info_changelevel": 1,
+          "info_landmark": 3,
+          "func_nav_attribute_region": 4,
+          "prop_door_rotating_checkpoint": 2,
+          "trigger_multiple": 0,
+          "game_end": 0,
+          "point_servercommand": 0,
+          "env_cubemap": 0
+        },
+        "nav_geo": {
+          "start_cp_areas": 35,
+          "start_ps_areas": 35,
+          "end_cp_areas": 8,
+          "start_xy": [
+            -1133.86,
+            -496.58
+          ],
+          "end_xy": [
+            3695.38,
+            126.8
+          ]
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "2048",
+          "8192"
+        ]
+      },
+      "highrise_c2": {
+        "kind": "checkpoint",
+        "all_ok": true,
+        "checks_pass": 17,
+        "checks_total": 17,
+        "vmf_bytes": 10775591,
+        "vmf_sha256": "e7abfda609efcf9a6ce058e058a7286a4aaa58a2193b606ac1fdbb981e2ee323",
+        "bsp_bytes": 63045004,
+        "bsp_sha256": "82a0df1eb6cbb31a53d77b116eb07907eadf4abeef43f30ef8bdb7a164ee8f40",
+        "nav_bytes": 30897280,
+        "nav_sha256": "894f089b2249efb83b3d273a4f443f836047761c100f61841b60357b25c5f327",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 8752,
+        "nav_main_share": 0.954639,
+        "counts": {
+          "info_changelevel": 1,
+          "info_landmark": 3,
+          "func_nav_attribute_region": 4,
+          "prop_door_rotating_checkpoint": 2,
+          "trigger_multiple": 0,
+          "game_end": 0,
+          "point_servercommand": 0,
+          "env_cubemap": 0
+        },
+        "nav_geo": {
+          "start_cp_areas": 59,
+          "start_ps_areas": 59,
+          "end_cp_areas": 13,
+          "start_xy": [
+            -852.23,
+            -1554.5
+          ],
+          "end_xy": [
+            3765.03,
+            3890.09
+          ]
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "2048",
+          "8192"
+        ]
+      },
+      "highrise_c3": {
+        "kind": "finale_c3",
+        "all_ok": true,
+        "checks_pass": 32,
+        "checks_total": 32,
+        "vmf_bytes": 12651757,
+        "vmf_sha256": "b79e2cccab51541539532c551e827f3146de6c9e20c66569fba48248aaf4efb6",
+        "bsp_bytes": 55033240,
+        "bsp_sha256": "c10e6d772616f13d609bf62cdf08b3900c0f284744252d73ffe20acef19468b3",
+        "nav_bytes": 20000488,
+        "nav_sha256": "fcd90053f11db6c3809d99cffbe9b3dfebbe61a1f370dfe910bd2ac864fdcaef",
+        "nav_bsp_size_ok": true,
+        "nav_header_view_distance": 2000.0,
+        "nav_areas": 6955,
+        "nav_main_share": 0.950971,
+        "counts": {
+          "trigger_finale": 1,
+          "func_nav_attribute_region": 4,
+          "info_survivor_position": 8,
+          "logic_auto": 2,
+          "logic_relay": 4,
+          "trigger_multiple": 1,
+          "prop_dynamic": 1,
+          "env_outtro_stats": 1,
+          "info_changelevel": 0
+        },
+        "nav_geo": {
+          "finale_0x40_count": 243,
+          "finale_main_id": 14,
+          "finale_region_xy": [
+            3746.41,
+            2109.11,
+            4886.41,
+            3909.11
+          ],
+          "finale_overlap_checkpoint_count": 0,
+          "end_room_checkpoint_count": 0,
+          "end_room_nomobs_count": 0,
+          "start_0x880_count": 3,
+          "start_xy": [
+            -1086.9,
+            -1508.75
+          ],
+          "rescue_0x8000_count": 9,
+          "rescue_0x8000_inner_count": 9,
+          "end_xy": [
+            4646.41,
+            3009.11
+          ],
+          "bfs_hops": 0,
+          "bfs_seen": 278
+        },
+        "attr_flags": [
+          "2176",
+          "8192",
+          "64",
+          "32768"
+        ]
+      }
+    },
+    "bake": {
+      "timestamp": "20261229_182548",
+      "all_ok": true,
+      "maps": [
+        {
+          "map": "city_c3",
+          "prebake_bytes": 35187424,
+          "baked_bytes": 55031004,
+          "load_ok": true,
+          "f7_seen": true,
+          "sample_16_seen": true,
+          "ok": true,
+          "seconds": 53.4,
+          "console_has_error": false
+        },
+        {
+          "map": "highrise_c3",
+          "prebake_bytes": 35189652,
+          "baked_bytes": 55033240,
+          "load_ok": true,
+          "f7_seen": true,
+          "sample_16_seen": true,
+          "ok": true,
+          "seconds": 51.4,
+          "console_has_error": false
+        }
+      ],
+      "residual_process": []
+    },
+    "vpks": [
+      {
+        "type": "highrise",
+        "vpk": "D:\\L4D2_Work\\_r679_work\\out_r679\\highrise\\highrise_campaign.vpk",
+        "bytes": 475719228,
+        "sha256": "5aa2fc16f2d72a6b0350a97cf238165028d4f64b284ce3bc4b5695c12d9eabff",
+        "entries": 150,
+        "bsp_entries": [
+          "maps/highrise_c3.bsp:55033240",
+          "maps/highrise_c2.bsp:63045004",
+          "maps/highrise_c1.bsp:66653684",
+          "maps/credits.bsp:1398632"
+        ],
+        "nav_entries": [
+          "maps/highrise_c3.nav:20000488",
+          "maps/highrise_c2.nav:30897280",
+          "maps/highrise_c1.nav:16239831"
+        ],
+        "issues": [],
+        "ok": true
+      },
+      {
+        "type": "city",
+        "vpk": "D:\\L4D2_Work\\_r679_work\\out_r679\\city\\city_campaign.vpk",
+        "bytes": 475711324,
+        "sha256": "74b53d3a3e37c54741783af8e819d88dd8709be3b55d3ff2312f78f64104d77a",
+        "entries": 150,
+        "bsp_entries": [
+          "maps/credits.bsp:1398632",
+          "maps/city_c3.bsp:55031004",
+          "maps/city_c2.bsp:63042680",
+          "maps/city_c1.bsp:66651348"
+        ],
+        "nav_entries": [
+          "maps/city_c3.nav:20000463",
+          "maps/city_c2.nav:30892010",
+          "maps/city_c1.nav:16244186"
+        ],
+        "issues": [],
+        "ok": true
+      }
+    ],
+    "final_packages_update": {
+      "timestamp": "2026-12-29T19:21:37",
+      "old": {
+        "city": {
+          "backup": "D:\\L4D2_Work\\_r679_work\\original\\city_campaign_r678.vpk",
+          "bytes": 475714484,
+          "sha256": "a538c24bea58a19db4865fc6240dca9fabdb4e61f031f5de06639e3c75d483c6"
+        },
+        "highrise": {
+          "backup": "D:\\L4D2_Work\\_r679_work\\original\\highrise_campaign_r678.vpk",
+          "bytes": 475722363,
+          "sha256": "8af305aa0ca4695b0205fb7d1e2b82bbb43633b8a112821c3bd18cd3abb7a8c8"
+        }
+      },
+      "new": {
+        "city": {
+          "bytes": 475711324,
+          "sha256": "74b53d3a3e37c54741783af8e819d88dd8709be3b55d3ff2312f78f64104d77a"
+        },
+        "highrise": {
+          "bytes": 475719228,
+          "sha256": "5aa2fc16f2d72a6b0350a97cf238165028d4f64b284ce3bc4b5695c12d9eabff"
+        }
+      },
+      "sums_entries": 9,
+      "mismatch": [],
+      "all_ok": true
+    }
+  },
+  "probes": {
+    "finale_flow": {
+      "city_c3": {
+        "ok": true,
+        "reason": "finale_full_gameplay_ok",
+        "mode": "normal",
+        "elapsed_sec": 207.0,
+        "real_use_ok": true,
+        "real_use_line": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+        "wave_spawn_count": 4,
+        "tank_seen_count": 2,
+        "vehicle_ready": true,
+        "vehicle_dt": 68.0,
+        "waves_logged": 4.0,
+        "max_infected": 32.0,
+        "bots_in_ring": true,
+        "bots_in_ring_line": "[R679] BOTS_IN_RING t=7 inside=3/3 bots=0:4399,2822,463:3988:d=218:ring=1:dead=0:incap=0|1:4474,2780,463:895:d=296:ring=1:dead=0:incap=0|2:4348,3121,463:894:d=128:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+        "bots_in_ring_dt": 7.0,
+        "ring_inside": 3,
+        "ring_total": 3,
+        "premature_board": false,
+        "board_triggered": true,
+        "board_pos_line": "[R679] BOARD_POS active_saved=4 abandoned_left=0 team=0:dead=false,incap=false,hp=100,buf=96.696,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=false,hp=100,buf=96.696,pos=4286,2800,487:1172,ring=1,room=0|2:dead=false,incap=false,hp=100,buf=96.696,pos=4412,3120,467:894,ring=1,room=0|3:dead=false,incap=false,hp=100,buf=96.696,pos=4392,2960,467:1353,ring=1,room=0",
+        "board_active_saved": 4,
+        "board_abandoned_left": 0,
+        "edge_setup_dead_ok": false,
+        "edge_setup_incap_ok": false,
+        "finale_won": true,
+        "finale_won_line": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+        "outro_tick_count": 41,
+        "outro_last_t": 85,
+        "outro_timeout": false,
+        "director_start_exit_logged": true,
+        "director_finish_exit_logged": true,
+        "disconnect_to_lobby_logged": false,
+        "outro_disconnected": true,
+        "script_errors": [],
+        "key_lines": {
+          "ready": "[R679] READY mode=normal nav=6955 players=4 bots=3 dir={inf=0,inprog=0,vready=0,won=0,allin=0,outro=-1,pend=0,cnt=30,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2} flow={room=8739,truck=8739,start=0,max=8739} goalArea{(200,T,T)=-1,(200,F,T)=12652,(200,T,F)=-1,(500,T,T)=895,getNav=3985}",
+          "armed": "[R679] REAL_USE_ARMED host_area=189 bots=3 allin=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2}",
+          "use_ok": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "tanks": [
+            "[R679] TANK_SEEN idx=1 t=30 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0",
+            "[R679] TANK_SEEN idx=2 t=66 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0"
+          ],
+          "waves": [
+            "[R679] WAVE_SPAWN idx=1 pend=44 t=3 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=44,cnt=6,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=2 pend=46 t=18 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=3 pend=46 t=37 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=4 pend=42 t=53 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=42,cnt=8,combat=0,tankin=0}"
+          ],
+          "vehicle_ready": "[R679] VEHICLE_READY dt=68 tanks=2 waves=4 max_infected=32 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4} flow={room=8739,truck=8739,start=0,max=8739} ra=api_na goalArea{(200,T,T)=3985,(200,F,T)=3985,(200,T,F)=3985,(500,T,T)=3985,getNav=3985}",
+          "bots_in_ring": "[R679] BOTS_IN_RING t=7 inside=3/3 bots=0:4399,2822,463:3988:d=218:ring=1:dead=0:incap=0|1:4474,2780,463:895:d=296:ring=1:dead=0:incap=0|2:4348,3121,463:894:d=128:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "host_enter": "[R679] HOST_ENTER_RING host=4392,3060,463:894 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "board_triggered": "[R679] BOARD_TRIGGERED t=0 dir={inf=1,inprog=1,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+          "board_pos": "[R679] BOARD_POS active_saved=4 abandoned_left=0 team=0:dead=false,incap=false,hp=100,buf=96.696,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=false,hp=100,buf=96.696,pos=4286,2800,487:1172,ring=1,room=0|2:dead=false,incap=false,hp=100,buf=96.696,pos=4412,3120,467:894,ring=1,room=0|3:dead=false,incap=false,hp=100,buf=96.696,pos=4392,2960,467:1353,ring=1,room=0",
+          "edge_setup": "",
+          "won": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+          "outro_last": "[R679] OUTRO_TICK t=85 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=73.017,pos=4392,3060,467:894|1:dead=false,incap=false,hp=100,buf=73.017,pos=4286,2800,613:12663|2:dead=false,incap=false,hp=100,buf=73.017,pos=4412,3120,467:894|3:dead=false,incap=false,hp=100,buf=73.017,pos=4392,2960,467:1353",
+          "last_info": "[R679] OUTRO_TICK t=85 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=73.017,pos=4392,3060,467:894|1:dead=false,incap=false,hp=100,buf=73.017,pos=4286,2800,613:12663|2:dead=false,incap=false,hp=100,buf=73.017,pos=4412,3120,467:894|3:dead=false,incap=false,hp=100,buf=73.017,pos=4392,2960,467:1353"
+        },
+        "console_counts": {
+          "outtro_stats_done": 0,
+          "director_start_exit": 1,
+          "director_finish_exit": 1,
+          "disconnect_to_lobby": 0,
+          "script_error": 0,
+          "failed_to_compile_script": 0,
+          "most_gross_danger": 0,
+          "failed_to_find_checkpoint": 0
+        }
+      },
+      "city_c3_edge": {
+        "ok": true,
+        "reason": "finale_full_gameplay_ok",
+        "mode": "edge",
+        "elapsed_sec": 206.6,
+        "real_use_ok": true,
+        "real_use_line": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+        "wave_spawn_count": 4,
+        "tank_seen_count": 2,
+        "vehicle_ready": true,
+        "vehicle_dt": 70.0,
+        "waves_logged": 4.0,
+        "max_infected": 32.0,
+        "bots_in_ring": true,
+        "bots_in_ring_line": "[R679] BOTS_IN_RING t=4 inside=1/1 bots=0:4551,2925,483:189:d=277:ring=0:dead=0:incap=1|1:4462,2773,463:895:d=294:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+        "bots_in_ring_dt": 4.0,
+        "ring_inside": 1,
+        "ring_total": 1,
+        "premature_board": false,
+        "board_triggered": true,
+        "board_pos_line": "[R679] BOARD_POS active_saved=2 abandoned_left=2 team=0:dead=false,incap=false,hp=100,buf=97.542,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=true,hp=285,buf=0,pos=4551,2925,483:189,ring=0,room=1|2:dead=false,incap=false,hp=100,buf=97.542,pos=4412,3120,467:894,ring=1,room=0|dead_ent:dead=0,gone=1,room0=1,ok=1",
+        "board_active_saved": 2,
+        "board_abandoned_left": 2,
+        "edge_setup_dead_ok": true,
+        "edge_setup_incap_ok": true,
+        "finale_won": true,
+        "finale_won_line": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+        "outro_tick_count": 40,
+        "outro_last_t": 83,
+        "outro_timeout": false,
+        "director_start_exit_logged": true,
+        "director_finish_exit_logged": true,
+        "disconnect_to_lobby_logged": false,
+        "outro_disconnected": true,
+        "script_errors": [],
+        "key_lines": {
+          "ready": "[R679] READY mode=edge nav=6955 players=4 bots=3 dir={inf=0,inprog=0,vready=0,won=0,allin=0,outro=-1,pend=0,cnt=30,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2} flow={room=8739,truck=8739,start=0,max=8739} goalArea{(200,T,T)=-1,(200,F,T)=12652,(200,T,F)=-1,(500,T,T)=895,getNav=3985}",
+          "armed": "[R679] REAL_USE_ARMED host_area=189 bots=3 allin=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2}",
+          "use_ok": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "tanks": [
+            "[R679] TANK_SEEN idx=1 t=34 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0",
+            "[R679] TANK_SEEN idx=2 t=68 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0"
+          ],
+          "waves": [
+            "[R679] WAVE_SPAWN idx=1 pend=42 t=3 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=42,cnt=8,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=2 pend=38 t=21 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=38,cnt=12,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=3 pend=38 t=41 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=38,cnt=12,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=4 pend=46 t=56 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}"
+          ],
+          "vehicle_ready": "[R679] VEHICLE_READY dt=70 tanks=2 waves=4 max_infected=32 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4} flow={room=8739,truck=8739,start=0,max=8739} ra=api_na goalArea{(200,T,T)=3985,(200,F,T)=3985,(200,T,F)=3985,(500,T,T)=3985,getNav=3985}",
+          "bots_in_ring": "[R679] BOTS_IN_RING t=4 inside=1/1 bots=0:4551,2925,483:189:d=277:ring=0:dead=0:incap=1|1:4462,2773,463:895:d=294:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "host_enter": "[R679] HOST_ENTER_RING host=4392,3060,463:894 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "board_triggered": "[R679] BOARD_TRIGGERED t=0 dir={inf=1,inprog=1,vready=0,won=0,allin=1,outro=-1,pend=26,cnt=12,combat=0,tankin=0}",
+          "board_pos": "[R679] BOARD_POS active_saved=2 abandoned_left=2 team=0:dead=false,incap=false,hp=100,buf=97.542,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=true,hp=285,buf=0,pos=4551,2925,483:189,ring=0,room=1|2:dead=false,incap=false,hp=100,buf=97.542,pos=4412,3120,467:894,ring=1,room=0|dead_ent:dead=0,gone=1,room0=1,ok=1",
+          "edge_setup": "[R679] EDGE_SETUP dead_dead=false dead_gone=1 dead_room0=true incap_dead=false incap_incap=true dead_ok=1 incap_ok=1 team=0:dead=false,incap=false,hp=100,buf=98.721,pos=4598,3009,483:189|1:dead=false,incap=true,hp=297,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=98.721,pos=4570,2964,483:189",
+          "won": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+          "outro_last": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=74.43,pos=4392,3060,575:894|1:dead=false,incap=true,hp=279,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=74.43,pos=4412,3120,521:894",
+          "last_info": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=74.43,pos=4392,3060,575:894|1:dead=false,incap=true,hp=279,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=74.43,pos=4412,3120,521:894"
+        },
+        "console_counts": {
+          "outtro_stats_done": 0,
+          "director_start_exit": 1,
+          "director_finish_exit": 1,
+          "disconnect_to_lobby": 0,
+          "script_error": 0,
+          "failed_to_compile_script": 0,
+          "most_gross_danger": 0,
+          "failed_to_find_checkpoint": 0
+        }
+      },
+      "highrise_c3": {
+        "ok": true,
+        "reason": "finale_full_gameplay_ok",
+        "mode": "normal",
+        "elapsed_sec": 204.4,
+        "real_use_ok": true,
+        "real_use_line": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+        "wave_spawn_count": 4,
+        "tank_seen_count": 2,
+        "vehicle_ready": true,
+        "vehicle_dt": 68.0,
+        "waves_logged": 4.0,
+        "max_infected": 32.0,
+        "bots_in_ring": true,
+        "bots_in_ring_line": "[R679] BOTS_IN_RING t=6 inside=3/3 bots=0:4364,3109,463:894:d=126:ring=1:dead=0:incap=0|1:4470,2772,463:895:d=299:ring=1:dead=0:incap=0|2:4385,2976,463:1353:d=103:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+        "bots_in_ring_dt": 6.0,
+        "ring_inside": 3,
+        "ring_total": 3,
+        "premature_board": false,
+        "board_triggered": true,
+        "board_pos_line": "[R679] BOARD_POS active_saved=4 abandoned_left=0 team=0:dead=false,incap=false,hp=100,buf=97.02,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=false,hp=100,buf=97.02,pos=4412,3120,467:894,ring=1,room=0|2:dead=false,incap=false,hp=100,buf=97.02,pos=4392,2960,467:1353,ring=1,room=0|3:dead=false,incap=false,hp=100,buf=97.02,pos=4286,2800,487:1172,ring=1,room=0",
+        "board_active_saved": 4,
+        "board_abandoned_left": 0,
+        "edge_setup_dead_ok": false,
+        "edge_setup_incap_ok": false,
+        "finale_won": true,
+        "finale_won_line": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+        "outro_tick_count": 40,
+        "outro_last_t": 83,
+        "outro_timeout": false,
+        "director_start_exit_logged": true,
+        "director_finish_exit_logged": true,
+        "disconnect_to_lobby_logged": false,
+        "outro_disconnected": true,
+        "script_errors": [],
+        "key_lines": {
+          "ready": "[R679] READY mode=normal nav=6955 players=4 bots=3 dir={inf=0,inprog=0,vready=0,won=0,allin=0,outro=-1,pend=0,cnt=30,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2} flow={room=8739,truck=8739,start=0,max=8739} goalArea{(200,T,T)=-1,(200,F,T)=12652,(200,T,F)=-1,(500,T,T)=895,getNav=3985}",
+          "armed": "[R679] REAL_USE_ARMED host_area=189 bots=3 allin=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2}",
+          "use_ok": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "tanks": [
+            "[R679] TANK_SEEN idx=1 t=32 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0",
+            "[R679] TANK_SEEN idx=2 t=67 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0"
+          ],
+          "waves": [
+            "[R679] WAVE_SPAWN idx=1 pend=46 t=4 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=2 pend=46 t=20 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=3 pend=38 t=39 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=38,cnt=12,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=4 pend=42 t=54 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=42,cnt=8,combat=0,tankin=0}"
+          ],
+          "vehicle_ready": "[R679] VEHICLE_READY dt=68 tanks=2 waves=4 max_infected=32 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4} flow={room=8739,truck=8739,start=0,max=8739} ra=api_na goalArea{(200,T,T)=3985,(200,F,T)=3985,(200,T,F)=3985,(500,T,T)=3985,getNav=3985}",
+          "bots_in_ring": "[R679] BOTS_IN_RING t=6 inside=3/3 bots=0:4364,3109,463:894:d=126:ring=1:dead=0:incap=0|1:4470,2772,463:895:d=299:ring=1:dead=0:incap=0|2:4385,2976,463:1353:d=103:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "host_enter": "[R679] HOST_ENTER_RING host=4392,3060,463:894 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "board_triggered": "[R679] BOARD_TRIGGERED t=0 dir={inf=1,inprog=1,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "board_pos": "[R679] BOARD_POS active_saved=4 abandoned_left=0 team=0:dead=false,incap=false,hp=100,buf=97.02,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=false,hp=100,buf=97.02,pos=4412,3120,467:894,ring=1,room=0|2:dead=false,incap=false,hp=100,buf=97.02,pos=4392,2960,467:1353,ring=1,room=0|3:dead=false,incap=false,hp=100,buf=97.02,pos=4286,2800,487:1172,ring=1,room=0",
+          "edge_setup": "",
+          "won": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+          "outro_last": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=73.908,pos=4392,3060,467:894|1:dead=false,incap=false,hp=100,buf=73.908,pos=4412,3120,467:894|2:dead=false,incap=false,hp=100,buf=73.908,pos=4392,2960,467:1353|3:dead=false,incap=false,hp=100,buf=73.908,pos=4286,2800,595:12663",
+          "last_info": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=73.908,pos=4392,3060,467:894|1:dead=false,incap=false,hp=100,buf=73.908,pos=4412,3120,467:894|2:dead=false,incap=false,hp=100,buf=73.908,pos=4392,2960,467:1353|3:dead=false,incap=false,hp=100,buf=73.908,pos=4286,2800,595:12663"
+        },
+        "console_counts": {
+          "outtro_stats_done": 0,
+          "director_start_exit": 1,
+          "director_finish_exit": 1,
+          "disconnect_to_lobby": 0,
+          "script_error": 0,
+          "failed_to_compile_script": 0,
+          "most_gross_danger": 0,
+          "failed_to_find_checkpoint": 0
+        }
+      },
+      "highrise_c3_edge": {
+        "ok": true,
+        "reason": "finale_full_gameplay_ok",
+        "mode": "edge",
+        "elapsed_sec": 206.7,
+        "real_use_ok": true,
+        "real_use_line": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+        "wave_spawn_count": 4,
+        "tank_seen_count": 2,
+        "vehicle_ready": true,
+        "vehicle_dt": 70.0,
+        "waves_logged": 4.0,
+        "max_infected": 32.0,
+        "bots_in_ring": true,
+        "bots_in_ring_line": "[R679] BOTS_IN_RING t=4 inside=1/1 bots=0:4551,2925,483:189:d=277:ring=0:dead=0:incap=1|1:4462,2765,463:895:d=300:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+        "bots_in_ring_dt": 4.0,
+        "ring_inside": 1,
+        "ring_total": 1,
+        "premature_board": false,
+        "board_triggered": true,
+        "board_pos_line": "[R679] BOARD_POS active_saved=2 abandoned_left=2 team=0:dead=false,incap=false,hp=100,buf=97.479,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=true,hp=285,buf=0,pos=4551,2925,483:189,ring=0,room=1|2:dead=false,incap=false,hp=100,buf=97.479,pos=4412,3120,467:894,ring=1,room=0|dead_ent:dead=0,gone=1,room0=1,ok=1",
+        "board_active_saved": 2,
+        "board_abandoned_left": 2,
+        "edge_setup_dead_ok": true,
+        "edge_setup_incap_ok": true,
+        "finale_won": true,
+        "finale_won_line": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+        "outro_tick_count": 40,
+        "outro_last_t": 83,
+        "outro_timeout": false,
+        "director_start_exit_logged": true,
+        "director_finish_exit_logged": true,
+        "disconnect_to_lobby_logged": false,
+        "outro_disconnected": true,
+        "script_errors": [],
+        "key_lines": {
+          "ready": "[R679] READY mode=edge nav=6955 players=4 bots=3 dir={inf=0,inprog=0,vready=0,won=0,allin=0,outro=-1,pend=0,cnt=30,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2} flow={room=8739,truck=8739,start=0,max=8739} goalArea{(200,T,T)=-1,(200,F,T)=12652,(200,T,F)=-1,(500,T,T)=895,getNav=3985}",
+          "armed": "[R679] REAL_USE_ARMED host_area=189 bots=3 allin=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=2}",
+          "use_ok": "[R679] REAL_USE_OK dt=1 dir={inf=0,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "tanks": [
+            "[R679] TANK_SEEN idx=1 t=32 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0",
+            "[R679] TANK_SEEN idx=2 t=68 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} infected=0 tank_entities=1 tankin=0"
+          ],
+          "waves": [
+            "[R679] WAVE_SPAWN idx=1 pend=46 t=4 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=2 pend=38 t=20 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=38,cnt=12,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=3 pend=46 t=39 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=46,cnt=4,combat=0,tankin=0}",
+            "[R679] WAVE_SPAWN idx=4 pend=38 t=55 dir={inf=1,inprog=0,vready=0,won=0,allin=1,outro=-1,pend=38,cnt=12,combat=0,tankin=0}"
+          ],
+          "vehicle_ready": "[R679] VEHICLE_READY dt=70 tanks=2 waves=4 max_infected=32 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4} flow={room=8739,truck=8739,start=0,max=8739} ra=api_na goalArea{(200,T,T)=3985,(200,F,T)=3985,(200,T,F)=3985,(500,T,T)=3985,getNav=3985}",
+          "bots_in_ring": "[R679] BOTS_IN_RING t=4 inside=1/1 bots=0:4551,2925,483:189:d=277:ring=0:dead=0:incap=1|1:4462,2765,463:895:d=300:ring=1:dead=0:incap=0 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "host_enter": "[R679] HOST_ENTER_RING host=4392,3060,463:894 dir={inf=1,inprog=0,vready=1,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0} veh={truck=4286,3009,486,tc=1,tg_dis=?,tg_state=4}",
+          "board_triggered": "[R679] BOARD_TRIGGERED t=0 dir={inf=1,inprog=1,vready=0,won=0,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=0}",
+          "board_pos": "[R679] BOARD_POS active_saved=2 abandoned_left=2 team=0:dead=false,incap=false,hp=100,buf=97.479,pos=4392,3060,467:894,ring=1,room=0|1:dead=false,incap=true,hp=285,buf=0,pos=4551,2925,483:189,ring=0,room=1|2:dead=false,incap=false,hp=100,buf=97.479,pos=4412,3120,467:894,ring=1,room=0|dead_ent:dead=0,gone=1,room0=1,ok=1",
+          "edge_setup": "[R679] EDGE_SETUP dead_dead=false dead_gone=1 dead_room0=true incap_dead=false incap_incap=true dead_ok=1 incap_ok=1 team=0:dead=false,incap=false,hp=100,buf=98.721,pos=4598,3009,483:189|1:dead=false,incap=true,hp=297,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=98.721,pos=4571,2968,483:189",
+          "won": "[R679] FINALE_WON t=2 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1}",
+          "outro_last": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=74.439,pos=4392,3060,575:894|1:dead=false,incap=true,hp=279,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=74.439,pos=4412,3120,539:894",
+          "last_info": "[R679] OUTRO_TICK t=83 dir={inf=1,inprog=0,vready=0,won=1,allin=1,outro=-1,pend=0,cnt=0,combat=0,tankin=1} team=0:dead=false,incap=false,hp=100,buf=74.439,pos=4392,3060,575:894|1:dead=false,incap=true,hp=279,buf=0,pos=4551,2925,483:189|2:dead=false,incap=false,hp=100,buf=74.439,pos=4412,3120,539:894"
+        },
+        "console_counts": {
+          "outtro_stats_done": 0,
+          "director_start_exit": 1,
+          "director_finish_exit": 1,
+          "disconnect_to_lobby": 0,
+          "script_error": 0,
+          "failed_to_compile_script": 0,
+          "most_gross_danger": 0,
+          "failed_to_find_checkpoint": 0
+        }
+      }
+    },
+    "collision_walk": {
+      "ok": true,
+      "reason": "human_collision_walk_ok",
+      "elapsed_sec": 31.3,
+      "ready_seen": true,
+      "foreground_ok": true,
+      "mouse_yaw_slope": -0.187,
+      "target_waypoint_reached": 4,
+      "walk_ok_line": "[R679W] WALK_OK t=9 pos=4449,2765,463 area=14296 dist_target=334 ring=1",
+      "walk_timeout_line": "",
+      "fall_line": "",
+      "final_state": [
+        4468.0,
+        2753.0,
+        463.0,
+        895,
+        146.479,
+        0,
+        8
+      ],
+      "trace_points": 9,
+      "trace_first": {
+        "t": 0.0,
+        "pos": [
+          4625,
+          3000,
+          492
+        ],
+        "area": 189,
+        "yaw": -22.4,
+        "wp": 0,
+        "err": -63.2,
+        "dx": 337
+      },
+      "trace_last": {
+        "t": 4.22,
+        "pos": [
+          4493,
+          2738,
+          463
+        ],
+        "area": 895,
+        "yaw": 147.5,
+        "wp": 4,
+        "err": -1.2,
+        "dx": 6
+      },
+      "script_errors": []
+    }
+  },
+  "study": {
+    "origin": "D:\\L4D2_Work\\_r679_study",
+    "delivered": {
+      "r679_study_finale_chain.md": {
+        "bytes": 4824,
+        "sha256": "c3e5ead42b80b3093c872696b04b0228696f8daad2f6bac97339a564d604fb72"
+      }
+    }
+  },
+  "privacy_scan": {
+    "all_ok": true,
+    "files": [
+      "tool\\coord2map.mjs",
+      "reports\\r679_finale_chain_completion.md",
+      "reports\\r679_finale_chain_completion_stats.json",
+      "reports\\r679_study_finale_chain.md"
+    ],
+    "hits": 0
+  },
+  "confidence_scores": {
+    "static_audit_six_maps": "9.5/10（六图逐实体 + NAV 解析，含新救援区全环内检查）",
+    "normal_probe_city_highrise": "8.5/10（真实 +USE、四波两坦克、BOT 自行入环、G4 直连与 outtro 离图均有控制台证据）",
+    "edge_probe_city_highrise": "8.0/10（脚本制造倒地/死亡样本并核对 G4 只保留存活者，非真人自然倒地）",
+    "collision_walk_city": "7.5/10（真实 W 键+鼠标闭环走图 city_c3；highrise 未走图）",
+    "overall": "8.5/10"
+  },
+  "limitations": [
+    "BOT 入环与 G4 直连由注入的 logic_script 探针驱动/观测，主机为真实按键 +USE 与真实移动，BOT 非真人队友。",
+    "边缘模式（倒地/死亡）由脚本 point_hurt 制造样本并核对保存/遗留人数，不等同真人自然战斗减员。",
+    "碰撞走图仅 city_c3 采用真实 W 键+鼠标走图；highrise_c3 以相同生成器与静态审计覆盖，未重复碰撞走图。",
+    "outtro 离图由 console.log 的 Director::StartScenarioExit/FinishScenarioExit/outtro_stats_done 与日志静默判据确认（listen server，未人工目检统计画面）。"
+  ],
+  "generated_at": "2026-12-29T19:22:44"
+}

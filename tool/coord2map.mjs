@@ -7545,19 +7545,31 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         //   否则原盒顶面 440.0 低于 nav 行走面 440.03125，Extent::IsOverlapping 判假，只能刷到门口少量区。
         const _clAttrRaise = Boolean(opt.checkpointChangelevel) && (!isRescue || _clHasNext);
         const _clAttrTop = _clAttrRaise ? z0 + 24 + 64 : z0 + 24;
+        // 【R679 终局玩法修复】非海岛终局关改走官方 trigger_finale 链后，终点屋（终局屋）不能再打
+        //   NO_MOBS(0x2000)/CHECKPOINT(0x800)：ZombieManager::AccumulateSpawnAreaCollection
+        //   会对带 NO_MOBS 的 nav area 直接跳过（zombiemanager.cpp:3513-3526），CHECKPOINT 也会
+        //   在流距离阈值内被剔除（3529），两者与 SPAWN_FINALE(0x40) 重叠会让 m_finaleSpawnSet
+        //   变成空集 —— R679 实机正是卡在 pend=50/cnt=0、无首波无 Tank。起点安全屋仍是上一关
+        //   落点/出生点，不受影响；海岛灯塔旧链不在此列，保持原属性区不动。
+        const _officialFinaleShed = isRescue && opt.finaleRescue === true && !opt.island;
         // 【R678 推广】起点安全屋按官方 deadline 口径同时打 PLAYER_START(0x80)|CHECKPOINT(0x800)
         // = 2176（合并进同一区域，避免两个重叠 attr 区互相覆盖）；终点安全屋仍只打 CHECKPOINT(0x800)。
         // 仅在官方检查点模式下生效，旧链/未开启主题保持原 spawnflags=2048 不变。
         const _clRoomAttrFlags = (opt.checkpointChangelevel && !isRescue) ? (2048 | 128) : 2048;
-        doc.brushEntity("func_nav_attribute_region", {
-          targetname: "attr_checkpoint_room",
-          spawnflags: String(_clRoomAttrFlags),
-        }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
-        // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
-        doc.brushEntity("func_nav_attribute_region", {
-          targetname: "attr_nomobs_room",
-          spawnflags: "8192",
-        }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
+        if (!_officialFinaleShed) {
+          doc.brushEntity("func_nav_attribute_region", {
+            targetname: "attr_checkpoint_room",
+            spawnflags: String(_clRoomAttrFlags),
+          }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
+          // NO_MOBS 区：照官方大量出现的 spawnflags=8192(0x2000) 实测值抄，包住出生/安全屋地面。
+          doc.brushEntity("func_nav_attribute_region", {
+            targetname: "attr_nomobs_room",
+            spawnflags: "8192",
+          }, [sx - half, sy - half, z0, sx + half, sy + half, _clAttrTop], "TOOLS/TOOLSNODRAW");
+        } else {
+          // 终局关终点屋只保留 SPAWN_FINALE 区（见下方 attr_finale_room），并记账便于静态审计。
+          stats.officialFinaleShedNoNomobs = (stats.officialFinaleShedNoNomobs || 0) + 1;
+        }
         // 【裁定47 系统修复】checkpoint 门三件：铰链 origin 落门洞侧缘铰链脚（不再放房间中心）
         // + 官方字段集（spawnflags 8192 / distance 90 / hardware 1 / speed 200 /
         // disableshadows 1 / rendercolor / axis）+ func_detail 门套刷。
@@ -8392,25 +8404,43 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           origin: `${r2(ex)} ${r2(ey)} ${r2(_finFloorTop + 36)}`,
           rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
         });
-        // 2) SPAWN_FINALE(0x40) 导航属性区：整座终点安全屋地面刷 0x40；顶面 z0+88 与 R676
-        //    检查点区同法，确保严格高于 nav 行走面角点 z（PostLoad 的 ApplyNavAttributes 会
-        //    用 Extent::IsOverlapping 判重叠，顶面贴平会因 0.03125 差值漏刷）。
+        // 2) SPAWN_FINALE(0x40) 导航属性区：
+        //    【R679 实机修复】旧版只包终点屋 400×400（顶面 z0+88），实测该盒内只有 3 个 nav area
+        //    且全在终局屋室内：ZombieManager::AccumulateSpawnAreaCollection 会用
+        //    IsCompletelyVisibleToSurvivorTeam 过滤掉幸存者站屋内完全可见且未雾化的区
+        //    （zombiemanager.cpp:3585-3593），m_finaleSpawnSet 为空 → 官方首波永远无法生成。
+        //    现在把 0x40 区扩成“终局屋 + 西/北/南各 900u 街面及周边走廊”（东侧只留 240u 防出图），
+        //    高 600u 覆盖 463/483/501/574 等街面层；SPAWN_RESCUE_VEHICLE(0x8000) 的 35 个
+        //    卡车区 nav area 仍会被 CollateNavAreas 排除（zombiemanager.cpp:1042），其余被墙体/
+        //    拐角遮挡的街面与走廊成为合法刷怪点；同时 AreAllSurvivorsInFinaleArea 仅把终局屋
+        //    及近邻 900u 视作终局区，不会把全图都算成终局区。顶面高度仍严格高于 nav 角点 z。
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_finale_room",
           spawnflags: "64",
-        }, [ex - 200, ey - 200, _finZ0, ex + 200, ey + 200, _finZ0 + 88], "TOOLS/TOOLSNODRAW");
+        }, [ex - 900, ey - 900, _finZ0, ex + 240, ey + 900, _finZ0 + 600], "TOOLS/TOOLSNODRAW");
         stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
+        stats.finaleSpawnRegion = {
+          minX: Number(r2(ex - 900)), minY: Number(r2(ey - 900)), minZ: Number(r2(_finZ0)),
+          maxX: Number(r2(ex + 240)), maxY: Number(r2(ey + 900)), maxZ: Number(r2(_finZ0 + 600)),
+        };
         // 2.5) 【R677 学习线缺口 G1 补位】SPAWN_RESCUE_VEHICLE(0x8000) 导航属性区：
         //    TerrorNavMesh::GetRescueVehicleArea() 依赖该位定位撤离载具；缺此位时 BOT 不会把
         //    静止卡车前的登车环带当作逃生目的地（探针是瞬移塞进环带所以此前未暴露）。
         //    区域 x 半宽收到 180（东界 4466.41）刻意不碰终局屋 area189（西界 4475）：实机发现
         //    现版 server.dll 对该输入按赋值处理，若与 attr_finale_room 重叠会把 0x40 覆盖成 0x8000，
         //    导致全员站屋内仍被 AreAllSurvivorsInFinaleArea 判假（v5 首测 ForceFinaleStart 失效根因）。
-        //    区域与 TruckCheck 同平面（y±245），顶面只到 floorTop+6（489），只刷 463/483 行走地面。
+        //    【R679 终局实测根因修复】旧区域顶面到 floorTop+6（489）且 xy 与 TruckCheck 环带同宽：
+        //    CFuncNavAttributeRegion 按 nav area 的整体 AABB 判重叠，导致两类“中心不在登车环带内”的
+        //    area 也被打上 0x8000：(a) 卡车上方 483→501 的斜坡/车顶区（如 12653/12637），使其成为
+        //    rescue 子图深处的 dead-end 支路，GetRescueVehicleArea() 在实机选中了车顶区，BOT 只能沿
+        //    72 跳屋顶绕行路线走而无法登车；(b) 环带边缘的大块街面 area（如 699/895/13041/1271/1272），
+        //    其中心在 TruckCheck 之外，若被选中 BOT 会在环外停住。现将顶面压到 floorTop-1（482，
+        //    低于所有 483 起步的斜坡区），并把 xy 内缩到 [tx-176, tx+154]×[ty-233, ty+211]，
+        //    保证只有 z=463 平地救援区、且所有中心都在 TruckCheck 环带内，BOT 可从终点屋直达登车。
         doc.brushEntity("func_nav_attribute_region", {
           targetname: "attr_rescue_vehicle",
           spawnflags: "32768",
-        }, [tx - 180, ty - 245, _finFloorTop - 36, tx + 180, ty + 245, _finFloorTop + 6], "TOOLS/TOOLSNODRAW");
+        }, [tx - 176, ty - 233, _finFloorTop - 36, tx + 154, ty + 211, _finFloorTop - 1], "TOOLS/TOOLSNODRAW");
         stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
         // 3) 撤离开始继电器：主任清完终局波次后向 trigger_finale 发 FinaleEscapeStarted，
         //    由 trigger_finale 的 FinaleEscapeStarted 输出启动本继电器。
@@ -8465,12 +8495,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           targetname: "TruckCheck", StartDisabled: "1", spawnflags: "1", wait: "1",
           entireteam: "2", allowincap: "0", allowghost: "0",
         }, [tx - 190, ty - 245, _finFloorTop - 36, tx + 190, ty + 245, _finFloorTop + 128], trigMat, [
+          // 【R679 G4 直连裁定】ForceSurvivorPositions 由 TruckCheck 直接发给 FinaleTrigger：
+          //   finaletrigger.h:159-175 规定 inputdata.pCaller 为 CBaseTrigger 时，只收集
+          //   GetTouchingEntities() 里存活的幸存者，反映真实登车顺序；旧链路经 FinaleBoardRelay
+          //   转发时 pCaller=logic_relay，源码回退为 SurvivorCollector 全队收集，会把环带外
+          //   倒地/掉队者也算作“已登车”。FinaleBoardRelay 仍保留，只负责延迟结算与统计滚动。
+          ["OnEntireTeamStartTouch", "FinaleTrigger", "FinaleEscapeForceSurvivorPositions", "", "0", "-1"],
           ["OnEntireTeamStartTouch", "FinaleBoardRelay", "Trigger"],
         ]);
         stats.finaleEntities.trigger_multiple++;
-        // 6) 登车结算继电器：按官方链路写 trigger_finale 三个输入；ForceSurvivorPositions
-        //    直接由 relay 发（pCaller=relay 时源码回退为收集全队存活者，刚好覆盖 entireteam）；
-        //    2.5s 后发 FinaleEscapeFinished，主任执行 OnFinaleEscapeFinished → 置胜。
+        // 6) 登车结算继电器：只负责 2.5s 后发 FinaleEscapeFinished（主任 OnFinaleEscapeFinished → 置胜）
+        //    与 12.5s 后发 OuttroStats.RollStatsCrawl；ForceSurvivorPositions 已按 G4 上移到 TruckCheck 直连。
         //    【R677 学习线缺口 G2 补位】coop 模式 ShouldShowCredits() 为真，OnFinaleEscapeFinished
         //    不会自动 StartScenarioExit；必须由 env_outtro_stats 发 RollStatsCrawl，玩家看完统计
         //    滚动后客户端回 outtro_stats_done → 服务端 StartScenarioExit → 2s 后离图回大厅。
@@ -8483,7 +8518,6 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         doc.entity("logic_relay", {
           targetname: "FinaleBoardRelay",
         }, [
-          ["OnTrigger", "FinaleTrigger", "FinaleEscapeForceSurvivorPositions", "", "0", "-1"],
           ["OnTrigger", "FinaleTrigger", "FinaleEscapeFinished", "", "2.5", "-1"],
           ["OnTrigger", "OuttroStats", "RollStatsCrawl", "", "12.5", "-1"],
         ]);
