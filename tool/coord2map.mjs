@@ -8205,12 +8205,12 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const tz = _isIslandBoat ? (_dock.z + 22) : H(tx, ty);
       // 非海岛才铺 path_track；日志里也会引用节点数，所以这里先给出 0/6。
       const nodes = _isIslandBoat ? 0 : 6;
-      // 1) 无线电：trigger_finale（救援关主实体）+ 可见模型
-      // 【修正 2026-11-22】trigger_finale 在这里是笔刷实体，但引擎把它当 CBaseAnimating，
-      // 加载时拿 brush model *4 当 studio model，直接崩在
-      // "Setting CBaseAnimating to non-studio model *4 (type:1)"。
-      // 改用普通 trigger_multiple：仍然由玩家进入电台范围启动救援，
-      // 连接 FinaleRelay / 幸存者位置控制不变；不再让引擎碰 trigger_finale 的模型路径。
+      // 【R677】只有海岛灯塔救援老路径继续用 enter 触发的 trigger_multiple；
+      // 城市/高楼非海岛救援关改走下面的官方 trigger_finale 点实体链路。
+      if (_useLhFinale || _isIslandBoat) {
+      // 1) 无线电：海岛灯塔沿用旧 trigger_multiple（官方 trigger_finale 笔刷误解已澄清：
+      //    trigger_finale 是带 studio 模型的点实体，不能做成笔刷，否则引擎会把 brush model *4
+      //    当 studio model 导致 Crash；城市/高楼新链改用带 hamradio 模型的点实体）。
       // 【R618 收口】灯塔室内净直径约 136u，触发盒收窄到 ±46u，避免穿出墙体误触。
       const _finaleTrigHalf = _useLhFinale ? 46 : 96;
       const _finaleTrigH = _useLhFinale ? 108 : 128;
@@ -8220,8 +8220,6 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         spawnflags: "1",
       }, [ex - _finaleTrigHalf, ey - _finaleTrigHalf, ez, ex + _finaleTrigHalf, ey + _finaleTrigHalf, ez + _finaleTrigH], trigMat, [
         ["OnTrigger", "FinaleRelay", "Trigger"],
-        ["OnTrigger", "SurvivorPosForce", "Trigger"],
-        ["OnTrigger", "SurvivorPosRelease", "Trigger", "", "0.01"],
       ]);
       stats.finaleEntities.trigger_multiple++;
       doc.entity("prop_dynamic", {
@@ -8229,7 +8227,7 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 2)}`,
         angles: "0 0 0", solid: "6",
       });
-      // 4.5) 救援交互高亮 + 分点出生控制（第12批 P0-4）
+      // 4.5) 救援交互高亮
       // 【R618 实测修正】灯塔室内空间只有内径 148u，scale=2.5 的 glow01 精灵在近距离会铺满整个视野
       // 把电台遮成一片白雾；室内改由 90 亮度暖灯照明，不再生成这颗大光晕精灵。
       if (!_useLhFinale) {
@@ -8239,21 +8237,15 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
         });
       }
-      doc.entity("logic_relay", { targetname: "SurvivorPosForce" }, [
-        ["OnTrigger", "MapDirector", "ForceSurvivorPositions"],
-      ]);
-      doc.entity("logic_relay", { targetname: "SurvivorPosRelease" }, [
-        ["OnTrigger", "MapDirector", "ReleaseSurvivorPositions", "", "0.01"],
-      ]);
-      stats.finaleEntities.logic_relay += 2;
-      // 2) 触发后：载具出现 + 前进 + 封路；海岛船已在码头停好，只开放登船触发。
+      // 【R677 死接线清理】删除历史上指向不存在实体 MapDirector 的 SurvivorPosForce /
+      // SurvivorPosRelease 两个 logic_relay 与对应 OnTrigger 输出；全仓从未生成 MapDirector，
+      // 这两个继电器只会空转，官方 trigger_finale 链路也不需要它们。
+      // 2) 触发后：海岛船已在码头停好，只开放登船触发（旧灯塔卡车分支同步移除封路死接线）。
       const _finaleRelayOut = [];
       if (!_isIslandBoat) {
         _finaleRelayOut.push(["OnTrigger", "TruckProp", "Enable"]);
         _finaleRelayOut.push(["OnTrigger", "TruckCheck", "Enable"]);
         _finaleRelayOut.push(["OnTrigger", "TruckEngine", "Start"]);
-        _finaleRelayOut.push(["OnTrigger", "ReturnBlock", "SolidityOn"]);
-        _finaleRelayOut.push(["OnTrigger", "ReturnNav", "Enable"]);
       } else {
         // 【R618 收口】旧版把 1408×1408 的 ReturnBlock 套在灯塔四周，一旦触发会把
         // 玩家连同码头一起罩进实心刷子。海岛船路线不需要封路，只开放码头终点检测。
@@ -8322,16 +8314,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         ["OnStartTouch", "FinaleRelay2", "Trigger"],
       ]);
       stats.finaleEntities.trigger_multiple++;
-      // 6) 封路（固体开关）+ 导航阻挡：仅非海岛载具撤离需要，海岛船路线不生成。
-      if (!_isIslandBoat) {
-        doc.brushEntity("func_brush", {
-          targetname: "ReturnBlock", solidity: "0", StartDisabled: "1",
-        }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], "TOOLS/TOOLSNODRAW");
-        stats.finaleEntities.func_brush++;
-        doc.brushEntity("func_nav_blocker", {
-          targetname: "ReturnNav", StartDisabled: "1", teamToBlock: "2",
-        }, [ex - 704, ey - 704, ez, ex + 704, ey + 704, ez + 160], trigMat);
-      }
+      // 6) 【R677 死接线清理】旧 ReturnBlock/ReturnNav（1408×1408 封路盒）已整段删除：
+      //    原输出 SolidityOn 在 FGD/源码都不存在、ReturnNav 的 Enable 也不是有效阻塞入口，
+      //    且盒子一旦真启用会把终点区封死；后续如确需封路必须缩小范围并改用有效输入。
       // 7) 结局：过场降级为直接结束（摄像头/淡出需要 point_viewcontrol，见回报说明）
       doc.entity("logic_relay", {
         targetname: "FinaleRelay2",
@@ -8355,6 +8340,163 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       log(_isIslandBoat
         ? `海岛救援关：灯塔室内无线电 trigger_multiple + 码头登船 trigger_multiple + game_end（无封路实体）`
         : `救援关：无线电 trigger_multiple + ${nodes} 个 path_track + trigger_multiple + 1 个 func_brush + 4 个 info_survivor_position`);
+      } else {
+        // 【R677】城市/高楼非海岛救援关升级官方 finale 链：
+        //   trigger_finale（studioprop 点实体，+USE 电台）→ 主任自动跑标准尸潮/坦克阶段 →
+        //   FinaleEscapeStarted 输出启动撤离车进场 → 司机停在终点屋旁并启用全体登车触发 →
+        //   FinaleEscapeVehicleReadyForSurvivors / FinaleEscapeForceSurvivorPositions /
+        //   FinaleEscapeFinished 走官方结算（StartScenarioExit），不再用 game_end 硬切。
+        // 与旧链的差异：删掉单触发 FinaleTrigger 笔刷、FinaleRelay2/game_end、ReturnBlock/ReturnNav、
+        // MapDirector 死接线；补 SPAWN_FINALE(0x40) 的 func_nav_attribute_region（整屋覆盖）；
+        // 车从车道远端开回终点屋旁（path01 远端 → path06 停车点），避免“车一叫就开走”的旧缺陷。
+        const _finZ0 = Math.floor(groundMin(ex, ey, 200, 200)) - 4;
+        const _finFloorTop = _finZ0 + 24;
+        // 1) 官方 trigger_finale 点实体：模型必须是真实 studio 电台（不再是笔刷 trigger_multiple）
+        doc.entity("trigger_finale", {
+          targetname: "FinaleTrigger",
+          model: "models/props/terror/hamradio.mdl",
+          origin: `${r2(ex)} ${r2(ey)} ${r2(_finFloorTop)}`,
+          angles: "0 0 0",
+          FirstUseDelay: "0",
+          UseDelay: "0",
+          type: "0",
+          VersusTravelCompletion: "0.2",
+          spawnflags: "0",
+          StartDisabled: "0",
+          disableshadows: "1",
+        }, [
+          ["FinaleEscapeStarted", "FinaleRelay", "Trigger"],
+        ]);
+        stats.finaleEntities.trigger_finale++;
+        stats.officialFinaleMode = 1;
+        stats.finaleMode = "official_trigger_finale";
+        doc.entity("env_glow", {
+          model: "sprites/glow01.vmt",
+          origin: `${r2(ex)} ${r2(ey)} ${r2(_finFloorTop + 36)}`,
+          rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
+        });
+        // 2) SPAWN_FINALE(0x40) 导航属性区：整座终点安全屋地面刷 0x40；顶面 z0+88 与 R676
+        //    检查点区同法，确保严格高于 nav 行走面角点 z（PostLoad 的 ApplyNavAttributes 会
+        //    用 Extent::IsOverlapping 判重叠，顶面贴平会因 0.03125 差值漏刷）。
+        doc.brushEntity("func_nav_attribute_region", {
+          targetname: "attr_finale_room",
+          spawnflags: "64",
+        }, [ex - 200, ey - 200, _finZ0, ex + 200, ey + 200, _finZ0 + 88], "TOOLS/TOOLSNODRAW");
+        stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
+        // 2.5) 【R677 学习线缺口 G1 补位】SPAWN_RESCUE_VEHICLE(0x8000) 导航属性区：
+        //    TerrorNavMesh::GetRescueVehicleArea() 依赖该位定位撤离载具；缺此位时 BOT 不会把
+        //    静止卡车前的登车环带当作逃生目的地（探针是瞬移塞进环带所以此前未暴露）。
+        //    区域 x 半宽收到 180（东界 4466.41）刻意不碰终局屋 area189（西界 4475）：实机发现
+        //    现版 server.dll 对该输入按赋值处理，若与 attr_finale_room 重叠会把 0x40 覆盖成 0x8000，
+        //    导致全员站屋内仍被 AreAllSurvivorsInFinaleArea 判假（v5 首测 ForceFinaleStart 失效根因）。
+        //    区域与 TruckCheck 同平面（y±245），顶面只到 floorTop+6（489），只刷 463/483 行走地面。
+        doc.brushEntity("func_nav_attribute_region", {
+          targetname: "attr_rescue_vehicle",
+          spawnflags: "32768",
+        }, [tx - 180, ty - 245, _finFloorTop - 36, tx + 180, ty + 245, _finFloorTop + 6], "TOOLS/TOOLSNODRAW");
+        stats.finaleEntities.func_nav_attribute_region = (stats.finaleEntities.func_nav_attribute_region || 0) + 1;
+        // 3) 撤离开始继电器：主任清完终局波次后向 trigger_finale 发 FinaleEscapeStarted，
+        //    由 trigger_finale 的 FinaleEscapeStarted 输出启动本继电器。
+        //    【R677 实测裁定】卡车改为在停车点常驻停放（不再用 func_train 从远端驶回）：
+        //    首轮探针证明旧反向车道穿过多层楼板、且 truck_nuke 长轴垂直行进方向，行驶中会被
+        //    玩家/几何阻挡并埋在 483 地板下 20u。按“质量优先”直接删除移动链，车辆从一开始就在
+        //    (tx,ty) 停车位可见可碰撞，FinaleEscapeStarted 后延迟 1s 通知官方“载具就绪”并开放登车。
+        doc.entity("logic_relay", {
+          targetname: "FinaleRelay",
+        }, [
+          ["OnTrigger", "FinaleTrigger", "FinaleEscapeVehicleReadyForSurvivors", "", "1.0", "-1"],
+          ["OnTrigger", "TruckCheck", "Enable", "", "1.0", "-1"],
+          // 【R677 第九轮实机修正】官方最终关（如 tutorial05）会在终局阶段删除出生站位点：
+          //   CDirector::OnForceSurvivorPositions 优先按 SurvivorName 匹配“强制站位”，若出生用的
+          //   survivor_start_1..4 仍存在，登车结算会把全员瞬移回出生屋（实测 PHASE_BOARD_HOLD
+          //   四人全在出生区 area158），而不是留在卡车旁。FinaleEscapeStarted 后立即 Kill
+          //   四个出生站位点，只留下本分支生成的无名终局站位，Order 1-4 才会被引擎选中。
+          ["OnTrigger", "survivor_start_1", "Kill", "", "0", "-1"],
+          ["OnTrigger", "survivor_start_2", "Kill", "", "0", "-1"],
+          ["OnTrigger", "survivor_start_3", "Kill", "", "0", "-1"],
+          ["OnTrigger", "survivor_start_4", "Kill", "", "0", "-1"],
+        ]);
+        stats.finaleEntities.logic_relay++;
+        // 3.5) 【R677 实测补位】func_nav_attribute_region 在部分旧 NAV 载入时序下未被
+        //    PostLoad 成功刷到 SPAWN_FINALE，导致全员已站进终局屋仍被判定“不在终局区”。
+        //    加一条 logic_auto 延迟 1s 再显式 ApplyNavAttributes（幂等 OR）：此时 NAV 已载入、
+        //    实体已激活，保证旧 NAV 也能在运行期拿到 0x40。
+        doc.entity("logic_auto", {}, [
+          ["OnMapSpawn", "attr_finale_room", "ApplyNavAttributes", "", "1.0", "-1"],
+        ]);
+        // 4) 常驻停放卡车：原点 z = 终点屋地板顶 + 3（车模 hull 最低点约 -2.8u，正好落在
+        //    483 地板上）；保留旧朝向 0 0 0（车身长轴沿 Y，停在停车位不挡终点屋东侧通道）。
+        const _truckZ = _finFloorTop + 3;
+        doc.entity("prop_dynamic", {
+          model: "models/props/de_nuke/truck_nuke.mdl",
+          targetname: "TruckProp",
+          origin: `${r2(tx)} ${r2(ty)} ${r2(_truckZ)}`, angles: "0 0 0",
+          disableshadows: "1", solid: "6",
+        });
+        stats.finaleRoute = {
+          mode: "static_parked_truck",
+          tx: Number(r2(tx)), ty: Number(r2(ty)),
+          truckZ: Number(r2(_truckZ)),
+          direction: "parked",
+        };
+        log(`官方终局链：静止卡车停在 (${Math.round(tx)},${Math.round(ty)},${Math.round(_truckZ)})，FinaleEscapeStarted 后 1s 宣告就绪并开放登车`);
+        // 5) 载具登车触发：以停车位为中心覆盖车身四周可站立环带（x±190、y±245、z
+        //    floorTop-36..floorTop+128 同时覆盖 483 主地面与 463 低地面）；entireteam=2 +
+        //    OnEntireTeamStartTouch，只有全部存活幸存者同时进入环带才触发；StartDisabled=1，
+        //    由 FinaleRelay 延迟 1s Enable。
+        doc.brushEntity("trigger_multiple", {
+          targetname: "TruckCheck", StartDisabled: "1", spawnflags: "1", wait: "1",
+          entireteam: "2", allowincap: "0", allowghost: "0",
+        }, [tx - 190, ty - 245, _finFloorTop - 36, tx + 190, ty + 245, _finFloorTop + 128], trigMat, [
+          ["OnEntireTeamStartTouch", "FinaleBoardRelay", "Trigger"],
+        ]);
+        stats.finaleEntities.trigger_multiple++;
+        // 6) 登车结算继电器：按官方链路写 trigger_finale 三个输入；ForceSurvivorPositions
+        //    直接由 relay 发（pCaller=relay 时源码回退为收集全队存活者，刚好覆盖 entireteam）；
+        //    2.5s 后发 FinaleEscapeFinished，主任执行 OnFinaleEscapeFinished → 置胜。
+        //    【R677 学习线缺口 G2 补位】coop 模式 ShouldShowCredits() 为真，OnFinaleEscapeFinished
+        //    不会自动 StartScenarioExit；必须由 env_outtro_stats 发 RollStatsCrawl，玩家看完统计
+        //    滚动后客户端回 outtro_stats_done → 服务端 StartScenarioExit → 2s 后离图回大厅。
+        //    延迟 12.5s = FinaleEscapeFinished(2.5s) 后再等 10s（对齐官方 Deadline2 的 10s 口径）。
+        doc.entity("env_outtro_stats", {
+          targetname: "OuttroStats",
+          origin: `${r2(ex)} ${r2(ey)} ${r2(_finFloorTop)}`,
+        });
+        stats.finaleEntities.env_outtro_stats = (stats.finaleEntities.env_outtro_stats || 0) + 1;
+        doc.entity("logic_relay", {
+          targetname: "FinaleBoardRelay",
+        }, [
+          ["OnTrigger", "FinaleTrigger", "FinaleEscapeForceSurvivorPositions", "", "0", "-1"],
+          ["OnTrigger", "FinaleTrigger", "FinaleEscapeFinished", "", "2.5", "-1"],
+          ["OnTrigger", "OuttroStats", "RollStatsCrawl", "", "12.5", "-1"],
+        ]);
+        stats.finaleEntities.logic_relay++;
+        // 7) 官方上车锁定位 ×4：分布在停车位四周、避开卡车碰撞体且各自落在实测有 NAV 的
+        //    地面上（南 463 / 东南 463 / 东北 463 / 北 483），面部朝向卡车中心；Order 1-4
+        //    供 CDirector::OnForceSurvivorPositions 按登车顺序分配。
+        //    R677 第三轮修正：原南侧 (tx,ty+221) 落在 REGION y≤3149 之外会被点实体
+        //    裁剪逻辑删除，故全部改用已核 NAV+REGION 的落点。
+        const _boardSpots = [
+          [tx + 106, ty + 51, 463],   // 东南 4392.41,3060.11（nav 1049）
+          [tx + 126, ty + 111, 463],  // 东南偏南 4412.41,3120.11（nav 1049）
+          [tx + 106, ty - 49, 463],   // 东北 4392.41,2960.11（nav 1353）
+          [tx, ty - 209, 483],        // 北侧 4286.41,2800.11（nav 1172）
+        ];
+        for (let i = 0; i < 4; i++) {
+          const [sx, sy, sz] = _boardSpots[i];
+          const yaw = Math.round((Math.atan2(ty - sy, tx - sx) * 180) / Math.PI + 360) % 360;
+          doc.entity("info_survivor_position", {
+            origin: `${r2(sx)} ${r2(sy)} ${r2(sz + 4)}`,
+            angles: `0 ${yaw} 0`,
+            Order: String(i + 1),
+          });
+          stats.finaleEntities.info_survivor_position++;
+        }
+        // 8) 【R677 死接线清理】本分支不再生成 ReturnBlock、ReturnNav、MapDirector 相关
+        //    SurvivorPosForce/Release、FinaleEnd(game_end)、FinaleRelay2；下方报告/测试会
+        //    用 VMF 静态审计断言这些实体在非海岛 city/highrise c3 中全部为 0。
+        log(`官方终局链：trigger_finale + SPAWN_FINALE区 + 静止卡车 + 全员登车 TruckCheck + info_survivor_position×4 + logic_auto补刷属性（无封路/无MapDirector/game_end）`);
+      }
     }
 
     // —— 规格实体：weapon×5 / ammo×3 / pill×2 / trigger_once×2 ——
