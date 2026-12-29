@@ -1077,6 +1077,18 @@ if _QUEST_VERT_ON:
         for _dj in range(max(0, _vj_min - 1), min(N - 1, _vj_max + 2)):
             _QUEST_VERT_AVOID.add((_di, _dj))
     _QUEST_VERT_AVOID.update(_QUEST_VERT_DECK)   # R621：3 格宽台面整体都算禁区，不只中轴±1
+    # 【R689】旧避让矩形按主路单列 ±1 生成，3 格宽台面/楼梯的侧列会漏出
+    #   （c1 台地侧列 (9,9) 与 c3 回字贴左墙侧列 (5,9) 均被地刺选中），
+    #   现按实际台面边界与两端楼梯范围再外扩一格，确保地刺/节奏地刺不压台阶。
+    if _QUEST_VERT_AXIS == "y":
+        _v_avoid_i0, _v_avoid_i1 = _vlo_i, _vhi_i
+        _v_avoid_j0, _v_avoid_j1 = _deck_j0, _deck_j1
+    else:
+        _v_avoid_i0, _v_avoid_i1 = _deck_i0, _deck_i1
+        _v_avoid_j0, _v_avoid_j1 = _vlo_j, _vhi_j
+    for _di in range(max(0, _v_avoid_i0 - 1), min(N - 1, _v_avoid_i1 + 1) + 1):
+        for _dj in range(max(0, _v_avoid_j0 - 1), min(N - 1, _v_avoid_j1 + 1) + 1):
+            _QUEST_VERT_AVOID.add((_di, _dj))
     _QUEST_VERT_BOUNDS = (_vx0, _vy0, _vx1, _vy1, _VDECK_Z)
     print(f"[vert] axis={_QUEST_VERT_AXIS} deckCells={len(_QUEST_VERT_DECK)} "
           f"run={_vr[0]}->{_vr[-1]} stairs={len(_QUEST_VERT_STAIRS)}")
@@ -3517,6 +3529,15 @@ if THEME == "city":
 # 电动地刺/高压地面：不再写死四个坐标，按主题数量从连通格里选，
 # 永远避开出生格、出口格和中央主线（避免"必经之路无解陷阱"）。
 TRAP_N = int(os.environ.get("MAZE_TRAPS_N", str(TCFG["traps"])))
+# 【R689】危险机关选址禁区：除既有配给架/台地外，还必须避开路障闸门格、
+#   警报按钮格、三桶油格与出生/出口格；否则地刺会压在混凝土路障/按钮/楼梯上，
+#   由于地面被实体抬高，0..32 高的 trigger_hurt 根本碰不到玩家而失效。
+_TRAP_FORBIDDEN_CELLS = (set(_QUEST_VERT_AVOID) | set(_QUEST_VERT_DECK)
+                         | set(_QUEST_OBSTACLE_CELLS) | set(_R655_RACK_CELLS)
+                         | set(_QUEST_GASCAN_CELLS))
+_TRAP_FORBIDDEN_CELLS.add((_alarm_ci, _alarm_cj))
+_TRAP_FORBIDDEN_CELLS.add(_SPAWN_CELL)
+_TRAP_FORBIDDEN_CELLS.add(_EXIT_CELL)
 _RNG_TRAP = random.Random(SEED ^ 0x7A11)
 # 城市主题默认保持旧版四个固定地刺位，避免把已验收的默认图改漂；
 # 只有显式改 MAZE_TRAPS_N 或换主题时才走随机选点。
@@ -3527,12 +3548,12 @@ if THEME == "city" and "MAZE_TRAPS_N" not in os.environ and N >= 15:
     for _ti, _tj in [(3, 4), (11, 6), (5, 11), (9, 9)]:
         _tc = _active_cell_nearest(_ti, _tj)
         # 【R655】配给架所在格不能再生地刺，否则地刺 trigger 与底柜/台面重叠且玩家拿补给必踩伤
-        if _tc not in _trap_cells and _tc not in _QUEST_VERT_AVOID and _tc not in _R655_RACK_CELLS:
+        # 【R689】统一改用完整禁区集：同时避让台地/楼梯、路障闸门、按钮、油桶与出生/出口
+        if _tc not in _trap_cells and _tc not in _TRAP_FORBIDDEN_CELLS:
             _trap_cells.append(_tc)
     if len(_trap_cells) < TRAP_N:
         _trap_fill = [(i, j) for (i, j) in _conn_cells
-                      if (i, j) not in _trap_cells and (i, j) not in _QUEST_VERT_AVOID
-                      and (i, j) not in _R655_RACK_CELLS
+                      if (i, j) not in _trap_cells and (i, j) not in _TRAP_FORBIDDEN_CELLS
                       and 2 <= j <= N - 3 and abs(i - mid) >= 2]
         _RNG_TRAP_FILL = random.Random(SEED ^ 0x7A12)
         _RNG_TRAP_FILL.shuffle(_trap_fill)
@@ -3540,7 +3561,7 @@ if THEME == "city" and "MAZE_TRAPS_N" not in os.environ and N >= 15:
 else:
     _trap_cells = [(i, j) for (i, j) in _conn_cells
                    if 2 <= j <= N - 3 and abs(i - mid) >= 2
-                   and (i, j) not in _R655_RACK_CELLS]
+                   and (i, j) not in _TRAP_FORBIDDEN_CELLS]
     _RNG_TRAP.shuffle(_trap_cells)
 _trap_cells = _trap_cells[:TRAP_N] if TRAPS_ON else []
 for _hi, (_hi_i, _hi_j) in enumerate(_trap_cells):
@@ -3581,9 +3602,13 @@ if THEME == "mechanism" and TRAPS_ON:
         # 两片刀臂，水平旋转，轴心在庭院中心；离地 42，玩家站着会被扫到
         _arms.append(vmf.make_prism(Vec(_bcx - 8, _bcy - 8, 42), Vec(_bcx + 104, _bcy + 8, 72), ACCENT).solid)
         _arms.append(vmf.make_prism(Vec(_bcx - 104, _bcy - 8, 42), Vec(_bcx + 8, _bcy + 8, 72), ACCENT).solid)
+        # 【R689】func_rotating 的 spawnflags 是位掩码：1=Start ON、4=Z 轴旋转（水平转）、
+        #   64=Not Solid；旧值 "0" 既不启转又默认绕 Y 轴（会竖着甩），实机 GetAngles 两秒不动。
+        #   修正为 69（1|4|64）：出生 0.2s 后自动水平旋转，纯视觉刀臂不参与碰撞，
+        #   实际伤害交给下方 trigger_hurt，避免实体推挤玩家/BOT 或堵住庭院。
         _blade = Entity(vmf, {"classname": "func_rotating", "targetname": f"maze_blade_{_bi}",
                               "origin": f"{_bcx} {_bcy} 0", "maxspeed": "80",
-                              "fanfriction": "20", "spawnflags": "0"}, solids=_arms)
+                              "fanfriction": "20", "spawnflags": "69"}, solids=_arms)
         vmf.add_ent(_blade)
         _bhurt = vmf.make_prism(Vec(_bcx - 118, _bcy - 118, 0), Vec(_bcx + 118, _bcy + 118, 100),
                                 "TOOLS/TOOLSTRIGGER").solid
@@ -3604,11 +3629,10 @@ for _k in range(10):
 if TRAPS_ON:
     _haz_cell = _active_cell_nearest(5, 10)
     # 【R655】节奏地刺同样不得压住配给架格或台地/楼梯禁区；吸附后冲突则改选最近合规格
-    if (_haz_cell in _R655_RACK_CELLS or _haz_cell in _QUEST_VERT_AVOID
-            or _haz_cell in _QUEST_OBSTACLE_CELLS):
+    # 【R689】与普通地刺统一改用完整禁区集（含 3 格宽台地/楼梯、路障、按钮、油桶、出生/出口）
+    if _haz_cell in _TRAP_FORBIDDEN_CELLS:
         _haz_pool = [c for c in ACTIVE_CELLS
-                     if 2 <= c[1] <= N - 3 and c not in _R655_RACK_CELLS
-                     and c not in _QUEST_VERT_AVOID and c not in _QUEST_OBSTACLE_CELLS]
+                     if 2 <= c[1] <= N - 3 and c not in _TRAP_FORBIDDEN_CELLS]
         if _haz_pool:
             _haz_cell = min(_haz_pool, key=lambda c: (abs(c[0] - 5) + abs(c[1] - 10), c[1], c[0]))
     _rx0 = X0 + _haz_cell[0] * CELL + 40
