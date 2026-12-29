@@ -4328,13 +4328,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       const _seaTile = Math.max(0, Math.round(num(args["island-sea-tile"], 2048)));
       const _sx0 = gx0 - _seaPad, _sy0 = gy0 - _seaPad;
       const _sx1 = gx1 + _seaPad, _sy1 = gy1 + _seaPad;
+      // 【R688】func_brush 的正确碰撞键是 FGD 的 Solidity（0=Toggle，1=Never Solid，2=Always Solid）；
+      //   旧写法 solid:"0" 是静态/动态 prop 的键，对 func_brush 无效而被引擎忽略，缺省 Solidity=0(Toggle)
+      //   启用态仍按实心处理，导致整片海面变成实心 collider。这里统一改为 solidity:"1" 保持纯视觉海面。
       if (_seaTile > 0) {
         let _tiles = 0;
         for (let tx = _sx0; tx < _sx1; tx += _seaTile) {
           for (let ty = _sy0; ty < _sy1; ty += _seaTile) {
             doc.brushEntity(
               "func_brush",
-              { targetname: "island_sea", solid: "0", spawnflags: "1" },
+              { targetname: "island_sea", solidity: "1", spawnflags: "1" },
               [tx, ty, -72, Math.min(tx + _seaTile, _sx1), Math.min(ty + _seaTile, _sy1), _seaZ],
               _seaMat
             );
@@ -4345,13 +4348,13 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       } else {
         doc.brushEntity(
           "func_brush",
-          { targetname: "island_sea", solid: "0", spawnflags: "1" },
+          { targetname: "island_sea", solidity: "1", spawnflags: "1" },
           [_sx0, _sy0, -72, _sx1, _sy1, _seaZ],
           _seaMat
         );
         stats.islandSea = 1;
       }
-      log(`海岛海面：func_brush(solid=0) ${_seaMat}，z=${_seaZ}，范围 ${Math.round(_sx1 - _sx0)}×${Math.round(_sy1 - _sy0)} units（外扩 ${_seaPad}，切块 ${_seaTile || "整块"}）`);
+      log(`海岛海面：func_brush(solidity=1) ${_seaMat}，z=${_seaZ}，范围 ${Math.round(_sx1 - _sx0)}×${Math.round(_sy1 - _sy0)} units（外扩 ${_seaPad}，切块 ${_seaTile || "整块"}）`);
 
       // 岛心与岛缘（用 TRECT 而不是 RECT，保证灯塔/码头落在地形上）
       const _icx = (TRECT[0] + TRECT[2]) / 2;
@@ -10629,13 +10632,16 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             const y0 = r2(fy - halfY * shrink), y1 = r2(fy + halfY * shrink);
             const zTop = Math.round(_zMax + 10 + ti * 20);
             const zBot = ti === 0 ? Math.round(_zMin - 18) : Math.round(_zMax + 10 + (ti - 1) * 20);
+            // 【R688】以下 5 类水田视觉刷体（levee/mud/water/rack_post/nursery）原先误写 solid:"0"，
+            //   对 func_brush 无效而回落实心 Toggle，三层梯台会成实体障碍；统一改 FGD 有效键 solidity:"1"
+            //   (Never Solid)，源码设计仍是“只做视觉，不制造孤立 NAV 岛、不挡玩家与 BOT”。
             // 田埂/湿泥台体（不透明，读得出三级梯台轮廓）
-            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_levee" },
+            doc.brushEntity("func_brush", { solidity: "1", spawnflags: "1", targetname: "farm_paddy_levee" },
               [x0, y0, zBot, x1, y1, zTop], "coord2map/paddy_levee");
             // 台面湿泥薄层 + 浅水面（水面再抬高 2u，避免与泥面共面闪烁）
-            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_mud" },
+            doc.brushEntity("func_brush", { solidity: "1", spawnflags: "1", targetname: "farm_paddy_mud" },
               [x0 + 8, y0 + 8, zTop, x1 - 8, y1 - 8, zTop + 1.5], "coord2map/paddy_mud");
-            doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_water" },
+            doc.brushEntity("func_brush", { solidity: "1", spawnflags: "1", targetname: "farm_paddy_water" },
               [x0 + 18, y0 + 18, zTop + 1.5, x1 - 18, y1 - 18, zTop + 3], "coord2map/paddy_water");
             // 水面上按 150u 间距铺水稻丛，只落在本梯台内部
             const rx0 = x0 + 46, rx1 = x1 - 46, ry0 = y0 + 46, ry1 = y1 - 46;
@@ -10673,7 +10679,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             // 立柱顶/侧/底统一用金属墙材质名，位置与 RNG 消费完全不变。
             const _postMat = "metal/metalwall035a";
             for (const [_px, _py] of [[-110, -80], [110, -80], [-110, 80], [110, 80]]) {
-              doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_rack_post" },
+              // 【R688】晾晒亭立柱同属视觉刷体，改 FGD 有效键 solidity:"1"（Never Solid），避免立柱挡 BOT。
+              doc.brushEntity("func_brush", { solidity: "1", spawnflags: "1", targetname: "farm_paddy_rack_post" },
                 [_rx + _px - 7, _ry + _py - 7, _zMax + 3, _rx + _px + 7, _ry + _py + 7, _eR], _postMat);
             }
             const _rackM = { top: "metal/metal_roof01", side: "metal/metal_roof01", bottom: "TOOLS/TOOLSNODRAW", uv: 0.8 };
@@ -10689,7 +10696,8 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               { x: _rx + 190, y: _ry + 100, z: _eave }, { x: _rx + 70, y: _ry + 100, z: _eave + 40 }], _eave - 4, _rackW);
             // 两垄秧苗床：草皮顶面两变体，放在晾晒亭南侧田埂上（离地 4..18u 视觉层）
             for (const [_gx, _gm] of [[_rx - 190, "nature/ground_grass02"], [_rx + 30, "nature/ground_grass03"]]) {
-              doc.brushEntity("func_brush", { solid: "0", spawnflags: "1", targetname: "farm_paddy_nursery" },
+              // 【R688】秧苗床视觉刷体改 FGD 有效键 solidity:"1"（Never Solid），保持纯视觉、不阻路。
+              doc.brushEntity("func_brush", { solidity: "1", spawnflags: "1", targetname: "farm_paddy_nursery" },
                 [_gx, _ry - 190, _zMax + 4, _gx + 140, _ry - 90, _zMax + 18], _gm);
             }
             stats.farmPaddyRack = 1;

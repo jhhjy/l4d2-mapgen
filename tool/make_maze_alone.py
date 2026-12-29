@@ -3547,11 +3547,16 @@ for _hi, (_hi_i, _hi_j) in enumerate(_trap_cells):
     _hx0 = X0 + _hi_i * CELL + 40
     _hy0 = Y0 + _hi_j * CELL + 40
     _hz = vmf.make_prism(Vec(_hx0, _hy0, 0), Vec(_hx0 + 150, _hy0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
+    # 【R688】trigger_hurt 继承 Trigger 基类，PassesTriggerFilters 只有 spawnflags 含 1(Clients)
+    #   或 64(Everything) 时才允许玩家触发；旧写法 spawnflags="0" 会把玩家全部过滤掉，伤害完全失效。
+    #   改为 spawnflags="1"（Clients），玩家/幸存者 BOT 触碰到地刺体积时才会正常扣血。
     _hz_ent = Entity(vmf, {"classname": "trigger_hurt", "targetname": f"maze_hazard_{_hi}",
-                           "damage": "7", "damagecap": "100", "damagetype": "32", "spawnflags": "0"}, solids=[_hz])
+                           "damage": "7", "damagecap": "100", "damagetype": "32", "spawnflags": "1"}, solids=[_hz])
     vmf.add_ent(_hz_ent)
-    # 可见地刺：func_brush solid=2（永不实心），只负责"看得见危险"，
-    # 真正伤害仍由上面的 trigger_hurt 负责，所以不会把 NAV 挡死。
+    # 【R688】FGD 中 func_brush 只有 Solidity（0=Toggle，1=Never Solid，2=Always Solid），
+    #   旧写法 "solid":"2" 对 func_brush 无效会被忽略，缺省 Solidity=0(Toggle) 启用态仍为实心，
+    #   把 4×4 地刺小柱变成约 118×118u 的实体障碍阵列。这里改为有效键 solidity="1"(Never Solid)：
+    #   可见地刺只负责“看得见危险”，真正伤害仍由上面的 trigger_hurt 负责，不阻挡玩家/BOT/NAV。
     _spike_brushes = []
     for _sx in range(4):
         for _sy in range(4):
@@ -3559,7 +3564,7 @@ for _hi, (_hi_i, _hi_j) in enumerate(_trap_cells):
             _py = _hy0 + 18 + _sy * 32
             _spike_brushes.append(vmf.make_prism(Vec(_px, _py, 0), Vec(_px + 10, _py + 10, 44 - (_sx + _sy) * 3), METAL).solid)
     _spike_vis = Entity(vmf, {"classname": "func_brush", "targetname": f"maze_spikes_{_hi}",
-                              "solid": "2", "spawnflags": "0"}, solids=_spike_brushes)
+                              "solidity": "1", "spawnflags": "0"}, solids=_spike_brushes)
     vmf.add_ent(_spike_vis)
     # R621 曝光治理：洞窟主题地刺灯收敛为 80 亮度橙红，避免与滑墙灯叠加把 BRANCH 机位整面打红。
     _spike_light = "255 85 40 75" if THEME == "cave" else "255 40 20 220"
@@ -3582,8 +3587,9 @@ if THEME == "mechanism" and TRAPS_ON:
         vmf.add_ent(_blade)
         _bhurt = vmf.make_prism(Vec(_bcx - 118, _bcy - 118, 0), Vec(_bcx + 118, _bcy + 118, 100),
                                 "TOOLS/TOOLSTRIGGER").solid
+        # 【R688】与 maze_hazard 同理：旋转刀盘伤害体必须 spawnflags="1"(Clients)，否则玩家被过滤、伤害为 0。
         _bent = Entity(vmf, {"classname": "trigger_hurt", "targetname": f"maze_blade_hurt_{_bi}",
-                             "damage": "12", "damagecap": "100", "damagetype": "32", "spawnflags": "0"}, solids=[_bhurt])
+                             "damage": "12", "damagecap": "100", "damagetype": "32", "spawnflags": "1"}, solids=[_bhurt])
         vmf.add_ent(_bent)
         vmf.create_ent("light", origin=f"{_bcx} {_bcy} 96", _light="255 30 20 360", _distance="600")
 
@@ -3608,9 +3614,11 @@ if TRAPS_ON:
     _rx0 = X0 + _haz_cell[0] * CELL + 40
     _ry0 = Y0 + _haz_cell[1] * CELL + 40
     _rhaz = vmf.make_prism(Vec(_rx0, _ry0, 0), Vec(_rx0 + 160, _ry0 + 150, 32), "TOOLS/TOOLSTRIGGER").solid
+    # 【R688】节奏地刺伤害体同样需要 spawnflags="1"(Clients) 才能命中玩家，
+    #   否则即使 logic_relay 解除 StartDisabled，PassesTriggerFilters 仍会把玩家全部过滤掉。
     _rhaz_ent = Entity(vmf, {"classname": "trigger_hurt", "targetname": "maze_rhythm_hazard",
                              "damage": "10", "damagecap": "100", "damagetype": "32",
-                             "StartDisabled": "1", "spawnflags": "0"}, solids=[_rhaz])
+                             "StartDisabled": "1", "spawnflags": "1"}, solids=[_rhaz])
     vmf.add_ent(_rhaz_ent)
     _rhaz_vis_solids = []
     for _sx in range(4):
@@ -3618,8 +3626,10 @@ if TRAPS_ON:
             _px = _rx0 + 20 + _sx * 34
             _py = _ry0 + 18 + _sy * 32
             _rhaz_vis_solids.append(vmf.make_prism(Vec(_px, _py, 0), Vec(_px + 10, _py + 10, 46 - (_sx + _sy) * 3), METAL).solid)
+    # 【R688】节奏地刺同样是纯视觉刷体：用 FGD 有效键 solidity="1"(Never Solid)，
+    #   替换无效的 "solid":"2"；伤害仍由启停的 maze_rhythm_hazard trigger_hurt 负责，不产生实体阻挡。
     vmf.add_ent(Entity(vmf, {"classname": "func_brush", "targetname": "maze_rhythm_spikes",
-                             "solid": "2", "spawnflags": "0"}, solids=_rhaz_vis_solids))
+                             "solidity": "1", "spawnflags": "0"}, solids=_rhaz_vis_solids))
     _rl_on = vmf.create_ent("logic_relay", targetname="maze_rhythm_on")
     _rl_off = vmf.create_ent("logic_relay", targetname="maze_rhythm_off")
     _rtimer = vmf.create_ent("logic_timer", targetname="maze_rhythm_timer", StartDisabled="0", RefireTime="6", UseRandomTime="0")

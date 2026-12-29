@@ -1,0 +1,207 @@
+{
+  "study": "R688_func_brush_solidity_collision_verification",
+  "date": "2026-12-30",
+  "note": "所有来源均为只读查看；URL 仅作公开资料佐证，核心结论优先采用本机 L4D2 源码与 R686/R687/R672 报告。",
+  "sources": [
+    {
+      "id": "S01",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\modelentities.h",
+      "lines": "45-51",
+      "supports": "CFuncBrush::BrushSolidities_e: BRUSHSOLID_TOGGLE=0, NEVER=1, ALWAYS=2；m_iSolidity 字段。"
+    },
+    {
+      "id": "S02",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\modelentities.cpp",
+      "lines": "22-36, 41-73, 77-101, 175-204",
+      "supports": "Solidity 键绑定；Spawn 仅 NEVER 加 FSOLID_NOT_SOLID；StartDisabled 调 TurnOff；TurnOn/TurnOff 对 0/1/2 的行为；CreateVPhysics 只决定物理对象/碰撞开关。"
+    },
+    {
+      "id": "S03",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\physics.cpp",
+      "lines": "642-652",
+      "supports": "VPhysics ShouldCollide：任一对象带 FSOLID_NOT_SOLID 时（非 trigger 特例）直接 return 0，不与任何东西碰撞。"
+    },
+    {
+      "id": "S04",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\collisionproperty.cpp",
+      "lines": "1367-1410",
+      "supports": "UpdateServerPartitionMask：非 solid 且带 EFL_USE_PARTITION_WHEN_NOT_SOLID 只进 NON_STATIC_EDICTS；不进 SOLID_EDICTS/TRIGGER_EDICTS。"
+    },
+    {
+      "id": "S05",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\public\\const.h",
+      "lines": "202-223",
+      "supports": "FSOLID_NOT_SOLID=0x0004；inline IsSolid = solidType != SOLID_NONE && !(nSolidFlags & FSOLID_NOT_SOLID)。"
+    },
+    {
+      "id": "S06",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\collisionproperty.h",
+      "lines": "377-385",
+      "supports": "CCollisionProperty::IsSolid 调用全局 IsSolid()。"
+    },
+    {
+      "id": "S07",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\engine\\enginetrace.cpp",
+      "lines": "1581-1607",
+      "supports": "CTraceListData::EnumElement 对 solid 列表元素调用 IsSolid；非 solid 不会被 trace 枚举。"
+    },
+    {
+      "id": "S08",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+      "lines": "393-474",
+      "supports": "WALK_THRU_EVERYTHING 包含 WALK_THRU_TOGGLE_BRUSHES；IsEntityWalkable 对 func_brush：ALWAYS=false、NEVER=true、TOGGLE 看 flags；CTraceFilterWalkableEntities::ShouldHitEntity 使用它。"
+    },
+    {
+      "id": "S09",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+      "lines": "116, 194-252, 532-556, 622, 1735, 2454, 2664, 4063, 4081, 4126, 4149, 4204, 4352, 4566-4599",
+      "supports": "nav_generate 主可行走性判定 CTraceFilterWalkableEntities 全部 WALK_THRU_EVERYTHING；IsWalkableTraceLineClear 用 MASK_ZOMBIESOLID 并手动忽略 walkable 实体；梯子/跳跃辅助 trace（194-252、532-556、4063）不传 walkable filter，仍可能被实体碰撞挡住。"
+    },
+    {
+      "id": "S10",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\terrorshared.h",
+      "lines": "27-28",
+      "supports": "MASK_ZOMBIESOLID = MASK_NPCSOLID | CONTENTS_IGNORE_GHOSTS；MASK_ZOMBIESOLID_BRUSHONLY = MASK_NPCSOLID_BRUSHONLY | CONTENTS_IGNORE_GHOSTS。"
+    },
+    {
+      "id": "S11",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\public\\bspflags.h",
+      "lines": "26-29, 55-61, 110-144",
+      "supports": "CONTENTS_SOLID=0x1, WINDOW=0x2, GRATE=0x8, MOVEABLE=0x4000, PLAYERCLIP=0x10000, MONSTERCLIP=0x20000, MONSTER=0x02000000；MASK_SOLID=0x0200400B、MASK_DEFAULTPLAYERSOLID=0x0201400B、MASK_NPCSOLID=0x0202400B。"
+    },
+    {
+      "id": "S12",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nextbot\\nextbotlocomotioninterface.cpp",
+      "lines": "330-373",
+      "supports": "ILocomotion::IsEntityTraversable 对 func_brush：ALWAYS=false、NEVER=true、TOGGLE=true。"
+    },
+    {
+      "id": "S13",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombieplayerbot\\tank\\tanklocomotion.cpp",
+      "lines": "72-110",
+      "supports": "TankLocomotion::IsEntityTraversable 末尾回退 ILocomotion::IsEntityTraversable，因此 Tank 也会把 NEVER/TOGGLE 的 func_brush 视为可穿越。"
+    },
+    {
+      "id": "S14",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\player.cpp",
+      "lines": "8579-8591",
+      "supports": "CBasePlayer::PlayerSolidMask 返回 MASK_DEFAULTPLAYERSOLID；注释明确 TERROR 中 zombies 与 survivors 用不同 clipbrush，而不是 bots 与 humans 不同。"
+    },
+    {
+      "id": "S15",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nextbot\\player\\nextbotplayerbody.cpp",
+      "lines": "838-844",
+      "supports": "NextBot player body 的 GetSolidMask 返回 PlayerSolidMask()，与玩家物理 trace 同一 solid mask。"
+    },
+    {
+      "id": "S16",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\ai_moveprobe.cpp",
+      "lines": "87-108",
+      "supports": "excludednpc/invert_exclusion 只在 CAI_MoveProbe::ShouldBrushBeIgnored 中检查，不等于 Solidity=1，不会替玩家/NextBot 关闭碰撞。"
+    },
+    {
+      "id": "S17",
+      "type": "game_fgd",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\base.fgd",
+      "lines": "1428-1454",
+      "supports": "func_brush 编辑器 FGD：Solidity 默认 1，0 Toggle / 1 Never Solid / 2 Always Solid；solidbsp 用于可站立移动刷；excludednpc/invert_exclusion。"
+    },
+    {
+      "id": "S18",
+      "type": "public_doc",
+      "url": "https://developer.valvesoftware.com/wiki/Func_brush",
+      "supports": "VDC func_brush：Solidity 0 Toggle（碰撞随可见性切换）/1 Never Solid/2 Always Solid；StartDisabled 隐藏，若非 Always Solid 同时非实心；solidbsp 0=VPhysics 1=BSP。抓取日期 2026-12-30。"
+    },
+    {
+      "id": "S19",
+      "type": "public_doc",
+      "url": "https://developer.valvesoftware.com/wiki/Nav_Mesh_Editing",
+      "supports": "VDC Navigation Mesh Editing：地图加载后用 sv_cheats 1 + nav_generate 自动生成 .nav；无 .nav 且加入 BOT 时游戏会自动生成。抓取日期 2026-12-30。"
+    },
+    {
+      "id": "S20",
+      "type": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r686_study_tank_guide.md",
+      "lines": "204-235, 297-317, 328, 355-369",
+      "supports": "R686 实证：solid \"0\" 不是 Solidity 1；R685 metro_c3 BSP 的 Solidity 计数 0，guide func_brush 实际为实心；calloc 零初始化；检查清单。"
+    },
+    {
+      "id": "S21",
+      "type": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r687_metro_ring_and_solid_key_audit.md",
+      "lines": "30-53, 77-121",
+      "supports": "R687 导视 10 个 func_brush 已改 solidity=1；metro_c3 共 13 个 func_brush（10 guide + 2 keycard + 1 warnstrip）；全战役 357 个无效 solid 键；metro 每图 3 个 legacy 无效键。"
+    },
+    {
+      "id": "S22",
+      "type": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r672_study_walk_pickup.md",
+      "lines": "49-70, 116-220",
+      "supports": "R672 学习线：CommandABot waypoint 链走图；sb_unstick 0、sb_enforce_proximity_range 100000、sb_debug_apoproach_wait_time 60；0.25s 采样、传送/停滞判定；不 setpos。"
+    },
+    {
+      "id": "S23",
+      "type": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r681_metro_checkpoint_realwalk.md",
+      "lines": "48",
+      "supports": "R681 实机走图前先读 console.log 无致命错误，真实 W 键/鼠标，无 setpos/noclip/瞬移的测试口径。"
+    },
+    {
+      "id": "S24",
+      "type": "artifact",
+      "path": "D:\\L4D2_Work\\_r687_work\\out_r687\\metro\\metro_c3.vmf",
+      "sha256": "8092d1bd2375527fe9c10feb71aab605d92b153befe2f4f0385d81c8e8e68e6a",
+      "supports": "R687 稳定 metro_c3 源文件；本学习线只读样例。"
+    },
+    {
+      "id": "S25",
+      "type": "artifact",
+      "path": "D:\\L4D2_Work\\_r687_work\\out_r687\\metro\\metro_c3.bsp",
+      "sha256": "e0b26faecb003d3ccb470c1710d7bc12e00acc2a44f68619577267c798927670",
+      "supports": "R687 稳定 metro_c3 编译产物；本学习线只读样例。"
+    },
+    {
+      "id": "S26",
+      "type": "artifact",
+      "path": "D:\\L4D2_Work\\_r687_work\\out_r687\\metro\\metro_c3.nav",
+      "sha256": "1a46ef3aab088d866b8bf25438afcfb962c996860ad0d270b857be0a5088f5aa",
+      "supports": "R687 稳定 metro_c3 NAV；本学习线只读样例。"
+    },
+    {
+      "id": "S27",
+      "type": "artifact",
+      "path": "D:\\L4D2_Work\\_r688_study\\logs\\sample_r687_metro_c3_audit.json",
+      "supports": "本学习线脚本对 R687 稳定样品的审计输出：13 func_brush，10 guide PASS，3 legacy 缺 Solidity 且 spawn_solid=true，NAV 足迹覆盖 16/16/1...。"
+    },
+    {
+      "id": "S28",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\utils\\vbsp\\map.cpp",
+      "lines": "3015-3034",
+      "supports": "VBSP 按 brush side 的 contents/surface 计算 map 几何内容（缺可见/夹子内容时补 CONTENTS_SOLID）；VBSP 不读取 Solidity 来改实体碰撞。"
+    },
+    {
+      "id": "S29",
+      "type": "source_code",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\baseentity.cpp",
+      "lines": "3856-3860",
+      "supports": "CBaseEntity::operator new 用 calloc(1, size) 清零分配，因此缺 Solidity 键时 m_iSolidity 初值为 0。"
+    }
+  ]
+}

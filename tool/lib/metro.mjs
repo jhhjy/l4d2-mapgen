@@ -2422,9 +2422,11 @@ function buildMetroHub(c) {
       });
 
       // 门禁卡：贴在长椅坐面上，靠近过道一侧放 trigger_once；触碰即调用继电器 Unlock/Open 对应门
+      // 【R688】func_brush 无碰撞必须用 FGD 有效键 solidity:"1"(Never Solid)；旧 solid:"0" 无效，
+      //   缺省 Toggle 启用态实心会让这张小门禁卡变成多余碰撞体（挡准星/投掷物/贴边）。
       const kx = wx0 + 160, ky = innerY(88), kz = cf + 45.5;
       doc.brushEntityMulti("func_brush", {
-        targetname: `metro_keycard_${keyId}`, solid: "0", spawnflags: "0",
+        targetname: `metro_keycard_${keyId}`, solidity: "1", spawnflags: "0",
       }, [[kx - 11, ky - 7, kz - 1.5, kx + 11, ky + 7, kz + 1.5]], cardMat);
       doc.entity("env_sprite", {
         origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 4)}`, model: "sprites/light_glow03.vmt",
@@ -2525,15 +2527,19 @@ function buildMetroHub(c) {
     // 【R661】侧巷从「普通杂物间」升级为风险回报支路：
     //   东段 228u 为毒气检修带（CHEMICAL 8HP/s），西端留安全缓冲；奖励放北排避开南排杂物。
     const hazardX0 = rx0 + 140, hazardX1 = rx1 - 2;
+    // 【R688】trigger_hurt 的 spawnflags 同时是触发过滤位：旧值 "0" 表示不含 Clients(1)/Everything(64)，
+    //   PassesTriggerFilters 会把玩家全部过滤掉，毒气伤害完全失效；改为 "1"(Clients) 后才真正 4HP/0.5s 扣血。
     doc.brushEntityMulti("trigger_hurt", {
       targetname: "metro_alley_hazard", damage: "4", damagetype: "1048576",
-      damagemodel: "0", nodmgforce: "1", spawnflags: "0",
+      damagemodel: "0", nodmgforce: "1", spawnflags: "1",
     }, [[hazardX0, ry0 + 8, z1, hazardX1, ry1 - 2, z1 + 112]], "TOOLS/TOOLSTRIGGER", null, 0.04);
-    // 琥珀自发光警示带（func_brush solid=0 只做视觉，不产生碰撞/NAV 阻挡）：
+    // 琥珀自发光警示带（func_brush solidity=1 只做视觉，不产生碰撞/NAV 阻挡）：
+    //   【R688】旧 solid:"0" 对 func_brush 无效，缺省 Toggle 启用态实心，会让地面贴条产生多余微碰撞；
+    //   改 FGD 有效键 solidity:"1"(Never Solid) 后才真正“只做视觉”。
     //   西端安全缓冲尽头一条横贯侧巷，奖励区前再补一条提醒。
     const mHazardGlow = { top: "coord2map/neon_tube_amber", side: "coord2map/neon_tube_amber", bottom: "coord2map/neon_tube_amber" };
     doc.brushEntityMulti("func_brush", {
-      targetname: "metro_alley_warnstrip", solid: "0", spawnflags: "0",
+      targetname: "metro_alley_warnstrip", solidity: "1", spawnflags: "0",
     }, [
       [hazardX0 - 8, ry0 + 4, z1 + 1, hazardX0, ry1 - 4, z1 + 3],
       [rx0 + 246, ry0 + 78, z1 + 1, rx0 + 250, ry1 - 6, z1 + 3],
