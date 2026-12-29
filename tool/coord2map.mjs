@@ -524,10 +524,25 @@ const opt = {
   clouds: flag(args["clouds"], false),   // 第33批：动态云层（实验性，--clouds 开启）
   verbose: !!args.verbose,
 };
-// 【R564 R3】城市主题（非 metro/island/farm/maze）固定带救援关：
+// 【R564 R3】城市主题（非 metro/island/farm/maze）救援关口径：
 //   旧逻辑按 finaleChance=0.18 概率抽签，c3 seed 未中签导致 4 个基线救援关 relay 没落盘，
-//   三图继电器链不一致。这里对城市主题强制 finaleRescue，保证三张回归图救援关实体齐全。
-if (!opt.metro && !opt.island && !opt.farm && !opt.maze) opt.finaleRescue = true;
+//   三图继电器链不一致；R564 一度对三关全部强制 finaleRescue，避免 c3 漏链。
+// 【R675 战役换关修复】但 c1/c2 有 --next-map（检查点关），强制救援关会跳过正常的
+//   finale_end_trigger → changelevel nextMap，首名幸存者进安全屋即触发 FinaleEnd(game_end)
+//   → GoToIntermission 提前结算，战役无法进入下一关。
+//   现在对所有主题统一：只要有有效 nextMap（检查点关）就关闭救援关并清零
+//   finaleChance，避免任何主题的 c1/c2 同时生成 finale_end_trigger 与 FinaleTrigger；
+//   仅对“没有有效下一关”的城市/高楼末关或单图强制救援关（其余主题尊重显式参数）。
+// 【R675 学习线补充】原规则只覆盖城市/高楼，metro/island/wheat/maze 若被直接调用
+//   coord2map 且未传 --finale-chance 0，仍可能 18% 抽中 isFinale 与换关触发器并存。
+const _hasNextMap = Boolean(opt.nextMap && String(opt.nextMap).trim()
+  && String(opt.nextMap).trim().toLowerCase() !== "credits");
+if (_hasNextMap) {
+  opt.finaleRescue = false;
+  opt.finaleChance = 0;
+} else if (!opt.metro && !opt.island && !opt.farm && !opt.maze) {
+  opt.finaleRescue = true;
+}
 // 【R517 编辑点 4/7】确定性随机流：**同 seed 必同图**是本生成器的硬性不变量。
 // 任何随机调用必须走 rngFor(tag)，禁止裸用全局随机函数（不得不随机的入口须标 [R517 已替换]）。
 // 每个调用点用**自己的 tag** 派生独立流：rngFor(tag) = mulberry32(base ^ hashTag(tag))，

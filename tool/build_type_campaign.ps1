@@ -1216,7 +1216,9 @@ if ($Type -eq 'maze') {
         if ($LevelExtraArgs.ContainsKey($Type) -and $LevelExtraArgs[$Type].ContainsKey($L.Id)) {
             $argv += $LevelExtraArgs[$Type][$L.Id]
         }
-        if ($L.Next -ne '') { $argv += @('--next-map', $L.Next) }
+        # 【R675】有下一关的 c1/c2 是检查点关：强制清零 finaleChance，避免种子抽签把
+        # 检查点图变成救援终局（首名幸存者进安全屋 game_end → intermission，无法换关）。
+        if ($L.Next -ne '') { $argv += @('--next-map', $L.Next, '--finale-chance', '0') }
         # 【R507b 实验】把 VVIS++ 路径透传给 coord2map；默认空则完全不传，行为不变。
         if ($VisPP -ne '') { $argv += @('--vvispp', $VvisExe) }
         # 【R510】缓存模式下不给生成器 --compile：编译统一放到后置步骤之后，
