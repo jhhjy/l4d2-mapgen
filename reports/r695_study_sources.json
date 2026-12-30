@@ -1,0 +1,119 @@
+{
+  "round": "R695",
+  "generated": "2026-12-30",
+  "note": "R695 只读学习线来源清单（从 R695 报告 §5 的编号展开）。源码行号沿用 R694 已核实记录；本轮因本地 Windows 环境离线，未能重新逐行核对 l4d2_src 原文与 _r695_work 实机日志，已在报告 §4 如实标注。",
+  "sources": [
+    {
+      "id": "SRC-C1",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_effects.cpp",
+      "lines": "690-703, 702",
+      "what": "C_Client_Precipitation::RenderParticle 的屏幕空间宽度→alpha 衰减与 flColor={1,1,1,flAlpha} 白色硬编码",
+      "used_in": ["1.1", "1.3"]
+    },
+    {
+      "id": "SRC-C2",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_effects.cpp",
+      "lines": "48, 558, 647-663",
+      "what": "MIN_SCREENSPACE_RAIN_WIDTH=1px；m_flHalfScreenWidth=ScreenWidth()/2；GetLength()*m_Ramp 长度",
+      "used_in": ["1.1"]
+    },
+    {
+      "id": "SRC-C3",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_effects.cpp",
+      "lines": "945-996, 1595, 1614-1638, 1625, 1641-1706, 1659-1704, 1673, 1677-1679, 1685-1691, 1696",
+      "what": "ComputeEmissionArea（玩家 1500 方框 ∩ 体积）；EmitParticles 发射公式（density 硬编码 0.001）；每粒生成：UTIL_TraceLine(MASK_SOLID_BRUSHONLY)，命中 SURF_SKY 在交点生成、其它 brush continue；m_flMaxLifetime=(spawnZ-endZ)/vz；debugoverlay 红/蓝/绿线",
+      "used_in": ["1.2", "1.5"]
+    },
+    {
+      "id": "SRC-C4",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_effects.cpp",
+      "lines": "422, 614-618, 722-741, 787-791, 832-865",
+      "what": "OnDataChanged: m_flDensity=RemapVal(GetRenderAlpha(),0,100,0,1)；Render(): r_DrawRain 早退 / IsNewParticlePrecipitation 4..8 走粒子 / VIEW_MONITOR、反射、折射早退 / ASH(2) 早退；Con_NPrintf(15/16) 打印 tracers 与 Rainbowf 耗时；Precache particle/rain、particle/snow",
+      "used_in": ["1.2", "1.5", "3.2"]
+    },
+    {
+      "id": "SRC-C5",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_effects.cpp",
+      "lines": "ConVar 声明区（c_effects.cpp 头部，细节见 R694 来源清单）",
+      "what": "全部 r_Rain*/r_rain*/r_Snow*/cl_wind* 默认值（均 FCVAR_CHEAT）；r_raindensity 声明于 :399 但源码无读取（死变量）",
+      "used_in": ["1.1", "2.2"]
+    },
+    {
+      "id": "SRC-S1",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/effects.cpp",
+      "lines": "1492-1505, 1515-1518, 1523, 1532, 1547-1548, 1550",
+      "what": "CPrecipitation 仅三个 keyfield（preciptype/minSpeed/maxSpeed），无 density；Spawn 里 preciptype 越界归一（存在 preciptype=9 的 off-by-one）；强制 m_nRenderMode=kRenderEnvironmental",
+      "used_in": ["1.5", "0"]
+    },
+    {
+      "id": "SRC-M1",
+      "type": "source_code",
+      "path": "D:/L4D2_Work/l4d2_src/l4d2_src-main/mathlib/.../remap.h",
+      "lines": "484-490",
+      "what": "RemapVal 公式（不 clamp）→ renderamt 140→1.4、255→2.55",
+      "used_in": ["1.2"]
+    },
+    {
+      "id": "DATA-V1",
+      "type": "data",
+      "path": "D:/SteamLibrary/steamapps/common/Left 4 Dead 2/left4dead2/pak01_dir.vpk → materials/particle/rain.vmt",
+      "what": "UnlitGeneric { $translucent 1; $basetexture \"particle/rain\"; $vertexcolor 1; $vertexalpha 1 } → alpha 混合（非 additive）",
+      "used_in": ["1.3"],
+      "note": "R694 只读读取（[DATA-04]）；本轮未能重读（环境离线）"
+    },
+    {
+      "id": "MODEL-1",
+      "type": "model",
+      "path": "本目录 r695_visibility_model.mjs → r695_visibility_model_result.json",
+      "what": "距离衰减表（1280/1920）、发射表（renderamt 0..255）、蒙特卡洛（视锥内条数/平均 alpha/等效满遮像素）、杠杆对照、对比度表、顶点预算",
+      "used_in": ["1.1", "1.2", "1.3", "2.1", "2.2"]
+    },
+    {
+      "id": "WEB-1",
+      "type": "web",
+      "url": "https://developer.valvesoftware.com/wiki/Func_precipitation",
+      "what": "func_precipitation 键值（renderamt/renderamt 单位 0-100% / rendercolor / preciptype 0..8）；r_rainalpha/r_rainwidth/r_rainlength/r_rainspeed/r_RainRadius/r_RainHack/r_RainParticleDensity/r_RainSimulate/r_raindensity（无功能）；『r_RainHack 可帮可见性』；preciptype 4=Particle Rain（No Mercy）、6=Particle Rain Storm（Hard Rain / The Passing，alpha>100 带落叶）",
+      "used_in": ["0", "2.1", "2.2"]
+    },
+    {
+      "id": "WEB-2",
+      "type": "web",
+      "url": "https://developer.valvesoftware.com/wiki/Precipitation_issues",
+      "what": ">32000 顶点崩溃；雨落出地图可致 lock-up；func_smokevolume 重叠卡死；水面雨；薄墙漏雨；体积密度按体积大小；『point_camera 激活时雨通常完全不渲染（r_rainprofile 1 可验证）』；『太靠近雨体积顶部不渲染』",
+      "used_in": ["1.5", "1.6", "2.1"]
+    },
+    {
+      "id": "WEB-3",
+      "type": "web",
+      "url": "https://developer.valvesoftware.com/wiki/Rain_splashes",
+      "what": "splash 默认 20% 且只在水面（MASK_WATER）命中时；示例截图在暗房间可见雨丝",
+      "used_in": ["1.3", "2.1"]
+    },
+    {
+      "id": "WEB-4",
+      "type": "web",
+      "url": "https://github.com/zonde306/l4d2sc/blob/master/l4d2_storm.sp",
+      "what": "SilverShot [L4D2] Weather Control 说明：Hard Rain 雨参数（rain_type 6）；『Rain particles (not type 0), are invisible to clients with low graphic settings, and in some parts of maps (due to how the engine works)』",
+      "used_in": ["1.6", "2.1"]
+    },
+    {
+      "id": "WEB-5",
+      "type": "web",
+      "url": "https://src-ents.shoutwiki.com/wiki/Source_Entities:SEL4D2.fgd",
+      "what": "SEL4D2.fgd 对 func_precipitation 的说明：>32000 顶点崩；active point_camera 可能让降水停渲；very thin roofs 会漏雨",
+      "used_in": ["1.5"]
+    },
+    {
+      "id": "NOTE-1",
+      "type": "note",
+      "what": "本轮本地 Windows 环境在开始约 1 分钟后变为离线，20+ 分钟内多次切换返回 DEVICE_OFFLINE；_r695_work 的实机日志/截图与 l4d2_src 原文未能重读。报告 §4 列出待核点与补齐顺序。",
+      "used_in": ["4"]
+    }
+  ]
+}

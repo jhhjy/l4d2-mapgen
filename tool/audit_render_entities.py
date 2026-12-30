@@ -10,10 +10,15 @@
   - env_steam / env_steamjet：InitialState 缺失或 0、Rate<=0、Speed<=0、最终 alpha=0 为 error；
     spawnrate/Opacity/density 等非 CSteamJet 键为 warning。
   - func_precipitation：最终 alpha=0 为 error（密度 0 不下雨）；3 分量 rendercolor 为
-    warning（键序敏感，renderamt 在前时 alpha 会清 0）；无效键 density 为 warning。
-  - env_sun / prop_door_rotating_checkpoint：Normal 或只读 RGB，3 分量 alpha 被忽略，
-    仅记为 info（无害卫生项，不阻断审计）。
-  - func_brush 或其他类携带渲染色键：warning 待人工归类。
+    warning（键序敏感，renderamt 在前时 alpha 会清 0）；无效键 density 为 warning；
+    preciptype 合法 0..8，越界 warning（9 是 off-by-one 特例不归一 RAIN）；按类型输出
+    info（3=Snowfall 读 RGB、alpha clamp 0..100；4..8 只吃 alpha 密度；0/1/2 颜色硬编码）；
+    renderamt>100 用 byte 截断后的值换算密度；preciptype 0/1 追加 RUNTIME 实机验证提示。
+  - env_sun / prop_door_rotating_checkpoint / prop_door_rotating：Normal 或只读 RGB，
+    3 分量 alpha 被忽略，仅记为 info（无害卫生项）；带 rendermode≠0 或 renderamt 则
+    warning，混合类模式且 alpha==0 则 error（会真透明）。
+  - func_brush：携带渲染色键 warning 待人工归类；未归类类：混合模式 alpha==0 升级 error，
+    常见 env_*/prop_* 渲染类白名单降级 info，其余 warning。
 
 用法：
   python tool/audit_render_entities.py --vpk-dir D:\\L4D2_Work\\final_packages
@@ -99,6 +104,27 @@ def _trunc_round(x: float) -> int:
     return int(x + 0.5)
 
 
+def _parse_int(text: str, default: int = 0) -> int:
+    """按 Q_atoi 口径取字符串中的第一个整数；找不到数字时返回默认值。"""
+    m = re.search(r'-?\d+', str(text or ''))
+    return int(m.group(0)) if m else default
+
+
+# 真正读取 alpha 的混合型 rendermode（kRenderTransColor/Texture/Glow/Additive 等）
+BLEND_RENDER_MODES = frozenset({1, 2, 4, 5, 7, 9})
+
+# 未归类时允许从 warning 降级为 info 的常见 env_*/prop_* 渲染类（显式白名单，保持可审计）
+COMMON_RENDER_CLASSES = frozenset({
+    'env_fog_controller', 'env_smokestack', 'env_smoke_trail', 'env_fire', 'env_embers',
+    'env_bubbles', 'env_spark', 'env_explosion', 'env_laser', 'env_beam', 'env_dustpuff',
+    'env_waterfall', 'env_sky', 'env_fade', 'env_screenoverlay', 'env_static',
+    'env_tonemap_controller', 'prop_dynamic', 'prop_dynamic_override', 'prop_physics',
+    'prop_physics_override', 'prop_physics_multiplayer', 'prop_ragdoll', 'prop_detail',
+    'prop_static', 'prop_vehicle', 'prop_vehicle_driveable', 'prop_vehicle_jeep',
+    'prop_weapon_spawn', 'prop_item_supply', 'prop_four_wheel', 'prop_door_rotating',
+})
+
+
 def simulate_rgba(ent: dict) -> tuple[list[int], int, int]:
     """按 BSP 原始键序模拟 m_clrRender 最终 RGBA 与 rendercolor 分量数。
 
@@ -126,7 +152,9 @@ def audit_entity(ent: dict) -> tuple[list[str], list[str], list[str]]:
     rc_present = 'rendercolor' in ent or 'rendercolor32' in ent
     ra_present = 'renderamt' in ent
     rm_present = 'rendermode' in ent
-    if not (rc_present or ra_present or rm_present or cls in ('env_glow', 'env_sprite', 'env_steam', 'env_steamjet', 'func_precipitation')):
+    tracked = ('env_glow', 'env_sprite', 'env_steam', 'env_steamjet', 'func_precipitation',
+               'env_sun', 'prop_door_rotating_checkpoint', 'prop_door_rotating', 'func_brush')
+    if not (rc_present or ra_present or rm_present or cls in tracked):
         return [], [], []
     rgba, comp, _ = simulate_rgba(ent)
     alpha = rgba[3]
@@ -134,9 +162,10 @@ def audit_entity(ent: dict) -> tuple[list[str], list[str], list[str]]:
     warnings: list[str] = []
     infos: list[str] = []
     tag = ent.get('targetname') or cls
+    rm = _parse_int(ent.get('rendermode', '0'))
+    is_blend = rm in BLEND_RENDER_MODES
 
     if cls in ('env_sprite', 'env_glow'):
-        rm = int(re.search(r'-?\d+', ent.get('rendermode', '0')).group(0)) if re.search(r'-?\d+', ent.get('rendermode', '0')) else 0
         if cls == 'env_glow':
             errors.append(f'{tag}: env_glow 兼容别名，规范应使用 env_sprite')
         if comp != 4:
@@ -182,37 +211,76 @@ def audit_entity(ent: dict) -> tuple[list[str], list[str], list[str]]:
         for bad in ('spawnrate', 'opacity', 'density'):
             if bad in ent:
                 warnings.append(f'{tag}: 无效键 {bad}（CSteamJet 不识别）')
-        sf = int(re.search(r'-?\d+', ent.get('spawnflags', '0')).group(0)) if re.search(r'-?\d+', ent.get('spawnflags', '0')) else 0
+        sf = _parse_int(ent.get('spawnflags', '0'))
         if not (sf & 1):
             infos.append(f'{tag}: spawnflags 未含 Emissive(1)，暗区可能偏暗')
     elif cls == 'func_precipitation':
+        # 规则 1：最终 alpha=0 → m_flDensity=0，雨/雪不发射（P0）
         if alpha == 0:
             errors.append(f'{tag}: 最终 alpha=0 → m_flDensity=0 不下雨')
         if comp != 4:
             warnings.append(f'{tag}: rendercolor {comp} 分量，键序 renderamt 在前时 alpha 会被清 0（键序敏感）')
         if 'density' in ent:
             warnings.append(f'{tag}: 无效键 density（CPrecipitation 无此键）')
+        # 规则 2：preciptype 合法 0..8；9 是 off-by-one 特例，其余越界服务端归 RAIN
+        pt_raw = str(ent.get('preciptype', '0')).strip()
+        pt = _parse_int(pt_raw, 0)
+        if pt_raw and not re.search(r'-?\d+', pt_raw):
+            warnings.append(f'{tag}: preciptype 非整数({pt_raw})，按 0 处理')
+        if not (0 <= pt <= 8):
+            if pt == 9:
+                warnings.append(f'{tag}: preciptype=9 超出 0..8（off-by-one 特例：不归一为 RAIN，客户端走 default 粒子型）')
+            else:
+                warnings.append(f'{tag}: preciptype={pt} 超出 0..8（服务端会归一回 RAIN，建议显式写合法值）')
+        if pt == 3:
+            infos.append(f'{tag}: preciptype=3 Snowfall：唯一读取 rendercolor RGB 的类型，alpha clamp 0..100 作密度')
+        elif 4 <= pt <= 8:
+            infos.append(f'{tag}: preciptype={pt} 粒子型：只把 alpha 当密度，rendercolor RGB 不读')
+        elif pt in (0, 1, 2):
+            infos.append(f'{tag}: preciptype={pt} 颜色硬编码，rendercolor RGB 不被读取')
+        # minSpeed/maxSpeed 只有 Snowfall(3) 读取，其它类型出现即无效键
+        for spd in ('minspeed', 'maxspeed'):
+            if spd in ent and pt != 3:
+                warnings.append(f'{tag}: {spd} 仅 Snowfall(preciptype=3) 有效（当前 preciptype={pt} 会被忽略）')
+        # 规则 3：renderamt>100 提示改用 byte 截断后的值（255→2.55、256→0）
         if ra_present:
-            try:
-                ra = int(re.search(r'-?\d+', ent.get('renderamt', '0')).group(0))
-                if ra > 100:
-                    infos.append(f'{tag}: renderamt={ra}>100，密度 {ra / 100:.2f} 不 clamp（偏密）')
-            except ValueError:
-                pass
-        preciptype = str(ent.get('preciptype', '0')).strip()
-        if preciptype in ('0', '1', '2'):
-            infos.append(f'{tag}: preciptype={preciptype} 颜色硬编码，rendercolor RGB 不被读取')
+            raw = _parse_int(ent.get('renderamt', '0'))
+            if raw != alpha:
+                warnings.append(f'{tag}: renderamt 原值 {raw} 超出 byte，按 {alpha} 截断（到 0 会直接停雨）')
+            if alpha > 100 and pt in (0, 1, 3):
+                infos.append(f'{tag}: renderamt(byte)={alpha}>100，密度 {alpha / 100:.2f} 不 clamp（255→2.55、256→0）')
+        # 规则 5：雨/雪运行时无法静态判断是否被非 SURF_SKY 几何阻断
+        if pt in (0, 1):
+            infos.append(f'{tag}: RUNTIME: 静态无法判断发射是否被非 SURF_SKY 几何阻断，需 r_RainDebugDuration/r_RainProfile 实机验证')
     elif cls == 'env_sun':
         if comp == 3:
-            infos.append(f'{tag}: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害')
-    elif cls == 'prop_door_rotating_checkpoint':
-        if comp == 3:
-            infos.append(f'{tag}: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害')
+            infos.append(f'{tag}: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害（建议统一 4 分量）')
+        if ra_present:
+            warnings.append(f'{tag}: env_sun 带 renderamt，C_Sun 不读 alpha，易误导（建议移除）')
+        if rm_present and rm != 0:
+            warnings.append(f'{tag}: env_sun 带 rendermode={rm}，C_Sun 只读 RGB，该键无效（建议移除）')
+        if is_blend and alpha == 0:
+            errors.append(f'{tag}: env_sun 混合模式 rm={rm} 且 alpha=0（一旦读取 alpha 会完全透明）')
+    elif cls in ('prop_door_rotating', 'prop_door_rotating_checkpoint'):
+        if comp == 3 and not ra_present and rm == 0:
+            infos.append(f'{tag}: {cls} Normal 模式 3 分量色，alpha 被忽略无害（建议统一 4 分量）')
+        if ra_present:
+            warnings.append(f'{tag}: {cls} 带 renderamt（Normal 模式 alpha 被忽略，非 Normal 才生效）')
+        if rm_present and rm != 0:
+            warnings.append(f'{tag}: {cls} rendermode={rm}≠0（混合类才读 alpha，需确认第4值/renderamt 一致）')
+        if is_blend and alpha == 0:
+            errors.append(f'{tag}: {cls} 混合模式 rm={rm} 且 alpha=0，门会完全透明不可见')
     elif cls == 'func_brush':
         if rc_present or ra_present:
             warnings.append(f'{tag}: func_brush 携带 rendercolor/renderamt 键，需人工归类')
     else:
-        warnings.append(f'{tag}: 未归类的渲染色实体 {cls}（comps={comp} a={alpha}）')
+        # 规则 4：未归类实体混合模式 alpha=0 升级 error；常见 env_*/prop_* 渲染类白名单降级 info
+        if is_blend and alpha == 0:
+            errors.append(f'{tag}: 未归类 {cls} 混合模式 rm={rm} 且 alpha=0，实体不可见')
+        elif cls in COMMON_RENDER_CLASSES:
+            infos.append(f'{tag}: 未归类常见渲染类 {cls}（comps={comp} a={alpha} rm={rm}），白名单降级 info')
+        else:
+            warnings.append(f'{tag}: 未归类的渲染色实体 {cls}（comps={comp} a={alpha} rm={rm}）')
     return errors, warnings, infos
 
 

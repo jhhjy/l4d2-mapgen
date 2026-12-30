@@ -625,11 +625,15 @@ if THEME in ("city", "cave"):
     _build_zoned_base_floor()
 else:
     box((X0 - 640, Y0 - 900, -16), (X0 + W + 640, Y0 + W + 900, 0), FLOOR)
-box((X0 - 640, Y0 - 900, 0), (X0 - 600, Y0 + W + 900, 480), WALL)
-box((X0 + W + 600, Y0 - 900, 0), (X0 + W + 640, Y0 + W + 900, 480), WALL)
-box((X0 - 640, Y0 - 900, 0), (X0 + W + 640, Y0 - 860, 480), WALL)
-box((X0 - 640, Y0 + W + 860, 0), (X0 + W + 640, Y0 + W + 900, 480), WALL)
-box((X0 - 640, Y0 - 900, 480), (X0 + W + 640, Y0 + W + 900, 512), SKY)
+# 【R695 抬高天空封壳】旧版整图在 z=480~512 封了一块世界刷天空顶板，低于粒子雨生成平面；
+# 不抬高时高空雨粒会先撞上顶板。官方 Hard Rain 等露天图没有这种低矮封顶。这里把外圈围墙
+# 同步抬到 1632，并把天空封壳抬到 z=1632~1664：外圈仍完整密封不泄漏，迷宫内部成为真正
+# 露天场景（第五版在中央露天广场实拍确认可见雨丝），可玩区墙体/地面/NAV 承重面完全不变。
+box((X0 - 640, Y0 - 900, 0), (X0 - 600, Y0 + W + 900, 1632), WALL)
+box((X0 + W + 600, Y0 - 900, 0), (X0 + W + 640, Y0 + W + 900, 1632), WALL)
+box((X0 - 640, Y0 - 900, 0), (X0 + W + 640, Y0 - 860, 1632), WALL)
+box((X0 - 640, Y0 + W + 860, 0), (X0 + W + 640, Y0 + W + 900, 1632), WALL)
+box((X0 - 640, Y0 - 900, 1632), (X0 + W + 640, Y0 + W + 900, 1664), SKY)
 
 # DFS 生成迷宫
 seen = set()
@@ -3340,13 +3344,20 @@ for ent in movers:
 # ---------- 最终美术与电影感布置 ----------
 # 降水：只有露天主题（夜城/遗迹）下雨；洞窟/机关/地下有顶板，雨会穿模到室内。
 if TCFG["rain"]:
-    rain_solid = vmf.make_prism(Vec(X0 - 400, Y0 - 400, 420), Vec(X0 + W + 400, Y0 + W + 400, 440), "TOOLS/TOOLSTRIGGER").solid
-    # 【R694 键序加固】R693 学习线证实 func_precipitation 不读 3 分量 rendercolor 的 RGB，但会把最终
-    # m_clrRender.a 当密度（RemapVal(A,0,100,0,1)）；若 VBSP 把 renderamt 排在 rendercolor 前，
-    # 3 分量色会把 alpha 清 0 导致雨量 0 不下雨。这里 rendercolor 写 4 分量且第 4 值=renderamt=140，
-    # 无论键序如何最终 a 恒为 140（密度 1.40）；并删掉 CPrecipitation 不识别的无效键 density（旧 CSmokeStack 键）。
+    # 【R695 实机排查记录】旧写法雨体积只有 z 420~440（高 20u）；第一轮改成 z -16~440
+    # （高 456u）后按旧探针仍在出生走廊抓图，画面无雨丝。事后核对 VMF 发现出生走廊上方
+    # 有实体顶棚（z≈380~424），前几版探针都架在顶棚下，画面无雨不能证明粒子雨失效；
+    # 同时旧版整图 z 480~512 的天空封壳低于粒子生成平面，也会拦截下落粒子。
+    # 【R695 最终方案 · 抬顶成真正露天】把外圈围墙与天空封壳整体抬到 1632（见文件前部），
+    # 刷体改为 z -64~1536（高 1600u，生成平面 z=1024 在顶板 1632 之下、可玩墙体之上），
+    # 用探针瞬移到中央露天广场 (1920,1920) 实拍可见多条下落雨丝；世界可玩面与 NAV
+    # 承重面完全未变。此前"顶板单独拦截"未做露天隔离对照，这里按组合方案定性并留证。
+    # preciptype=6 为粒子雨风暴型，只读最终 alpha 当密度；renderamt=100 即满密度且不触发
+    # >100 的飞叶分支。rendercolor 必须写 4 分量且第 4 值=100：与 renderamt 一致，
+    # 避免 VBSP 键序把 3 分量色后的 alpha 清零（审计工具按渲染卫生规则会报 warning）。
+    rain_solid = vmf.make_prism(Vec(X0 - 400, Y0 - 400, -64), Vec(X0 + W + 400, Y0 + W + 400, 1536), "TOOLS/TOOLSTRIGGER").solid
     rain = Entity(vmf, {"classname": "func_precipitation", "targetname": "maze_rain",
-                        "preciptype": "0", "renderamt": "140", "rendercolor": "180 200 230 140"},
+                        "preciptype": "6", "renderamt": "100", "rendercolor": "180 200 230 100"},
                   solids=[rain_solid])
     vmf.add_ent(rain)
 
