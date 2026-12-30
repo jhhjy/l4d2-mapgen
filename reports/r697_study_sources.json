@@ -1,0 +1,226 @@
+{
+  "round": "R697",
+  "generated": "2026-12-30",
+  "mode": "read_only_study",
+  "note": "R697 只读学习线来源清单。未调用 guard.ps1、未读写 QUEUE.md/STATE.md、未启动游戏、未编译、未改仓库文件；只写 D:\\L4D2_Work\\_r697_study\\。生成器在 2026-12-31 00:0x 被主代理修改并重建（island_c1/c2 已出新 stats，island_c3 仍为旧版），本清单同时记录修改前后两版证据。",
+  "sources": [
+    {
+      "id": "LW1",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/lib/outdoor_supplies.mjs",
+      "lines": "L1-480",
+      "what": "R697 主体：R666 六站补给 STATIONS(L22-48)、stationRange(L94-106)、applyOutdoorSupplyPlan(L108-167)、addOutdoorHoldoutMechanism(L176-480)；含主代理修复：L11 引入 collectDocSolids/topSurfaceInRange，L187-194 surfaceAt（H-12..H+180 取最高朝上顶面，找不到回落 H），L324 anchorZ=顶面+36，L342-347 奖励 z=顶面-hull_min+0.25；L312-314 打分式；L424-430 postCluster>6 抛错",
+      "used_in": ["0", "2", "3.2", "3.3", "4.3", "4.4", "5"]
+    },
+    {
+      "id": "LW2",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/vscripts/outdoor_gameplay.nut",
+      "lines": "L11-34, L84-130, L161-330",
+      "what": "户外守点 VScript：R697_ZONE_R=120 / R697_ZONE_TOL=100 / HOLD 16 / LEAVE 6 / RETRY 8 / REWARD_RADIUS 360；L268-295 第1/8秒 EntFire director ForcePanicEvent、守满16s EntFire outdoor_mech_maker ForceSpawn；日志前缀 [R697][OUTDOOR]；say 文案 ASCII",
+      "used_in": ["0", "2", "4.2", "5"]
+    },
+    {
+      "id": "LW3",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/coord2map.mjs",
+      "lines": "L21, L1671, L9152-9180, L12371-12374, L12629-12630",
+      "what": "R697 接入点：import(L21)、applyOutdoorSupplyPlan/addOutdoorHoldoutMechanism 调用(L12371/12374)、gen.stats 字段 outdoorSupplyPlan/outdoorHoldoutMechanism(L12629-12630)；L1671 海岛山道不做城市 15m 全平走廊；L9156 海岛路板 5m(196.85u)/麦田 9m(354.33u) 宽、海岛另加 24u 路肩",
+      "used_in": ["2", "3.3", "5"]
+    },
+    {
+      "id": "LW4",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/build_campaign.ps1",
+      "lines": "L111",
+      "what": "island / wheat 战役生成命令均带 --route-width 45（45m 走廊宽=1771.65u，半宽 885.8u）——R697 stats 注释“45m 宽道路走廊”的出处",
+      "used_in": ["2", "3.4"]
+    },
+    {
+      "id": "LW5",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/urban_supplies.mjs",
+      "what": "collectDocSolids / topSurfaceInRange / SUPPLY_HULL_MIN_Z / SUPPLY_GROUND_EPS 的实现来源（主代理 R697 复用；含 weapon_autoshotgun / weapon_ammo_spawn / weapon_first_aid_kit_spawn / weapon_pipe_bomb_spawn 的 hull_min 常量）",
+      "used_in": ["2", "3.3"]
+    },
+    {
+      "id": "LC1",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r661_metro_gameplay_rules_sources.md",
+      "lines": "L12-19(S1-S8), L25-38(R661-01..10)",
+      "what": "R661 规则表与外部来源 S1–S8：R661-06 守点参数（16s、1/8s、6s 复位、8s 冷却、4 件 ForceSpawn）、R661-09 三色信标、R661-10 平衡红线（23 件、512u 聚集 ≤6、出生 600u 占比 ≤0.25）",
+      "used_in": ["0", "1", "4", "6"]
+    },
+    {
+      "id": "LC2",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r661_metro_gameplay_balance.md",
+      "what": "metro 守点与平衡实测基线（23 件、512 聚集 6/6/6 等），R697 对照用",
+      "used_in": ["0", "4.2"]
+    },
+    {
+      "id": "LC3",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r656_gameplay_mechanisms.md",
+      "what": "ForcePanicEvent / ForceSpawn / 信标链路实机基线（R656）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LC4",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r666_outdoor_supplies.md",
+      "what": "R666 island/wheat 六站确定性补给设计（17 件/图、站序与角色）",
+      "used_in": ["2", "3.1", "4.1"]
+    },
+    {
+      "id": "LC5",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r667_study_city_supply_balance.md",
+      "lines": "L34, L179",
+      "what": "城市六图路线长 4788.3/6979.1/7361.0u 与密度 3.97/2.58/2.58 件/1000u（R697 密度对照）；同文标注 metro 路线长未记（U5）",
+      "used_in": ["4.1"]
+    },
+    {
+      "id": "LC6",
+      "type": "repo_report",
+      "path": "D:/L4D2_Work/repo/reports/r670_city_supplies.md",
+      "lines": "63-69",
+      "what": "R670 城市基线实测 19/18/19 件、512 聚集 4/4/4；R696 加 4 件后 23/22/23",
+      "used_in": ["4.2", "4.3"]
+    },
+    {
+      "id": "LS696",
+      "type": "study",
+      "path": "D:/L4D2_Work/_r696_study/study.md",
+      "what": "R696 城市「应急信号塔」守点学习线（同口径先例：120u 圆、散布≤120、目标 frac 0.56、评分式、只读复算方式）",
+      "used_in": ["1", "2", "3.2"]
+    },
+    {
+      "id": "LD1",
+      "type": "baseline_data",
+      "path": "D:/L4D2_Work/_r688_work/out_r688/{island,wheat}/<map>.vmf + <map>.json + <map>.gen.stats.json",
+      "what": "R688 基线六图 VMF/JSON：本学习线解析出 17 件 weapon_* 起点与 6 站坐标、route 折线（4 点）、terrain 网格；用于全部只读复算",
+      "used_in": ["3.1", "3.2", "3.3", "4"]
+    },
+    {
+      "id": "LD2",
+      "type": "baseline_data",
+      "path": "D:/L4D2_Work/_r697_work/baseline_nav/*.nav + D:/L4D2_Work/_r688_work/out_r688/{island,wheat}/*.nav",
+      "what": "baseline NAV（R688 生成）；本线用 repo/tool/nav_parser.py 解析：island_c1 NAV 区 182（400x200, center z 736.17, attr 0x20000000=NAV_MESH_MOSTLY_FLAT, spawn_attr 0）、锚点圈内 15.9% 覆盖、主路径 BFS 不含 182 等",
+      "used_in": ["3.3", "3.4", "5"]
+    },
+    {
+      "id": "LD3",
+      "type": "baseline_data",
+      "path": "D:/L4D2_Work/_r688_work/logs/nav_audit_island_r688.json, nav_audit_wheat_r688.json",
+      "what": "NAV 审计：island_c1/c2/c3 与 wheat_c1/c2/c3 的 spawn_attr_top 全为 0x0（island_c3 仅 1 个 0x2800=PLAYER_START|NO_MOBS 起点区）→ 无 BATTLEFIELD 区；main_share 0.9803–0.9923",
+      "used_in": ["3.4", "5"]
+    },
+    {
+      "id": "LD4",
+      "type": "r697_data",
+      "path": "D:/L4D2_Work/_r697_work/out_r697/island/island_c1.gen.stats.json, island_c2.gen.stats.json, wheat_c1..c3.gen.stats.json",
+      "what": "重建后实际值：island_c1 anchor (39.12,-9.05) z=772.14 floor_z=736.14 from_solid=true mat=concrete/blacktop_ext_02 above_terrain=107.89 frac=0.5061 nearest=187 postCluster=6；island_c2 floor_z=701.82 from_solid=true mat=concrete/blend_blacktop_02 above=5.9 post=6；wheat c1/c2/c3 与旧锚点一致 post=6/4/6；island_c3 尚未重建（无 outdoorHoldoutMechanism 字段）",
+      "used_in": ["0", "3.2", "3.3", "4.3"]
+    },
+    {
+      "id": "LP1",
+      "type": "probe_script",
+      "path": "D:/L4D2_Work/_r697_study/probe_outdoor_baseline_r697.py",
+      "what": "探针1：解析六图 VMF weapon_* 实体 + JSON 路线折线，算路线长/站 range/每件补给 frac/dist_route/side/512u 基线聚集 → probe_outdoor_baseline_r697.json",
+      "used_in": ["3.1", "3.2"]
+    },
+    {
+      "id": "LP2",
+      "type": "probe_script",
+      "path": "D:/L4D2_Work/_r697_study/probe_outdoor_anchor_scan_r697.py",
+      "what": "探针2：按 outdoor_supplies.mjs 同式复算锚点扫描（offsets、tryCompactRewards 118/120/180/55、cluster<=6、打分），未建模 prop 避让 → probe_outdoor_anchor_scan_r697.json",
+      "used_in": ["3.2"]
+    },
+    {
+      "id": "LP3",
+      "type": "probe_script",
+      "path": "D:/L4D2_Work/_r697_study/probe_outdoor_anchor_scan_props_r697.py",
+      "what": "探针3：在探针2 上加入 VMF 里带 model 的非 weapon 实体作为 propPts（同生成器 propPts 口径），复算得 6/6 锚点 XY 与生成器实际落点逐位一致 → probe_outdoor_anchor_scan_props_r697.json",
+      "used_in": ["3.2"]
+    },
+    {
+      "id": "LP4",
+      "type": "probe_script",
+      "path": "D:/L4D2_Work/_r697_study/probe_nav_lateral_r697.py, probe_nav_lateral_r697_v2.py",
+      "what": "探针4：NAV 法向覆盖/绕行（v1 粗；v2 加“地面 z 与地形 H ±60u”过滤）→ probe_nav_lateral_r697.json, probe_nav_lateral_r697_v2.json",
+      "used_in": ["3.3"]
+    },
+    {
+      "id": "LP5",
+      "type": "probe_script",
+      "path": "D:/L4D2_Work/_r697_study/probe_nav_round_zone_r697.py",
+      "what": "探针5：以实际锚点 (island=旧 VMF, wheat=gen.stats) 复算圈内/环带 NAV 覆盖、±100u 沿路 NAV、法向连续绕行 reach → probe_nav_round_zone_r697.json",
+      "used_in": ["3.4"]
+    },
+    {
+      "id": "LW6",
+      "type": "repo_code",
+      "path": "D:/L4D2_Work/repo/tool/nav_parser.py",
+      "what": "NAV 解析器（parse_nav），本线只读调用",
+      "used_in": ["3.4"]
+    },
+    {
+      "id": "LS1",
+      "type": "external_url",
+      "url": "https://developer.valvesoftware.com/wiki/L4D2_Level_Design/Weapon_and_Item_Spawning?uselang=zh",
+      "what": "Valve VDC — Weapon and Item Spawning（继承 R661 S1，未新增访问）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LS2",
+      "type": "external_url",
+      "url": "https://developer.valvesoftware.com/wiki/Left4dead2.fgd",
+      "what": "Valve VDC — Left4dead2.fgd（继承 R661 S2：Must Exist/spawnflags/count；trigger_hurt；ambient_generic；env_sprite）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LS3",
+      "type": "external_url",
+      "url": "https://developer.valvesoftware.com/wiki/Weapon_spawn",
+      "what": "Valve VDC — Weapon_spawn（继承 R661 S3）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LS4",
+      "type": "external_url",
+      "url": "https://developer.valvesoftware.com/w/index.php?title=Weapon_item_spawn&printable=yes",
+      "what": "Valve VDC — Weapon_item_spawn（继承 R661 S4：随机池为何清掉）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LS5",
+      "type": "external_url",
+      "url": "https://left4dead.miraheze.org/wiki/Developer_Commentary_(Left_4_Dead_2)",
+      "what": "Left 4 Dead Wiki — Developer Commentary（继承 R661 S5）",
+      "used_in": ["1"]
+    },
+    {
+      "id": "LS6",
+      "type": "external_url",
+      "url": "https://developer.valvesoftware.com/wiki/Left_4_Dead_Design_Theory",
+      "what": "Valve VDC — Left 4 Dead Design Theory（继承 R661 S6：灯光引导、NAV 与关卡同等重要、必须反复实测）",
+      "used_in": ["1", "5"]
+    },
+    {
+      "id": "LS8",
+      "type": "external_url",
+      "url": "https://www.mapcore.org/topic/14531-l4d2-drop-dead-gorges-beta/",
+      "what": "Mapcore — [L4D2] Drop Dead Gorges beta（继承 R661 S8：风险/回报路线与节奏交替）",
+      "used_in": ["1"]
+    }
+  ],
+  "uncertainties": [
+    "U1 island_c3 重建尚未完成：本报告 island_c3 的锚点/聚集数字来自旧版 VMF（无 gen.stats 字段），重建后需以新 stats 为准。",
+    "U2 island_c1 重建后锚点在 736 台面，baseline NAV 的圈/环带覆盖（15.9%/68.6%/reach 0）是按旧 z 算的，需用重建后新 NAV 复测；本报告未取得新 NAV。",
+    "U3 R697_CountReward 的 360u 统计半径是否含 z（影响 island_c1 跨层 ammo 是否计入 4 件）未逐行核实，只看到 L120 的 dx*dx+dy*dy 判据（疑似仅 XY）。",
+    "U4 探针 H 网格为 terrain 双线性近似（与补给 z-8 校验 max err 46u / median 24u），只用于 XY/聚集复算与粗略横断面，不作为高度结论。",
+    "U5 island_c1 台面（NAV 182）是否就是策划主路：baseline NAV BFS 起终最短路径绕地面走、不含 182；182 虽可从两端到达，但玩家实际走哪条需实机确认。",
+    "U6 本学习线未读 QUEUE.md/STATE.md（按提示禁止），R697 验收口径来自主代理通知（topSurfaceInRange 修复 + 重建）与仓库 WIP 代码。"
+  ]
+}

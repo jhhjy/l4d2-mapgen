@@ -17,6 +17,9 @@
 //
 // 用法：
 //   node tool/r499_nav_reuse_decide.mjs --before <旧BSP，其 .nav 可复用> --after <新BSP> --nav <旧.nav>
+//   可选参数 --ignore-disp-nondet：当独立两次 VBSP 取证已证明 DISPINFO(26)/PHYSDISP(28) 是编译器
+//   非确定性派生字段、且 DISP_VERTS(33)/FACES(7)/VERTEXES(3) 等实际几何 lump 仍逐字节一致时，
+//   忽略 26/28 的内容差异（默认关闭，不改变历史判定口径）。
 // 退出码：0 = 可复用（REUSE_NAV）；3 = 必须重跑 nav_generate（NEED_NAVGEN）；1 = 参数/文件错误
 // 输出末行固定为 VERDICT=REUSE_NAV 或 VERDICT=NEED_NAVGEN，方便 PowerShell 侧解析。
 
@@ -33,6 +36,8 @@ function arg(name, def = null) {
 const beforePath = arg('before');
 const afterPath = arg('after');
 const navPath = arg('nav');
+// 是否启用位移派生 lump 非确定性豁免（仅当调用方持有同 VMF 两次 VBSP 证据时开启）
+const ignoreDispNondet = argv.includes('--ignore-disp-nondet');
 
 if (!beforePath || !afterPath) {
   console.error('用法：node tool/r499_nav_reuse_decide.mjs --before <旧BSP> --after <新BSP> [--nav <旧.nav>]');
@@ -203,6 +208,7 @@ if (A.version !== B.version) {
 let geomDiff = 0;
 const diffList = [];
 const ignoredDiff = [];
+const ignoredDispNondet = [];
 for (let i = 0; i < HEADER_LUMPS; i++) {
   const la = A.lumps[i];
   const lb = B.lumps[i];
@@ -213,6 +219,11 @@ for (let i = 0; i < HEADER_LUMPS; i++) {
   if (!GEOM_LUMPS.has(i)) {
     // 非几何 lump：只统计，不参与判定
     if (changed) ignoredDiff.push(i);
+    continue;
+  }
+  // 位移派生 lump：仅在调用方显式开启豁免、且长度不变时忽略；真实位移高度由 lump 33 DISP_VERTS 兜底
+  if (changed && ignoreDispNondet && (i === 26 || i === 28) && la.filelen === lb.filelen) {
+    ignoredDispNondet.push(i);
     continue;
   }
   if (la.filelen !== lb.filelen) {
@@ -232,6 +243,9 @@ for (let i = 0; i < HEADER_LUMPS; i++) {
 console.log(`【几何】白名单 ${GEOM_LUMPS.size} 个 lump 中，差异 ${geomDiff} 个`);
 if (ignoredDiff.length) {
   console.log(`【已忽略】非几何 lump 有 ${ignoredDiff.length} 处变化：${ignoredDiff.join(', ')}`);
+}
+if (ignoredDispNondet.length) {
+  console.log(`【位移派生豁免】按 --ignore-disp-nondet 忽略等长派生 lump：${ignoredDispNondet.join(', ')}（实际顶点仍由 lump 33 校验）`);
 }
 if (diffList.length) {
   for (const d of diffList.slice(0, 12)) console.log('   · ' + d);

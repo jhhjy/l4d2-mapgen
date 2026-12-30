@@ -18,7 +18,9 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, ren
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
-import { applyOutdoorSupplyPlan } from "./lib/outdoor_supplies.mjs";
+import { applyOutdoorSupplyPlan, addOutdoorHoldoutMechanism } from "./lib/outdoor_supplies.mjs";
+// 【R697】户外双战役（island / wheat）路线中段「野地应急气象站」守点：紧接补给计划追加点实体机关
+
 // 【R667】城市类（city / highrise）确定性补给：实体层后处理，不改世界刷体与随机流
 import { applyUrbanSupplyPlan, addUrbanHoldoutMechanism } from "./lib/urban_supplies.mjs";
 
@@ -12365,7 +12367,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 【R666】island / wheat 确定性补给：放在所有实体生成完毕、terrain 灯光修补之后、VMF 文本序列化之前执行；
   // 只增删点实体，不改任何世界刷体/随机流，确保地形与碰撞几何逐字节不变。
   if (opt.gameplay && (opt.island || opt.farm)) {
-    applyOutdoorSupplyPlan(doc, { opt, routePts, startRoomCenter, endRoomCenter, H, stats, r2 });
+    const outdoorSupplyCtx = { opt, routePts, startRoomCenter, endRoomCenter, H, stats, r2 };
+    const outdoorSupplyPlan = applyOutdoorSupplyPlan(doc, outdoorSupplyCtx);
+    // 【R697】户外双战役路线中段「野地应急气象站」守点：补给完成后在同一实体后处理层追加点实体，
+    // 只增点实体与 VScript 挂载，不改任何世界刷体；锚点在安全区内全程扫描并受 512u 聚集≤6 红线约束。
+    const outdoorMech = addOutdoorHoldoutMechanism(doc, outdoorSupplyCtx, outdoorSupplyPlan);
+    if (outdoorMech && outdoorMech.enabled) {
+      log(`R697 户外守点机关：锚点 (${outdoorMech.anchor.x}, ${outdoorMech.anchor.y}, ${outdoorMech.anchor.z}) frac=${outdoorMech.anchor.frac}，奖励 ${outdoorMech.rewards.length} 件，512u 聚集 ${outdoorMech.clusters.baseline_512_max}->${outdoorMech.clusters.post_512_max}（红线≤${outdoorMech.clusters.redline_max}），散布 ${outdoorMech.clusters.reward_scatter_max}u`);
+    }
   }
   // 【R667】城市类（city / highrise）确定性补给：放在同一实体后处理层，只增删点实体，
   // 保留起点 3 枪、关卡急救包与所有世界刷体/随机流，保证几何与光照可逐字节对照。
@@ -12617,6 +12626,8 @@ function removeHallStrayWalls(text, boxes) {
         nonMetroShedBridge: { down: stats.nonMetroShedBridgeDown || 0, steps: stats.nonMetroShedBridgeSteps || 0 },
         urbanSupplyPlan: stats.urbanSupplyPlan || null, // 【R667】城市类确定性补给计划/落点/缺失明细
         urbanHoldoutMechanism: stats.urbanHoldoutMechanism || null, // 【R696】城市街道中段应急信号塔守点机关/4 件奖励落点
+        outdoorSupplyPlan: stats.outdoorSupplyPlan || null, // 【R697】island/wheat 户外确定性补给计划/站序/落点明细
+        outdoorHoldoutMechanism: stats.outdoorHoldoutMechanism || null, // 【R697】户外路线中段野地应急气象站守点机关/4 件奖励落点
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
@@ -12814,6 +12825,16 @@ function removeHallStrayWalls(text, boxes) {
     if (!existsSync(citySrc)) throw new Error(`R696 城市机关脚本缺失：${citySrc}`);
     copyFileSync(citySrc, cityNut);
     console.log(`🏙 city 机关脚本：${cityNut}`);
+  }
+  // 【R697】island / wheat 户外双战役守点机关脚本：六图复制同一份静态源码（逐字节一致），
+  // 与既有 urban_random.nut 分属两个独立 logic_script；VMF 实体 vscripts="outdoor_gameplay" 引用。
+  if (opt.gameplay && (opt.island || opt.farm)) {
+    const outdoorNut = join(assetDir, "scripts", "vscripts", "outdoor_gameplay.nut");
+    mkdirSync(dirname(outdoorNut), { recursive: true });
+    const outdoorSrc = resolve("tool", "vscripts", "outdoor_gameplay.nut");
+    if (!existsSync(outdoorSrc)) throw new Error(`R697 户外机关脚本缺失：${outdoorSrc}`);
+    copyFileSync(outdoorSrc, outdoorNut);
+    console.log(`🌾 户外机关脚本：${outdoorNut}`);
   }
   if (wx && wx.weather === "storm") {
     const weatherNut = join(assetDir, "scripts", "vscripts", "coord2map_weather.nut");

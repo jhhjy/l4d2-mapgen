@@ -1,0 +1,1605 @@
+{
+  "round": "R697",
+  "date": "2026-12-30/31",
+  "scope": "island/wheat 6 maps outdoor emergency weather station holdout + 4 rewards",
+  "script_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+  "study": {
+    "study_md_bytes": 23276,
+    "sources_json_bytes": 12090
+  },
+  "maps": {
+    "island_c1": {
+      "bsp_bytes": 24090134,
+      "static": {
+        "map": "island_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count": 303,
+        "weapon_count": 21,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          2.77,
+          -45.58,
+          772.14
+        ],
+        "reward_scatter_max": 120.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 29.4,
+        "nav_dz_max": 168.5,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 2,
+        "top_face_count": 2924
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": 2.77,
+          "y": -45.58,
+          "z": 772.14,
+          "floor_z": 736.14,
+          "floor_terrain_h": 625.21,
+          "floor_surface_material": "concrete/blacktop_ext_02",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 110.93,
+          "frac": 0.4961,
+          "frac_target": 0.56,
+          "yaw": 45.1,
+          "nearest_supply_dist": 140.8,
+          "second_supply_dist": 160.9,
+          "score": 60622.8
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": 2.77,
+            "y": -45.58,
+            "terrain_h": 625.21,
+            "surface_z": 736.14,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 738.68,
+            "delta_from_terrain_z": 105.47,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": 60.68,
+            "y": -29.91,
+            "terrain_h": 628.27,
+            "surface_z": 736.14,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 737.55,
+            "delta_from_terrain_z": 101.28,
+            "offset": -30,
+            "along": 51.962,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": 73.3,
+            "y": 25.31,
+            "terrain_h": 630.7,
+            "surface_z": 736.14,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 736.57,
+            "delta_from_terrain_z": 97.87,
+            "offset": 0,
+            "along": 100,
+            "dist_from_anchor": 100
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": 118.6,
+            "y": -14.24,
+            "terrain_h": 630.88,
+            "surface_z": 736.14,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 741.29,
+            "delta_from_terrain_z": 102.41,
+            "offset": -60,
+            "along": 103.923,
+            "dist_from_anchor": 120
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 5,
+          "post_points": 21,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 120,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    },
+    "island_c2": {
+      "bsp_bytes": 24713231,
+      "static": {
+        "map": "island_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count": 361,
+        "weapon_count": 21,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          -406.42,
+          1489.29,
+          737.82
+        ],
+        "reward_scatter_max": 60.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 31.3,
+        "nav_dz_max": 160.2,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 9,
+        "top_face_count": 3006
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": -406.42,
+          "y": 1489.29,
+          "z": 737.82,
+          "floor_z": 701.82,
+          "floor_terrain_h": 695.92,
+          "floor_surface_material": "concrete/blend_blacktop_02",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 5.9,
+          "frac": 0.55,
+          "frac_target": 0.56,
+          "yaw": -179.2,
+          "nearest_supply_dist": 517.8,
+          "second_supply_dist": 523.3,
+          "score": 60140.6
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": -406.42,
+            "y": 1489.29,
+            "terrain_h": 695.92,
+            "surface_z": 701.82,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 704.36,
+            "delta_from_terrain_z": 0.44,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": -346.43,
+            "y": 1490.14,
+            "terrain_h": 694.58,
+            "surface_z": 700.47,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 701.88,
+            "delta_from_terrain_z": -0.7,
+            "offset": 0,
+            "along": -60,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": -377.16,
+            "y": 1541.67,
+            "terrain_h": 695.29,
+            "surface_z": 701.23,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 701.66,
+            "delta_from_terrain_z": -1.63,
+            "offset": -51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": -375.68,
+            "y": 1437.76,
+            "terrain_h": 695.29,
+            "surface_z": 701.29,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 706.44,
+            "delta_from_terrain_z": 3.15,
+            "offset": 51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 4,
+          "post_points": 21,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 60,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    },
+    "island_c3": {
+      "bsp_bytes": 23094938,
+      "static": {
+        "map": "island_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count": 368,
+        "weapon_count": 21,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          -334.1,
+          1611.86,
+          700.52
+        ],
+        "reward_scatter_max": 60.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 11.3,
+        "nav_dz_max": 195.3,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 9,
+        "top_face_count": 2907
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": -334.1,
+          "y": 1611.86,
+          "z": 700.52,
+          "floor_z": 664.52,
+          "floor_terrain_h": 658.59,
+          "floor_surface_material": "concrete/blacktop_ext_02",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 5.93,
+          "frac": 0.55,
+          "frac_target": 0.56,
+          "yaw": 178.2,
+          "nearest_supply_dist": 519.3,
+          "second_supply_dist": 523.7,
+          "score": 60139.1
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": -334.1,
+            "y": 1611.86,
+            "terrain_h": 658.59,
+            "surface_z": 664.52,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 667.06,
+            "delta_from_terrain_z": 0.47,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": -274.12,
+            "y": 1610.01,
+            "terrain_h": 652.77,
+            "surface_z": 658.7,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 660.11,
+            "delta_from_terrain_z": -0.66,
+            "offset": 0,
+            "along": -60,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": -302.51,
+            "y": 1662.87,
+            "terrain_h": 655.7,
+            "surface_z": 661.61,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 662.04,
+            "delta_from_terrain_z": -1.66,
+            "offset": -51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": -305.71,
+            "y": 1559,
+            "terrain_h": 655.7,
+            "surface_z": 661.61,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 666.76,
+            "delta_from_terrain_z": 3.06,
+            "offset": 51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 4,
+          "post_points": 21,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 60,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    },
+    "wheat_c1": {
+      "bsp_bytes": 23925653,
+      "static": {
+        "map": "wheat_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count": 184,
+        "weapon_count": 21,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          236.69,
+          -535.51,
+          411.85
+        ],
+        "reward_scatter_max": 60.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 24.4,
+        "nav_dz_max": 153.9,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 4,
+        "top_face_count": 4182
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": 236.69,
+          "y": -535.51,
+          "z": 411.85,
+          "floor_z": 375.85,
+          "floor_terrain_h": 373.74,
+          "floor_surface_material": "concrete/blacktop_ext_02",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 2.11,
+          "frac": 0.55,
+          "frac_target": 0.56,
+          "yaw": 15.7,
+          "nearest_supply_dist": 507.8,
+          "second_supply_dist": 513.8,
+          "score": 60150.3
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": 236.69,
+            "y": -535.51,
+            "terrain_h": 373.74,
+            "surface_z": 375.85,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 378.39,
+            "delta_from_terrain_z": -3.35,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": 178.91,
+            "y": -551.7,
+            "terrain_h": 370.83,
+            "surface_z": 372.93,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 374.34,
+            "delta_from_terrain_z": -4.49,
+            "offset": 0,
+            "along": -60,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": 221.82,
+            "y": -593.64,
+            "terrain_h": 372.29,
+            "surface_z": 374.32,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 374.75,
+            "delta_from_terrain_z": -5.54,
+            "offset": -51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": 193.78,
+            "y": -493.57,
+            "terrain_h": 372.29,
+            "surface_z": 374.32,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 379.47,
+            "delta_from_terrain_z": -0.82,
+            "offset": 51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 4,
+          "post_points": 21,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 60,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    },
+    "wheat_c2": {
+      "bsp_bytes": 42092796,
+      "static": {
+        "map": "wheat_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count": 245,
+        "weapon_count": 21,
+        "cluster512": 4,
+        "mech_present": 13,
+        "zone_origin": [
+          -305.11,
+          1161.55,
+          346.59
+        ],
+        "reward_scatter_max": 60.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 8.0,
+        "nav_dz_max": 184.9,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 4,
+        "top_face_count": 5763
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": -305.11,
+          "y": 1161.55,
+          "z": 346.59,
+          "floor_z": 310.59,
+          "floor_terrain_h": 308.63,
+          "floor_surface_material": "concrete/blend_blacktop_02",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 1.96,
+          "frac": 0.56,
+          "frac_target": 0.56,
+          "yaw": 70.2,
+          "nearest_supply_dist": 674.9,
+          "second_supply_dist": 674.9,
+          "score": 40000
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": -305.11,
+            "y": 1161.55,
+            "terrain_h": 308.63,
+            "surface_z": 310.59,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 313.13,
+            "delta_from_terrain_z": -3.5,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": -325.4,
+            "y": 1105.09,
+            "terrain_h": 311.23,
+            "surface_z": 313.07,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 314.48,
+            "delta_from_terrain_z": -4.75,
+            "offset": 0,
+            "along": -60,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": -266.35,
+            "y": 1115.75,
+            "terrain_h": 309.93,
+            "surface_z": 311.76,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 312.19,
+            "delta_from_terrain_z": -5.74,
+            "offset": -51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": -364.15,
+            "y": 1150.9,
+            "terrain_h": 309.93,
+            "surface_z": 311.91,
+            "surface_material": "concrete/blend_blacktop_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 317.06,
+            "delta_from_terrain_z": -0.87,
+            "offset": 51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 4,
+          "post_points": 21,
+          "post_512_max": 4,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 60,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    },
+    "wheat_c3": {
+      "bsp_bytes": 24365113,
+      "static": {
+        "map": "wheat_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count": 311,
+        "weapon_count": 21,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          373.08,
+          622.23,
+          369.48
+        ],
+        "reward_scatter_max": 60.0,
+        "supply_added_count": 13,
+        "supply_lifted_over_24u": 0,
+        "vmf_nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75",
+        "assets_nut_ok": true,
+        "gen_stats_has_mech": true
+      },
+      "surface_audit": {
+        "ok": true,
+        "weapon_count": 21,
+        "dz_max": 8.2,
+        "nav_dz_max": 187.1,
+        "suspicious": [],
+        "nav_overlay_suspicious_count": 4,
+        "top_face_count": 4496
+      },
+      "nav": "REUSE_NAV",
+      "gen": {
+        "anchor": {
+          "x": 373.08,
+          "y": 622.23,
+          "z": 369.48,
+          "floor_z": 333.48,
+          "floor_terrain_h": 331.15,
+          "floor_surface_material": "concrete/blacktop_ext_01",
+          "floor_surface_from_solid": true,
+          "floor_above_terrain": 2.33,
+          "frac": 0.551,
+          "frac_target": 0.56,
+          "yaw": 11.2,
+          "nearest_supply_dist": 491.5,
+          "second_supply_dist": 497.7,
+          "score": 60163.7
+        },
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "color_rgba": [
+            255,
+            160,
+            48,
+            255
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "outdoor_mech_reward_1",
+            "x": 373.08,
+            "y": 622.23,
+            "terrain_h": 331.15,
+            "surface_z": 333.48,
+            "surface_material": "concrete/blacktop_ext_01",
+            "surface_from_solid": true,
+            "hull_min_z": -2.29,
+            "z": 336.02,
+            "delta_from_terrain_z": -3.13,
+            "offset": 0,
+            "along": 0,
+            "dist_from_anchor": 0
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "outdoor_mech_reward_2",
+            "x": 314.22,
+            "y": 610.62,
+            "terrain_h": 327.69,
+            "surface_z": 329.97,
+            "surface_material": "concrete/blacktop_ext_01",
+            "surface_from_solid": true,
+            "hull_min_z": -1.16,
+            "z": 331.38,
+            "delta_from_terrain_z": -4.31,
+            "offset": 0,
+            "along": -60,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "outdoor_mech_reward_3",
+            "x": 353.72,
+            "y": 565.45,
+            "terrain_h": 329.4,
+            "surface_z": 331.76,
+            "surface_material": "concrete/blacktop_ext_01",
+            "surface_from_solid": true,
+            "hull_min_z": -0.18,
+            "z": 332.19,
+            "delta_from_terrain_z": -5.21,
+            "offset": -51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "outdoor_mech_reward_4",
+            "x": 333.59,
+            "y": 667.4,
+            "terrain_h": 329.4,
+            "surface_z": 335.39,
+            "surface_material": "concrete/blacktop_ext_02",
+            "surface_from_solid": true,
+            "hull_min_z": -4.9,
+            "z": 340.54,
+            "delta_from_terrain_z": 3.14,
+            "offset": 51.962,
+            "along": -30,
+            "dist_from_anchor": 60
+          }
+        ],
+        "clusters": {
+          "baseline_points": 17,
+          "baseline_512_max": 4,
+          "post_points": 21,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 60,
+          "reward_scatter_limit": 120
+        },
+        "supply_plan": {
+          "stations": 13,
+          "added_count": 13,
+          "missing_count": 0,
+          "ground_snap": {
+            "method": "topSurfaceInRange(H-12,H+180,exclude TOOLS/*)+8u",
+            "lifted_over_24u": 0
+          }
+        }
+      }
+    }
+  },
+  "geometry": {
+    "island_c1": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 26,
+          "name": "DISPINFO",
+          "same_len": true,
+          "baseline_len": 214368,
+          "new_len": 214368,
+          "baseline_sha": "8d1fcc2132615e0b",
+          "new_sha": "9794a5bfeab7b5cb"
+        },
+        {
+          "lump": 28,
+          "name": "PHYSDISP",
+          "same_len": true,
+          "baseline_len": 334518,
+          "new_len": 334518,
+          "baseline_sha": "47a0d815ab33bea7",
+          "new_sha": "493936c194882485"
+        },
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 365471,
+          "new_len": 365471,
+          "baseline_sha": "d84bf6d03a7d7682",
+          "new_sha": "6eed560eb1a2da8d"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 25610,
+          "new_len": 25610,
+          "baseline_sha": "d9159efe791074e7",
+          "new_sha": "25824370894b83f8"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        40,
+        40
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    },
+    "island_c2": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 26,
+          "name": "DISPINFO",
+          "same_len": true,
+          "baseline_len": 214368,
+          "new_len": 214368,
+          "baseline_sha": "aba1fee5264e373d",
+          "new_sha": "3c97be1b281a3403"
+        },
+        {
+          "lump": 28,
+          "name": "PHYSDISP",
+          "same_len": true,
+          "baseline_len": 175576,
+          "new_len": 175576,
+          "baseline_sha": "42495b8c0e9fd1b5",
+          "new_sha": "56525a228090fbfd"
+        },
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 420215,
+          "new_len": 420215,
+          "baseline_sha": "f81a4b137aeb4286",
+          "new_sha": "b030f168420b54c2"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 35412,
+          "new_len": 35412,
+          "baseline_sha": "ecfb6589f328d610",
+          "new_sha": "8503a3ec6ac5cb1a"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        36,
+        36
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    },
+    "island_c3": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 26,
+          "name": "DISPINFO",
+          "same_len": true,
+          "baseline_len": 214368,
+          "new_len": 214368,
+          "baseline_sha": "cbb717d08b4f57c9",
+          "new_sha": "727fa5d4bbed8e58"
+        },
+        {
+          "lump": 28,
+          "name": "PHYSDISP",
+          "same_len": true,
+          "baseline_len": 176206,
+          "new_len": 176206,
+          "baseline_sha": "ef79f8041c572c83",
+          "new_sha": "05fee57e07fe6297"
+        },
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 357341,
+          "new_len": 357341,
+          "baseline_sha": "76fbefa06c1f6018",
+          "new_sha": "6e924ea659111dee"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 35864,
+          "new_len": 35864,
+          "baseline_sha": "02cb2ba718ac14d1",
+          "new_sha": "072d0f938a410356"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        20,
+        20
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    },
+    "wheat_c1": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 627210,
+          "new_len": 627210,
+          "baseline_sha": "d62c6370f267f697",
+          "new_sha": "f23f87e7b81dc8aa"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 54056,
+          "new_len": 54056,
+          "baseline_sha": "4aee9228b79f0309",
+          "new_sha": "db16e79f7491dd92"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        11,
+        11
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    },
+    "wheat_c2": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 662215,
+          "new_len": 662215,
+          "baseline_sha": "96dd23365d5599c4",
+          "new_sha": "1e4eab7c8fff24d5"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 132272,
+          "new_len": 132272,
+          "baseline_sha": "b839490eee514a12",
+          "new_sha": "75f415407318c56b"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        11,
+        11
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    },
+    "wheat_c3": {
+      "ok": true,
+      "core_geometry_diffs": [],
+      "vbsp_nondet_lump_diffs": [
+        {
+          "lump": 29,
+          "name": "PHYSCOLLIDE",
+          "same_len": true,
+          "baseline_len": 654006,
+          "new_len": 654006,
+          "baseline_sha": "fb360819ad9d0c3a",
+          "new_sha": "cc2d37a6055724ad"
+        },
+        {
+          "lump": 35,
+          "name": "GAME_LUMP",
+          "same_len": true,
+          "baseline_len": 78916,
+          "new_len": 78916,
+          "baseline_sha": "f64b39391ade3e52",
+          "new_sha": "53ddf408f4a652a0"
+        }
+      ],
+      "pakfile_semantic_ok": true,
+      "pakfile_entries": [
+        12,
+        12
+      ],
+      "mech_names_present": 13,
+      "mech_config_ok": true
+    }
+  },
+  "nondet_evidence": {
+    "all_ok": true,
+    "stable_60_lumps_identical": true,
+    "diff_lumps": [
+      {
+        "lump": 26,
+        "name": "DISPINFO",
+        "len1": 214368,
+        "len2": 214368,
+        "same_len": true,
+        "sha1": "66386af8a15db2ec",
+        "sha2": "0e86aca3c6e2a5cd"
+      },
+      {
+        "lump": 28,
+        "name": "PHYSDISP",
+        "len1": 334518,
+        "len2": 334518,
+        "same_len": true,
+        "sha1": "0c4e30d9127bf186",
+        "sha2": "4c1e90db667f687a"
+      },
+      {
+        "lump": 29,
+        "name": "PHYSCOLLIDE",
+        "len1": 365471,
+        "len2": 365471,
+        "same_len": true,
+        "sha1": "1c78c4af4e8f3430",
+        "sha2": "621d98d61e516b7d"
+      },
+      {
+        "lump": 35,
+        "name": "GAME_LUMP",
+        "len1": 25610,
+        "len2": 25610,
+        "same_len": true,
+        "sha1": "fce3cd3f22c3f3a6",
+        "sha2": "3471b9113d7e89e1"
+      }
+    ],
+    "dispinfo_records": 1218,
+    "changed_byte_offsets": [
+      106,
+      107
+    ],
+    "vmf_sha256": "307697aacdc5153bcf01c0a3bdf3d6d8ba13d141a9a8c91dde331cbb8adfefa9"
+  },
+  "nav_reuse": {
+    "island_c1": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": true,
+      "bsp_size_after": 24090134
+    },
+    "island_c2": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": true,
+      "bsp_size_after": 24713231
+    },
+    "island_c3": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": true,
+      "bsp_size_after": 23094938
+    },
+    "wheat_c1": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": false,
+      "bsp_size_after": 23925653
+    },
+    "wheat_c2": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": false,
+      "bsp_size_after": 42092796
+    },
+    "wheat_c3": {
+      "verdict": "REUSE_NAV",
+      "ok": true,
+      "nondet_proof_used": false,
+      "bsp_size_after": 24365113
+    }
+  },
+  "repack": {
+    "island": {
+      "old_entries": 65,
+      "new_entries": 66,
+      "new_bytes": 232530429,
+      "new_sha256": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+      "added": [
+        "scripts/vscripts/outdoor_gameplay.nut"
+      ],
+      "unchanged_entries_checked": 59,
+      "issues": [],
+      "script_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75"
+    },
+    "wheat": {
+      "old_entries": 74,
+      "new_entries": 75,
+      "new_bytes": 203382399,
+      "new_sha256": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+      "added": [
+        "scripts/vscripts/outdoor_gameplay.nut"
+      ],
+      "unchanged_entries_checked": 68,
+      "issues": [],
+      "script_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75"
+    }
+  },
+  "console": {
+    "all_pass": true,
+    "vpk_sources": [
+      {
+        "campaign": "island",
+        "bytes": 232530429
+      },
+      {
+        "campaign": "wheat",
+        "bytes": 203382399
+      }
+    ],
+    "residual_process": [],
+    "maps": [
+      {
+        "campaign": "island",
+        "map": "island_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 34.4,
+        "shot_ok": true,
+        "shot_bytes": 1951028
+      },
+      {
+        "campaign": "island",
+        "map": "island_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 34.2,
+        "shot_ok": true,
+        "shot_bytes": 1838012
+      },
+      {
+        "campaign": "island",
+        "map": "island_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 34.4,
+        "shot_ok": true,
+        "shot_bytes": 2071228
+      },
+      {
+        "campaign": "wheat",
+        "map": "wheat_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.9,
+        "shot_ok": true,
+        "shot_bytes": 2469243
+      },
+      {
+        "campaign": "wheat",
+        "map": "wheat_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.7,
+        "shot_ok": true,
+        "shot_bytes": 2297164
+      },
+      {
+        "campaign": "wheat",
+        "map": "wheat_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 34.3,
+        "shot_ok": true,
+        "shot_bytes": 2269904
+      }
+    ]
+  },
+  "probes": {
+    "island_c1": {
+      "ok": true,
+      "elapsed_sec": 65.1,
+      "checks": {
+        "script_loaded": true,
+        "ready": true,
+        "active_count": 2,
+        "wave1_fired": 2,
+        "wave2_fired": 1,
+        "reset": true,
+        "done": true,
+        "done_waves2": true,
+        "reward_pass": true,
+        "probe_in1": true,
+        "probe_out": true,
+        "probe_in2": true,
+        "probe_done": true,
+        "no_script_error": true,
+        "no_fatal": true
+      },
+      "shots": [
+        "island_c1_hold1.png",
+        "island_c1_hold2.png",
+        "island_c1_done.png",
+        "island_c1_beacon_up.png"
+      ]
+    },
+    "wheat_c1": {
+      "ok": true,
+      "elapsed_sec": 61.7,
+      "checks": {
+        "script_loaded": true,
+        "ready": true,
+        "active_count": 2,
+        "wave1_fired": 2,
+        "wave2_fired": 1,
+        "reset": true,
+        "done": true,
+        "done_waves2": true,
+        "reward_pass": true,
+        "probe_in1": true,
+        "probe_out": true,
+        "probe_in2": true,
+        "probe_done": true,
+        "no_script_error": true,
+        "no_fatal": true
+      },
+      "shots": [
+        "wheat_c1_hold1.png",
+        "wheat_c1_hold2.png",
+        "wheat_c1_done.png",
+        "wheat_c1_beacon_up.png"
+      ]
+    }
+  },
+  "final_packages": {
+    "updated": {
+      "island": {
+        "bytes": 232530429,
+        "sha256": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "entries": 66,
+        "old_entries": 65,
+        "added": [
+          "scripts/vscripts/outdoor_gameplay.nut"
+        ],
+        "unchanged_entries_checked": 59
+      },
+      "wheat": {
+        "bytes": 203382399,
+        "sha256": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "entries": 75,
+        "old_entries": 74,
+        "added": [
+          "scripts/vscripts/outdoor_gameplay.nut"
+        ],
+        "unchanged_entries_checked": 68
+      }
+    },
+    "final_packages_files": [
+      "README.md",
+      "SHA256SUMS.txt",
+      "bridge_campaign.vpk",
+      "city_campaign.vpk",
+      "cruise_campaign.vpk",
+      "highrise_campaign.vpk",
+      "island_campaign.vpk",
+      "maze_campaign.vpk",
+      "metro_campaign.vpk",
+      "skyisle_campaign.vpk",
+      "wheat_campaign.vpk"
+    ],
+    "stats": {
+      "bsp_bytes": {
+        "island_c1": 24090134,
+        "island_c2": 24713231,
+        "island_c3": 23094938,
+        "wheat_c1": 23925653,
+        "wheat_c2": 42092796,
+        "wheat_c3": 24365113
+      },
+      "audit_maps_ok": 6,
+      "weapon_count_per_map": {
+        "island_c1": 21,
+        "island_c2": 21,
+        "island_c3": 21,
+        "wheat_c1": 21,
+        "wheat_c2": 21,
+        "wheat_c3": 21
+      },
+      "cluster512": {
+        "island_c1": 6,
+        "island_c2": 6,
+        "island_c3": 6,
+        "wheat_c1": 6,
+        "wheat_c2": 4,
+        "wheat_c3": 6
+      },
+      "reward_scatter_max": {
+        "island_c1": 120.0,
+        "island_c2": 60.0,
+        "island_c3": 60.0,
+        "wheat_c1": 60.0,
+        "wheat_c2": 60.0,
+        "wheat_c3": 60.0
+      },
+      "weapon_surface_dz_max": {
+        "island_c1": 29.4,
+        "island_c2": 31.3,
+        "island_c3": 11.3,
+        "wheat_c1": 24.4,
+        "wheat_c2": 8.0,
+        "wheat_c3": 8.2
+      },
+      "weapon_nav_ref_dz_max": {
+        "island_c1": 168.5,
+        "island_c2": 160.2,
+        "island_c3": 195.3,
+        "wheat_c1": 153.9,
+        "wheat_c2": 184.9,
+        "wheat_c3": 187.1
+      },
+      "weapon_nav_ref_suspicious_count": {
+        "island_c1": 2,
+        "island_c2": 9,
+        "island_c3": 9,
+        "wheat_c1": 4,
+        "wheat_c2": 4,
+        "wheat_c3": 4
+      },
+      "nav_reuse_ok": 6,
+      "geometry_core_diffs_zero": 6,
+      "console_pass": 6,
+      "probes": {
+        "island_c1": {
+          "elapsed_sec": 65.1,
+          "shots": [
+            "island_c1_hold1.png",
+            "island_c1_hold2.png",
+            "island_c1_done.png",
+            "island_c1_beacon_up.png"
+          ]
+        },
+        "wheat_c1": {
+          "elapsed_sec": 61.7,
+          "shots": [
+            "wheat_c1_hold1.png",
+            "wheat_c1_hold2.png",
+            "wheat_c1_done.png",
+            "wheat_c1_beacon_up.png"
+          ]
+        }
+      },
+      "nut_sha256": "8732f16a0b9a550f76bb7aa9c257c69fe0cee87ec4c2b9e520f06afd91161e75"
+    },
+    "nine_packages_verified": {
+      "metro_campaign.vpk": {
+        "bytes": 116191517,
+        "expected": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "actual": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "ok": true
+      },
+      "city_campaign.vpk": {
+        "bytes": 475724017,
+        "expected": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "actual": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "ok": true
+      },
+      "maze_campaign.vpk": {
+        "bytes": 106221203,
+        "expected": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "actual": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "ok": true
+      },
+      "skyisle_campaign.vpk": {
+        "bytes": 27801688,
+        "expected": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "actual": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "ok": true
+      },
+      "cruise_campaign.vpk": {
+        "bytes": 41849088,
+        "expected": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "actual": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "ok": true
+      },
+      "bridge_campaign.vpk": {
+        "bytes": 50210610,
+        "expected": "7cd5cebb60547a89250c98203fdbf109373180d263dbf6088ab7f5e14a62c5db",
+        "actual": "7cd5cebb60547a89250c98203fdbf109373180d263dbf6088ab7f5e14a62c5db",
+        "ok": true
+      },
+      "island_campaign.vpk": {
+        "bytes": 232530429,
+        "expected": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "actual": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "ok": true
+      },
+      "highrise_campaign.vpk": {
+        "bytes": 475730986,
+        "expected": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "actual": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "ok": true
+      },
+      "wheat_campaign.vpk": {
+        "bytes": 203382399,
+        "expected": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "actual": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "ok": true
+      }
+    }
+  },
+  "render_audit": {
+    "total_packages": 9,
+    "total_maps": 36,
+    "total_errors": 0,
+    "total_warnings": 0,
+    "total_infos": 34
+  }
+}

@@ -33,7 +33,8 @@ const KEEP_SUPPLY_CLASSES = new Set([
 // 【R669】各类补给世界模型的 hull_min.z（从本机 pak01 VPK 内 MDL studiohdr 偏移 104 实读，单位 u，带符号）。
 // 贴地口径：origin.z = 可行走顶面 z - hull_min.z + 0.25（0.25u 防共面），
 // 让模型碰撞盒底面刚好落在真实路面/广场顶面上，而不是统一用 H+8 导致悬空或埋入路面。
-const SUPPLY_HULL_MIN_Z = {
+// 【R697】导出以下贴地辅助给 outdoor_supplies 复用（海岛高架路面不能只信 H() 地形高度）
+export const SUPPLY_HULL_MIN_Z = {
   weapon_ammo_spawn: -1.16,
   weapon_first_aid_kit_spawn: -0.18,
   weapon_pain_pills_spawn: -0.25,
@@ -51,7 +52,7 @@ const SUPPLY_HULL_MIN_Z = {
   weapon_pumpshotgun: -3.04,
   weapon_pistol: -1.92,
 };
-const SUPPLY_GROUND_EPS = 0.25;
+export const SUPPLY_GROUND_EPS = 0.25;
 
 // 7 站固定补给：每站两件，同类站位沿路线法向左右交替，避免全部堆在同一侧。
 // 物品顺序即同站两件的展开顺序；spawnflags=2 表示 Must Exist（沿用 R661/R666 口径）。
@@ -229,7 +230,7 @@ function parseBrushPlanes(solidText) {
 }
 
 // 【R669】构建全图刷体表（world + func_detail），只在每次补给落点抬升时构建一次。
-function collectDocSolids(doc) {
+export function collectDocSolids(doc) {
   const solids = [];
   const take = (txt) => {
     const b = parseBrushPlanes(txt);
@@ -253,13 +254,15 @@ function pointInsideBrush(b, x, y, z) {
 }
 
 // 【R669】查询 (x,y) 处、高度落在 [zLo,zHi] 内的最高上表面，返回 { z, mat } 或 null。
-function topSurfaceInRange(solids, x, y, zLo, zHi) {
+export function topSurfaceInRange(solids, x, y, zLo, zHi, matFilter = null) {
   let best = null;
   for (const b of solids) {
     if (x < b.x0 - 1 || x > b.x1 + 1 || y < b.y0 - 1 || y > b.y1 + 1) continue;
     if (b.z1 + 1 < zLo || b.z0 - 1 > zHi) continue;
     for (const p of b.planes) {
       if (p.nz <= 1e-4) continue; // 只考虑朝上的顶面
+      // 【R697】可选材质过滤：户外机关需排除 TOOLS/* 触发/裁剪体积顶面，只保留真实可走刷体面
+      if (matFilter && !matFilter(p.mat || "")) continue;
       const z = p.pz - (p.nx * (x - p.px) + p.ny * (y - p.py)) / p.nz;
       if (z < zLo || z > zHi) continue;
       if (!pointInsideBrush(b, x, y, z)) continue;
