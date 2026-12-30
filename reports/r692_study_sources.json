@@ -1,0 +1,334 @@
+{
+  "meta": {
+    "round": "R692",
+    "topic": "L4D2 env_sprite 运行时颜色/亮度链路与引导光晕可读性设计（只读学习线）",
+    "generated_at": "2026-12-30",
+    "source_root": "D:/L4D2_Work/l4d2_src/l4d2_src-main",
+    "repo_root": "D:/L4D2_Work/repo",
+    "study_root": "D:/L4D2_Work/_r692_study",
+    "report": "D:/L4D2_Work/_r692_study/r692_study_env_sprite_runtime_and_guidance.md",
+    "notes": "本清单每条事实均带源码行号或 URL；探针脚本均为只读，输出可用 node 复现"
+  },
+  "facts": [
+    {
+      "id": "F01",
+      "section": "1.1",
+      "fact": "客户端 CSprite::DrawModel 传给 DrawSprite 的 alpha 入参 = (float)(GetRenderBrightness() * instance.m_nAlpha) * (1/255) + 0.5f（float→int 入参截断，即四舍五入）；RGB 取自 GetRenderColorR/G/B（m_clrRender）。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:824-840",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F02",
+      "section": "1.1/1.2",
+      "fact": "CClientAlphaProperty::ComputeRenderAlpha()：rendermode 6/10 返回 0；renderfx 为 None 时 blend = (rendermode==kRenderNormal) ? 255 : m_nAlpha；其余 fx 会对 alpha 做脉冲/淡入淡出/闪烁改写；最终 clamp 0..255。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/clientalphaproperty.cpp:157-249",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F03",
+      "section": "1.2",
+      "fact": "clientleafsystem 每帧把 pAlphaProp->ComputeRenderAlpha() 写入 pRLInfo[i].m_nAlpha；m_nAlpha==0 的渲染项在 Strip invisible ones 阶段被剔除，不会进入 DrawModel。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/clientleafsystem.cpp:2213-2227,2283-2296",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F04",
+      "section": "1.1",
+      "fact": "CSprite::Spawn() 末尾 SetBrightness(GetRenderAlpha()) 把 m_nBrightness 初始化为 Spawn 时的 m_clrRender.a；SetBrightness 只写 m_nBrightness 与 m_flBrightnessTime，不会自动跟随后续 alpha 变化。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:257,530-534",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F05",
+      "section": "1.1/1.3",
+      "fact": "服务端实体键解析：rendercolor → V_StringToColor32(tmp, value) 后 SetRenderColor(r,g,b)+SetRenderAlpha(tmp.a)；renderamt → SetRenderAlpha(Q_atoi)。V_StringToColor32 用 V_StringToIntArray(tmp,4,...) 解析，缺项补 0。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/baseentity_shared.cpp:323-336; D:/L4D2_Work/l4d2_src/l4d2_src-main/tier1/strtools.cpp:2510-2544",
+      "verified_by": "源码直读 + R691 复核",
+      "confidence": 9
+    },
+    {
+      "id": "F06",
+      "section": "1.3/1.6",
+      "fact": "CNetworkColor32Base::Init(byte,byte,byte) 仅调用 SetR/SetG/SetB，不触碰 A；只有 4 参数重载才 SetA。因此本源码树中 SetRenderColor(r,g,b)=m_clrRender.Init(r,g,b) 不会清零 alpha。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/public/networkvar.h:368-380; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.h:2618-2621",
+      "verified_by": "源码直读（与 R656 报告/代码注释的旧说法相反，待 V3-D 实机裁决）",
+      "confidence": 7.5
+    },
+    {
+      "id": "F07",
+      "section": "1.3",
+      "fact": "服务端 inline：SetRenderAlpha(a)=m_clrRender.SetA(a)；GetRenderAlpha()=m_clrRender->a；SetRenderColor(r,g,b)=m_clrRender.Init(r,g,b)。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.h:2608-2621",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F08",
+      "section": "1.6",
+      "fact": "CSprite::InputColorRedValue/GreenValue/BlueValue 仅 clamp 新通道到 0..255 后用其余现通道调用 SetColor()（=SetRenderColor），不修改 alpha 与 brightness。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:620-636; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.h:165",
+      "verified_by": "源码直读",
+      "confidence": 8
+    },
+    {
+      "id": "F09",
+      "section": "1.3",
+      "fact": "m_clrRender 网络传输：服务器 SendPropInt(m_clrRender,32,SPROP_UNSIGNED,SendProxy_Color32ToInt32)（dt_send.cpp 里 LittleDWord(*pData)）；客户端 RecvPropInt(RECVINFO(m_clrRender),0,RecvProxy_ClrRender)：LittleDWord → color32 c → SetRenderColor(c.r,c.g,c.b)+SetRenderAlpha(c.a)。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.cpp:518; D:/L4D2_Work/l4d2_src/l4d2_src-main/public/dt_send.cpp:240-244; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_baseentity.cpp:500-508,543",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F10",
+      "section": "1.3",
+      "fact": "客户端 SetRenderAlpha(a)：若 m_clrRender.GetA()!=a 则 m_clrRender.SetA(a) 并 m_pClientAlphaProperty->SetAlphaModulation(a)；SetAlphaModulation 即 m_nAlpha=a（初始 m_nAlpha=255, m_flFadeScale=0）。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_baseentity.cpp:1443-1450; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/clientalphaproperty.cpp:22-35,52-55",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F11",
+      "section": "1.1/1.2",
+      "fact": "sprite 着色器：kRenderTransAdd(5) 使用 CONSTANT_COLOR | (VERTEX_COLOR unless IGNOREVERTEXCOLORS)，BlendFunc(SRC_ALPHA, ONE)，EnableDepthWrites(false)（深度测试仍开）；kRenderGlow(3)/kRenderWorldGlow(9) 额外 EnableDepthTest(false)；材质 $alpha 未定义默认 1.0；动态态 SetPixelShaderConstant(0, COLOR, ALPHA)。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/materialsystem/stdshaders/sprite_dx9.cpp:51-53,194-200,253-271,325-347",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F12",
+      "section": "1.1",
+      "fact": "顶点/像素着色器：VS 在 VERTEXCOLOR 且 SRGB 时对 vColor 做 GammaToLinear；PS 依次 sample *= i.color、sample *= g_Color、HDR 时 sample.xyz *= g_HDRColorScale，再走雾/色调映射。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/materialsystem/stdshaders/sprite_vs20.fxc:49-57; D:/L4D2_Work/l4d2_src/l4d2_src-main/materialsystem/stdshaders/sprite_ps2x.fxc:31-60",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F13",
+      "section": "1.1/1.6",
+      "fact": "官方 pak01 VPK 内 materials/sprites/light_glow03.vmt 仅含 $spriteorientation/$spriteorigin/$basetexture，无 $color/$alpha；light_glow03.vtf 头部尺寸 w=128,h=128,版本 7.4,fmt=3。",
+      "source": "D:/L4D2_Work/_r692_study/read_sprite_vmt_probe.mjs 输出; D:/L4D2_Work/_r692_study/probe_glow_vtf_size.mjs 输出; D:/SteamLibrary/steamapps/common/Left 4 Dead 2/left4dead2/pak01_dir.vpk",
+      "verified_by": "node 只读探针运行输出（2026-12-30）",
+      "confidence": 9
+    },
+    {
+      "id": "F14",
+      "section": "0/1.3",
+      "fact": "九套 final_packages VPK 全部 69 个 env_sprite 的 BSP 实体键顺序统计：renderamt 全部排在 rendercolor 之前（69/69，反向 0）；67 个为 spawnflags>scale>renderamt>rendercolor>rendermode>model，2 个导视柱光晕为 scale>spawnflags>rendermode>renderamt>rendercolor>model。与 R692 最新 VMF 对照，BSP 键序等于 VMF 键序逆序（非字母序）。",
+      "source": "D:/L4D2_Work/_r692_study/probe_all_sprite_keyorder.mjs 输出; D:/L4D2_Work/_r692_study/probe_bsp_sprite_keyorder.mjs 输出; D:/L4D2_Work/_r692_work/out_r692/metro/metro_c3.vmf:228218-228225",
+      "verified_by": "node 只读探针运行输出 + VMF/BSP 对照（2026-12-30）",
+      "confidence": 8
+    },
+    {
+      "id": "F15",
+      "section": "0/2.1",
+      "fact": "R692 最新 VMF 中 metro_finale_guide_glow_w 的 VMF 字段为 rendercolor \"255 176 64 255\"、renderamt \"190\"、rendermode \"5\"、spawnflags \"1\"、scale \"3.0\"、GlowProxySize \"10\"；按 BSP 逆序（renderamt 先、rendercolor 后）解析后 alpha 被 rendercolor 第 4 分量 255 覆盖 → A=255、brightness=255、effA=255（原意 190 应得 142）。",
+      "source": "D:/L4D2_Work/repo/tool/coord2map.mjs:8825-8830; D:/L4D2_Work/_r692_work/out_r692/metro/metro_c3.vmf; D:/L4D2_Work/_r692_study/probe_bsp_sprite_keyorder.mjs 输出; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/baseentity_shared.cpp:323-336",
+      "verified_by": "源码规则 + VMF/BSP 键序实测（结论待实机读回 V3-A 复核）",
+      "confidence": 8
+    },
+    {
+      "id": "F16",
+      "section": "2.1",
+      "fact": "metro.mjs 门禁卡光晕：glowColor 4 分量（alley \"255 190 86 255\"、control \"110 220 255 255\"），rendermode 5、renderamt 255、scale 1.5、spawnflags 1；实体在 relay 触发时被 Kill 熄灭。",
+      "source": "D:/L4D2_Work/repo/tool/lib/metro.mjs:2316-2320,2434-2441,2456",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F17",
+      "section": "2.1",
+      "fact": "metro.mjs 供电闸信标：rendermode 5、rendercolor \"255 160 48 255\"、renderamt 255、scale 1.4、spawnflags 1、targetname metro_mech_beacon。",
+      "source": "D:/L4D2_Work/repo/tool/lib/metro.mjs:2943-2950",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F18",
+      "section": "2.1",
+      "fact": "gen_cruise.mjs 信标：rendermode 5、rendercolor \"255 160 48 255\"、renderamt 255、scale 1.4、spawnflags 1、targetname cruise_mech_beacon，origin z=MECH_FLOOR+96。",
+      "source": "D:/L4D2_Work/repo/tool/gen_cruise.mjs:1287-1298",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F19",
+      "section": "2.1",
+      "fact": "gen_skyisle.mjs 三印信标 sky_mech_seal_{0,1,2}：rendermode 5、rendercolor 东印 \"64 196 255 255\" 其余 \"255 160 48 255\"、renderamt 255、scale 1.2、spawnflags 1。",
+      "source": "D:/L4D2_Work/repo/tool/gen_skyisle.mjs:662-677",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F20",
+      "section": "2.1",
+      "fact": "mechanisms.mjs 含两份相同的 R656_SetSpriteRGBA（:69-88 与 :349-368）：packed=r+g*256+b*65536-16777216，NetProps.SetPropInt m_clrRender 与 m_nBrightness=255；无 0..255 clamp；实体缺失兜底 EntFire Color*Value。sky 状态色调用点：初值 382-384，状态切换 530/531/545/546/565/595。",
+      "source": "D:/L4D2_Work/repo/tool/lib/mechanisms.mjs:69-88,349-368,382-384,530-546,565,595",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F21",
+      "section": "2.1",
+      "fact": "metro_gameplay.nut 的等价 helper 名为 R661_SetSpriteRGBA（:45-61），R661_MetroBeacon（:64-67）；OnPostSpawn（:123-139）仅初始化状态并 AddThinkToEnt；首帧 Think 需找到 metro_mech_zone 才 READY 并写待机琥珀（:142-162，重试 0.15s）；三态色点：200 红(255,72,48)、228 回琥珀、260 绿(96,255,120)。",
+      "source": "D:/L4D2_Work/repo/tool/vscripts/metro_gameplay.nut:41-67,123-162,200,228,260",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F22",
+      "section": "1.5",
+      "fact": "DispatchSpawn 顺序：bRunVScripts 时先 RunVScripts()，随后 Spawn()，gEntList.NotifySpawn()，最后 RunOnPostSpawnScripts()（同步调用 OnPostSpawn）。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/util.cpp:2013-2016,2036-2044,2089-2094; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.cpp:8359-8373",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F23",
+      "section": "1.5",
+      "fact": "AddThinkToEnt 通过 SetContextThink 安排在 curtime + sv_script_think_interval（默认 0.1s）后首次执行，故脚本首次改色相对实体 Spawn 至少延迟 ~0.1s；此前客户端看到 VMF 初值。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/vscript_server.cpp:1041-1053",
+      "verified_by": "源码直读",
+      "confidence": 8.5
+    },
+    {
+      "id": "F24",
+      "section": "1.5",
+      "fact": "命名 sprite 若 spawnflags 未置 1(Start on) 会在 Spawn 时 TurnOff()（AddEffects EF_NODRAW）；置 1 则 TurnOn()。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:222-230,560-568; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.h:152-154",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F25",
+      "section": "1.6",
+      "fact": "其它可致不可见/变暗路径：ExpandThink 递减 SetRenderAlpha 到 0 后 Remove（sprite.cpp:485-502）；FadeAndDie=SetBrightness(0,duration)（sprite.h:176-182）；SetTransparency(...,a,..)=SetBrightness(a)（sprite.h:157-163）；HideSprite/TurnOff 加 EF_NODRAW（sprite.cpp:606-608,641-651,560-564）；SUB_FadeOut 系列把 alpha 逼 0 后删除（baseentity.cpp:8187-8236）。当前生成器均未调用（除 metro 门禁卡光晕按设计被 Kill）。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:485-502,560-568,606-651; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.h:157-163,176-182; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.cpp:8187-8236",
+      "verified_by": "源码直读 + 仓库脚本 grep",
+      "confidence": 9
+    },
+    {
+      "id": "F26",
+      "section": "1.6",
+      "fact": "客户端渐隐默认不生效：m_flFadeScale 默认 0，ComputeScreenFade 遇 <=0 跳过；ComputeDistanceFade 仅在最大渲染距离最后 5%（RENDER_FADE_PERCENT=0.05）开始线性渐隐。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/clientalphaproperty.cpp:29; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/clientleafsystem.cpp:2007-2010,2161-2163",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F27",
+      "section": "1.1/3.4",
+      "fact": "CSprite 构造函数默认 m_flGlowProxySize=2.0、m_flHDRColorScale=1.0；HDRColorScale 键解析进 m_flHDRColorScale，HDR 下 PS 乘 $HDRCOLORSCALE。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:58,146,179-188; D:/L4D2_Work/l4d2_src/l4d2_src-main/materialsystem/stdshaders/sprite_ps2x.fxc:43-45",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F28",
+      "section": "1.2",
+      "fact": "m_flGlowProxySize 只在 CSprite::GlowBlend（c_sprite.cpp:210-216）被用于 PixelVisibility 代理球，而 GlowBlend 只在 DrawSprite 的 rendermode==kRenderGlow(3)||kRenderWorldGlow(9) 分支调用（c_sprite.cpp:411-419）；rm5 Additive 不经过 → GlowProxySize 对 rm5 无运行时作用。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_sprite.cpp:201-216,406-426",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F29",
+      "section": "1.4",
+      "fact": "RGBA 打包公式 packed=r+g*256+b*65536-16777216 对 r,g,b∈[0,255] 整数恒等于 0xFF000000|b<<16|g<<8|r（color32 内存顺序 byte r,g,b,a）：200,000 次随机抽样 0 失配；现有 8 个调用色全部正确（如 255,160,48→-13590273/0xFF30A0FF）；越界 (256,255,255)→0、(0,0,256)→0 会使 alpha=0 隐身，(255,256,100)→0xFF6500FF 串色。",
+      "source": "D:/L4D2_Work/_r692_study/verify_pack_probe.mjs 输出; D:/L4D2_Work/l4d2_src/l4d2_src-main/public/tier0/basetypes.h:377-380; D:/L4D2_Work/l4d2_src/l4d2_src-main/public/dt_send.cpp:240-244",
+      "verified_by": "node 探针运行输出（2026-12-30）+ 源码",
+      "confidence": 9
+    },
+    {
+      "id": "F30",
+      "section": "3.1/3.3",
+      "fact": "按 WCAG 相对亮度公式计算的 L：keyglow 琥珀 0.5876、青 0.6172；信标琥珀 0.4662、红 0.2611、绿 0.7536；东印蓝 0.4779；守点黄 0.6772；导视琥珀 0.5268；Okabe-Ito orange 0.4162、skyblue 0.4050、bluishgreen 0.2569、vermilion 0.2215、yellow 0.7441。对比度：琥珀 vs 红 1.66、红 vs 绿 2.58、OI orange vs OI skyblue 1.02。",
+      "source": "D:/L4D2_Work/_r692_study/calc_luminance_probe.mjs 输出; https://w3c.github.io/wcag/understanding/contrast-minimum",
+      "verified_by": "node 探针运行输出（2026-12-30）",
+      "confidence": 8.5
+    },
+    {
+      "id": "F31",
+      "section": "3.3",
+      "fact": "Okabe-Ito 色盲安全色板 RGB/hex：orange #E69F00(230,159,0)、sky blue #56B4E9(86,180,233)、bluish green #009E73(0,158,115)、yellow #F0E442(240,228,66)、blue #0072B2(0,114,178)、vermilion #D55E00(213,94,0)、reddish purple #CC79A7(204,121,167)；来自 Okabe & Ito Color Universal Design（2002 发布/2008 修订）。",
+      "source": "https://clauswilke.com/dataviz/color-pitfalls.html (Table 19.1); https://accessibility.build/guides/color-blind-friendly-design; https://jfly.uni-koeln.de/color/",
+      "verified_by": "网络资料（2026-12-30 检索）",
+      "confidence": 8
+    },
+    {
+      "id": "F32",
+      "section": "3.3",
+      "fact": "红绿色觉缺陷（deutan/protan）是最常见类型，约 1/12 男性受影响（美国 NEI 数据被 accessibility.build 引用）。",
+      "source": "https://accessibility.build/guides/color-blind-friendly-design",
+      "verified_by": "网络资料（2026-12-30 检索）",
+      "confidence": 7
+    },
+    {
+      "id": "F33",
+      "section": "1.2/1.5",
+      "fact": "VDC Render modes：Additive(5) 允许透明、固定在屏幕边缘不消失；Glow(3) 固定屏幕尺寸、World Space Glow(9) 世界尺寸，GlowProxySize 影响 3/9；env_sprite 命名实体需 Start on；多人下 scale 精度最高 64 且按 2 的幂向上取整；GlowProxySize 需大于精灵中心到空域的距离。",
+      "source": "https://developer.valvesoftware.com/wiki/Render_Modes; https://developer.valvesoftware.com/wiki/Env_sprite",
+      "verified_by": "网络资料（2026-12-30 检索，页面修订 2025-03-13 / 2025-11-02）",
+      "confidence": 7.5
+    },
+    {
+      "id": "F34",
+      "section": "1.1/2.1",
+      "fact": "L4D2 本地 base.fgd：RenderFields 的 renderamt 默认 255、rendercolor(color255) 默认 \"255 255 255\"（FGD 类型本身只提供 R G B 3 分量，是 3 分量写法系统性来源）；env_sprite 默认 GlowProxySize 2.0、HDRColorScale 0.7、spawnflags 1=Start on 2=Play Once，输入含 ColorRed/Green/BlueValue、SetScale(0-8.0)、Hide/Show/ToggleSprite。",
+      "source": "D:/SteamLibrary/steamapps/common/Left 4 Dead 2/bin/base.fgd:211-226,2364-2388",
+      "verified_by": "本地官方 FGD 直读",
+      "confidence": 9
+    },
+    {
+      "id": "F35",
+      "section": "1.6",
+      "fact": "R656 实机证据：helper 写 m_clrRender（alpha=255）与 m_nBrightness=255 后，探针由 br=0 变 br=255，8 张 1280×720 截图可见状态色光晕；rm=9 WorldGlow 在开阔天空下不出图。",
+      "source": "D:/L4D2_Work/repo/reports/r656_gameplay_mechanisms.md:18,55,124",
+      "verified_by": "既有实机记录（本轮未重跑）",
+      "confidence": 8
+    },
+    {
+      "id": "F36",
+      "section": "1.2",
+      "fact": "DrawSpriteModel 将 (r,g,b,alpha) 写入顶点色（color[0..3]=r,g,b,a；Color4ubv 四次），四边形顶点用 psprite->GetLeft/Right/Up/Down * scale 构造；rm==Normal 时 SetBlend(1.0)。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_sprite.cpp:45-137",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F37",
+      "section": "1.1/1.3",
+      "fact": "m_nBrightness 通过 SendPropInt(8, SPROP_UNSIGNED) 网络同步（值域 0..255）；GetRenderBrightness 在 m_flBrightnessTime==0 时直接返回 m_nBrightness；客户端 DATA_UPDATE_CREATED 同步 m_nStart/DestBrightness=m_nBrightness。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/shared/sprite.cpp:155,703-742",
+      "verified_by": "源码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F38",
+      "section": "0/2.1",
+      "fact": "R692 审计（修复前 final_packages）：36 图 69 个 env_sprite，23 个 bad（comp!=4 或 alpha!=255 或 renderamt!=255）：metro 11、cruise 3、skyisle 9；city 23、highrise 23 均 0 bad。",
+      "source": "D:/L4D2_Work/_r692_work/logs/all_env_sprites_audit_r692.json",
+      "verified_by": "PowerShell 读取 JSON 汇总复核（2026-12-30）",
+      "confidence": 9
+    },
+    {
+      "id": "F39",
+      "section": "2.1",
+      "fact": "city 两处 env_sprite 现状：city_center.mjs:715-722 rendermode 5、rendercolor st1.light+\" 255\"、renderamt 255、scale 8.5（注释 5.5→8.5）、GlowProxySize 10；city_tower.mjs:1934-1938 rendermode 5、rendercolor \"255 60 40 255\"、renderamt 255、scale 2.5、spawnflags 1、GlowProxySize 10。",
+      "source": "D:/L4D2_Work/repo/tool/lib/city_center.mjs:715-722; D:/L4D2_Work/repo/tool/lib/city_tower.mjs:1934-1938",
+      "verified_by": "仓库代码直读",
+      "confidence": 9
+    },
+    {
+      "id": "F40",
+      "section": "1.3",
+      "fact": "CBaseEntity 构造默认 SetRenderColor(255,255,255)+SetRenderAlpha(255)（因此未写 rendercolor 的实体 A 默认 255）；客户端 GetRenderColorR/G/B 读 m_clrRender->r/g/b；客户端 SetRenderColor 只改 R/G/B（SetR/SetG/SetB）。",
+      "source": "D:/L4D2_Work/l4d2_src/l4d2_src-main/game/server/baseentity.cpp:619-620; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_baseentity.h:2347-2369; D:/L4D2_Work/l4d2_src/l4d2_src-main/game/client/c_baseentity.cpp:5533-5552",
+      "verified_by": "源码直读",
+      "confidence": 9
+    }
+  ]
+}

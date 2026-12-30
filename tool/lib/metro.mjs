@@ -2314,7 +2314,10 @@ function buildMetroHub(c) {
       const signLo = wallFace - 2, signHi = wallFace + 2;
       const keyId = side > 0 ? "alley" : "control";
       const cardMat = side > 0 ? "coord2map/neon_tube_amber" : "coord2map/neon_tube_cyan";
-      const glowColor = side > 0 ? "255 190 86" : "110 220 255";
+      // 【R692 修复】rendercolor 必须写 4 分量带 alpha=255：VBSP 会把实体 key 按字母序重排
+      //   （renderamt 恒排在 rendercolor 前），3 分量颜色经 V_StringToColor32 会把 alpha 清 0，
+      //   导致门禁卡光晕即使在 rm5/renderamt=255 下仍完全不可见。
+      const glowColor = side > 0 ? "255 190 86 255" : "110 220 255 255";
 
       // 地板（顶面 z3+10，10u 一步可跨上）与车顶
       doc.box(wx0, wy0, z3 + 4, wx1, wy1, cf, mCarFloor);
@@ -2432,6 +2435,7 @@ function buildMetroHub(c) {
         origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 4)}`, model: "sprites/light_glow03.vmt",
         // 【R661 实拍修正】原 rendermode=9(WorldGlow) 无 renderamt，与 R656 证实的
         //   “WorldGlow 在开阔场景不显形”一致；统一改 Additive(5)+renderamt=255，门禁卡更易辨认。
+        // 【R692】glowColor 已改 4 分量（带 alpha=255），避免 VBSP 键序重排清 alpha 导致光晕不可见。
         rendermode: "5", rendercolor: glowColor, renderamt: "255", scale: "1.5", spawnflags: "1",
         targetname: `metro_keyglow_${keyId}`,
       });
@@ -2937,11 +2941,12 @@ function buildMetroHub(c) {
       origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,
     });
     // 信标：Additive(5)+renderamt 255，VScript 用 NetProps 直写颜色切 琥珀/红/绿
+    // 【R692】rendercolor 补第 4 分量 alpha=255，确保编译后 Spawn 初始即可见（不依赖脚本首帧补救）
     doc.entity("env_sprite", {
       targetname: "metro_mech_beacon",
       origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 96)}`,
       model: "sprites/light_glow03.vmt",
-      rendermode: "5", rendercolor: "255 160 48", renderamt: "255", scale: "1.4", spawnflags: "1",
+      rendermode: "5", rendercolor: "255 160 48 255", renderamt: "255", scale: "1.4", spawnflags: "1",
     });
     // 奖励模板（4 件横排，floor+8）：真实步枪 + 弹药 + 急救包 + 燃烧瓶
     const rewardItems = [

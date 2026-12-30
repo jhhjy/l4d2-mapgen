@@ -8818,12 +8818,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
               ], _signMat, null, _signUv);
             }
             // 【R686 学习线 P1 修正】光晕必须显式 rendermode=5(Additive)、spawnflags=1(Start on)，
-            //   否则默认 Start off 根本不显示；GlowProxySize 从 6 提到 10（> 灯柱半宽 7u），
-            //   使代理球能穿出灯柱几何而不被可见性测试剔除；贴图改用本图已验证的 light_glow03.vmt。
+            //   否则默认 Start off 根本不显示；GlowProxySize 仅对 rendermode 3/9 生效，rm5 下只作防御值保留。
+            // 【R692 学习线 P1 修正】rendercolor 必须写 4 分量且第 4 分量与 renderamt 同值：
+            //   VBSP 解析时 rendercolor 会覆盖 alpha，两者不等值会吃掉亮度档；这里都写 190，
+            //   Spawn 后实际有效 alpha≈190×190/255≈142，避免 scale=3.0 大光晕在亮顶棚前截白丢色相。
             doc.entity("env_sprite", {
               targetname: `metro_finale_guide_glow_${_p.tag}`,
               model: "sprites/light_glow03.vmt", origin: `${_p.x} ${_p.y} ${_pz + 120}`,
-              rendercolor: "255 176 64", renderamt: "190", rendermode: "5", spawnflags: "1",
+              rendercolor: "255 176 64 190", renderamt: "190", rendermode: "5", spawnflags: "1",
               scale: "3.0", GlowProxySize: "10",
             });
             doc.entity("light", {

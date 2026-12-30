@@ -667,8 +667,10 @@ MECH_SEALS.forEach(([sx, sy], i) => {
     // 【R656 修正】必须显式写 renderamt 255；rendermode 用 5(Additive) 而不是 9(WorldGlow)：
 // 实机诊断证实 rm=9 时精灵实体 fx=80、无 EF_NODRAW 且颜色正确，但 PixelVisibility 路径在
 // 本图开阔天空下始终不出图；Additive 直接绘制精灵面片，可见性确定。
+    // 【R692 修复】rendercolor 必须写 4 分量带 alpha=255：VBSP 按字母序重排后 3 分量颜色
+    //   会被 V_StringToColor32 清 alpha=0，导致信标初始不可见（VScript 改色只能作运行时双保险）。
     rendermode: "5",
-    rendercolor: i === 0 ? "64 196 255" : "255 160 48",
+    rendercolor: i === 0 ? "64 196 255 255" : "255 160 48 255",
     renderamt: "255",
     scale: "1.2", spawnflags: "1",
   });

@@ -1292,7 +1292,9 @@ doc.entity("env_sprite", {
 // 实机实测 rm=9(WorldGlow) 在开阔场景下精灵不绘出；Additive 直接绘制精灵面片，
 // 颜色由机关 VScript 通过 NetProps 直写 m_clrRender + m_nBrightness 切换：
 // 待机琥珀/守点红/完成绿（不能走 Color*Value 输入，会清零 alpha 导致不可见）。
-  rendermode: "5", rendercolor: "255 160 48", renderamt: "255", scale: "1.4", spawnflags: "1",
+  // 【R692 修复】rendercolor 补第 4 分量 alpha=255，避免 VBSP 字母序重排把 3 分量颜色清 alpha 为 0；
+  //   这样首帧/脚本接管前信标初始态也可见，VScript 运行时改色仍是双保险。
+  rendermode: "5", rendercolor: "255 160 48 255", renderamt: "255", scale: "1.4", spawnflags: "1",
 });
 // 奖励箱模板：4 件物品横向排在走廊中线，落地高度 floor+8；
 // 只有 VScript 调 cruise_mech_maker.ForceSpawn 时才实例化，开图不会提前出现。
