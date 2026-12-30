@@ -488,6 +488,16 @@ WALL_BAND = TCFG["wall_band"]    # 0=纯色墙 1=岩层 2=金属分层 3=混凝�
 def box(lo, hi, mat):
     vmf.add_brush(vmf.make_prism(Vec(*lo), Vec(*hi), mat))
 
+
+def _r691_supply_spawn(cls, *, origin, angles="0 0 0", spawnflags="2"):
+    """【R691】迷宫所有 weapon_*_spawn 统一补 count=1 与 Must Exist(2)。
+
+    本机 itemweaponspawn.cpp:145-156 明确 m_itemCount<=0 时投掷物/主武器会加 EF_NODRAW，
+    非主武器类直接 UTIL_Remove；而迷宫旧版所有刷新点都未写 count，导致燃烧瓶/管雷不可见不可拾取。
+    同时补 spawnflags=2 防止导演程序化人口替换掉我们精心布置的补给；弹药/医疗写 count=1 与源码兜底一致。
+    """
+    return vmf.create_ent(cls, origin=origin, angles=angles, spawnflags=spawnflags, count="1")
+
 # ---------- 【R627】斜屋面板辅助（与 make_bridge_alone.py 同法，外法线定向保证 vbsp 正体积） ----------
 def _poly_face(pts, out_n, mat):
     """任意多边形面取前 3 点定平面；绕向按外法线 out_n 自动校正。"""
@@ -2035,8 +2045,8 @@ if _room_seeds and THEME in ("city", "facility", "mechanism"):
     # 楼内灯与补给
     vmf.create_ent("light", origin=f"{_BMX} {(_by0 + _by1) / 2} 220",
                    _light="255 235 200 420", _distance="780")
-    vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{_BMX - 60} {(_by0 + _by1) / 2} 8", angles="0 0 0")
-    vmf.create_ent("weapon_ammo_spawn", origin=f"{_BMX + 60} {(_by0 + _by1) / 2} 4", angles="0 0 0")
+    _r691_supply_spawn("weapon_first_aid_kit_spawn", origin=f"{_BMX - 60} {(_by0 + _by1) / 2} 8")
+    _r691_supply_spawn("weapon_ammo_spawn", origin=f"{_BMX + 60} {(_by0 + _by1) / 2} 4")
 
 # 主题地标：让不同主题进图第一眼就能分辨，不是只换了贴图。
 if THEME == "cave":
@@ -2518,7 +2528,7 @@ vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
 # 旧版这里还有第 3 个 15 项通用刷新点（可吐汽油罐/氧气瓶）和一把出口 SMG 地面武器，
 # 既和 2796 行的终结区急救包重复（旧审计 exit+breath 合计让全图急救包到 18~20 个），
 # 又让终局房变成“满地枪包”。出口弹药由终结区那一堆提供，枪械由路旁/支路配给架提供。
-vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{EX0 + 80} {Y0 + W + 260} 8", angles="0 0 0")
+_r691_supply_spawn("weapon_first_aid_kit_spawn", origin=f"{EX0 + 80} {Y0 + W + 260} 8")
 vmf.create_ent("info_target", targetname="maze_entrance", origin=f"{gx + GATE / 2} {Y0 - 60} 32")
 vmf.create_ent("info_target", targetname="maze_exit", origin=f"{gx + GATE / 2} {Y0 + W + 260} 32")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 - 260} 160", _light="255 250 235 420", _distance="1100", _lightHDR="-1 -1 -1 1")
@@ -2730,7 +2740,7 @@ def _r655_place_on_rack(cell, side, items, label, gap=0.0, length=176.0, depth=5
             placed.append(nm)
         else:
             z = geo["height"] + (4.0 if cls == "weapon_ammo_spawn" else 8.0)
-            vmf.create_ent(cls, origin=f"{px:.0f} {py:.0f} {z:.0f}", angles="0 0 0")
+            _r691_supply_spawn(cls, origin=f"{px:.0f} {py:.0f} {z:.0f}")
             placed.append(cls)
     rec = {"label": label, "cell": list(cell), "side": side, "gap": gap,
            "boxes": [[round(v, 2) for v in b] for b in geo["boxes"]],
@@ -2778,7 +2788,7 @@ def _r655_build_starter_locker():
             _R655_GUN_COUNT[0] += 1
         else:
             z = 50 if cls == "weapon_ammo_spawn" else 54
-            vmf.create_ent(cls, origin=f"{px:.0f} {py:.0f} {z}", angles="0 0 0")
+            _r691_supply_spawn(cls, origin=f"{px:.0f} {py:.0f} {z}")
     _R655_RECORDS.append({"label": "starter_locker", "cell": ["safe_room_west_wall"],
                           "side": "W", "gap": 0.0,
                           "boxes": [[x0, y0, 0.0, x1, y1, 42.0],
@@ -3005,7 +3015,7 @@ panic_trig.add_out(Output("OnStartTouch", shake, "StartShake", "", 0))
 for _ox in [-180, -60, 60, 180]:
     vmf.create_ent("light", origin=f"{gx + GATE / 2 + _ox} {Y0 + W + 220} 180",
                    _light="255 55 30 300", _distance="700")
-vmf.create_ent("weapon_ammo_spawn", origin=f"{gx + GATE / 2 - 100} {Y0 + W + 300} 4", angles="0 0 0")
+_r691_supply_spawn("weapon_ammo_spawn", origin=f"{gx + GATE / 2 - 100} {Y0 + W + 300} 4")
 # 【R655】删掉这里重复的第 2 个出口急救包：出口房急救包统一由 EX0+80 那一处提供（全图合计 3~4 个）。
 
 # ============================================================================

@@ -711,10 +711,12 @@ class Builder:
         【R655】修正类名拼写：旧版 weapon_pipebomb_spawn 不是官方类名（缺下划线），
         游戏不会生成管雷；改为官方 weapon_pipe_bomb_spawn。"""
         y = y if y is not None else DECK_W - 60
-        # spawnflags=2（Must Exist）确保沿途弹药/投掷物必定刷新
-        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2")
-        self.vmf.create_ent("weapon_molotov_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2")
-        self.vmf.create_ent("weapon_pipe_bomb_spawn", origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        # spawnflags=2（Must Exist）确保沿途弹药/投掷物必定刷新；
+        # 【R691 修复】R655 遗漏了 count=1：本机 itemweaponspawn.cpp:145-155 在 m_itemCount<=0 时
+        #   会给投掷物加 EF_NODRAW（可见但不可拾取/贴图隐藏），此前所有燃烧瓶与管雷均中招。
+        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
+        self.vmf.create_ent("weapon_molotov_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
+        self.vmf.create_ent("weapon_pipe_bomb_spawn", origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
 
     def weapon_cache(self, x, z, gun_cls, third_cls, y=224):
         """【R655】中段武器配给点：1 把策展武器 + 1 堆弹药 + 1 件轮换消耗品。
@@ -726,13 +728,14 @@ class Builder:
         # 【R655 实拍二次回修】枪械改用真实实体 + 模板强制生成（与迷宫同链路），弹药/消耗品仍用必刷 spawner
         real_cls = gun_cls[:-len("_spawn")] if gun_cls.endswith("_spawn") else gun_cls
         self.r655_real_gun(real_cls, x, y, z + 8)
-        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2")
-        self.vmf.create_ent(third_cls, origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        # 【R691】枪械已走真实实体模板；弹药/消耗品仍用必刷 spawner，并统一补 count=1。
+        self.vmf.create_ent("weapon_ammo_spawn", origin=f"{x + 96} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
+        self.vmf.create_ent(third_cls, origin=f"{x + 192} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
 
     def medkit(self, x, z, y=None):
         """急救包簇：只放在起点与终点（A07）。"""
         y = y if y is not None else DECK_W - 60
-        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2")
+        self.vmf.create_ent("weapon_first_aid_kit_spawn", origin=f"{x} {y} {z + 8}", angles="0 0 0", spawnflags="2", count="1")
 
     def car(self, x, y, z=0):
         """车辆掩体（笔刷，不用模型，避免模型名缺失）。【A11】官方甲板车辆中位间距 211u。"""

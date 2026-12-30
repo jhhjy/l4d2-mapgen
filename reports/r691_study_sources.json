@@ -1,0 +1,720 @@
+{
+  "meta": {
+    "id": "R691_STUDY_WEAPON_SPAWN_AND_ENV_SPRITE",
+    "date": "2026-12-30",
+    "timezone": "Asia/Shanghai",
+    "type": "read-only study (no compile, no game launch, no repo/autopilot/lock/game-dir writes)",
+    "outputs": [
+      "D:\\L4D2_Work\\_r691_study\\r691_study_weapon_spawn_and_env_sprite.md",
+      "D:\\L4D2_Work\\_r691_study\\R691_来源清单.json",
+      "D:\\L4D2_Work\\_r691_study\\read_weapon_scripts_probe.mjs (只读探针，读 VPK 用)"
+    ],
+    "source_roots": {
+      "src": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main",
+      "r691_work": "D:\\L4D2_Work\\_r691_work",
+      "repo_tool": "D:\\L4D2_Work\\repo\\tool",
+      "game_vpk": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\pak01_dir.vpk",
+      "fgd_base": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\base.fgd",
+      "fgd_l4d2": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd"
+    },
+    "overall_confidence": 9.0
+  },
+  "sources": [
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "55-60",
+      "symbol": "CWeaponSpawn::CWeaponSpawn",
+      "claim": "构造函数不初始化 m_itemCount（也没有任何默认值赋值）；m_itemCount 仅通过 keyfield count 赋值",
+      "confidence": 9,
+      "id": "S01"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "76-98",
+      "symbol": "CWeaponSpawn::Spawn",
+      "claim": "PressDemo/ChallengeMode 不允许该武器时 UTIL_Remove（SF_ITEM_PICKUP_INFINITE 跳过检查）；ammo 会同时删除同位置的 prop_dynamic",
+      "confidence": 9,
+      "id": "S02"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "100, 173-233",
+      "symbol": "ModifyWeaponSpawns",
+      "claim": "变异/挑战可转换刷点；转换后若计数<=0且有转换量则 SetItemCount(newCount) 抬到 1（:220）",
+      "confidence": 8.5,
+      "id": "S03"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "113-117",
+      "symbol": "CWeaponSpawn::Spawn",
+      "claim": "WeaponType 为 WEAPONTYPE_HEALING/REVIVING/UPGRADEPACK 时父类自动 m_itemCount=1（医疗/电击/升级包兜底）",
+      "confidence": 9.5,
+      "id": "S04"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "119-137",
+      "symbol": "CWeaponSpawn::Spawn",
+      "claim": "SF_ITEM_START_CONSTRAINED 位在传给 CItem 前被反相处理再恢复，CItem 据此做固定约束",
+      "confidence": 9,
+      "id": "S05"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "145-156",
+      "symbol": "CWeaponSpawn::Spawn",
+      "claim": "m_itemCount<=0 分支：iSlot 为 WEAPON_SLOT_PRIMARY(0) 或 WEAPON_SLOT_GRENADES(2) → AddEffects(EF_NODRAW)；其它槽位或无 info → UTIL_Remove(this)",
+      "confidence": 9.5,
+      "id": "S06"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "158-169",
+      "symbol": "CWeaponSpawn::Spawn",
+      "claim": "仅 count>0 才 Register 可见性监视；m_initialItemCount=m_itemCount；m_takedamage=DAMAGE_NO；AddEffects(EF_NOSHADOW)",
+      "confidence": 9,
+      "id": "S07"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "236-242, 310-318",
+      "symbol": "CWeaponSpawn::ObjectCaps / GetUsePriority",
+      "claim": "EF_NODRAW 状态不提供 FCAP_IMPULSE_USE 且优先级最低，玩家无法正常拾取隐形幽灵刷点",
+      "confidence": 8.5,
+      "id": "S08"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "246-278",
+      "symbol": "CWeaponSpawn::AbsorbWeapon",
+      "claim": "SF_ITEM_ABSORB_ALL_WEAPONS(4) 吸收附近丢弃武器并扣减计数，RemoveEffects(EF_NODRAW) 恢复显示",
+      "confidence": 8.5,
+      "id": "S09"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "322-476",
+      "symbol": "CWeaponSpawn::Use / ShouldPickupDecrementCount",
+      "claim": "用尽时：主武器/投掷物 AddEffects(EF_NODRAW)（:446-449 区间），其它槽位 UTIL_Remove；Versus 主武器不递减；infinite(8) 永不递减；CARRIED_PROP 不递减",
+      "confidence": 8.5,
+      "id": "S10"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "578",
+      "symbol": "BEGIN_DATADESC(CWeaponSpawn)",
+      "claim": "DEFINE_KEYFIELD( m_itemCount, FIELD_INTEGER, \"count\" ) —— 无缺省值；引擎不写 count 时字段停留在下层初值",
+      "confidence": 9.5,
+      "id": "S11"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "609-627, 952-953, 957",
+      "symbol": "CWeaponSpawnConfigurable",
+      "claim": "weapon_spawn 有 weapon_selection / spawn_without_director 两个 key；不设 spawn_without_director 时进入 RegisterWeaponSpawn 导演池，Spawn 阶段 weaponID=NONE，靠 count 撑命",
+      "confidence": 9,
+      "id": "S12"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "925-933, 941-948",
+      "symbol": "CWeaponSpawnConfigurable::SetWeaponID / ShouldPickupDecrementCount",
+      "claim": "可配置刷点对 GL/M60 特判：SetWeaponID 时置 m_itemCount=1；ShouldPickupDecrementCount 在 Versus 也递减",
+      "confidence": 9,
+      "id": "S13"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "965-976, 981-1024",
+      "symbol": "DECLARE_WEAPON_SPAWN(_BASE)",
+      "claim": "通用模板注册 weapon_<class>_spawn；:1022 DECLARE_WEAPON_SPAWN(gascan, WEAPON_GASCAN) 为通用模板（无置 1 逻辑）",
+      "confidence": 9.5,
+      "id": "S14"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1035-1049",
+      "symbol": "CWeaponMeleeSpawn::Spawn",
+      "claim": "仅 m_itemCount==0 时置 1；count 为负数不兜底；melee_weapon 无效则 UTIL_Remove",
+      "confidence": 8.5,
+      "id": "S15"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1190-1194",
+      "symbol": "CWeaponChainsawSpawn::Spawn",
+      "claim": "先 m_itemCount=1 再 BaseClass::Spawn() → 安全",
+      "confidence": 9.5,
+      "id": "S16"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1245-1249",
+      "symbol": "CWeaponGrenade_LauncherSpawn::Spawn",
+      "claim": "先 BaseClass::Spawn() 后 m_itemCount=1（顺序坑）：VMF 未写 count 时 Spawn 内按 0 走主武器槽 EF_NODRAW，随后置 1 也不会清除",
+      "confidence": 9,
+      "id": "S17"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1282-1286",
+      "symbol": "CWeaponRifle_M60Spawn::Spawn",
+      "claim": "与 GL 相同的先 Spawn 后置 1 顺序坑",
+      "confidence": 9,
+      "id": "S18"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1325-1332",
+      "symbol": "CWeaponAmmoSpawn::Spawn",
+      "claim": "Spawn 开头 m_itemCount=1、m_weaponID=WEAPON_AMMO，再 BaseClass::Spawn() → 安全",
+      "confidence": 9.5,
+      "id": "S19"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1437-1446",
+      "symbol": "CWeaponScavengeItemSpawn::Spawn",
+      "claim": "m_itemCount=1、m_weaponID=WEAPON_GASCAN，BaseClass::Spawn() 后恒 AddEffects(EF_NODRAW)（由 SpawnItem 输入产出）",
+      "confidence": 9,
+      "id": "S20"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1650-1800",
+      "symbol": "CMultiSpawner::Spawn (weapon_item_spawn)",
+      "claim": "内部 SetItemCount(1)（:1785）；可透传 SF_ITEM_MUST_EXIST(2)/START_CONSTRAINED/PICKUP_INFINITE（:1772-1783）；DispatchSpawn 后落地",
+      "confidence": 8.5,
+      "id": "S21"
+    },
+    {
+      "file": "game\\server\\items.h",
+      "lines": "40-43",
+      "symbol": "SF_ITEM_* 定义",
+      "claim": "1=SF_ITEM_START_CONSTRAINED; 2=SF_ITEM_MUST_EXIST（阻止程序化人口修改）; 4=SF_ITEM_ABSORB_ALL_WEAPONS; 8=SF_ITEM_PICKUP_INFINITE",
+      "confidence": 9.5,
+      "id": "S22"
+    },
+    {
+      "file": "game\\server\\item_world.cpp",
+      "lines": "162-234",
+      "symbol": "CItem::Spawn",
+      "claim": "IsAllowedToSpawn 不通过则 UTIL_Remove（:166）；SF_ITEM_START_CONSTRAINED 走固定约束/物理（:200-224）；Must Exist 不在 CItem::Spawn 中判断",
+      "confidence": 8.5,
+      "id": "S23"
+    },
+    {
+      "file": "game\\server\\terror\\director_itemmanager.cpp",
+      "lines": "41-59",
+      "symbol": "RestorableItems",
+      "claim": "会被导演改名/回滚/替换的类列表（first_aid_kit/pain_pills/adrenaline/defibrillator/pipe_bomb/molotov/vomitjar）",
+      "confidence": 8.5,
+      "id": "S24"
+    },
+    {
+      "file": "game\\server\\terror\\director_itemmanager.cpp",
+      "lines": "413-455",
+      "symbol": "CollectItemLocations<T>",
+      "claim": "非 Scavenge/Survival：带 SF_ITEM_MUST_EXIST 的实体直接跳过（:443），checkpoint/起始安全区内也跳过；Scavenge/Survival 模式全部收录（Must Exist 不保护）",
+      "confidence": 8.5,
+      "id": "S25"
+    },
+    {
+      "file": "game\\server\\terror\\director_itemmanager.cpp",
+      "lines": "1373, 1508, 1621, 1679",
+      "symbol": "人口流程 UTIL_Remove",
+      "claim": "导演人口流程会删除落选刷点；说明 Must Exist 的必要性",
+      "confidence": 8,
+      "id": "S26"
+    },
+    {
+      "file": "game\\server\\terror\\director_itemmanager.cpp",
+      "lines": "346, 782, 808, 1110-1128, 1923, 2090, 2098",
+      "symbol": "RegisterWeaponSpawn / SetItemCount",
+      "claim": "导演会自行注册刷点并在多个位置改写 count（1 或 5）；生成器不应依赖导演补 count",
+      "confidence": 8,
+      "id": "S27"
+    },
+    {
+      "file": "game\\server\\terror\\director_challenge.cpp",
+      "lines": "58",
+      "symbol": "CDirectorChallengeMode::AllowWeaponSpawn",
+      "claim": "挑战模式可禁止某些武器刷新（与 :78 删除分支对应）",
+      "confidence": 7.5,
+      "id": "S28"
+    },
+    {
+      "file": "game\\shared\\terror\\prophealthcabinet.cpp",
+      "lines": "207-209",
+      "symbol": "CPropHealthCabinet",
+      "claim": "药柜动态生成的医疗物品主动 AddSpawnFlags(SF_ITEM_MUST_EXIST)、SetItemCount(1) 后 DispatchSpawn —— 引擎内部也按此组合使用",
+      "confidence": 8.5,
+      "id": "S29"
+    },
+    {
+      "file": "game\\server\\terror\\itemweaponspawn.cpp",
+      "lines": "1772-1785",
+      "symbol": "CMultiSpawner::Spawn 透传",
+      "claim": "SF_MULTI_SPAWNER_MUST_EXIST 透传为 SF_ITEM_MUST_EXIST；SetItemCount(1)",
+      "confidence": 8.5,
+      "id": "S30"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r691_work\\audit_spawn_count_r691.mjs",
+      "lines": "42-48, 60-75",
+      "symbol": "judge()",
+      "claim": "审计脚本把 weapon_gascan_spawn、weapon_gascan 归为 AMMO_SPECIAL_CLASSES「自身 Spawn 置 1（安全）」；按源码这是误判，应移入需 count>=1",
+      "confidence": 9,
+      "id": "S31"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r691_work\\logs\\spawn_count_audit_r691.json",
+      "lines": "summary",
+      "symbol": "audit summary",
+      "claim": "packages=9 maps=27 risky_total=31（molotov 17 + pipe_bomb 14）；bridge 16 (c1 2/2, c2 3/3, c3 3/3)，maze 15 (每图 3/2)；must_exist_missing_total=15（全在 maze，molotov 9 + pipe_bomb 6）；unknown_total=0",
+      "confidence": 9.5,
+      "id": "S32"
+    },
+    {
+      "file": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\pak01_dir.vpk: scripts/weapon_molotov.txt 等",
+      "lines": "bucket 字段",
+      "symbol": "weapon scripts",
+      "claim": "molotov/pipe_bomb/vomitjar: WeaponType=grenade bucket=2(GRENADES); gascan: carried_prop bucket=5(CARRIED_PROP); first_aid_kit/defib: healing bucket=3; pain_pills/adrenaline: healing bucket=4; upgradepack_*: upgradepack bucket=3; pistol bucket=1; smg/rifle/grenade_launcher bucket=0; chainsaw bucket=1; weapon_melee bucket=1",
+      "confidence": 9,
+      "id": "S33"
+    },
+    {
+      "file": "game\\shared\\cstrike\\cs_shareddefs.h",
+      "lines": "66-72",
+      "symbol": "WEAPON_SLOT_*",
+      "claim": "PRIMARY=0, SECONDARY=1, GRENADES=2, FIRSTAID=3, PAINPILLS=4, CARRIED_PROP=5",
+      "confidence": 9,
+      "id": "S34"
+    },
+    {
+      "lines": "367",
+      "symbol": "FileWeaponInfo_t::Parse",
+      "claim": "iSlot 由脚本 \"bucket\" 读取（bucket_position 为 iPosition）",
+      "confidence": 8.5,
+      "file": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\weapon_parse.cpp",
+      "id": "S35"
+    },
+    {
+      "file": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd",
+      "lines": "772-800, 794",
+      "symbol": "WeaponSpawnSingle / WeaponSpawn",
+      "claim": "FGD 中 count 默认 5（Hammer 建议值，不是引擎默认值）；spawnflags: 1 Start Constrained, 2 Must Exist, 4 Absorb, 8 Infinite",
+      "confidence": 9,
+      "id": "S36"
+    },
+    {
+      "file": "public\\const.h",
+      "lines": "241-242, 304-319",
+      "symbol": "EF_NODRAW / RenderMode_t",
+      "claim": "EF_NODRAW=0x0020; kRenderNormal=0, TransColor=1, TransTexture=2, Glow=3, TransAlpha=4, TransAdd=5, Environmental=6, TransAddFrameBlend=7, TransAlphaAdd=8, WorldGlow=9, None=10",
+      "confidence": 9.5,
+      "id": "S37"
+    },
+    {
+      "file": "game\\shared\\baseentity_shared.cpp",
+      "lines": "323-336",
+      "symbol": "CBaseEntity::KeyValue",
+      "claim": "rendercolor → V_StringToColor32 → SetRenderAlpha(a)；renderamt → SetRenderAlpha(atoi)；按 VMF 内键出现顺序生效",
+      "confidence": 9,
+      "id": "S38"
+    },
+    {
+      "file": "tier1\\strtools.cpp",
+      "lines": "2510-2544",
+      "symbol": "V_StringToColor32 / V_StringToIntArray",
+      "claim": "只写 3 个数字时第 4 分量（alpha）被清零（V_StringToIntArray 对剩余分量赋 0，:2530-2534）",
+      "confidence": 9,
+      "id": "S39"
+    },
+    {
+      "file": "game\\server\\baseentity.cpp",
+      "lines": "619-620, 2118, 2135",
+      "symbol": "CBaseEntity 构造与 DATADESC",
+      "claim": "构造默认 SetRenderColor(255,255,255)+SetRenderAlpha(255)；keyfield rendermode、rendercolor 定义位置",
+      "confidence": 9.5,
+      "id": "S40"
+    },
+    {
+      "file": "game\\server\\baseentity.h",
+      "lines": "2608-2621",
+      "symbol": "Set/GetRenderAlpha、SetRenderColor",
+      "claim": "SetRenderColor(r,g,b) 不改 alpha（CNetworkColor32Base::Init(3 参) 只设 RGB，public\\networkvar.h:368-380）",
+      "confidence": 9.5,
+      "id": "S41"
+    },
+    {
+      "file": "game\\client\\c_baseentity.cpp",
+      "lines": "507, 1155, 1443-1461",
+      "symbol": "Set/GetRenderAlpha",
+      "claim": "客户端默认 alpha=255，解析实体时从 c.a 写回；GetRenderAlpha 走 alpha property",
+      "confidence": 9,
+      "id": "S42"
+    },
+    {
+      "file": "game\\shared\\sprite.h",
+      "lines": "17-19, 249-255",
+      "symbol": "SF_SPRITE_* / CSprite 网络变量",
+      "claim": "SF_SPRITE_STARTON=1, ONCE=2, TEMPORARY=0x8000；m_nBrightness/m_flSpriteScale/m_flGlowProxySize 是 CNetworkVar",
+      "confidence": 9.5,
+      "id": "S43"
+    },
+    {
+      "file": "game\\shared\\sprite.cpp",
+      "lines": "28-29, 60, 133-176, 179-188",
+      "symbol": "CSprite 常量/网络表/构造",
+      "claim": "MAX_SPRITE_SCALE=64, MAX_GLOW_PROXY_SIZE=64；GlowProxySize keyfield（:60）；SendProp m_flGlowProxySize 6bit ROUNDUP 0..64（:144）、m_nBrightness 8bit（:155）；构造默认 GlowProxySize=2.0",
+      "confidence": 9,
+      "id": "S44"
+    },
+    {
+      "file": "game\\shared\\sprite.cpp",
+      "lines": "192-265",
+      "symbol": "CSprite::Spawn",
+      "claim": "命名且缺 SF_SPRITE_STARTON → TurnOff(=AddEffects EF_NODRAW)，否则 TurnOn；scale 夹紧 0..64；SetBrightness(GetRenderAlpha())；SetScale(scale)",
+      "confidence": 9.5,
+      "id": "S45"
+    },
+    {
+      "file": "game\\shared\\sprite.cpp",
+      "lines": "560-583",
+      "symbol": "CSprite::TurnOff / TurnOn",
+      "claim": "TurnOff=AddEffects(EF_NODRAW)+停 think；TurnOn=RemoveEffects(EF_NODRAW)+按帧率/ONCE 启动动画",
+      "confidence": 9.5,
+      "id": "S46"
+    },
+    {
+      "file": "game\\shared\\sprite.cpp",
+      "lines": "778-843",
+      "symbol": "CSprite::DrawModel",
+      "claim": "!IsVisible||!m_bReadyToDraw→0；非 mod_sprite→0；alpha=(GetRenderBrightness()*instance.m_nAlpha)/255+0.5f 传给 int 形参（截断）；调 DrawSprite",
+      "confidence": 9,
+      "id": "S47"
+    },
+    {
+      "file": "game\\client\\c_sprite.cpp",
+      "lines": "365-447",
+      "symbol": "CSprite::DrawSprite",
+      "claim": "psprite 无效→0；rendermode!=Normal 时 blend=render->GetBlend()；仅 Glow/WorldGlow 乘 GlowBlend 并调 rgb；blend<=0 return 0；TransAdd 不做这些",
+      "confidence": 9.5,
+      "id": "S48"
+    },
+    {
+      "file": "game\\client\\c_sprite.cpp",
+      "lines": "147-184",
+      "symbol": "StandardGlowBlend",
+      "claim": "brightness=PixelVisibility_FractionVisible，<=0 return 0；dist=GlowSightDistance(pos,false)；NoDissipation→alpha/255*brightness；否则 fadeOut=clamp((1200/dist)^2,0,1)；非 WorldGlow 则 *pscale*=dist/200；return fadeOut*brightness",
+      "confidence": 9.5,
+      "id": "S49"
+    },
+    {
+      "file": "game\\client\\c_sprite.cpp",
+      "lines": "204-216",
+      "symbol": "CSprite::GlowBlend",
+      "claim": "params.Init(entorigin, m_flGlowProxySize, aspect) → StandardGlowBlend；即 GlowProxySize 只在 Glow/WorldGlow 生效",
+      "confidence": 9.5,
+      "id": "S50"
+    },
+    {
+      "file": "game\\client\\c_pixel_visibility.cpp",
+      "lines": "50-52, 64-81, 393-410, 533-600, 833-861, 875-885",
+      "symbol": "像素可见性系统",
+      "claim": "MIN_PROXY_PIXELS=5(PC)；proxy 至少撑到 5 像素；pixels>0→target 1（淡入×0.5），=0→0；非硬件/关闭 r_dopixelvisibility 时退化为 GlowSightDistance(pos,true)>0（做 trace，被挡即 0）；GlowSightDistance 只乘 FOV 距离调整因子；query 默认 fadeTime=0.0625s（c_pixel_visibility.h:15）",
+      "confidence": 8.5,
+      "id": "S51"
+    },
+    {
+      "file": "materialsystem\\stdshaders\\sprite_dx9.cpp",
+      "lines": "117-152, 222-268, 272, 325-348, 449-455, 468-470",
+      "symbol": "Sprite_DX9::Draw",
+      "claim": "kRenderGlow/kRenderWorldGlow 同一 case：DepthWrites(false)+EnableDepthTest(false)+BlendFunc(SRC_ALPHA,ONE)+FogToBlack+顶点色；kRenderTransAdd：DepthWrites(false)+BlendFunc(SRC_ALPHA,ONE)+FogToBlack+顶点色，但未关深度测试；default 只 warning 不画",
+      "confidence": 9,
+      "id": "S52"
+    },
+    {
+      "file": "materialsystem\\stdshaders\\sprite_ps2x.fxc",
+      "lines": "36, 40, 49-59",
+      "symbol": "sprite_ps2x",
+      "claim": "sample *= i.color; sample *= g_Color; FinalOutput → 顶点色 alpha 直接参与输出（alpha=0 完全不可见）",
+      "confidence": 9,
+      "id": "S53"
+    },
+    {
+      "file": "game\\client\\spritemodel.cpp",
+      "lines": "221-363, 454-487",
+      "symbol": "CEngineSprite::Init / GetMaterial",
+      "claim": "跳过 kRenderNone/kRenderEnvironmental 建材质（:304,326）；GetMaterial 对这两种模式及材质缺失返回 NULL（:456-457,474-478）",
+      "confidence": 9,
+      "id": "S54"
+    },
+    {
+      "file": "D:\\L4D2_Work\\repo\\reports\\r656_gameplay_mechanisms.md",
+      "lines": "grep: env_sprite / WorldGlow",
+      "symbol": "R656 实机记录",
+      "claim": "旧实机：rendermode 9(WorldGlow) 在开阔场景截图不显形（同期缺 renderamt / 改色清 alpha）；后改 rendermode 5 + renderamt 255 + 修正 alpha/brightness 才可见",
+      "confidence": 7.5,
+      "id": "S55"
+    },
+    {
+      "file": "D:\\L4D2_Work\\_r686_study\\r686_study_tank_guide.md",
+      "lines": "253-298, 321-338",
+      "symbol": "R686 §2.3",
+      "claim": "已有结论：WorldGlow 不做屏幕等大缩放；GlowProxySize 默认 2.0 仅在 Glow 类模式参与；Additive+renderamt 是稳定写法",
+      "confidence": 8.5,
+      "id": "S56"
+    }
+  ],
+  "facts": [
+    {
+      "id": "F01",
+      "statement": "weapon_*_spawn 缺 count 不是 5：CWeaponSpawn 构造不赋初值，count 仅来自 VMF keyfield；FGD 的 5 只是 Hammer 建议默认值。生成器必须显式写 count>=1。",
+      "confidence": 9,
+      "sources": [
+        "S01",
+        "S11",
+        "S36"
+      ],
+      "boundary": "引擎实体分配零初始化不在源码树内，依赖惯例与既有实测（见 V3 验证）"
+    },
+    {
+      "id": "F02",
+      "statement": "m_itemCount<=0 时：primary(0)/grenades(2) 槽 → EF_NODRAW（隐形但实体仍在、不可拾取）；secondary(1)/firstaid(3)/painpills(4)/carried_prop(5) → UTIL_Remove。",
+      "confidence": 9.5,
+      "sources": [
+        "S06",
+        "S08",
+        "S34"
+      ]
+    },
+    {
+      "id": "F03",
+      "statement": "医疗(healing)/电击(defib 脚本也是 healing)/升级包(upgradepack) 由父类自动置 count=1；ammo_spawn、scavenge_item_spawn、chainsaw_spawn 自身 Spawn 先置 1；melee_spawn 仅 ==0 时置 1。",
+      "confidence": 9,
+      "sources": [
+        "S04",
+        "S15",
+        "S16",
+        "S19",
+        "S20",
+        "S33"
+      ]
+    },
+    {
+      "id": "F04",
+      "statement": "weapon_grenade_launcher_spawn 与 weapon_rifle_m60_spawn 先 BaseClass::Spawn 后置 count=1：VMF 缺 count 时仍走主武器槽 EF_NODRAW 且不注册 VisibilityMonitor，必须显式 count>=1。",
+      "confidence": 9,
+      "sources": [
+        "S17",
+        "S18"
+      ]
+    },
+    {
+      "id": "F05",
+      "statement": "weapon_gascan_spawn 是通用模板（无置 1），脚本 bucket=5(CARRIED_PROP)：缺 count 直接 UTIL_Remove；R691 审计脚本将其列为「自身 Spawn 置 1（安全）」是口径错误（当前包内该实体数为 0，不影响本轮统计）。",
+      "confidence": 9,
+      "sources": [
+        "S14",
+        "S31",
+        "S33",
+        "S34"
+      ]
+    },
+    {
+      "id": "F06",
+      "statement": "SF_ITEM_MUST_EXIST=2 只阻止导演人口系统（非 Scavenge/Survival 模式）改动该刷点；Scavenge/Survival 下全部收录、不豁免；spawnflags=8(Infinite) 仅阻止递减，不能让 count<=0 通过 Spawn 检查。",
+      "confidence": 8.8,
+      "sources": [
+        "S22",
+        "S25",
+        "S37"
+      ]
+    },
+    {
+      "id": "F07",
+      "statement": "R691 审计快照：9 包 27 图，risky 31（molotov 17 + pipe_bomb 14，均在 bridge_c1~c3/maze_c1~c3），均为 grenade 槽缺 count → EF_NODRAW 隐形幽灵刷点；must_exist_missing 15（全在 maze）。",
+      "confidence": 9.5,
+      "sources": [
+        "S32",
+        "S33",
+        "S34"
+      ]
+    },
+    {
+      "id": "F08",
+      "statement": "env_sprite 的 alpha 链路：3 分量 rendercolor 会把 m_clrRender.a 清 0（若没有 renderamt 或 renderamt 写在 rendercolor 之前）；Spawn 里 SetBrightness(GetRenderAlpha())→m_nBrightness=0；DrawModel 的 alpha 计算 +0.5 后取整为 0；像素着色器顶点色乘 0 → 任何 rendermode 都不可见。",
+      "confidence": 9,
+      "sources": [
+        "S38",
+        "S39",
+        "S40",
+        "S41",
+        "S42",
+        "S45",
+        "S47",
+        "S53"
+      ]
+    },
+    {
+      "id": "F09",
+      "statement": "Additive(5) 与 Glow(3)/WorldGlow(9) 是不同路径：5 只走 additive 着色器（sprite_dx9.cpp:325-348），无 GlowBlend/像素可见性/距离衰减；3/9 走 GlowBlend（c_sprite.cpp:147-184），关闭 z 深度测试，改由像素可见性查询+1200u 距离平方衰减控制，且 3 会做屏幕等大缩放、9 不会。",
+      "confidence": 9.3,
+      "sources": [
+        "S48",
+        "S49",
+        "S51",
+        "S52",
+        "S53"
+      ]
+    },
+    {
+      "id": "F10",
+      "statement": "WorldGlow 不存在「开阔场景强制不画」的源码分支；其不可见归因优先级：alpha=0（全模式）> 遮挡查询/trace 为 0 或距离 fadeOut <1 或世界尺寸过小（仅 3/9）> 命名缺 spawnflags 1 的 TurnOff > 材质非法。",
+      "confidence": 8.5,
+      "sources": [
+        "S44",
+        "S45",
+        "S46",
+        "S48",
+        "S49",
+        "S51",
+        "S52",
+        "S54"
+      ]
+    },
+    {
+      "id": "F11",
+      "statement": "GlowProxySize 只对 3/9 生效（GlowBlend 用 m_flGlowProxySize），对 Additive(5) 无作用（写 10 无害但无用）；默认 2.0，Spawn 夹紧到 64，网络 6bit roundup。",
+      "confidence": 9.3,
+      "sources": [
+        "S43",
+        "S44",
+        "S50"
+      ]
+    },
+    {
+      "id": "F12",
+      "statement": "env_sprite 有 targetname 且缺 spawnflags 1（Start On）时 Spawn 会 TurnOff→EF_NODRAW；匿名 sprite 始终 TurnOn。",
+      "confidence": 9.5,
+      "sources": [
+        "S43",
+        "S45",
+        "S46"
+      ]
+    },
+    {
+      "id": "F13",
+      "statement": "材质缺失（IsValid=false）或 rendermode ∈ {6,10} 时不画；rendermode 10 无材质；6 不建材质、GetMaterial 返回 NULL。",
+      "confidence": 9,
+      "sources": [
+        "S48",
+        "S54"
+      ]
+    },
+    {
+      "id": "F14",
+      "statement": "SetRenderColor(r,g,b) 与 CNetworkColor32Base::Init(3 参) 不改 alpha；客户端默认 alpha=255；服务端构造默认 255。没写 rendercolor/renderamt 的 sprite 不会因 alpha=0 失效；只有用 3 分量 rendercolor 时才踩 alpha=0。",
+      "confidence": 9.3,
+      "sources": [
+        "S40",
+        "S41",
+        "S42"
+      ]
+    },
+    {
+      "id": "F15",
+      "statement": "旧 R656「rendermode 9 在开阔场景不显形」的实机归因应被再解释：alpha=0 混淆 + 距离衰减/不放大；不是引擎禁止 WorldGlow。",
+      "confidence": 8,
+      "sources": [
+        "S55",
+        "S56"
+      ],
+      "boundary": "未做仅改 rendermode 的对照实机（学习线禁止启动游戏），见 V2"
+    }
+  ],
+  "derived_rules": [
+    {
+      "id": "R01",
+      "rule": "所有 weapon_*_spawn（含 weapon_spawn/weapon_melee_spawn/weapon_grenade_launcher_spawn/weapon_rifle_m60_spawn/weapon_gascan_spawn）必须显式写 count>=1；医疗/升级包也统一写 1。",
+      "confidence": 9.3
+    },
+    {
+      "id": "R02",
+      "rule": "主武器/投掷物/近战/特殊刷新点在非 Scavenge/Survival 关卡必须 spawnflags 含 2（Must Exist）；按需显式写 1/4/8。",
+      "confidence": 8.8
+    },
+    {
+      "id": "R03",
+      "rule": "期望无限取用要用 spawnflags 8 并且仍写 count>=1（8 只阻止递减，不救 Spawn 检查）。",
+      "confidence": 9
+    },
+    {
+      "id": "R04",
+      "rule": "不意图让导演改刷点时，不用 weapon_spawn，或写 spawn_without_director=1。",
+      "confidence": 8.5
+    },
+    {
+      "id": "R05",
+      "rule": "env_sprite 一律写 rendermode（推荐 5，白名单 {0,2,3,4,5}）+ renderamt 1..255 且键序在 rendercolor 之后（或 rendercolor 写 r g b a 四分量）；禁止「3 分量 rendercolor 且无 renderamt」。",
+      "confidence": 9.3
+    },
+    {
+      "id": "R06",
+      "rule": "env_sprite 有 targetname ⇒ spawnflags 必含 1；匿名 sprite 无此限制。",
+      "confidence": 9.5
+    },
+    {
+      "id": "R07",
+      "rule": "GlowProxySize 只在 3/9 模式下有效；若用 3/9，须保证 proxy 球在几何外露侧且 <=64，接受 1200u 距离衰减；用 5 可忽略该 key（写了也无害）。",
+      "confidence": 9
+    },
+    {
+      "id": "R08",
+      "rule": "VScript 改色不要用 0x00RRGGBB 覆写 m_clrRender（清 alpha）；保留 0xFF alpha 或同步写 m_nBrightness。",
+      "confidence": 8.5
+    },
+    {
+      "id": "R09",
+      "rule": "审计脚本修正：weapon_gascan_spawn 移出 AMMO_SPECIAL_CLASSES（改为需 count>=1）；weapon_gascan 不按刷点类统计。",
+      "confidence": 9.3
+    }
+  ],
+  "verification_plan": [
+    {
+      "id": "V1",
+      "type": "静态",
+      "steps": "重跑修正版 audit_spawn_count_r691.mjs + 新 env_sprite 审计（rendermode 白名单/键序/命名必带 spawnflags 1/3·9 模式记 GlowProxySize）",
+      "expected": "修复后 risky=0、must_exist_missing=0、sprite 无违规"
+    },
+    {
+      "id": "V2",
+      "type": "实机 A/B（需主代理开游戏）",
+      "steps": "4 个同 scale env_sprite：A rm5+renderamt255; B rm9+renderamt255+GlowProxySize16; C rm9+3分量 rendercolor 无 renderamt; D rm5+3分量 rendercolor 无 renderamt",
+      "expected": "A 可见；B 可见但远距变淡变小；C、D 均不可见（证明 alpha=0 与模式无关）"
+    },
+    {
+      "id": "V3",
+      "type": "实机刷点（需主代理开游戏）",
+      "steps": "VScript 读 m_itemCount / m_fEffects(EF_NODRAW=32)：molotov_spawn 无 count vs count=1；grenade_launcher_spawn 无 count；gascan_spawn 无 count",
+      "expected": "molotov 无 count → count0 + EF_NODRAW；count=1 → 正常；GL 无 count → m_itemCount 变 1 但 EF_NODRAW 仍置位；gascan 无 count → 实体被删除"
+    },
+    {
+      "id": "V4",
+      "type": "实机 Must Exist（需主代理开游戏）",
+      "steps": "co-op 与 scavenge 各放一对 pipe_bomb_spawn（一加 spawnflags 2）count=1，检查导演人口后是否存留",
+      "expected": "co-op 下 Must Exist 存留、无 2 的可被替换/删除；scavenge 下二者都被人口系统接管"
+    }
+  ],
+  "gaps_and_caveats": [
+    "引擎实体分配零初始化实现不在本源码树；「缺 count=0」依赖惯例+既有实测，未本轮实机硬证。",
+    "R656 旧实机的归因修正属推断；需要 V2 对照实验或回看当轮临时 VMF 键序。",
+    "weapon_rifle_m60 的脚本文件未在 pak01_dir.vpk 的 scripts/weapon_*.txt 清单中找到（可能命名不同）；其属主武器槽依据 C++ 特判 (:929-932) 与既有认知。",
+    "weapon_melee_spawn 的后半段选择/删除逻辑只核对到 :1035-1049，未逐行展开。",
+    "HasFastQueries()/r_dopixelvisibility 默认值未逐行核；不同机器可能走 trace 回退分支。",
+    "本轮只读：未编译、未启动游戏、未写 repo/autopilot/门禁/游戏目录；仅写 _r691_study 目录。"
+  ]
+}

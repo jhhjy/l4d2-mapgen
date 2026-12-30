@@ -716,9 +716,14 @@ export function buildCityCenterCluster(doc, ctx) {
       origin: `${r(glowPos[0])} ${r(glowPos[1])} ${r(signMidZ)}`,
       // 【R590】改用官方 VPK 内真实存在的 sprites/light_glow03.vmt（自适应柔光晕），
       //   并把 scale 从 1.6 提到 5.5：1.6 只有几十像素、叠加深色夜景里几乎看不见。
-      model: "sprites/light_glow03.vmt", rendermode: "9", rendercolor: st1.light,
+      model: "sprites/light_glow03.vmt",
+      // 【R691 修复 v2】实测 VBSP 会把实体 key 按字母序重排：renderamt 排在 rendercolor 前面，
+      //   运行期先设 alpha=255 再被 3 分量 rendercolor 的 alpha=0 覆盖（实机 NetProps m_clrRender 高字节=0，精灵不可见）。
+      //   因此 rendercolor 必须直接写成 4 分量并带 alpha=255（V_StringToColor32 解析第 4 值到 a），
+      //   与 renderamt=255 双保险；rendermode=Additive(5)，GlowProxySize=10 仅作切回 3/9 的防御值。
+      rendermode: "5", rendercolor: st1.light + " 255", renderamt: "255",
       // 【R593】scale 5.5→8.5：夜里 6 个光晕要能在远景俯瞰里读出来。
-      scale: "8.5", spawnflags: "1",
+      scale: "8.5", spawnflags: "1", GlowProxySize: "10",
     });
     doc.endDetail();
 

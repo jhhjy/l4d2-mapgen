@@ -1933,8 +1933,12 @@ function buildRealFacade(doc, ctx) {
     });
     addEntity("env_sprite", {
       origin: `${wxo(lx)} ${wyo(ly)} ${wzo(3158)}`,
-      model: "sprites/light_glow03.vmt", rendermode: "9", rendercolor: "255 60 40",
-      scale: "2.5", spawnflags: "1",
+      model: "sprites/light_glow03.vmt",
+      // 【R691 修复 v2】航空障碍灯柔光晕同属 R601 遗留：rm=9(WorldGlow) 不可见且缺 alpha；
+      //   实测 VBSP 把 key 按字母序重排后 renderamt 在 rendercolor 前，3 分量 rendercolor 会把 alpha 清 0，
+      //   故此处 rendercolor 直接写 4 分量 "255 60 40 255"，并配 Additive(5)+renderamt=255 双保险。
+      rendermode: "5", rendercolor: "255 60 40 255", renderamt: "255",
+      scale: "2.5", spawnflags: "1", GlowProxySize: "10",
     });
   }
   addEntity("light", {

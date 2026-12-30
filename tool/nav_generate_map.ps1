@@ -171,9 +171,11 @@ function Get-ConsoleTail([int]$n = 120) {
 }
 
 # 【R666】轮询 NAV 是否真正生成完成：nav_save 在开局时会先写 42B 空头，
-# 引擎随后异步完成 nav_analyze 并把完整网格写回同一文件；这里等到文件 >=100KB
+# 引擎随后异步完成 nav_analyze 并把完整网格写回同一文件；这里等到文件 >=阈值
 # 且连续 2 次轮询（间隔 3s）体积稳定才提前结束等待，避免固定 sleep 截断大地图生成。
-function Wait-NavFileReady([string]$Path, [int]$MaxSeconds, [long]$MinBytes = 100000) {
+# 【R691】阈值由 100000 下调到 30000：bridge_c1/bridge_c3 实测完整 NAV 仅 51~72KB，
+# 旧门槛永远达不到会把每遍等待硬拖满 WaitSeconds（480s），且 30000 仍远高于 42B 空头。
+function Wait-NavFileReady([string]$Path, [int]$MaxSeconds, [long]$MinBytes = 30000) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $lastLen = -1L
     $stable = 0
