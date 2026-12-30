@@ -1,0 +1,235 @@
+{
+  "generated": "2026-12-31",
+  "round": "R698-study",
+  "note": "R698 只读学习线来源清单；全部为只读证据（本地文件/行号/探针 JSON）。confidence 为学习线自评（0-10），verified=false 表示本次未实机/未编译/未联网核实。",
+  "sources": [
+    {
+      "id": "S1",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L47-85 常量（DECK_TH=32, PARAPET_T=16, PARAPET_H=43, DECK_W=532, MAINT_W=30, STEP=256）",
+      "claim": "桥面几何尺寸：净宽 500 + 两侧 16u 护栏，总宽 532u，护栏高 43+8u，检修道宽 30u。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S2",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L88-126 LEVELS",
+      "claim": "三关配置：c1 total 8704 ground -96 ramp 1536 arena 4608-6656；c2 total 9216 towers 2048/7168 h780 wind maint arena 1024-8192；c3 total 9216 ground -96 ramp 768 gap 4608-4832 arena 7168-8704。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S3",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L128-155 R698 常量",
+      "claim": "主代理已写入 R698 常量：锚点 x=5100/4920/5700、y=224；zone r=120；奖励偏移 -84/-28/28/84；hold 16s；离区复位 6s；冷却 8s；波次 1.0/8.0s；4 件套=weapon_autoshotgun/weapon_ammo_spawn/weapon_first_aid_kit_spawn/weapon_pipe_bomb_spawn；贴地 hull_min -2.29/-1.16/-0.18/-4.90，eps 0.25；c1/c2/c3 主甲板段。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S4",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L707-824 spawn_and_ammo/supplies/weapon_cache/medkit/car/cover_row/tank_trigger/crescendo",
+      "claim": "补给贴护栏 y=532-60=472（ammo/molotov/pipe 间隔 96u）；weapon_cache 在 y=224（南掩体≤196、北掩体≥272 安全带），1 枪+1 ammo+1 第三件；掩体带每 240u 交替南北（南 y40-140、北 y272-372，集装箱/车/沙袋）；tank_trigger x±40 与 crescendo x±80、y40..460、z0..160 的触发盒尺寸；crescendo 用 director_force_panic/force_script。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S5",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L718-736 r655_real_gun / r655_finish_guns",
+      "claim": "bridge 已有 point_template bridge_arm_tpl + env_entity_maker bridge_arm_maker + logic_auto(OnMapSpawn→ForceSpawn)，开图强制生成 6 把真实枪；守点模板必须另起名称且不能挂 logic_auto。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S6",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L857-1020 r698_holdout_mechanism()",
+      "claim": "R698 实现：生成期自检 in_deck（y 136-272 且主甲板段内缩 24u）；基线 weapon_* 2D 512u 聚集；奖励点距既有补给硬闸门 <118u 报错；post 聚集 >6 报错；散布 >120u 报错；13 个点实体（zone/alarm/bell/shake/cmd/beacon/tpl/maker/script + 4 奖励模板）；信标 sprites/light_glow03.vmt rendermode 5 rendercolor 255 160 48 255 renderamt 255 scale 1.5 Z+160 GlowProxySize 10；音效 ambient/alarms/alarm1.wav 与 level/timer_bell.wav；logic_script bridge_mech_script vscripts=bridge_gameplay。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S7",
+      "type": "generator_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+      "locator": "L1225-1226 / L1291-1295 / L1323-1324",
+      "claim": "build 末尾调用 r698_holdout_mechanism；把桥类共用 VScript 同步到 .assets 闭包；侧车字段 bridgeHoldoutMechanism 供报告/审计复算。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S8",
+      "type": "vscript_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\bridge_gameplay.nut",
+      "locator": "L10-35 常量；L162-195 初始化/IDLE 日志；L207-224 波次与 DONE 日志；L238-301 状态机",
+      "claim": "三图共用脚本；zone r=120、tol=100、hold=16、leave reset=6、retry cd=8、reward radius=360；首帧从 bridge_mech_zone 读坐标并 floor=zone.z-36；日志前缀 [R698][BRIDGE]；IDLE 日志含 center/hold/base_reward；DONE 日志含 reward_spawn_requested=1 reward_entities=<delta> nearby_total=<total> result=PASS|FAIL（delta>=4 判 PASS）；ACTIVE 时 PlaySound alarm、StartShake、BridgeSay [BRIDGE] 文案；wave1/wave2 用 EntFire director ForcePanicEvent；DONE 时 ForceSpawn bridge_mech_maker + PlaySound bell + 绿信标。",
+      "confidence": 9,
+      "verified": true
+    },
+    {
+      "id": "S9",
+      "type": "vscript_source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\bridge_gameplay.nut",
+      "locator": "L44-73 / L95-97",
+      "claim": "信标用 NetProps 写 m_clrRender 并设 m_nBrightness=255，避免 Color*Value 输入清 alpha（R656 实机结论）；GetTeam() 查询放 try/catch，异常保守按幸存者处理。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S10",
+      "type": "probe_json",
+      "path": "D:\\L4D2_Work\\_r698_study\\probe_bridge_r698.json",
+      "locator": "maps.bridge_c{1,2,3}",
+      "claim": "R691 正式 VMF 只读解析：c1 60 实体/304 刷体/20 件 weapon_*，c1 基线 512u 聚集 6（worst ammo@4448,472）；c2 78/387/23 件，基线 6（worst ammo@640,472）；c3 75/257/23 件，基线 4；无 logic_script、无 bridge_mech_*；有 bridge_arm point_template/env_entity_maker/logic_auto；c1/c2/c3 掩体笔刷 18/66/15；64u 步长候选表。",
+      "confidence": 8,
+      "verified": true,
+      "note": "VMF 只读解析自定义脚本（正则方式），实体计数以 VMF 文本为准；未解析 BSP。"
+    },
+    {
+      "id": "S11",
+      "type": "probe_json",
+      "path": "D:\\L4D2_Work\\_r698_study\\anchor_design_r698.json",
+      "locator": "maps.bridge_c{1,2,3}；all_pass=true",
+      "claim": "学习线备选锚点（独立扫描结果）：c1 (6272,250) frac 0.7206、c2 (4820,250) frac 0.523、c3 (5824,250) frac 0.6319；4 件奖励落点均 within 120u、inside_deck、无掩体/断口/cresc/exit；加 4 件后最大 512u 聚集 6/6/5；锚点距最近补给 530.6/530.6/547.1u；base_reward(360u)=0；密度 2.78/2.95/2.95 件/1000u；出生 600u 占比 0.125/0.185/0.148。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S12",
+      "type": "probe_json",
+      "path": "D:\\L4D2_Work\\_r698_study\\check_impl_r698.json",
+      "locator": "maps.bridge_c{1,2,3}",
+      "claim": "主代理已写入常量复核（y=224、偏移 -84/-28/28/84、z 贴地）：加 4 件后最大 512u 聚集 6/6/6；最近既有补给 3D 距离 450.0/430.0/450.4u；掩体冲突 0；距 cresc 触发盒扣 r 后净距 +332/+112/+2484u；距 tank 扣 r 后 +1703/+2292/+1512u；c3 距断口危害条扣 r 后 +652u；三图 pass_=true。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S13",
+      "type": "vpk_stage_listing",
+      "path": "D:\\L4D2_Work\\_r691_work\\vpk_stage_bridge\\",
+      "locator": "23 个文件（addoninfo.txt、maps 7、materials 14、missions/bridge.txt）",
+      "claim": "R691 正式 bridge VPK 无 scripts/vscripts 条目；加入 bridge_gameplay.nut 后应为 24 条。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S14",
+      "type": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r661_metro_gameplay_balance.md",
+      "locator": "L36 平衡验收红线 R661-10",
+      "claim": "metro 口径红线：23 补给、随机 0、枪 7（T2=4）、弹药 6、急救包 4、治疗 7、投掷物 3、512u 聚集 ≤6、出生 600u 占比 ≤0.25；来源 _r661_work\\logs\\gameplay_audit_r661.json（未在本次重开核验）。",
+      "confidence": 7,
+      "verified": false,
+      "note": "本行只读到报告文本；audit JSON 本轮未打开核验。"
+    },
+    {
+      "id": "S15",
+      "type": "study_record",
+      "path": "D:\\L4D2_Work\\_r697_study\\study.md",
+      "locator": "§3-§5、§7",
+      "claim": "R697 户外守点（outdoor_mech_* / outdoor_gameplay.nut / R697_）锚点约 frac 0.50-0.51、16s/两波 1&8s/离区 6s/冷 8s/4 件套（自动霰弹+弹药+急救包+管雷）；建议硬约束 minSupply ≥150u；z 容差 100 的薄余量；验收口径表。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S16",
+      "type": "study_record",
+      "path": "D:\\L4D2_Work\\_r696_study\\study.md",
+      "locator": "city 守点设计与主题",
+      "claim": "city 守点模板（city_mech_* / city_gameplay.nut / 应急信号塔 / 琥珀→红→绿信标，anchorZ+160）为 R698 主题区分的主要参照。",
+      "confidence": 7,
+      "verified": false,
+      "note": "本文件先前读取的输出在上下文中已过期，结论依据同一目录报告 r696_city_holdout_mechanism.md 与仓库 urban_supplies.mjs 的轮次口径；未在本轮重新逐行打开 r696 study.md。"
+    },
+    {
+      "id": "S17",
+      "type": "shared_lib",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\urban_supplies.mjs",
+      "locator": "L30-55 SUPPLY_HULL_MIN_Z / SUPPLY_GROUND_EPS；L780-960 守点机关实体结构",
+      "claim": "贴地口径 origin.z = 顶面 z - hull_min.z + 0.25；hull_min 数值（autoshotgun -2.29、ammo -1.16、firstaid -0.18、pipe -4.90 等）；city 守点机关实体写法参照。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S18",
+      "type": "game_loose_files",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\sound\\",
+      "locator": "ambient\\alarms\\{alarm1,klaxon1,perimeter_alarm,train_crossing_bell_loop1}.wav；ambient\\machines\\{hydraulic_1,floodgate_stop1,floodgate_move_short1}.wav；level\\timer_bell.wav（Test-Path=True）",
+      "claim": "当前实现使用的 alarm1.wav、timer_bell.wav 与建议替换的 klaxon1.wav、hydraulic_1.wav、train_crossing_bell_loop1.wav 在本机游戏目录均存在（loose 文件）。",
+      "confidence": 8,
+      "verified": true
+    },
+    {
+      "id": "S19",
+      "type": "engine_source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\point_template.cpp / env_entity_maker.cpp",
+      "locator": "全文件 grep DontMerge/dontmerge = 0 条",
+      "claim": "本地 L4D2 源码未找到名为 DontMerge 的键/接口；point_template spawnflags 为 SF_POINTTEMPLATE_DONTREMOVETEMPLATEENTITIES(0x1)/PRESERVE_NAMES(0x2)，env_entity_maker spawnflags 1=autospawn 等。故「DontMerge」确切含义未确认，按「模板本体重复」口径建议留空 spawnflags。",
+      "confidence": 6,
+      "verified": true,
+      "note": "confidence<7：未找到同名词，含义为主观推断。"
+    },
+    {
+      "id": "S20",
+      "type": "engine_source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\items.h / terror\\itemweaponspawn.cpp",
+      "locator": "items.h SF_ITEM_* 定义；itemweaponspawn.cpp L145-155（由 make_bridge_alone.py L745-746 注释引用）",
+      "claim": "weapon_*_spawn 的 spawnflags=2=Must Exist；itemweaponspawn.cpp 在 m_itemCount<=0 时给投掷物加 EF_NODRAW（R691 修复依据，出处为生成器注释转引，源码行号本轮未逐行打开）。",
+      "confidence": 6,
+      "verified": false,
+      "note": "仅 items.h 的 SF_ITEM_MUST_EXIST 片段本轮读到；L145-155 细节依据生成器注释转引，未逐行复核。"
+    },
+    {
+      "id": "S21",
+      "type": "workflow_reference",
+      "path": "D:\\L4D2_Work\\_r697_work\\run_probe_r697.py",
+      "locator": "L53-226 探针内嵌 VScript；L242-453 主流程与 checks",
+      "claim": "R697 实机探针流程参照：capture 截图、wait_console 等标记、teleport 用 SetOrigin 逐玩家 28u、AimBeacon 对准信标、checks（script_loaded/ready/active_count>=2/wave1_fired>=2/wave2_fired>=1/reset/done/done_waves2/reward_pass/probe_in1/out/in2/done/no_script_error/no_fatal）。R698 探针可照此改造为 [R698][BRIDGE]。",
+      "confidence": 7,
+      "verified": false,
+      "note": "只读了关键行摘要，未逐行通读全文件；作为 R698 探针模板建议。"
+    },
+    {
+      "id": "S22",
+      "type": "official_reference_url",
+      "url": "https://developer.valvesoftware.com/wiki/Env_entity_maker",
+      "locator": "Valve Developer Community",
+      "claim": "env_entity_maker / point_template 的官方实体说明（作为实体属性口径的官方资料入口）。",
+      "confidence": 5,
+      "verified": false,
+      "note": "本次为只读线下调研，未联网打开该 URL；具体属性以本地 l4d2_src 源码为准。"
+    },
+    {
+      "id": "S23",
+      "type": "official_reference_url",
+      "url": "https://developer.valvesoftware.com/wiki/Point_template",
+      "locator": "Valve Developer Community",
+      "claim": "point_template 的官方实体说明（Template01..16、spawnflags 口径）。",
+      "confidence": 5,
+      "verified": false,
+      "note": "未联网打开发；属性结论来自本地 point_template.cpp 与仓库 R696/R697 实机经验。"
+    }
+  ],
+  "unconfirmed_items": [
+    "U1 实机运行 bridge_gameplay.nut（未启动游戏、未编译）",
+    "U2 主代理是否采纳 bridge 专属信标配色（冷蓝/红/青绿）与 klaxon1.wav / hydraulic_1.wav 音效（当前实现与 city 同色同音效）",
+    "U3 DontMerge 确切含义（本地源码无同名键；置信度 6<7）",
+    "U4 重建后 NAV 复用/重生成与 bspSize 头对齐",
+    "U5 三关实机探针日志链 state=IDLE→ACTIVE→wave1/2→RESET→ACTIVE→DONE result=PASS",
+    "U6 c2 上层走道（z=330）是否被 BOT 当绕行路线导致 BOT 不入圈",
+    "U7 c3 断口（224u + 北侧钢梁）BOT 通行",
+    "U8 c1/c2 基线 512u 聚集贴线 6 是否顺手留余量（R655/R666 遗留，不在 R698 范围）",
+    "U9 R698_ANCHOR_X 是否还会被主代理调整（本轮读取时文件已带 R698 实现；如改动复跑 check_impl_r698.py）",
+    "S14 metro 红线数字来自报告文本，audit JSON 未重开核验",
+    "S22/S23 官方 wiki URL 未联网打开核验"
+  ]
+}

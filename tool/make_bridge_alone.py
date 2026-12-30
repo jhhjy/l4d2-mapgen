@@ -32,6 +32,7 @@ import io
 import json
 import math
 import os
+import shutil
 
 # 【R627】侧车笔刷审计与雾下限：与 coord2map.mjs auditSolidPlanes 同口径，供门禁 UNKNOWN 转真值
 from r627_sidecar_audit import audit_vmf_text, fog_floor
@@ -124,6 +125,34 @@ LEVELS = {
     ),
 }
 
+# 【R698】桥面检修闸应急守点机关：三关全部落在 y=224 中央安全带（南北两侧掩体之间），
+# 锚点由“避开既有武器点 ≥118u、512u 内补给聚集 ≤6”两条红线反算后取整：
+#   c1 5100 / c2 4920 / c3 5700，均位于桥面主甲板、远离断口与 crescendo/tank 触发区。
+R698_ANCHOR_X = {1: 5100, 2: 4920, 3: 5700}
+R698_ANCHOR_Y = 224
+R698_ZONE_R = 120
+R698_REWARD_OFFSETS = (-84, -28, 28, 84)       # 沿 X 安全带排开，最大散布 84u ≤ 120u
+R698_HOLD_SEC = 16
+R698_LEAVE_RESET_SEC = 6
+R698_RETRY_CD_SEC = 8
+R698_WAVE_TIMES = (1.0, 8.0)
+R698_GROUND_EPS = 0.25
+# 与城市/户外补给贴地口径一致：真实模型 hull 最低点换算（R669/R696/R697 已实机验证）
+R698_HULL_MIN_Z = {
+    "weapon_autoshotgun": -2.29,
+    "weapon_ammo_spawn": -1.16,
+    "weapon_first_aid_kit_spawn": -0.18,
+    "weapon_pipe_bomb_spawn": -4.90,
+}
+R698_REWARD_DEFS = (
+    ("weapon_autoshotgun", {}),
+    ("weapon_ammo_spawn", {"spawnflags": "2", "count": "1"}),
+    ("weapon_first_aid_kit_spawn", {"spawnflags": "2", "count": "1"}),
+    ("weapon_pipe_bomb_spawn", {"spawnflags": "2", "count": "1"}),
+)
+# 各关主甲板水平段（用于生成期自检：锚点区与四件奖励不得压进 c3 断口或起点坡道）
+R698_DECK_SPANS = {1: ((2176, 8704),), 2: ((0, 9216),), 3: ((4832, 9216),)}
+
 
 class Builder:
     """一张桥图的构建器：所有几何/实体都从这里出，方便统计与自检。"""
@@ -142,6 +171,7 @@ class Builder:
         self.route = []       # 自测检查点
         self.cams = []        # 多机位
         self.r655_guns = []   # 【R655】真实枪械模板名清单：开图由 point_template 强制实例化
+        self.r698_mech = None  # 【R698】桥面守点机关侧车统计（build 末尾由 r698_holdout_mechanism 填充）
 
     # ---------- 基础几何 ----------
     def box(self, lo, hi, mat):
@@ -824,6 +854,171 @@ class Builder:
         trig.add_out(Output("OnStartTouch", cmd, "Command", f"changelevel {nextmap}", 0))
         self.route.append({"idx": len(self.route) + 1, "name": "exit", "pos": [int(x + 100), int(DECK_W // 2), int(z + 40)]})
 
+    # ---------- R698 桥面检修闸应急守点机关 ----------
+    def r698_holdout_mechanism(self):
+        """【R698】在桥面中段写入“检修闸应急守点”机关：仅点实体 + 独立 VScript。
+
+        机制：幸存者踏入 r=120u 守点区 -> 警报/震屏/红信标 -> 16s 守点，
+        第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 四件套补给
+        （自动霰弹枪 + 弹药 + 急救包 + 管雷）；全员离区 6s 复位、8s 冷却重试。
+        全部实体无碰撞体积，不改动任何世界刷体与 NAV 几何。
+        """
+        level = self.lvl
+        ax = int(R698_ANCHOR_X[level])
+        ay = int(R698_ANCHOR_Y)
+        floor_z = 0.0
+        anchor_z = floor_z + 36.0
+        zone_r = R698_ZONE_R
+
+        # 1) 生成期自检：锚点区四界与全部奖励点必须落在主甲板水平段，且 y 在中央安全带内
+        spans = R698_DECK_SPANS[level]
+        def in_deck(x, y):
+            if not (136 <= y <= 272):
+                return False
+            return any(lo + 24 <= x <= hi - 24 for lo, hi in spans)
+        if not all(in_deck(ax + d, ay) for d in (-zone_r, *R698_REWARD_OFFSETS, zone_r)):
+            raise RuntimeError(f"[R698] 桥 c{level} 守点锚点越出主甲板/安全带: x={ax} y={ay}")
+
+        # 2) 收集当前 VMF 全部 weapon_* 补给点，作为避让基线与 512u 聚集基线
+        baseline_pts = []
+        for ent in self.vmf.entities:
+            cls = str(ent["classname"])
+            if not cls.startswith("weapon_"):
+                continue
+            raw = ent["origin"]
+            if raw is None:
+                continue
+            vals = str(raw).split()
+            if len(vals) < 2:
+                continue
+            try:
+                px, py = float(vals[0]), float(vals[1])
+            except ValueError:
+                continue
+            baseline_pts.append((px, py, cls))
+
+        def cluster512(pts):
+            """返回 512u 内补给点最大数量（含自身），与 R696/R697 红线口径一致。"""
+            best = 0
+            for p in pts:
+                n = 0
+                for q in pts:
+                    if math.hypot(p[0] - q[0], p[1] - q[1]) <= 512.0:
+                        n += 1
+                if n > best:
+                    best = n
+            return best
+
+        baseline_cluster = cluster512(baseline_pts)
+
+        # 3) 写入 4 件模板奖励实体（名称供 point_template Template01..04 引用）
+        reward_offsets = list(R698_REWARD_OFFSETS)
+        rewards = []
+        tpl_kv = {
+            "targetname": "bridge_mech_tpl",
+            "origin": f"{ax} {ay} {anchor_z:.2f}",
+        }
+        for idx, ((cls, kv), dx) in enumerate(zip(R698_REWARD_DEFS, reward_offsets), 1):
+            rx = ax + dx
+            ry = ay
+            hull_min = R698_HULL_MIN_Z[cls]
+            rz = round(floor_z - hull_min + R698_GROUND_EPS, 2)
+            nm = f"bridge_mech_reward_{idx}"
+            self.vmf.create_ent(
+                cls,
+                targetname=nm,
+                origin=f"{rx} {ry} {rz}",
+                angles="0 0 0",
+                **kv,
+            )
+            tpl_kv[f"Template{idx:02d}"] = nm
+            rewards.append({
+                "index": idx, "cls": cls, "targetname": nm,
+                "x": rx, "y": ry, "z": rz, "hull_min_z": hull_min,
+                "offset_x": dx, "dist_from_anchor": abs(dx),
+            })
+
+        # 4) 奖励与既有补给/聚类红线复核（生成器内硬闸门，不达标直接抛错拒绝出图）
+        min_baseline_dist = None
+        for rw in rewards:
+            for px, py, _cls in baseline_pts:
+                d = math.hypot(rw["x"] - px, rw["y"] - py)
+                if min_baseline_dist is None or d < min_baseline_dist:
+                    min_baseline_dist = d
+                if d < 118.0:
+                    raise RuntimeError(
+                        f"[R698] 桥 c{level} 奖励 {rw['index']} 距既有补给过近: {d:.1f}u < 118u")
+        post_pts = [(p[0], p[1], p[2]) for p in baseline_pts]
+        post_pts += [(rw["x"], rw["y"], rw["cls"]) for rw in rewards]
+        post_cluster = cluster512(post_pts)
+        if post_cluster > 6:
+            raise RuntimeError(
+                f"[R698] 桥 c{level} 512u 补给聚集={post_cluster} 超出红线 6，拒绝出图")
+        scatter_max = max(rw["dist_from_anchor"] for rw in rewards)
+        if scatter_max > 120.0:
+            raise RuntimeError(f"[R698] 桥 c{level} 奖励散布 {scatter_max}u 超出 120u")
+
+        # 5) 写入无碰撞核心点实体（与户外 R697 同构，名称加 bridge_ 前缀避免跨图冲突）
+        self.vmf.create_ent("info_target", targetname="bridge_mech_zone",
+                            origin=f"{ax} {ay} {anchor_z:.2f}")
+        self.vmf.create_ent("ambient_generic", targetname="bridge_mech_alarm",
+                            origin=f"{ax} {ay} {anchor_z + 32:.2f}",
+                            message="ambient/alarms/alarm1.wav",
+                            health="4", radius="1200", spawnflags="0", pitch="100", volume="0.8")
+        self.vmf.create_ent("ambient_generic", targetname="bridge_mech_bell",
+                            origin=f"{ax} {ay} {anchor_z + 32:.2f}",
+                            message="level/timer_bell.wav",
+                            health="3", radius="1000", spawnflags="0", pitch="100", volume="0.8")
+        self.vmf.create_ent("env_shake", targetname="bridge_mech_shake",
+                            origin=f"{ax} {ay} {anchor_z:.2f}",
+                            amplitude="7", frequency="85", duration="1.4", radius="1100", spawnflags="1")
+        self.vmf.create_ent("point_servercommand", targetname="bridge_mech_cmd",
+                            origin=f"{ax} {ay} {anchor_z:.2f}")
+        # 信标灯：琥珀=待机，红=守点，绿=完成；抬高 160u 防近景整屏泛光
+        self.vmf.create_ent("env_sprite", targetname="bridge_mech_beacon",
+                            origin=f"{ax} {ay} {anchor_z + 160:.2f}",
+                            model="sprites/light_glow03.vmt",
+                            rendermode="5", rendercolor="255 160 48 255", renderamt="255",
+                            scale="1.5", spawnflags="1", GlowProxySize="10")
+        self.vmf.create_ent("point_template", **tpl_kv)
+        self.vmf.create_ent("env_entity_maker", targetname="bridge_mech_maker",
+                            origin=f"{ax} {ay} {anchor_z:.2f}",
+                            EntityTemplate="bridge_mech_tpl")
+        # 独立 logic_script：与桥类既有枪械模板、crescendo、坦克触发互不覆盖
+        self.vmf.create_ent("logic_script", targetname="bridge_mech_script",
+                            origin=f"{ax} {ay} {anchor_z + 32:.2f}",
+                            vscripts="bridge_gameplay")
+
+        out = {
+            "enabled": True,
+            "mode": "bridge",
+            "anchor": {"x": ax, "y": ay, "z": anchor_z, "floor_z": floor_z},
+            "zone": {"shape": "circle", "radius": zone_r},
+            "hold_sec": R698_HOLD_SEC,
+            "leave_reset_sec": R698_LEAVE_RESET_SEC,
+            "retry_cd_sec": R698_RETRY_CD_SEC,
+            "wave_times_sec": list(R698_WAVE_TIMES),
+            "beacon": {"model": "sprites/light_glow03.vmt",
+                       "colors_rgb": [[255, 160, 48], [255, 72, 48], [96, 255, 120]],
+                       "scale": 1.5, "z_offset": 160},
+            "rewards": rewards,
+            "clusters": {
+                "baseline_points": len(baseline_pts),
+                "baseline_512_max": baseline_cluster,
+                "post_points": len(post_pts),
+                "post_512_max": post_cluster,
+                "redline_max": 6,
+                "ok": post_cluster <= 6,
+                "reward_scatter_max": scatter_max,
+                "reward_scatter_limit": 120,
+                "min_dist_to_baseline": round(min_baseline_dist, 1) if min_baseline_dist is not None else None,
+                "baseline_min_gap_limit": 118,
+            },
+            "script": "bridge_gameplay.nut",
+        }
+        self.r698_mech = out
+        return out
+
     # ---------- 机位 ----------
     def add_cam(self, cid, pos, ang, fov=90):
         self.cams.append({"id": cid, "pos": [int(v) for v in pos], "ang": ang, "fov": fov})
@@ -1027,6 +1222,8 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.add_cam("c4", (gap0 + 8, 20, 120), "12 60 0", 80)
         b.add_cam("c5", (gap1 + 200, DECK_W // 2, 80), "-6 200 0", 100)
 
+    # 【R698】桥面检修闸应急守点机关（点实体 + 独立 VScript，不改几何/NAV）
+    b.r698_holdout_mechanism()
     # 【R655】全部真实枪械登记进模板，开图即强制实例化，不依赖 Director 延迟刷新
     b.r655_finish_guns()
     return b
@@ -1091,6 +1288,15 @@ def main():
     for i, x in enumerate(sorted(set(int(v) for v in xs))):
         pts.append({"idx": i + 1, "name": f"p{i+1}", "pos": [x, DECK_W // 2, z_for + 40]})
     route = pts + route
+    # 【R698】把桥类共用 VScript 同步到本图 .assets 闭包，供打包 staging 自动收进 VPK；
+    # 三关共用同一份脚本（逐字节一致），部署器不会产生同名冲突。
+    script_src = Path(__file__).resolve().parent / "vscripts" / "bridge_gameplay.nut"
+    if not script_src.exists():
+        raise RuntimeError(f"R698 缺少桥类机关脚本：{script_src}")
+    script_dst_dir = out / f"{args.name}.assets" / "scripts" / "vscripts"
+    script_dst_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(script_src, script_dst_dir / "bridge_gameplay.nut")
+
     (out / f"{args.name}.route.json").write_text(json.dumps(route, ensure_ascii=False, indent=2), encoding="utf8")
     (out / f"{args.name}.shots.json").write_text(json.dumps(b.cams, ensure_ascii=False, indent=2), encoding="utf8")
     (out / f"{args.name}.seed.txt").write_text(str(seed), encoding="utf8")
@@ -1114,6 +1320,8 @@ def main():
         },
         "fogFloorFinal": fp,
         "brushAudit": brush_audit,
+        # 【R698】桥面守点机关侧车：锚点/奖励/聚类红线与脚本名，供报告与审计复算
+        "bridgeHoldoutMechanism": b.r698_mech,
     }
     (out / f"{args.name}.gen.stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf8")
 

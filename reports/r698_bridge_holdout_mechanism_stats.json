@@ -1,0 +1,884 @@
+{
+  "round": "R698",
+  "date": "2026-12-31",
+  "scope": "bridge 3 maps maintenance-gate emergency holdout + 4 rewards",
+  "script_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+  "script_bytes": 11181,
+  "study": {
+    "study_md_bytes": 32822,
+    "sources_json_bytes": 14543
+  },
+  "maps": {
+    "bridge_c1": {
+      "bsp_bytes": 4747467,
+      "nav_bytes": 51483,
+      "static": {
+        "map": "bridge_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count": 74,
+        "weapon_count": 24,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          5100.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "bsp_bytes": 4747467,
+        "nav_bytes": 51483,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c1.bsp": true,
+          "maps/bridge_c1.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c1",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 3083544,
+        "after_bytes": 4747467,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "75740130737131c7ba8cd0b84b89e6a952dec8fc3737d1b4d4a1ffb2898ee131",
+        "bsp_sha256": "38df867357afbd678b0ea89eadebeb3d30e3f5a8d9a0cc903e84d6d1d93c70a4"
+      },
+      "nav": {
+        "map": "bridge_c1",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 4747467,
+        "nav_bytes": 51483,
+        "nav_header_bsp_size": 4747467,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 62.8,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "shots": [
+          "bridge_c1_hold1.png",
+          "bridge_c1_hold2.png",
+          "bridge_c1_done.png",
+          "bridge_c1_beacon_up.png"
+        ]
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 5100,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              255,
+              160,
+              48
+            ],
+            [
+              255,
+              72,
+              48
+            ],
+            [
+              96,
+              255,
+              120
+            ]
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 5016,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 5072,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 5128,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5184,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 20,
+          "baseline_512_max": 6,
+          "post_points": 24,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 366.0,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    },
+    "bridge_c2": {
+      "bsp_bytes": 6046443,
+      "nav_bytes": 368330,
+      "static": {
+        "map": "bridge_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count": 92,
+        "weapon_count": 27,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          4920.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "bsp_bytes": 6046443,
+        "nav_bytes": 368330,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c2.bsp": true,
+          "maps/bridge_c2.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c2",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 4382520,
+        "after_bytes": 6046443,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "924b7fe6de075f898f3de6320b5a441f4bc53f7a0047cd9db60f56d3eedaa8c6",
+        "bsp_sha256": "35991296e297b2dc64041c90e68ae1de5ad7526116367d914d0e99a51f86b3d5"
+      },
+      "nav": {
+        "map": "bridge_c2",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 6046443,
+        "nav_bytes": 368330,
+        "nav_header_bsp_size": 6046443,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 62.8,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "shots": [
+          "bridge_c2_hold1.png",
+          "bridge_c2_hold2.png",
+          "bridge_c2_done.png",
+          "bridge_c2_beacon_up.png"
+        ]
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 4920,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              255,
+              160,
+              48
+            ],
+            [
+              255,
+              72,
+              48
+            ],
+            [
+              96,
+              255,
+              120
+            ]
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 4836,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 4892,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 4948,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5004,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 23,
+          "baseline_512_max": 6,
+          "post_points": 27,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 346.0,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    },
+    "bridge_c3": {
+      "bsp_bytes": 4232883,
+      "nav_bytes": 72423,
+      "static": {
+        "map": "bridge_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count": 89,
+        "weapon_count": 27,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          5700.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "bsp_bytes": 4232883,
+        "nav_bytes": 72423,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c3.bsp": true,
+          "maps/bridge_c3.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c3",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 2568960,
+        "after_bytes": 4232883,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "62f5c5de43842129b7bb8c63fe4b633b5dc918f7cbdf463ae78e984b61468e89",
+        "bsp_sha256": "7f12676c5482a15b22fc67536476c4a64e1be3a18c7234217c6cb67d334e9ae4"
+      },
+      "nav": {
+        "map": "bridge_c3",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 4232883,
+        "nav_bytes": 72423,
+        "nav_header_bsp_size": 4232883,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 62.7,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "shots": [
+          "bridge_c3_hold1.png",
+          "bridge_c3_hold2.png",
+          "bridge_c3_done.png",
+          "bridge_c3_beacon_up.png"
+        ]
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 5700,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              255,
+              160,
+              48
+            ],
+            [
+              255,
+              72,
+              48
+            ],
+            [
+              96,
+              255,
+              120
+            ]
+          ],
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 5616,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 5672,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 5728,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5784,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 23,
+          "baseline_512_max": 4,
+          "post_points": 27,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 383.1,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    }
+  },
+  "vpk_diff": {
+    "old_vpk": {
+      "path": "D:/L4D2_Work/final_packages/bridge_campaign.vpk",
+      "bytes": 50210610,
+      "sha256": "7cd5cebb60547a89250c98203fdbf109373180d263dbf6088ab7f5e14a62c5db",
+      "entries": 23
+    },
+    "new_vpk": {
+      "path": "D:/L4D2_Work/_r698_work/out_r698/bridge/bridge_campaign.vpk",
+      "bytes": 52151053,
+      "sha256": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+      "entries": 28
+    },
+    "added": [
+      "materials/vgui/loadingscreen_bridge.vmt",
+      "materials/vgui/loadingscreen_bridge.vtf",
+      "materials/vgui/loadingscreen_bridge_widescreen.vmt",
+      "materials/vgui/loadingscreen_bridge_widescreen.vtf",
+      "scripts/vscripts/bridge_gameplay.nut"
+    ],
+    "removed": [],
+    "changed": [
+      "maps/bridge_c1.bsp",
+      "maps/bridge_c1.nav",
+      "maps/bridge_c2.bsp",
+      "maps/bridge_c2.nav",
+      "maps/bridge_c3.bsp",
+      "maps/bridge_c3.nav",
+      "missions/bridge.txt"
+    ],
+    "unchanged_entries": 16,
+    "crc_all_ok": true,
+    "script_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+    "repo_nut_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+    "missions_poster_only_change": true,
+    "loadingscreen_entries_added": [
+      "materials/vgui/loadingscreen_bridge.vmt",
+      "materials/vgui/loadingscreen_bridge.vtf",
+      "materials/vgui/loadingscreen_bridge_widescreen.vmt",
+      "materials/vgui/loadingscreen_bridge_widescreen.vtf"
+    ],
+    "issues": [],
+    "ok": true
+  },
+  "console": {
+    "all_pass": true,
+    "residual_process": [],
+    "vpk_sources": [
+      {
+        "campaign": "bridge",
+        "bytes": 52151053
+      }
+    ],
+    "maps": [
+      {
+        "campaign": "bridge",
+        "map": "bridge_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.8,
+        "shot_ok": true,
+        "shot_bytes": 1973966
+      },
+      {
+        "campaign": "bridge",
+        "map": "bridge_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6,
+        "shot_ok": true,
+        "shot_bytes": 2074938
+      },
+      {
+        "campaign": "bridge",
+        "map": "bridge_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6,
+        "shot_ok": true,
+        "shot_bytes": 2084065
+      }
+    ]
+  },
+  "final_packages": {
+    "updated": {
+      "bridge": {
+        "bytes": 52151053,
+        "sha256": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+        "old_bytes": 50210610,
+        "old_sha256": "7cd5cebb60547a89250c98203fdbf109373180d263dbf6088ab7f5e14a62c5db",
+        "entries": 28,
+        "old_entries": 23,
+        "changed": [
+          "maps/bridge_c1.bsp",
+          "maps/bridge_c1.nav",
+          "maps/bridge_c2.bsp",
+          "maps/bridge_c2.nav",
+          "maps/bridge_c3.bsp",
+          "maps/bridge_c3.nav",
+          "missions/bridge.txt"
+        ],
+        "added": [
+          "materials/vgui/loadingscreen_bridge.vmt",
+          "materials/vgui/loadingscreen_bridge.vtf",
+          "materials/vgui/loadingscreen_bridge_widescreen.vmt",
+          "materials/vgui/loadingscreen_bridge_widescreen.vtf",
+          "scripts/vscripts/bridge_gameplay.nut"
+        ],
+        "unchanged_entries": 16,
+        "missions_poster_only_change": true
+      }
+    },
+    "final_packages_files": [
+      "README.md",
+      "SHA256SUMS.txt",
+      "bridge_campaign.vpk",
+      "city_campaign.vpk",
+      "cruise_campaign.vpk",
+      "highrise_campaign.vpk",
+      "island_campaign.vpk",
+      "maze_campaign.vpk",
+      "metro_campaign.vpk",
+      "skyisle_campaign.vpk",
+      "wheat_campaign.vpk"
+    ],
+    "stats": {
+      "bsp_bytes": {
+        "bridge_c1": 4747467,
+        "bridge_c2": 6046443,
+        "bridge_c3": 4232883
+      },
+      "audit_maps_ok": 3,
+      "weapon_count_per_map": {
+        "bridge_c1": 24,
+        "bridge_c2": 27,
+        "bridge_c3": 27
+      },
+      "cluster512": {
+        "bridge_c1": 6,
+        "bridge_c2": 6,
+        "bridge_c3": 6
+      },
+      "reward_scatter_max": {
+        "bridge_c1": 84.0,
+        "bridge_c2": 84.0,
+        "bridge_c3": 84.0
+      },
+      "zone_origin": {
+        "bridge_c1": [
+          5100.0,
+          224.0,
+          36.0
+        ],
+        "bridge_c2": [
+          4920.0,
+          224.0,
+          36.0
+        ],
+        "bridge_c3": [
+          5700.0,
+          224.0,
+          36.0
+        ]
+      },
+      "nav_rows": [
+        {
+          "map": "bridge_c1",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 4747467,
+          "nav_bytes": 51483,
+          "nav_header_bsp_size": 4747467,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        },
+        {
+          "map": "bridge_c2",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 6046443,
+          "nav_bytes": 368330,
+          "nav_header_bsp_size": 6046443,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        },
+        {
+          "map": "bridge_c3",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 4232883,
+          "nav_bytes": 72423,
+          "nav_header_bsp_size": 4232883,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        }
+      ],
+      "console_pass": 3,
+      "probes": {
+        "bridge_c1": {
+          "elapsed_sec": 62.8,
+          "shots": [
+            "bridge_c1_hold1.png",
+            "bridge_c1_hold2.png",
+            "bridge_c1_done.png",
+            "bridge_c1_beacon_up.png"
+          ],
+          "reward_entities": 4,
+          "result": "PASS"
+        },
+        "bridge_c2": {
+          "elapsed_sec": 62.8,
+          "shots": [
+            "bridge_c2_hold1.png",
+            "bridge_c2_hold2.png",
+            "bridge_c2_done.png",
+            "bridge_c2_beacon_up.png"
+          ],
+          "reward_entities": 4,
+          "result": "PASS"
+        },
+        "bridge_c3": {
+          "elapsed_sec": 62.7,
+          "shots": [
+            "bridge_c3_hold1.png",
+            "bridge_c3_hold2.png",
+            "bridge_c3_done.png",
+            "bridge_c3_beacon_up.png"
+          ],
+          "reward_entities": 4,
+          "result": "PASS"
+        }
+      },
+      "nut_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+      "nut_bytes": 11181
+    },
+    "nine_packages_verified": {
+      "metro_campaign.vpk": {
+        "bytes": 116191517,
+        "expected": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "actual": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "ok": true
+      },
+      "city_campaign.vpk": {
+        "bytes": 475724017,
+        "expected": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "actual": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "ok": true
+      },
+      "maze_campaign.vpk": {
+        "bytes": 106221203,
+        "expected": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "actual": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "ok": true
+      },
+      "skyisle_campaign.vpk": {
+        "bytes": 27801688,
+        "expected": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "actual": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "ok": true
+      },
+      "cruise_campaign.vpk": {
+        "bytes": 41849088,
+        "expected": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "actual": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "ok": true
+      },
+      "bridge_campaign.vpk": {
+        "bytes": 52151053,
+        "expected": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+        "actual": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+        "ok": true
+      },
+      "island_campaign.vpk": {
+        "bytes": 232530429,
+        "expected": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "actual": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "ok": true
+      },
+      "highrise_campaign.vpk": {
+        "bytes": 475730986,
+        "expected": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "actual": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "ok": true
+      },
+      "wheat_campaign.vpk": {
+        "bytes": 203382399,
+        "expected": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "actual": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "ok": true
+      }
+    }
+  }
+}
