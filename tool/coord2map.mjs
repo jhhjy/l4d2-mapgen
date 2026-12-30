@@ -8296,11 +8296,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 4.5) 救援交互高亮
       // 【R618 实测修正】灯塔室内空间只有内径 148u，scale=2.5 的 glow01 精灵在近距离会铺满整个视野
       // 把电台遮成一片白雾；室内改由 90 亮度暖灯照明，不再生成这颗大光晕精灵。
+      // 【R693 实机缺陷收口】旧 env_glow 是 CSprite 兼容别名，既没 rendermode（默认 Normal，不透明未着色方块），
+      // 又用 3 分量 rendercolor；VBSP 键序把 renderamt 排在前，rendercolor 解析时把 alpha 清 0。
+      // 统一改用规范 env_sprite：4 分量第 4 值=renderamt=200（Additive 有效 alpha≈157，避免 scale 2.5 大面片过曝）；
+      // 材质选 light_glow03（与既有塔顶信标一致，R693 city_c3 实机 A/B：glow01 贴图太暗几乎看不见，light_glow03 呈清晰暖色光晕且不遮电台）。
+      // GlowProxySize 对 rm5 不参与渲染，仅作日后切回 glow 模式的防御保留。
       if (!_useLhFinale) {
-        doc.entity("env_glow", {
-          model: "sprites/glow01.vmt",
+        doc.entity("env_sprite", {
+          model: "sprites/light_glow03.vmt",
           origin: `${r2(ex)} ${r2(ey)} ${r2(ez + 40)}`,
-          rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
+          rendermode: "5", rendercolor: "255 220 120 200", renderamt: "200",
+          scale: "2.5", spawnflags: "1", GlowProxySize: "8",
         });
       }
       // 【R677 死接线清理】删除历史上指向不存在实体 MapDirector 的 SurvivorPosForce /
@@ -8489,10 +8495,14 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.finaleEntities.trigger_finale++;
         stats.officialFinaleMode = 1;
         stats.finaleMode = "official_trigger_finale";
-        doc.entity("env_glow", {
-          model: "sprites/glow01.vmt",
+        // 【R693 实机缺陷收口】终点电台救援高亮统一用规范 env_sprite+Additive：
+        // 4 分量 rendercolor 第 4 值=renderamt=200，修复旧 env_glow 缺 rendermode/3 分量 alpha 被清 0 的缺陷；
+        // 材质用 light_glow03（R693 city_c3 实机 A/B 确认比 glow01 清晰且不遮挡电台）。
+        doc.entity("env_sprite", {
+          model: "sprites/light_glow03.vmt",
           origin: `${r2(ex)} ${r2(ey)} ${r2(_finFloorTop + 36)}`,
-          rendercolor: "255 220 120", renderamt: "200", scale: "2.5", GlowProxySize: "8",
+          rendermode: "5", rendercolor: "255 220 120 200", renderamt: "200",
+          scale: "2.5", spawnflags: "1", GlowProxySize: "8",
         });
         // 2) SPAWN_FINALE(0x40) 导航属性区：
         //    【R679 实机修复】旧版只包终点屋 400×400（顶面 z0+88），实测该盒内只有 3 个 nav area

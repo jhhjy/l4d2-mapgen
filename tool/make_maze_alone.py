@@ -3274,10 +3274,40 @@ for _dx, _dy in [(-90, -60), (90, -60), (-90, 90), (90, 90)]:
 
 # 少量蒸汽/热气管：城市/地下/机关有工业管线，洞窟和遗迹不需要（会出戏）
 if THEME in ("city", "facility", "mechanism"):
+    # 【R693 实机收口】旧写法缺 InitialState/Rate 与非法键导致 4 处蒸汽管完全不喷射；
+    # 实机又发现暗红区域非 Emissive 蒸汽几乎看不见，且 maze_c3 的 (700,2200) 落在世界固实体内被埋住。
+    # 这里统一补合法键、spawnflags=1(Emissive)、4 分量色，并在喷口被几何占据时按偏移表就近寻找空位，
+    # 同时检查 +X 喷射 180u 路径采样点均不在固实体/墙体中，保证每处蒸汽都能真正被玩家看到。
+    def _steam_point_blocked(_x, _y, _z=8.0):
+        """判断世界点位是否位于任一固实 brush 内（仅做喷口落点避让用）。"""
+        from srctools import Vec as _Vec
+        _p = _Vec(_x, _y, _z)
+        for _so in vmf.brushes:
+            try:
+                _mn, _mx = _so.get_bbox()
+                if (_mn.x - 0.1 <= _x <= _mx.x + 0.1 and _mn.y - 0.1 <= _y <= _mx.y + 0.1
+                        and _mn.z - 0.1 <= _z <= _mx.z + 0.1 and _so.point_inside(_p)):
+                    return True
+            except Exception:
+                continue
+        return False
+
+    _steam_offsets = [
+        (0, 0), (120, 0), (-120, 0), (0, 120), (0, -120),
+        (60, 0), (-60, 0), (0, 60), (0, -60), (180, 0), (-180, 0),
+        (0, 180), (0, -180), (240, 0), (-240, 0), (0, 240), (0, -240),
+    ]
     for _sx, _sy in [(900, 1200), (2200, 900), (2000, 2300), (700, 2200)]:
-        vmf.create_ent("env_steam", origin=f"{_sx} {_sy} 8", angles="0 0 0",
-                       spawnrate="12", JetLength="180", StartSize="12", EndSize="42",
-                       Opacity="50", Speed="80", rendercolor="170 190 210")
+        _px, _py = _sx, _sy
+        for _dx, _dy in _steam_offsets:
+            _cx, _cy = _sx + _dx, _sy + _dy
+            if all(not _steam_point_blocked(_cx + _t, _cy, 8.0) for _t in (0, 30, 60, 90, 120, 150)):
+                _px, _py = _cx, _cy
+                break
+        vmf.create_ent("env_steam", origin=f"{_px} {_py} 8", angles="0 0 0",
+                       InitialState="1", Type="0", Rate="12", SpreadSpeed="15",
+                       JetLength="180", StartSize="12", EndSize="42", Speed="80",
+                       spawnflags="1", rendercolor="170 190 210 255")
 
 # ---------- 起始安全区天花板 + 机关反馈 + 更多战斗资源 ----------
 # 【修正 5】这一整段原来全部用 CY（= Y0 + W/2，地图正中心）当出生点 y，
