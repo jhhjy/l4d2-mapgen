@@ -66,9 +66,23 @@ function R656_CruiseSay(text)
 // -> m_clrRender.Init(r,g,b) 会把 alpha 一并清零，精灵随即完全透明（R656 实机排查根因）。
 // 这里直接把 m_clrRender 写成 RGBA 小端打包整型（r + g*256 + b*65536 + 255*16777216），
 // 因为 255<<24 超过有符号 int32，改用等价的 -16777216 偏移，确保 alpha 恒为 255。
+// 【R694 安全加固】把颜色通道值限制在 0..255：R693 学习线复核位打包公式
+// r+g*256+b*65536-16777216 仅对 0..255 整数恒正确；越界值如 256 会进位串色，
+// 甚至让 alpha 变成 0 使精灵完全隐身。Squirrel 侧无隐式 clamp，必须在写 NetProps 前显式截断。
+function R656_ClampByte(v)
+{
+	local n = v;
+	if (n < 0) n = 0;
+	if (n > 255) n = 255;
+	return n;
+}
+
 function R656_SetSpriteRGBA(entName, r, g, b)
 {
-	local packed = r + g * 256 + b * 65536 - 16777216;
+	local cr = R656_ClampByte(r);
+	local cg = R656_ClampByte(g);
+	local cb = R656_ClampByte(b);
+	local packed = cr + cg * 256 + cb * 65536 - 16777216;
 	local e = Entities.FindByName(null, entName);
 	if (e != null)
 	{
@@ -80,10 +94,10 @@ function R656_SetSpriteRGBA(entName, r, g, b)
 	}
 	else
 	{
-		// 兜底：实体未找到时仍按旧输入路径改色（不中断机关状态机）
-		EntFire(entName, "ColorRedValue", r.tostring(), 0, null);
-		EntFire(entName, "ColorGreenValue", g.tostring(), 0, null);
-		EntFire(entName, "ColorBlueValue", b.tostring(), 0, null);
+		// 兜底：实体未找到时仍按旧输入路径改色（不中断机关状态机），同样使用已 clamp 的通道值
+		EntFire(entName, "ColorRedValue", cr.tostring(), 0, null);
+		EntFire(entName, "ColorGreenValue", cg.tostring(), 0, null);
+		EntFire(entName, "ColorBlueValue", cb.tostring(), 0, null);
 	}
 }
 
@@ -346,9 +360,22 @@ function R656_SkySay(text)
 // 源码依据（sprite.h L165 / baseentity.h L2618-2621）：Color*Value 输入 -> SetColor ->
 // SetRenderColor -> m_clrRender.Init(r,g,b) 会把 alpha 一并清零，精灵变成完全透明。
 // 255<<24 超出有符号 int32，故用等价偏移 -16777216（即 0xFF000000 的有符号值）。
+// 【R694 安全加固】同邮轮模板：先显式把 r/g/b 截断到 0..255 再位打包，
+// 避免越界输入进位串色或把 alpha 借位成 0 导致信标隐身（Squirrel 侧无隐式 clamp）。
+function R656_SkyClampByte(v)
+{
+	local n = v;
+	if (n < 0) n = 0;
+	if (n > 255) n = 255;
+	return n;
+}
+
 function R656_SetSpriteRGBA(entName, r, g, b)
 {
-	local packed = r + g * 256 + b * 65536 - 16777216;
+	local cr = R656_SkyClampByte(r);
+	local cg = R656_SkyClampByte(g);
+	local cb = R656_SkyClampByte(b);
+	local packed = cr + cg * 256 + cb * 65536 - 16777216;
 	local e = Entities.FindByName(null, entName);
 	if (e != null)
 	{
@@ -360,10 +387,10 @@ function R656_SetSpriteRGBA(entName, r, g, b)
 	}
 	else
 	{
-		// 兜底：实体未找到时退回旧输入路径，不中断机关状态机
-		EntFire(entName, "ColorRedValue", r.tostring(), 0, null);
-		EntFire(entName, "ColorGreenValue", g.tostring(), 0, null);
-		EntFire(entName, "ColorBlueValue", b.tostring(), 0, null);
+		// 兜底：实体未找到时退回旧输入路径，不中断机关状态机，同样使用已 clamp 的通道值
+		EntFire(entName, "ColorRedValue", cr.tostring(), 0, null);
+		EntFire(entName, "ColorGreenValue", cg.tostring(), 0, null);
+		EntFire(entName, "ColorBlueValue", cb.tostring(), 0, null);
 	}
 }
 

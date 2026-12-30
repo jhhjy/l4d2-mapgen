@@ -3341,9 +3341,13 @@ for ent in movers:
 # 降水：只有露天主题（夜城/遗迹）下雨；洞窟/机关/地下有顶板，雨会穿模到室内。
 if TCFG["rain"]:
     rain_solid = vmf.make_prism(Vec(X0 - 400, Y0 - 400, 420), Vec(X0 + W + 400, Y0 + W + 400, 440), "TOOLS/TOOLSTRIGGER").solid
+    # 【R694 键序加固】R693 学习线证实 func_precipitation 不读 3 分量 rendercolor 的 RGB，但会把最终
+    # m_clrRender.a 当密度（RemapVal(A,0,100,0,1)）；若 VBSP 把 renderamt 排在 rendercolor 前，
+    # 3 分量色会把 alpha 清 0 导致雨量 0 不下雨。这里 rendercolor 写 4 分量且第 4 值=renderamt=140，
+    # 无论键序如何最终 a 恒为 140（密度 1.40）；并删掉 CPrecipitation 不识别的无效键 density（旧 CSmokeStack 键）。
     rain = Entity(vmf, {"classname": "func_precipitation", "targetname": "maze_rain",
-                        "preciptype": "0", "renderamt": "140", "rendercolor": "180 200 230",
-                        "density": "60"}, solids=[rain_solid])
+                        "preciptype": "0", "renderamt": "140", "rendercolor": "180 200 230 140"},
+                  solids=[rain_solid])
     vmf.add_ent(rain)
 
 # 街景/主题道具：同一套摆放逻辑，不同主题换模型表。数量按主题微调。

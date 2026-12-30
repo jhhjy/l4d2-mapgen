@@ -42,9 +42,22 @@ function R661_MetroSay(text)
 // 源码依据（R656 实机排查）：Color*Value 输入会把 alpha 清零导致精灵完全透明；
 // 因此必须用 NetProps 直接写 m_clrRender，并同步写回 m_nBrightness=255。
 // 255<<24 超有符号 int32，用等价偏移 -16777216 表示 0xFF000000。
+// 【R694 安全加固】把颜色通道限制在 0..255：打包公式 r+g*256+b*65536-16777216
+// 只对 0..255 整数恒正确，越界会进位串色甚至借位清掉 alpha 导致精灵隐身。
+function R661_ClampByte(v)
+{
+	local n = v;
+	if (n < 0) n = 0;
+	if (n > 255) n = 255;
+	return n;
+}
+
 function R661_SetSpriteRGBA(entName, r, g, b)
 {
-	local packed = r + g * 256 + b * 65536 - 16777216;
+	local cr = R661_ClampByte(r);
+	local cg = R661_ClampByte(g);
+	local cb = R661_ClampByte(b);
+	local packed = cr + cg * 256 + cb * 65536 - 16777216;
 	local e = Entities.FindByName(null, entName);
 	if (e != null)
 	{
@@ -53,10 +66,10 @@ function R661_SetSpriteRGBA(entName, r, g, b)
 	}
 	else
 	{
-		// 兜底：实体缺失时仍按旧输入路径尝试改色，不中断状态机
-		EntFire(entName, "ColorRedValue", r.tostring(), 0, null);
-		EntFire(entName, "ColorGreenValue", g.tostring(), 0, null);
-		EntFire(entName, "ColorBlueValue", b.tostring(), 0, null);
+		// 兜底：实体缺失时仍按旧输入路径尝试改色（使用已 clamp 的通道值），不中断状态机
+		EntFire(entName, "ColorRedValue", cr.tostring(), 0, null);
+		EntFire(entName, "ColorGreenValue", cg.tostring(), 0, null);
+		EntFire(entName, "ColorBlueValue", cb.tostring(), 0, null);
 	}
 }
 

@@ -1,0 +1,3806 @@
+{
+  "round": "R694",
+  "timestamp": "2026-12-30T14:09:34",
+  "scope": "maze_rain 键序卫生 + 只读渲染实体审计工具 + R656/R661_SetSpriteRGBA 入参 clamp + 四战役 12 图重建验证与正式包收口",
+  "source_logs": [
+    "baseline_r694.json",
+    "build_r694_all.exit",
+    "pak_inject_r694.json",
+    "nav_reuse_r694.json",
+    "bsp_pak_audit_r694.json",
+    "static_audit_r694.json",
+    "clamp_static_r694.json",
+    "clamp_probe_cruise_r694.json",
+    "clamp_probe_skyisle_r694.json",
+    "clamp_probe_metro_r694.json",
+    "rain_probe_maze_c1_r694.json",
+    "render_entities_audit_before_r694.json",
+    "render_entities_audit_out_r694.json",
+    "render_entities_audit_final_r694.json",
+    "repack_all_r694.json",
+    "console_retest_r694.json",
+    "final_packages_update_r694.json"
+  ],
+  "build_exits": {
+    "build_cruise_r694": "BUILD_EXIT=0",
+    "build_maze_r694": "BUILD_EXIT=0",
+    "build_metro_r694": "BUILD_EXIT=0",
+    "build_skyisle_r694": "BUILD_EXIT=0"
+  },
+  "render_entity_audit": {
+    "before": {
+      "source": "D:\\L4D2_Work\\final_packages",
+      "packages": 9,
+      "maps": 36,
+      "errors": 0,
+      "warnings": 2,
+      "infos": 35,
+      "nonclean_rows": [
+        {
+          "type": "maze",
+          "map": "maze_c1",
+          "errors": [],
+          "warnings": [
+            "maze_rain: rendercolor 3 分量，键序 renderamt 在前时 alpha 会被清 0（键序敏感）",
+            "maze_rain: 无效键 density（CPrecipitation 无此键）"
+          ],
+          "infos": [
+            "maze_rain: renderamt=140>100，密度 1.40 不 clamp（偏密）",
+            "maze_rain: preciptype=0 颜色硬编码，rendercolor RGB 不被读取"
+          ]
+        }
+      ],
+      "info_only_rows": [
+        {
+          "type": "city",
+          "map": "city_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "city",
+          "map": "city_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "city",
+          "map": "city_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c1",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c2",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "maze",
+          "map": "maze_c1",
+          "infos": [
+            "maze_rain: renderamt=140>100，密度 1.40 不 clamp（偏密）",
+            "maze_rain: preciptype=0 颜色硬编码，rendercolor RGB 不被读取"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c1",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c2",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "source": "D:\\L4D2_Work\\_r694_work\\out_r694",
+      "packages": 4,
+      "maps": 16,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 8,
+      "nonclean_rows": [],
+      "info_only_rows": [
+        {
+          "type": "maze",
+          "map": "maze_c1",
+          "infos": [
+            "maze_rain: renderamt=140>100，密度 1.40 不 clamp（偏密）",
+            "maze_rain: preciptype=0 颜色硬编码，rendercolor RGB 不被读取"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        }
+      ]
+    },
+    "final": {
+      "source": "D:\\L4D2_Work\\final_packages",
+      "packages": 9,
+      "maps": 36,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 35,
+      "nonclean_rows": [],
+      "info_only_rows": [
+        {
+          "type": "city",
+          "map": "city_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "city",
+          "map": "city_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "city",
+          "map": "city_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "highrise",
+          "map": "highrise_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c1",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c2",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "island",
+          "map": "island_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "maze",
+          "map": "maze_c1",
+          "infos": [
+            "maze_rain: renderamt=140>100，密度 1.40 不 clamp（偏密）",
+            "maze_rain: preciptype=0 颜色硬编码，rendercolor RGB 不被读取"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c1",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c2",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_exit: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "metro",
+          "map": "metro_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c1",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c2",
+          "infos": [
+            "env_sun: env_sun 3 分量 rendercolor，只读 RGB、alpha 无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        },
+        {
+          "type": "wheat",
+          "map": "wheat_c3",
+          "infos": [
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害",
+            "checkpoint_entrance: checkpoint 门 Normal 模式 3 分量色，alpha 被忽略无害"
+          ]
+        }
+      ]
+    }
+  },
+  "static_audit": {
+    "all_ok": true,
+    "total_maps": 12,
+    "check_scope": "四战役 12 图：除 maze_c1 maze_rain 外实体原始键序逐项同基线；maze_rain 4分量/无density/alpha140；全图 sprite/steam/其他渲染实体零回归",
+    "rows": [
+      {
+        "map": "maze_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 304,
+        "entity_count_new": 304,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 4,
+          "env_steamjet": 0,
+          "func_precipitation": 1,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 5
+        },
+        "base_class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 4,
+          "env_steamjet": 0,
+          "func_precipitation": 1,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 5
+        },
+        "env_sprite_count": 0,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {},
+        "env_steam_count": 4,
+        "precipitation": [
+          {
+            "targetname": "maze_rain",
+            "rendercolor": "180 200 230 140",
+            "renderamt": 140,
+            "density_present": false,
+            "ok": true
+          }
+        ],
+        "rain": {
+          "targetname": "maze_rain",
+          "classname": "func_precipitation",
+          "rendercolor": "180 200 230 140",
+          "renderamt": "140",
+          "preciptype": "0",
+          "density_present": false,
+          "key_order": [
+            "model",
+            "targetname",
+            "rendercolor",
+            "renderamt",
+            "preciptype",
+            "classname",
+            "hammerid"
+          ],
+          "rgba_simulated": [
+            180,
+            200,
+            230,
+            140
+          ],
+          "effective_alpha": 140,
+          "renderamt_before_rendercolor": false,
+          "ok": true
+        },
+        "benign3": {},
+        "bsp_bytes": 18820804,
+        "bsp_sha256": "3900000764c5274506d3242a9cb635e5260f2f64aa8cf3edc7a70f193a7789ad"
+      },
+      {
+        "map": "maze_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 353,
+        "entity_count_new": 353,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 4
+        },
+        "base_class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 4
+        },
+        "env_sprite_count": 0,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {},
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 17846055,
+        "bsp_sha256": "f7010b16db62a254d4b738a137d3d9b5bef7773aaed038836b48e3e88e1c1cf0"
+      },
+      {
+        "map": "maze_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 405,
+        "entity_count_new": 405,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 4,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 9
+        },
+        "base_class_counts": {
+          "env_sprite": 0,
+          "env_glow": 0,
+          "env_steam": 4,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 0,
+          "func_brush": 9
+        },
+        "env_sprite_count": 0,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {},
+        "env_steam_count": 4,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 27595040,
+        "bsp_sha256": "8cb39c0ccbd5eaab7b0a05820fe4ff761f265618e19fa00adaff71e3759c3a0c"
+      },
+      {
+        "map": "cruise_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 114,
+        "entity_count_new": 114,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 1,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 1
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 10512464,
+        "bsp_sha256": "47368136174facc140499cc226986bebca8cd510b5c1e776deac853e79d2e888"
+      },
+      {
+        "map": "cruise_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 144,
+        "entity_count_new": 144,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 1,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 1
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 10333700,
+        "bsp_sha256": "a11f9261d64f48236c0452dc49f134043b368b02c1594c59841316216ea9ce7e"
+      },
+      {
+        "map": "cruise_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 93,
+        "entity_count_new": 93,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 1,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 1,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 1
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 10209296,
+        "bsp_sha256": "505e9038e5df34590935728292838b242c6c67f88ac6a3d82b084becda011668"
+      },
+      {
+        "map": "skyisle_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 106,
+        "entity_count_new": 106,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 3,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 5275828,
+        "bsp_sha256": "256f18601d44402dd91eb538cc2c850e177a7ad38f268c57581c5fcc8cb6ea4d"
+      },
+      {
+        "map": "skyisle_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 106,
+        "entity_count_new": 106,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 3,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 5467607,
+        "bsp_sha256": "6c83e358891f503e9a730079faf07c0578f4529b0a26351791924c176eb68c0a"
+      },
+      {
+        "map": "skyisle_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 106,
+        "entity_count_new": 106,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "base_class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 1,
+          "func_brush": 0
+        },
+        "env_sprite_count": 3,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {},
+        "bsp_bytes": 5145872,
+        "bsp_sha256": "381d4270877ea39d824198d94392458dbbcae96c784670da7855c1e82e92d444"
+      },
+      {
+        "map": "metro_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 493,
+        "entity_count_new": 493,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 3
+        },
+        "base_class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 3
+        },
+        "env_sprite_count": 3,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {
+          "prop_door_rotating_checkpoint": 2
+        },
+        "bsp_bytes": 16618504,
+        "bsp_sha256": "fc63ca3889306a5b98b1670c4903f6efc94f7c3840b7aa8979f0d43d523ccbf7"
+      },
+      {
+        "map": "metro_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 492,
+        "entity_count_new": 492,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 3
+        },
+        "base_class_counts": {
+          "env_sprite": 3,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 3
+        },
+        "env_sprite_count": 3,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {
+          "prop_door_rotating_checkpoint": 2
+        },
+        "bsp_bytes": 17162160,
+        "bsp_sha256": "e31d71b250f76f5a806711b9a167beda1f6e15a1c2d8a056cf59198459503631"
+      },
+      {
+        "map": "metro_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count_base": 524,
+        "entity_count_new": 524,
+        "identical_except_maze_rain": true,
+        "first_diff": null,
+        "class_counts": {
+          "env_sprite": 6,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 13
+        },
+        "base_class_counts": {
+          "env_sprite": 6,
+          "env_glow": 0,
+          "env_steam": 0,
+          "env_steamjet": 0,
+          "func_precipitation": 0,
+          "env_sun": 0,
+          "prop_door_rotating_checkpoint": 2,
+          "func_brush": 13
+        },
+        "env_sprite_count": 6,
+        "env_sprite_bad": 0,
+        "sprite_eff_summary": {
+          "255/255": 3,
+          "200/157": 1,
+          "190/142": 2
+        },
+        "env_steam_count": 0,
+        "precipitation": [],
+        "rain": null,
+        "benign3": {
+          "prop_door_rotating_checkpoint": 2
+        },
+        "bsp_bytes": 18113976,
+        "bsp_sha256": "65f4a7360f5165d6b3934186016941a374f172ec8121ef5a734a706e6a801f67"
+      }
+    ]
+  },
+  "pak_inject": {
+    "all_ok": true,
+    "note": "四战役 12 图仅 maze_c1 改点实体、cruise/skyisle/metro 改外部 VScript；完整复用同图基线 PAKFILE（含 DCT/cubemap，cruise 基线无 DCT），非 PAKFILE lump 逐项不变。",
+    "rows": [
+      {
+        "map": "maze_c1",
+        "ok": true,
+        "out_bytes": 18820804,
+        "out_sha256": "3900000764c5274506d3242a9cb635e5260f2f64aa8cf3edc7a70f193a7789ad",
+        "pre_pak_bytes": 17328948,
+        "dct_bytes": 1491742,
+        "dct_sha256": "770bb40c7b5ea2f8c81fb5641c443bcf1718237e4ba6c0ca0622caf35bb3e235",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/maze_c1/c0_0_0.hdr.vtf",
+          "materials/maps/maze_c1/c0_0_0.vtf",
+          "materials/maps/maze_c1/concrete/blend_blacktop_02_wvt_patch.vmt",
+          "materials/maps/maze_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/maze_c1/coord2map/roof_0_0_0.vmt",
+          "materials/maps/maze_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/maze_c1/cubemapdefault.vtf",
+          "materials/maps/maze_c1/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "maze_c2",
+        "ok": true,
+        "out_bytes": 17846055,
+        "out_sha256": "f7010b16db62a254d4b738a137d3d9b5bef7773aaed038836b48e3e88e1c1cf0",
+        "pre_pak_bytes": 16353820,
+        "dct_bytes": 1492121,
+        "dct_sha256": "f7f8656f0b4f54ee42359022cbad98d98315b38738b205a7596d5e866fa07b1c",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/maze_c2/c0_0_0.hdr.vtf",
+          "materials/maps/maze_c2/c0_0_0.vtf",
+          "materials/maps/maze_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/maze_c2/coord2map/roof_0_0_0.vmt",
+          "materials/maps/maze_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/maze_c2/cubemapdefault.vtf",
+          "materials/maps/maze_c2/metal/metal_roof01_0_0_0.vmt",
+          "materials/maps/maze_c2/nature/blend_dirtrubble01_wvt_patch.vmt",
+          "materials/maps/maze_c2/nature/blendrockcavewall_wvt_patch.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 9,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "maze_c3",
+        "ok": true,
+        "out_bytes": 27595040,
+        "out_sha256": "8cb39c0ccbd5eaab7b0a05820fe4ff761f265618e19fa00adaff71e3759c3a0c",
+        "pre_pak_bytes": 26103092,
+        "dct_bytes": 1491838,
+        "dct_sha256": "107b146de344fd5643a03687ff249c986e844bb8e3505b02ff35c19895c580a6",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/maze_c3/c0_0_0.hdr.vtf",
+          "materials/maps/maze_c3/c0_0_0.vtf",
+          "materials/maps/maze_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/maze_c3/coord2map/roof_0_0_0.vmt",
+          "materials/maps/maze_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/maze_c3/cubemapdefault.vtf",
+          "materials/maps/maze_c3/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 7,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "metro_c1",
+        "ok": true,
+        "out_bytes": 16618504,
+        "out_sha256": "fc63ca3889306a5b98b1670c4903f6efc94f7c3840b7aa8979f0d43d523ccbf7",
+        "pre_pak_bytes": 15125040,
+        "dct_bytes": 1493353,
+        "dct_sha256": "9d74092d21efd0f49899abad576165ff6c4f366ebe830541ad6fb0d96efffb4a",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c1/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c1/c0_0_0.vtf",
+          "materials/maps/metro_c1/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c1/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c1/cubemapdefault.vtf",
+          "materials/maps/metro_c1/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "asset_hash_diffs_reused_from_baseline": [
+          "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c1/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "metro_c2",
+        "ok": true,
+        "out_bytes": 17162160,
+        "out_sha256": "e31d71b250f76f5a806711b9a167beda1f6e15a1c2d8a056cf59198459503631",
+        "pre_pak_bytes": 15668688,
+        "dct_bytes": 1493353,
+        "dct_sha256": "e774f487588717f432c391fe7daea5382e77b06396c26c4051029d9d6101b352",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c2/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c2/c0_0_0.vtf",
+          "materials/maps/metro_c2/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c2/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c2/cubemapdefault.vtf",
+          "materials/maps/metro_c2/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "asset_hash_diffs_reused_from_baseline": [
+          "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c2/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "metro_c3",
+        "ok": true,
+        "out_bytes": 18113976,
+        "out_sha256": "65f4a7360f5165d6b3934186016941a374f172ec8121ef5a734a706e6a801f67",
+        "pre_pak_bytes": 16620448,
+        "dct_bytes": 1493422,
+        "dct_sha256": "bc48853e2532f3447c582fc934842baa59a0ab0b997c258c68c88e590700b5c8",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c3/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c3/c0_0_0.vtf",
+          "materials/maps/metro_c3/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c3/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c3/cubemapdefault.vtf",
+          "materials/maps/metro_c3/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "asset_hash_diffs_reused_from_baseline": [
+          "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c3/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "cruise_c1",
+        "ok": true,
+        "out_bytes": 10512464,
+        "out_sha256": "47368136174facc140499cc226986bebca8cd510b5c1e776deac853e79d2e888",
+        "pre_pak_bytes": 10512476,
+        "dct_bytes": 0,
+        "dct_sha256": "",
+        "dct_bsp_refs": 0,
+        "pak_entries_after": [
+          "materials/maps/cruise_c1/c-2200_0_736.hdr.vtf",
+          "materials/maps/cruise_c1/c-2200_0_736.vtf",
+          "materials/maps/cruise_c1/c1400_0_736.hdr.vtf",
+          "materials/maps/cruise_c1/c1400_0_736.vtf",
+          "materials/maps/cruise_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/cruise_c1/concrete/cinderwall02_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/concrete/cinderwall02_1400_0_736.vmt",
+          "materials/maps/cruise_c1/coord2map/deck_wet_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/coord2map/deck_wet_1400_0_736.vmt",
+          "materials/maps/cruise_c1/coord2map/hull_plate_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/coord2map/hull_plate_1400_0_736.vmt",
+          "materials/maps/cruise_c1/coord2map/ocean_deep_depth_16.vmt",
+          "materials/maps/cruise_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/cruise_c1/cubemapdefault.vtf",
+          "materials/maps/cruise_c1/metal/metal_corrugated03a_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/metal/metal_corrugated03a_1400_0_736.vmt",
+          "materials/maps/cruise_c1/metal/metal_corrugated04a_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/metal/metal_corrugated04a_1400_0_736.vmt",
+          "materials/maps/cruise_c1/metal/metalfloor001a_-2200_0_736.vmt",
+          "materials/maps/cruise_c1/metal/metalfloor001a_1400_0_736.vmt"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 20,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "cruise_c2",
+        "ok": true,
+        "out_bytes": 10333700,
+        "out_sha256": "a11f9261d64f48236c0452dc49f134043b368b02c1594c59841316216ea9ce7e",
+        "pre_pak_bytes": 10333720,
+        "dct_bytes": 0,
+        "dct_sha256": "",
+        "dct_bsp_refs": 0,
+        "pak_entries_after": [
+          "materials/maps/cruise_c2/c-2200_0_736.hdr.vtf",
+          "materials/maps/cruise_c2/c-2200_0_736.vtf",
+          "materials/maps/cruise_c2/c1400_0_736.hdr.vtf",
+          "materials/maps/cruise_c2/c1400_0_736.vtf",
+          "materials/maps/cruise_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/cruise_c2/concrete/cinderwall02_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/concrete/cinderwall02_1400_0_736.vmt",
+          "materials/maps/cruise_c2/coord2map/deck_wet_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/coord2map/deck_wet_1400_0_736.vmt",
+          "materials/maps/cruise_c2/coord2map/hull_plate_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/coord2map/hull_plate_1400_0_736.vmt",
+          "materials/maps/cruise_c2/coord2map/ocean_deep_depth_16.vmt",
+          "materials/maps/cruise_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/cruise_c2/cubemapdefault.vtf",
+          "materials/maps/cruise_c2/metal/metal_corrugated03a_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/metal/metal_corrugated03a_1400_0_736.vmt",
+          "materials/maps/cruise_c2/metal/metal_corrugated04a_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/metal/metal_corrugated04a_1400_0_736.vmt",
+          "materials/maps/cruise_c2/metal/metalfloor001a_-2200_0_736.vmt",
+          "materials/maps/cruise_c2/metal/metalfloor001a_1400_0_736.vmt"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 20,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "cruise_c3",
+        "ok": true,
+        "out_bytes": 10209296,
+        "out_sha256": "505e9038e5df34590935728292838b242c6c67f88ac6a3d82b084becda011668",
+        "pre_pak_bytes": 10209316,
+        "dct_bytes": 0,
+        "dct_sha256": "",
+        "dct_bsp_refs": 0,
+        "pak_entries_after": [
+          "materials/maps/cruise_c3/c-2200_0_736.hdr.vtf",
+          "materials/maps/cruise_c3/c-2200_0_736.vtf",
+          "materials/maps/cruise_c3/c240_0_736.hdr.vtf",
+          "materials/maps/cruise_c3/c240_0_736.vtf",
+          "materials/maps/cruise_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/cruise_c3/concrete/cinderwall02_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/concrete/cinderwall02_240_0_736.vmt",
+          "materials/maps/cruise_c3/coord2map/deck_wet_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/coord2map/deck_wet_240_0_736.vmt",
+          "materials/maps/cruise_c3/coord2map/hull_plate_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/coord2map/hull_plate_240_0_736.vmt",
+          "materials/maps/cruise_c3/coord2map/ocean_deep_depth_16.vmt",
+          "materials/maps/cruise_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/cruise_c3/cubemapdefault.vtf",
+          "materials/maps/cruise_c3/glass/offwndwb_break_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/glass/offwndwb_break_240_0_736.vmt",
+          "materials/maps/cruise_c3/glass/urban_glass_03_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/glass/urban_glass_03_240_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metal_corrugated03a_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metal_corrugated03a_240_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metal_corrugated04a_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metal_corrugated04a_240_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metalfloor001a_-2200_0_736.vmt",
+          "materials/maps/cruise_c3/metal/metalfloor001a_240_0_736.vmt"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 24,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "skyisle_c1",
+        "ok": true,
+        "out_bytes": 5275828,
+        "out_sha256": "256f18601d44402dd91eb538cc2c850e177a7ad38f268c57581c5fcc8cb6ea4d",
+        "pre_pak_bytes": 3784764,
+        "dct_bytes": 1490958,
+        "dct_sha256": "3f40f53e594cbbfafcac13ffa00dfdf9f7a028e596d8c314b242ec93e636821a",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/skyisle_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/skyisle_c1/cubemapdefault.vtf",
+          "materials/maps/skyisle_c1/liquids/water_milltown_m2_depth_16.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 3,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "skyisle_c2",
+        "ok": true,
+        "out_bytes": 5467607,
+        "out_sha256": "6c83e358891f503e9a730079faf07c0578f4529b0a26351791924c176eb68c0a",
+        "pre_pak_bytes": 3976544,
+        "dct_bytes": 1490958,
+        "dct_sha256": "1afaf31604cbae0b514de163a320ee10d559f15fe81892be652bec01feaa9fcc",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/skyisle_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/skyisle_c2/cubemapdefault.vtf",
+          "materials/maps/skyisle_c2/liquids/water_milltown_m2_depth_16.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 3,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      },
+      {
+        "map": "skyisle_c3",
+        "ok": true,
+        "out_bytes": 5145872,
+        "out_sha256": "381d4270877ea39d824198d94392458dbbcae96c784670da7855c1e82e92d444",
+        "pre_pak_bytes": 3654812,
+        "dct_bytes": 1490958,
+        "dct_sha256": "fc1a04087a9add7ca387ecc979eb9e657089e501d68ad47d91866d1840d3b1e5",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/skyisle_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/skyisle_c3/cubemapdefault.vtf",
+          "materials/maps/skyisle_c3/liquids/water_milltown_m2_depth_16.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 3,
+        "asset_hash_diffs_reused_from_baseline": [],
+        "pak_sha256_matches_baseline": true
+      }
+    ]
+  },
+  "nav_reuse": {
+    "all_ok": true,
+    "note": "四战役 12 图仅 maze_c1 改 func_precipitation 点实体、其余改外部 VScript；r499 判定几何/NAV 相关实体全同，复用基线 NAV；仅头 bspSize 对齐最终 BSP。",
+    "rows": [
+      {
+        "map": "maze_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 290532,
+        "bsp_bytes": 18820804,
+        "nav_sha256_before": "2967d70438a6be8380f497538b6eba1003fb9b5a61c8640adfb88c1c77ef4db5",
+        "nav_sha256_after": "6d56362cd143c08a26c1a6dc4ec76d074d4bd459dc7e5f14f99c99b9dbcd87c3",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 18820815,
+        "bspSize_after": 18820804,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "maze_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 434461,
+        "bsp_bytes": 17846055,
+        "nav_sha256_before": "64d43490b3f12b03a85cc0f52e49a039f97ee452e18cc825e1a4440a2336ba5e",
+        "nav_sha256_after": "64d43490b3f12b03a85cc0f52e49a039f97ee452e18cc825e1a4440a2336ba5e",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 17846055,
+        "bspSize_after": 17846055,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "maze_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 205179,
+        "bsp_bytes": 27595040,
+        "nav_sha256_before": "543554c561ef512d84b7cd965f75e4af01c18ae14e3de41bf54739dc422e245c",
+        "nav_sha256_after": "543554c561ef512d84b7cd965f75e4af01c18ae14e3de41bf54739dc422e245c",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 27595040,
+        "bspSize_after": 27595040,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1419664,
+        "bsp_bytes": 16618504,
+        "nav_sha256_before": "51a697c8c420caf96fcc5d4e1ae6ef73c4e2aa09e042bf60f5cd05156e506215",
+        "nav_sha256_after": "51a697c8c420caf96fcc5d4e1ae6ef73c4e2aa09e042bf60f5cd05156e506215",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 16618504,
+        "bspSize_after": 16618504,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1364191,
+        "bsp_bytes": 17162160,
+        "nav_sha256_before": "3499598d6582596e5bd15f096876e0dac7953117b4ebfb473afc6903d96bc828",
+        "nav_sha256_after": "3499598d6582596e5bd15f096876e0dac7953117b4ebfb473afc6903d96bc828",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 17162160,
+        "bspSize_after": 17162160,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1700412,
+        "bsp_bytes": 18113976,
+        "nav_sha256_before": "40b170270cfd9eceb961fc6303b79756eb21d725c8e23fad93ef8f73ed4a5182",
+        "nav_sha256_after": "40b170270cfd9eceb961fc6303b79756eb21d725c8e23fad93ef8f73ed4a5182",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 18113976,
+        "bspSize_after": 18113976,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "cruise_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 918374,
+        "bsp_bytes": 10512464,
+        "nav_sha256_before": "631753c86455e731dfa9bd3423814a4348d904118fe34809155985aaa2b73039",
+        "nav_sha256_after": "dde6f56a6ae04220756d2837406457830aa8cb8b43f54b7e578a9cc272fa811b",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 10512476,
+        "bspSize_after": 10512464,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "cruise_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 837340,
+        "bsp_bytes": 10333700,
+        "nav_sha256_before": "c3e47867047a500f199e2b68dfdeada1564a3d3fa0f45884b9c187df0f6a2c4f",
+        "nav_sha256_after": "edee546365d6c3426b990b26c857fc07bb8b52f4284d88a610204e0888a9b0bf",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 10333720,
+        "bspSize_after": 10333700,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "cruise_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 624620,
+        "bsp_bytes": 10209296,
+        "nav_sha256_before": "e6831595129e8f80bc231d86c6e3517cdd3d68cdbdb4a653ecc749e1db4e2820",
+        "nav_sha256_after": "11cbe676bb3eb0b16ed01fb41ea1df9372b9d39fa6a9a7fb8f446cc8c624acd4",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 10209316,
+        "bspSize_after": 10209296,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "skyisle_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 2786928,
+        "bsp_bytes": 5275828,
+        "nav_sha256_before": "3c0dd3faf10e3401a21d2628375c81a4d3cd2a4a372746f9d91f6798acf9dad8",
+        "nav_sha256_after": "3c0dd3faf10e3401a21d2628375c81a4d3cd2a4a372746f9d91f6798acf9dad8",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 5275828,
+        "bspSize_after": 5275828,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "skyisle_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 2786968,
+        "bsp_bytes": 5467607,
+        "nav_sha256_before": "8e0f7130f962a097c89f953395c4eb35a53a25b2da9dbff9b337320d48ed7725",
+        "nav_sha256_after": "8e0f7130f962a097c89f953395c4eb35a53a25b2da9dbff9b337320d48ed7725",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 5467607,
+        "bspSize_after": 5467607,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "skyisle_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 2821679,
+        "bsp_bytes": 5145872,
+        "nav_sha256_before": "cf6407106295dbf860d176bf2f073759ce9156497529b474dc734426fc367dc3",
+        "nav_sha256_after": "cf6407106295dbf860d176bf2f073759ce9156497529b474dc734426fc367dc3",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 5145872,
+        "bspSize_after": 5145872,
+        "diff_bytes": [],
+        "verdict": "REUSE_NAV",
+        "whole_nav_identical_except_bspsize": true
+      }
+    ]
+  },
+  "bsp_pak_audit": {
+    "all_ok": true,
+    "issue_count": 0,
+    "rows": [
+      {
+        "map": "maze_c1",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 18820804,
+          "pak_bytes": 1666657,
+          "entries": [
+            "materials/maps/maze_c1/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c1/c0_0_0.vtf",
+            "materials/maps/maze_c1/concrete/blend_blacktop_02_wvt_patch.vmt",
+            "materials/maps/maze_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c1/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c1/cubemapdefault.vtf",
+            "materials/maps/maze_c1/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "770bb40c7b5ea2f8c81fb5641c443bcf1718237e4ba6c0ca0622caf35bb3e235",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "cca1150fba3b2182cebc122f3259ddddb2a09b46788888e340bf1620109df3c5"
+        },
+        "old": {
+          "bytes": 18820815,
+          "pak_bytes": 1666657,
+          "entries": [
+            "materials/maps/maze_c1/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c1/c0_0_0.vtf",
+            "materials/maps/maze_c1/concrete/blend_blacktop_02_wvt_patch.vmt",
+            "materials/maps/maze_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c1/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c1/cubemapdefault.vtf",
+            "materials/maps/maze_c1/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "770bb40c7b5ea2f8c81fb5641c443bcf1718237e4ba6c0ca0622caf35bb3e235",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "cca1150fba3b2182cebc122f3259ddddb2a09b46788888e340bf1620109df3c5"
+        }
+      },
+      {
+        "map": "maze_c2",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 17846055,
+          "pak_bytes": 1667377,
+          "entries": [
+            "materials/maps/maze_c2/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c2/c0_0_0.vtf",
+            "materials/maps/maze_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c2/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c2/cubemapdefault.vtf",
+            "materials/maps/maze_c2/metal/metal_roof01_0_0_0.vmt",
+            "materials/maps/maze_c2/nature/blend_dirtrubble01_wvt_patch.vmt",
+            "materials/maps/maze_c2/nature/blendrockcavewall_wvt_patch.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "f7f8656f0b4f54ee42359022cbad98d98315b38738b205a7596d5e866fa07b1c",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "38f1db94906cd01b5deb900b7c8cd0c3ede6eb32d74ff2325096e7b15859a99b"
+        },
+        "old": {
+          "bytes": 17846055,
+          "pak_bytes": 1667377,
+          "entries": [
+            "materials/maps/maze_c2/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c2/c0_0_0.vtf",
+            "materials/maps/maze_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c2/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c2/cubemapdefault.vtf",
+            "materials/maps/maze_c2/metal/metal_roof01_0_0_0.vmt",
+            "materials/maps/maze_c2/nature/blend_dirtrubble01_wvt_patch.vmt",
+            "materials/maps/maze_c2/nature/blendrockcavewall_wvt_patch.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "f7f8656f0b4f54ee42359022cbad98d98315b38738b205a7596d5e866fa07b1c",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "38f1db94906cd01b5deb900b7c8cd0c3ede6eb32d74ff2325096e7b15859a99b"
+        }
+      },
+      {
+        "map": "maze_c3",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 27595040,
+          "pak_bytes": 1666266,
+          "entries": [
+            "materials/maps/maze_c3/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c3/c0_0_0.vtf",
+            "materials/maps/maze_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c3/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c3/cubemapdefault.vtf",
+            "materials/maps/maze_c3/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "107b146de344fd5643a03687ff249c986e844bb8e3505b02ff35c19895c580a6",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "1a23f010aa549af4973593ea2796fe896a7b4401c0678f37c63655442a50a225"
+        },
+        "old": {
+          "bytes": 27595040,
+          "pak_bytes": 1666266,
+          "entries": [
+            "materials/maps/maze_c3/c0_0_0.hdr.vtf",
+            "materials/maps/maze_c3/c0_0_0.vtf",
+            "materials/maps/maze_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/maze_c3/coord2map/roof_0_0_0.vmt",
+            "materials/maps/maze_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/maze_c3/cubemapdefault.vtf",
+            "materials/maps/maze_c3/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "107b146de344fd5643a03687ff249c986e844bb8e3505b02ff35c19895c580a6",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "1a23f010aa549af4973593ea2796fe896a7b4401c0678f37c63655442a50a225"
+        }
+      },
+      {
+        "map": "metro_c1",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 16618504,
+          "pak_bytes": 1668261,
+          "entries": [
+            "materials/maps/metro_c1/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c1/c0_0_0.vtf",
+            "materials/maps/metro_c1/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c1/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c1/cubemapdefault.vtf",
+            "materials/maps/metro_c1/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "9d74092d21efd0f49899abad576165ff6c4f366ebe830541ad6fb0d96efffb4a",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "c3a684b4ea003ec1497ab7e7f6588e2cb8eb15b86ff40a79cb9ad7cea6e5a17f"
+        },
+        "old": {
+          "bytes": 16618504,
+          "pak_bytes": 1668261,
+          "entries": [
+            "materials/maps/metro_c1/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c1/c0_0_0.vtf",
+            "materials/maps/metro_c1/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c1/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c1/cubemapdefault.vtf",
+            "materials/maps/metro_c1/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "9d74092d21efd0f49899abad576165ff6c4f366ebe830541ad6fb0d96efffb4a",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "c3a684b4ea003ec1497ab7e7f6588e2cb8eb15b86ff40a79cb9ad7cea6e5a17f"
+        }
+      },
+      {
+        "map": "metro_c2",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 17162160,
+          "pak_bytes": 1668261,
+          "entries": [
+            "materials/maps/metro_c2/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c2/c0_0_0.vtf",
+            "materials/maps/metro_c2/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c2/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c2/cubemapdefault.vtf",
+            "materials/maps/metro_c2/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "e774f487588717f432c391fe7daea5382e77b06396c26c4051029d9d6101b352",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "7542c84a27f3a60db3e7880b2a2a1ebdf07172a23069f9d6d08dfffa4cf0edcf"
+        },
+        "old": {
+          "bytes": 17162160,
+          "pak_bytes": 1668261,
+          "entries": [
+            "materials/maps/metro_c2/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c2/c0_0_0.vtf",
+            "materials/maps/metro_c2/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c2/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c2/cubemapdefault.vtf",
+            "materials/maps/metro_c2/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "e774f487588717f432c391fe7daea5382e77b06396c26c4051029d9d6101b352",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "7542c84a27f3a60db3e7880b2a2a1ebdf07172a23069f9d6d08dfffa4cf0edcf"
+        }
+      },
+      {
+        "map": "metro_c3",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 18113976,
+          "pak_bytes": 1668330,
+          "entries": [
+            "materials/maps/metro_c3/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c3/c0_0_0.vtf",
+            "materials/maps/metro_c3/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c3/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c3/cubemapdefault.vtf",
+            "materials/maps/metro_c3/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "bc48853e2532f3447c582fc934842baa59a0ab0b997c258c68c88e590700b5c8",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "f704e25df340c4d48ce3a5fca6ded476d5b63183171f316c261a9500b486b966"
+        },
+        "old": {
+          "bytes": 18113976,
+          "pak_bytes": 1668330,
+          "entries": [
+            "materials/maps/metro_c3/c0_0_0.hdr.vtf",
+            "materials/maps/metro_c3/c0_0_0.vtf",
+            "materials/maps/metro_c3/concrete/blend_concrete_01_wvt_patch.vmt",
+            "materials/maps/metro_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/metro_c3/coord2map/roof_0_0_0.vmt",
+            "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/metro_c3/cubemapdefault.vtf",
+            "materials/maps/metro_c3/metal/metal_roof01_0_0_0.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "bc48853e2532f3447c582fc934842baa59a0ab0b997c258c68c88e590700b5c8",
+          "bad": "",
+          "cubemap_vtf": 2,
+          "cubemap_hdr_vtf": 2,
+          "pak_sha256": "f704e25df340c4d48ce3a5fca6ded476d5b63183171f316c261a9500b486b966"
+        }
+      },
+      {
+        "map": "cruise_c1",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 10512464,
+          "pak_bytes": 264701,
+          "entries": [
+            "materials/maps/cruise_c1/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c1/c-2200_0_736.vtf",
+            "materials/maps/cruise_c1/c1400_0_736.hdr.vtf",
+            "materials/maps/cruise_c1/c1400_0_736.vtf",
+            "materials/maps/cruise_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c1/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/concrete/cinderwall02_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/deck_wet_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/hull_plate_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c1/cubemapdefault.vtf",
+            "materials/maps/cruise_c1/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated03a_1400_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated04a_1400_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metalfloor001a_1400_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "5b9ec7e2019d28b13327589c6026e5297705c60b3199d93171ca49fe963a9fc6"
+        },
+        "old": {
+          "bytes": 10512476,
+          "pak_bytes": 264701,
+          "entries": [
+            "materials/maps/cruise_c1/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c1/c-2200_0_736.vtf",
+            "materials/maps/cruise_c1/c1400_0_736.hdr.vtf",
+            "materials/maps/cruise_c1/c1400_0_736.vtf",
+            "materials/maps/cruise_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c1/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/concrete/cinderwall02_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/deck_wet_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/hull_plate_1400_0_736.vmt",
+            "materials/maps/cruise_c1/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c1/cubemapdefault.vtf",
+            "materials/maps/cruise_c1/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated03a_1400_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metal_corrugated04a_1400_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c1/metal/metalfloor001a_1400_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "5b9ec7e2019d28b13327589c6026e5297705c60b3199d93171ca49fe963a9fc6"
+        }
+      },
+      {
+        "map": "cruise_c2",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 10333700,
+          "pak_bytes": 264701,
+          "entries": [
+            "materials/maps/cruise_c2/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c2/c-2200_0_736.vtf",
+            "materials/maps/cruise_c2/c1400_0_736.hdr.vtf",
+            "materials/maps/cruise_c2/c1400_0_736.vtf",
+            "materials/maps/cruise_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c2/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/concrete/cinderwall02_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/deck_wet_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/hull_plate_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c2/cubemapdefault.vtf",
+            "materials/maps/cruise_c2/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated03a_1400_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated04a_1400_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metalfloor001a_1400_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "f82489ea723c9e625be82a0d7fb5f7f8333905377842bd68440c18d1bbb0edc2"
+        },
+        "old": {
+          "bytes": 10333720,
+          "pak_bytes": 264701,
+          "entries": [
+            "materials/maps/cruise_c2/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c2/c-2200_0_736.vtf",
+            "materials/maps/cruise_c2/c1400_0_736.hdr.vtf",
+            "materials/maps/cruise_c2/c1400_0_736.vtf",
+            "materials/maps/cruise_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c2/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/concrete/cinderwall02_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/deck_wet_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/hull_plate_1400_0_736.vmt",
+            "materials/maps/cruise_c2/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c2/cubemapdefault.vtf",
+            "materials/maps/cruise_c2/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated03a_1400_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metal_corrugated04a_1400_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c2/metal/metalfloor001a_1400_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "f82489ea723c9e625be82a0d7fb5f7f8333905377842bd68440c18d1bbb0edc2"
+        }
+      },
+      {
+        "map": "cruise_c3",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 10209296,
+          "pak_bytes": 266387,
+          "entries": [
+            "materials/maps/cruise_c3/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c3/c-2200_0_736.vtf",
+            "materials/maps/cruise_c3/c240_0_736.hdr.vtf",
+            "materials/maps/cruise_c3/c240_0_736.vtf",
+            "materials/maps/cruise_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c3/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/concrete/cinderwall02_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/deck_wet_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/hull_plate_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c3/cubemapdefault.vtf",
+            "materials/maps/cruise_c3/glass/offwndwb_break_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/glass/offwndwb_break_240_0_736.vmt",
+            "materials/maps/cruise_c3/glass/urban_glass_03_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/glass/urban_glass_03_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated03a_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated04a_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metalfloor001a_240_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "5b3911534e1a113824787542be15b1cfd1cdd709c5ac7093ac33f34e7ebf1b71"
+        },
+        "old": {
+          "bytes": 10209316,
+          "pak_bytes": 266387,
+          "entries": [
+            "materials/maps/cruise_c3/c-2200_0_736.hdr.vtf",
+            "materials/maps/cruise_c3/c-2200_0_736.vtf",
+            "materials/maps/cruise_c3/c240_0_736.hdr.vtf",
+            "materials/maps/cruise_c3/c240_0_736.vtf",
+            "materials/maps/cruise_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+            "materials/maps/cruise_c3/concrete/cinderwall02_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/concrete/cinderwall02_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/deck_wet_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/deck_wet_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/hull_plate_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/hull_plate_240_0_736.vmt",
+            "materials/maps/cruise_c3/coord2map/ocean_deep_depth_16.vmt",
+            "materials/maps/cruise_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/cruise_c3/cubemapdefault.vtf",
+            "materials/maps/cruise_c3/glass/offwndwb_break_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/glass/offwndwb_break_240_0_736.vmt",
+            "materials/maps/cruise_c3/glass/urban_glass_03_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/glass/urban_glass_03_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated03a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated03a_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated04a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metal_corrugated04a_240_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metalfloor001a_-2200_0_736.vmt",
+            "materials/maps/cruise_c3/metal/metalfloor001a_240_0_736.vmt"
+          ],
+          "dct": false,
+          "dct_sha256": "",
+          "bad": "",
+          "cubemap_vtf": 3,
+          "cubemap_hdr_vtf": 3,
+          "pak_sha256": "5b3911534e1a113824787542be15b1cfd1cdd709c5ac7093ac33f34e7ebf1b71"
+        }
+      },
+      {
+        "map": "skyisle_c1",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 5275828,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c1/cubemapdefault.vtf",
+            "materials/maps/skyisle_c1/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "3f40f53e594cbbfafcac13ffa00dfdf9f7a028e596d8c314b242ec93e636821a",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "496060dfa74d618504cbb902bfc39509b716ea358d2d5dade0da39640f8d6d27"
+        },
+        "old": {
+          "bytes": 5275828,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c1/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c1/cubemapdefault.vtf",
+            "materials/maps/skyisle_c1/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "3f40f53e594cbbfafcac13ffa00dfdf9f7a028e596d8c314b242ec93e636821a",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "496060dfa74d618504cbb902bfc39509b716ea358d2d5dade0da39640f8d6d27"
+        }
+      },
+      {
+        "map": "skyisle_c2",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 5467607,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c2/cubemapdefault.vtf",
+            "materials/maps/skyisle_c2/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "1afaf31604cbae0b514de163a320ee10d559f15fe81892be652bec01feaa9fcc",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "b9007d325800eff0af5f2edd39c4c96e7516d37792cd9f0a61a74a89bf733f58"
+        },
+        "old": {
+          "bytes": 5467607,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c2/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c2/cubemapdefault.vtf",
+            "materials/maps/skyisle_c2/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "1afaf31604cbae0b514de163a320ee10d559f15fe81892be652bec01feaa9fcc",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "b9007d325800eff0af5f2edd39c4c96e7516d37792cd9f0a61a74a89bf733f58"
+        }
+      },
+      {
+        "map": "skyisle_c3",
+        "ok": true,
+        "issues": [],
+        "new": {
+          "bytes": 5145872,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c3/cubemapdefault.vtf",
+            "materials/maps/skyisle_c3/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "fc1a04087a9add7ca387ecc979eb9e657089e501d68ad47d91866d1840d3b1e5",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "7395f5093813531d1fdf7af85ac0424033ee1e847e2cc04fc1a698a485691722"
+        },
+        "old": {
+          "bytes": 5145872,
+          "pak_bytes": 1578152,
+          "entries": [
+            "materials/maps/skyisle_c3/cubemapdefault.hdr.vtf",
+            "materials/maps/skyisle_c3/cubemapdefault.vtf",
+            "materials/maps/skyisle_c3/liquids/water_milltown_m2_depth_16.vmt",
+            "stringtable_dictionary.dct"
+          ],
+          "dct": true,
+          "dct_sha256": "fc1a04087a9add7ca387ecc979eb9e657089e501d68ad47d91866d1840d3b1e5",
+          "bad": "",
+          "cubemap_vtf": 1,
+          "cubemap_hdr_vtf": 1,
+          "pak_sha256": "7395f5093813531d1fdf7af85ac0424033ee1e847e2cc04fc1a698a485691722"
+        }
+      }
+    ]
+  },
+  "repack": {
+    "packages": {
+      "maze": {
+        "type": "maze",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\original_packages\\maze_campaign.vpk",
+          "bytes": 100150905,
+          "sha256": "7ea2a7009374f8e7481bed66fbaebe7dd09bd8391ceed350847abb99c2a99a3f",
+          "entries": 21
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\maze\\maze_campaign.vpk",
+          "bytes": 100150894,
+          "sha256": "56c4793c65eea0e7fdab057bd52bce843bed091b1b26abb35ab8517f46d61296",
+          "entries": 21
+        },
+        "extracted": 21,
+        "replaced": [
+          "maps/maze_c1.bsp",
+          "maps/maze_c1.nav",
+          "maps/maze_c2.bsp",
+          "maps/maze_c2.nav",
+          "maps/maze_c3.bsp",
+          "maps/maze_c3.nav"
+        ],
+        "added": [],
+        "missing_mats_from_old": [],
+        "script_replacements": [],
+        "vmf_coord2map_materials": 4,
+        "unchanged_entries_checked": 15,
+        "map_entries": [
+          {
+            "name": "maps/maze_c3.nav",
+            "len": 205179,
+            "crc": 3471259974
+          },
+          {
+            "name": "maps/maze_c2.nav",
+            "len": 434461,
+            "crc": 916765525
+          },
+          {
+            "name": "maps/maze_c1.nav",
+            "len": 290532,
+            "crc": 3325122089
+          },
+          {
+            "name": "maps/maze_c3.bsp",
+            "len": 27595040,
+            "crc": 1234688156
+          },
+          {
+            "name": "maps/maze_c2.bsp",
+            "len": 17846055,
+            "crc": 3300167090
+          },
+          {
+            "name": "maps/maze_c1.bsp",
+            "len": 18820804,
+            "crc": 885974572
+          }
+        ],
+        "issues": [],
+        "ok": true
+      },
+      "metro": {
+        "type": "metro",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\original_packages\\metro_campaign.vpk",
+          "bytes": 116191084,
+          "sha256": "44e59b9ce73de34463ee7e6bf6f9223124ad3f2d979d3e158daca728204a217c",
+          "entries": 92
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\metro\\metro_campaign.vpk",
+          "bytes": 116191517,
+          "sha256": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+          "entries": 92
+        },
+        "extracted": 92,
+        "replaced": [
+          "maps/metro_c1.bsp",
+          "maps/metro_c1.nav",
+          "maps/metro_c2.bsp",
+          "maps/metro_c2.nav",
+          "maps/metro_c3.bsp",
+          "maps/metro_c3.nav",
+          "scripts/vscripts/metro_gameplay.nut"
+        ],
+        "added": [],
+        "missing_mats_from_old": [],
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/metro_gameplay.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\metro\\metro_c1.assets\\scripts\\vscripts\\metro_gameplay.nut",
+            "old_bytes": 9076,
+            "new_bytes": 9509,
+            "old_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+            "new_sha256": "084d2c4fbb8283027273857d8216194b2e0fc957afdece3199a35b311d489e4e",
+            "changed": true
+          }
+        ],
+        "vmf_coord2map_materials": 32,
+        "unchanged_entries_checked": 85,
+        "map_entries": [
+          {
+            "name": "maps/metro_c3.nav",
+            "len": 1700412,
+            "crc": 3562848510
+          },
+          {
+            "name": "maps/metro_c2.nav",
+            "len": 1364191,
+            "crc": 479361243
+          },
+          {
+            "name": "maps/metro_c1.nav",
+            "len": 1419664,
+            "crc": 3790582730
+          },
+          {
+            "name": "maps/metro_c3.bsp",
+            "len": 18113976,
+            "crc": 3070678847
+          },
+          {
+            "name": "maps/metro_c2.bsp",
+            "len": 17162160,
+            "crc": 2172905993
+          },
+          {
+            "name": "maps/metro_c1.bsp",
+            "len": 16618504,
+            "crc": 3515412355
+          }
+        ],
+        "issues": [],
+        "ok": true
+      },
+      "cruise": {
+        "type": "cruise",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\original_packages\\cruise_campaign.vpk",
+          "bytes": 41848587,
+          "sha256": "eca6ca9d260a7e87e1972e29be5dc5b991cbf356954909dbb6dc63bc8faa43f8",
+          "entries": 38
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\cruise\\cruise_campaign.vpk",
+          "bytes": 41849088,
+          "sha256": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+          "entries": 38
+        },
+        "extracted": 38,
+        "replaced": [
+          "maps/cruise_c1.bsp",
+          "maps/cruise_c1.nav",
+          "maps/cruise_c2.bsp",
+          "maps/cruise_c2.nav",
+          "maps/cruise_c3.bsp",
+          "maps/cruise_c3.nav",
+          "scripts/vscripts/gameplay_mech.nut"
+        ],
+        "added": [],
+        "missing_mats_from_old": [],
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/gameplay_mech.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\cruise\\cruise_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+            "old_bytes": 9054,
+            "new_bytes": 9607,
+            "old_sha256": "6201e47b06781a6f4e587f1f40515de3755f6f868f95d726dce6c910e64d72ae",
+            "new_sha256": "481b441ad5e644478849f8676cfba54999ba1953c9e17481d150b0c28aee5921",
+            "changed": true
+          }
+        ],
+        "vmf_coord2map_materials": 7,
+        "unchanged_entries_checked": 31,
+        "map_entries": [
+          {
+            "name": "maps/cruise_c3.nav",
+            "len": 624620,
+            "crc": 164078558
+          },
+          {
+            "name": "maps/cruise_c2.nav",
+            "len": 837340,
+            "crc": 3010923098
+          },
+          {
+            "name": "maps/cruise_c1.nav",
+            "len": 918374,
+            "crc": 2425340086
+          },
+          {
+            "name": "maps/cruise_c3.bsp",
+            "len": 10209296,
+            "crc": 2415511694
+          },
+          {
+            "name": "maps/cruise_c2.bsp",
+            "len": 10333700,
+            "crc": 2655756641
+          },
+          {
+            "name": "maps/cruise_c1.bsp",
+            "len": 10512464,
+            "crc": 4193170368
+          }
+        ],
+        "issues": [],
+        "ok": true
+      },
+      "skyisle": {
+        "type": "skyisle",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\original_packages\\skyisle_campaign.vpk",
+          "bytes": 27801232,
+          "sha256": "c1e20d081dd60730649af155916793546de8d43d9037f38fe9eed1d8c912a002",
+          "entries": 28
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\skyisle\\skyisle_campaign.vpk",
+          "bytes": 27801688,
+          "sha256": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+          "entries": 28
+        },
+        "extracted": 28,
+        "replaced": [
+          "maps/skyisle_c1.bsp",
+          "maps/skyisle_c1.nav",
+          "maps/skyisle_c2.bsp",
+          "maps/skyisle_c2.nav",
+          "maps/skyisle_c3.bsp",
+          "maps/skyisle_c3.nav",
+          "scripts/vscripts/gameplay_mech.nut"
+        ],
+        "added": [],
+        "missing_mats_from_old": [],
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/gameplay_mech.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\skyisle\\skyisle_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+            "old_bytes": 9805,
+            "new_bytes": 10261,
+            "old_sha256": "cd90dabceed875b5cbae27309fcf18350eab60da074e684f3042da75b62cf9d0",
+            "new_sha256": "5b339cdeb6cda216e193be716cc1458a5f7c1fb454e664f0b1c800f91e733e95",
+            "changed": true
+          }
+        ],
+        "vmf_coord2map_materials": 3,
+        "unchanged_entries_checked": 21,
+        "map_entries": [
+          {
+            "name": "maps/skyisle_c3.nav",
+            "len": 2821679,
+            "crc": 3868881644
+          },
+          {
+            "name": "maps/skyisle_c2.nav",
+            "len": 2786968,
+            "crc": 2919775950
+          },
+          {
+            "name": "maps/skyisle_c1.nav",
+            "len": 2786928,
+            "crc": 3826197975
+          },
+          {
+            "name": "maps/skyisle_c3.bsp",
+            "len": 5145872,
+            "crc": 1730835803
+          },
+          {
+            "name": "maps/skyisle_c2.bsp",
+            "len": 5467607,
+            "crc": 4053812655
+          },
+          {
+            "name": "maps/skyisle_c1.bsp",
+            "len": 5275828,
+            "crc": 2553870899
+          }
+        ],
+        "issues": [],
+        "ok": true
+      }
+    },
+    "all_ok": true,
+    "timestamp": "2026-12-30T05:47:03.079Z"
+  },
+  "clamp_static": {
+    "timestamp": "2026-12-30T13:46:23",
+    "all_ok": true,
+    "scripts": [
+      {
+        "type": "cruise",
+        "ok": true,
+        "issues": [],
+        "script": "D:\\L4D2_Work\\_r694_work\\out_r694\\cruise\\cruise_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+        "sha256_c1": "481b441ad5e644478849f8676cfba54999ba1953c9e17481d150b0c28aee5921",
+        "sha256_all_equal": true,
+        "bytes": 9607,
+        "clamp_fn": "R656_ClampByte",
+        "clamp_ok": true,
+        "setter_fn": "R656_SetSpriteRGBA",
+        "clamp_calls_in_setter": 3,
+        "pack_formula_occurrences": 1,
+        "clamp_before_pack": true,
+        "script_sha256": "481b441ad5e644478849f8676cfba54999ba1953c9e17481d150b0c28aee5921"
+      },
+      {
+        "type": "skyisle",
+        "ok": true,
+        "issues": [],
+        "script": "D:\\L4D2_Work\\_r694_work\\out_r694\\skyisle\\skyisle_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+        "sha256_c1": "5b339cdeb6cda216e193be716cc1458a5f7c1fb454e664f0b1c800f91e733e95",
+        "sha256_all_equal": true,
+        "bytes": 10261,
+        "clamp_fn": "R656_SkyClampByte",
+        "clamp_ok": true,
+        "setter_fn": "R656_SetSpriteRGBA",
+        "clamp_calls_in_setter": 3,
+        "pack_formula_occurrences": 1,
+        "clamp_before_pack": true,
+        "script_sha256": "5b339cdeb6cda216e193be716cc1458a5f7c1fb454e664f0b1c800f91e733e95"
+      },
+      {
+        "type": "metro",
+        "ok": true,
+        "issues": [],
+        "script": "D:\\L4D2_Work\\_r694_work\\out_r694\\metro\\metro_c1.assets\\scripts\\vscripts\\metro_gameplay.nut",
+        "sha256_c1": "084d2c4fbb8283027273857d8216194b2e0fc957afdece3199a35b311d489e4e",
+        "sha256_all_equal": true,
+        "bytes": 9509,
+        "clamp_fn": "R661_ClampByte",
+        "clamp_ok": true,
+        "setter_fn": "R661_SetSpriteRGBA",
+        "clamp_calls_in_setter": 3,
+        "pack_formula_occurrences": 1,
+        "clamp_before_pack": true,
+        "script_sha256": "084d2c4fbb8283027273857d8216194b2e0fc957afdece3199a35b311d489e4e"
+      }
+    ],
+    "unit_boundary_tests": [
+      {
+        "tag": "zero",
+        "input": [
+          0,
+          0,
+          0
+        ],
+        "expected_rgb": [
+          0,
+          0,
+          0
+        ],
+        "packed": -16777216,
+        "rgba": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "over255",
+        "input": [
+          256,
+          255,
+          255
+        ],
+        "expected_rgb": [
+          255,
+          255,
+          255
+        ],
+        "packed": -1,
+        "rgba": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "carry",
+        "input": [
+          255,
+          256,
+          100
+        ],
+        "expected_rgb": [
+          255,
+          255,
+          100
+        ],
+        "packed": -10158081,
+        "rgba": [
+          255,
+          255,
+          100,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "mixed",
+        "input": [
+          -20,
+          999,
+          128
+        ],
+        "expected_rgb": [
+          0,
+          255,
+          128
+        ],
+        "packed": -8323328,
+        "rgba": [
+          0,
+          255,
+          128,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "normal",
+        "input": [
+          255,
+          160,
+          48
+        ],
+        "expected_rgb": [
+          255,
+          160,
+          48
+        ],
+        "packed": -13590273,
+        "rgba": [
+          255,
+          160,
+          48,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "max",
+        "input": [
+          255,
+          255,
+          255
+        ],
+        "expected_rgb": [
+          255,
+          255,
+          255
+        ],
+        "packed": -1,
+        "rgba": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "all_over",
+        "input": [
+          300,
+          400,
+          500
+        ],
+        "expected_rgb": [
+          255,
+          255,
+          255
+        ],
+        "packed": -1,
+        "rgba": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "ok": true
+      },
+      {
+        "tag": "all_neg",
+        "input": [
+          -1,
+          -256,
+          -999
+        ],
+        "expected_rgb": [
+          0,
+          0,
+          0
+        ],
+        "packed": -16777216,
+        "rgba": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "ok": true
+      }
+    ]
+  },
+  "clamp_runtime_probes": {
+    "cruise": {
+      "type": "cruise",
+      "map": "cruise_c1",
+      "ok": true,
+      "issues": [],
+      "entries": {
+        "over1": {
+          "clr": -1,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "over2": {
+          "clr": -10158081,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "neg": {
+          "clr": -8323328,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "zero": {
+          "clr": -16777216,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "restore": {
+          "clr": -13590273,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        }
+      },
+      "cases": [
+        {
+          "tag": "over1",
+          "input": [
+            256,
+            255,
+            255
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            255
+          ],
+          "expected_clr": -1,
+          "raw_no_clamp_clr": 0
+        },
+        {
+          "tag": "over2",
+          "input": [
+            255,
+            256,
+            100
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            100
+          ],
+          "expected_clr": -10158081,
+          "raw_no_clamp_clr": -10157825
+        },
+        {
+          "tag": "neg",
+          "input": [
+            -20,
+            999,
+            128
+          ],
+          "expected_rgb": [
+            0,
+            255,
+            128
+          ],
+          "expected_clr": -8323328,
+          "raw_no_clamp_clr": -8132884
+        },
+        {
+          "tag": "zero",
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected_rgb": [
+            0,
+            0,
+            0
+          ],
+          "expected_clr": -16777216,
+          "raw_no_clamp_clr": -16777216
+        },
+        {
+          "tag": "restore",
+          "input": [
+            255,
+            160,
+            48
+          ],
+          "expected_rgb": [
+            255,
+            160,
+            48
+          ],
+          "expected_clr": -13590273,
+          "raw_no_clamp_clr": -13590273
+        }
+      ],
+      "console_bad": [],
+      "residual_process": [],
+      "error": "",
+      "addons_restored": 13,
+      "addons_now_count": 13,
+      "elapsed_sec": 26.5,
+      "timestamp": "2026-12-30T13:51:50"
+    },
+    "skyisle": {
+      "type": "skyisle",
+      "map": "skyisle_c1",
+      "ok": true,
+      "issues": [],
+      "entries": {
+        "over1": {
+          "clr": -1,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "over2": {
+          "clr": -10158081,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "neg": {
+          "clr": -8323328,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "zero": {
+          "clr": -16777216,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "restore": {
+          "clr": -15296,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        }
+      },
+      "cases": [
+        {
+          "tag": "over1",
+          "input": [
+            256,
+            255,
+            255
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            255
+          ],
+          "expected_clr": -1,
+          "raw_no_clamp_clr": 0
+        },
+        {
+          "tag": "over2",
+          "input": [
+            255,
+            256,
+            100
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            100
+          ],
+          "expected_clr": -10158081,
+          "raw_no_clamp_clr": -10157825
+        },
+        {
+          "tag": "neg",
+          "input": [
+            -20,
+            999,
+            128
+          ],
+          "expected_rgb": [
+            0,
+            255,
+            128
+          ],
+          "expected_clr": -8323328,
+          "raw_no_clamp_clr": -8132884
+        },
+        {
+          "tag": "zero",
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected_rgb": [
+            0,
+            0,
+            0
+          ],
+          "expected_clr": -16777216,
+          "raw_no_clamp_clr": -16777216
+        },
+        {
+          "tag": "restore",
+          "input": [
+            64,
+            196,
+            255
+          ],
+          "expected_rgb": [
+            64,
+            196,
+            255
+          ],
+          "expected_clr": -15296,
+          "raw_no_clamp_clr": -15296
+        }
+      ],
+      "console_bad": [],
+      "residual_process": [],
+      "error": "",
+      "addons_restored": 13,
+      "addons_now_count": 13,
+      "elapsed_sec": 19.2,
+      "timestamp": "2026-12-30T13:52:10"
+    },
+    "metro": {
+      "type": "metro",
+      "map": "metro_c1",
+      "ok": true,
+      "issues": [],
+      "entries": {
+        "over1": {
+          "clr": -1,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "over2": {
+          "clr": -10158081,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "neg": {
+          "clr": -8323328,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "zero": {
+          "clr": -16777216,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        },
+        "restore": {
+          "clr": -13590273,
+          "br": 255,
+          "rm": 5,
+          "fx": 80
+        }
+      },
+      "cases": [
+        {
+          "tag": "over1",
+          "input": [
+            256,
+            255,
+            255
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            255
+          ],
+          "expected_clr": -1,
+          "raw_no_clamp_clr": 0
+        },
+        {
+          "tag": "over2",
+          "input": [
+            255,
+            256,
+            100
+          ],
+          "expected_rgb": [
+            255,
+            255,
+            100
+          ],
+          "expected_clr": -10158081,
+          "raw_no_clamp_clr": -10157825
+        },
+        {
+          "tag": "neg",
+          "input": [
+            -20,
+            999,
+            128
+          ],
+          "expected_rgb": [
+            0,
+            255,
+            128
+          ],
+          "expected_clr": -8323328,
+          "raw_no_clamp_clr": -8132884
+        },
+        {
+          "tag": "zero",
+          "input": [
+            0,
+            0,
+            0
+          ],
+          "expected_rgb": [
+            0,
+            0,
+            0
+          ],
+          "expected_clr": -16777216,
+          "raw_no_clamp_clr": -16777216
+        },
+        {
+          "tag": "restore",
+          "input": [
+            255,
+            160,
+            48
+          ],
+          "expected_rgb": [
+            255,
+            160,
+            48
+          ],
+          "expected_clr": -13590273,
+          "raw_no_clamp_clr": -13590273
+        }
+      ],
+      "console_bad": [],
+      "residual_process": [],
+      "error": "",
+      "addons_restored": 13,
+      "addons_now_count": 13,
+      "elapsed_sec": 20.5,
+      "timestamp": "2026-12-30T13:52:31"
+    }
+  },
+  "rain_runtime_probe": {
+    "map": "maze_c1",
+    "probe_map": "_r694_rain_probe",
+    "ok": true,
+    "issues": [],
+    "entry": {
+      "cls": "func_precipitation",
+      "clr": -1931032396,
+      "rm": 6,
+      "fx": 0
+    },
+    "expected_clr": -1931032396,
+    "console_bad": [],
+    "note": "仅临时 BSP 添加 logic_script 读回；正式候选 BSP/VPK 未被修改",
+    "residual_process": [],
+    "elapsed_sec": 30.1,
+    "timestamp": "2026-12-30T14:01:39",
+    "probe_bsp_sha256": null
+  },
+  "console_retest": {
+    "timestamp": "20261230_140149",
+    "vpk_sources": [
+      {
+        "campaign": "maze",
+        "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\maze\\maze_campaign.vpk",
+        "bytes": 100150894
+      },
+      {
+        "campaign": "cruise",
+        "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\cruise\\cruise_campaign.vpk",
+        "bytes": 41849088
+      },
+      {
+        "campaign": "skyisle",
+        "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\skyisle\\skyisle_campaign.vpk",
+        "bytes": 27801688
+      },
+      {
+        "campaign": "metro",
+        "path": "D:\\L4D2_Work\\_r694_work\\out_r694\\metro\\metro_campaign.vpk",
+        "bytes": 116191517
+      }
+    ],
+    "maps": [
+      {
+        "campaign": "maze",
+        "map": "maze_c1",
+        "started": "2026-12-30T14:01:49",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "maze_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\maze_c1_r694.png",
+          "bytes": 2361391,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_maze_c1_r694.log",
+        "console_lines": 85,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.7
+      },
+      {
+        "campaign": "maze",
+        "map": "maze_c2",
+        "started": "2026-12-30T14:02:23",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "maze_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\maze_c2_r694.png",
+          "bytes": 2594594,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_maze_c2_r694.log",
+        "console_lines": 81,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.5
+      },
+      {
+        "campaign": "maze",
+        "map": "maze_c3",
+        "started": "2026-12-30T14:02:56",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "maze_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\maze_c3_r694.png",
+          "bytes": 2443780,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_maze_c3_r694.log",
+        "console_lines": 84,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.3
+      },
+      {
+        "campaign": "cruise",
+        "map": "cruise_c1",
+        "started": "2026-12-30T14:03:30",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "cruise_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\cruise_c1_r694.png",
+          "bytes": 2008895,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_cruise_c1_r694.log",
+        "console_lines": 74,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.1
+      },
+      {
+        "campaign": "cruise",
+        "map": "cruise_c2",
+        "started": "2026-12-30T14:04:02",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "cruise_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\cruise_c2_r694.png",
+          "bytes": 2054310,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_cruise_c2_r694.log",
+        "console_lines": 74,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.8
+      },
+      {
+        "campaign": "cruise",
+        "map": "cruise_c3",
+        "started": "2026-12-30T14:04:35",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "cruise_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\cruise_c3_r694.png",
+          "bytes": 2190797,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_cruise_c3_r694.log",
+        "console_lines": 77,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.7
+      },
+      {
+        "campaign": "skyisle",
+        "map": "skyisle_c1",
+        "started": "2026-12-30T14:05:07",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "skyisle_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\skyisle_c1_r694.png",
+          "bytes": 1913588,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_skyisle_c1_r694.log",
+        "console_lines": 77,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6
+      },
+      {
+        "campaign": "skyisle",
+        "map": "skyisle_c2",
+        "started": "2026-12-30T14:05:40",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "skyisle_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\skyisle_c2_r694.png",
+          "bytes": 2232615,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_skyisle_c2_r694.log",
+        "console_lines": 77,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.8
+      },
+      {
+        "campaign": "skyisle",
+        "map": "skyisle_c3",
+        "started": "2026-12-30T14:06:13",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "skyisle_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\skyisle_c3_r694.png",
+          "bytes": 2120913,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_skyisle_c3_r694.log",
+        "console_lines": 78,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.3
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c1",
+        "started": "2026-12-30T14:06:45",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\metro_c1_r694.png",
+          "bytes": 1813492,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_metro_c1_r694.log",
+        "console_lines": 93,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.1
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c2",
+        "started": "2026-12-30T14:07:18",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\metro_c2_r694.png",
+          "bytes": 1694000,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_metro_c2_r694.log",
+        "console_lines": 86,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.1
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c3",
+        "started": "2026-12-30T14:07:51",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r694_work\\shots_console\\metro_c3_r694.png",
+          "bytes": 1667632,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r694_work\\logs\\console_metro_c3_r694.log",
+        "console_lines": 88,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.2
+      }
+    ],
+    "all_pass": true,
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13
+  },
+  "final_packages": {
+    "updated": {
+      "maze": {
+        "bytes": 100150894,
+        "sha256": "56c4793c65eea0e7fdab057bd52bce843bed091b1b26abb35ab8517f46d61296",
+        "entries": 21,
+        "old_entries": 21,
+        "old_bytes": 100150905,
+        "new_bytes": 100150894,
+        "unchanged_entries_checked": 15,
+        "script_replacements": []
+      },
+      "metro": {
+        "bytes": 116191517,
+        "sha256": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "entries": 92,
+        "old_entries": 92,
+        "old_bytes": 116191084,
+        "new_bytes": 116191517,
+        "unchanged_entries_checked": 85,
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/metro_gameplay.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\metro\\metro_c1.assets\\scripts\\vscripts\\metro_gameplay.nut",
+            "old_bytes": 9076,
+            "new_bytes": 9509,
+            "old_sha256": "97132736ecd0a86988b09ddb6cf2c15472b7465233c83229a875c69155aa5987",
+            "new_sha256": "084d2c4fbb8283027273857d8216194b2e0fc957afdece3199a35b311d489e4e",
+            "changed": true
+          }
+        ]
+      },
+      "cruise": {
+        "bytes": 41849088,
+        "sha256": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "entries": 38,
+        "old_entries": 38,
+        "old_bytes": 41848587,
+        "new_bytes": 41849088,
+        "unchanged_entries_checked": 31,
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/gameplay_mech.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\cruise\\cruise_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+            "old_bytes": 9054,
+            "new_bytes": 9607,
+            "old_sha256": "6201e47b06781a6f4e587f1f40515de3755f6f868f95d726dce6c910e64d72ae",
+            "new_sha256": "481b441ad5e644478849f8676cfba54999ba1953c9e17481d150b0c28aee5921",
+            "changed": true
+          }
+        ]
+      },
+      "skyisle": {
+        "bytes": 27801688,
+        "sha256": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "entries": 28,
+        "old_entries": 28,
+        "old_bytes": 27801232,
+        "new_bytes": 27801688,
+        "unchanged_entries_checked": 21,
+        "script_replacements": [
+          {
+            "entry": "scripts/vscripts/gameplay_mech.nut",
+            "src": "D:\\L4D2_Work\\_r694_work\\out_r694\\skyisle\\skyisle_c1.assets\\scripts\\vscripts\\gameplay_mech.nut",
+            "old_bytes": 9805,
+            "new_bytes": 10261,
+            "old_sha256": "cd90dabceed875b5cbae27309fcf18350eab60da074e684f3042da75b62cf9d0",
+            "new_sha256": "5b339cdeb6cda216e193be716cc1458a5f7c1fb454e664f0b1c800f91e733e95",
+            "changed": true
+          }
+        ]
+      }
+    },
+    "final_packages_files": [
+      "README.md",
+      "SHA256SUMS.txt",
+      "bridge_campaign.vpk",
+      "city_campaign.vpk",
+      "cruise_campaign.vpk",
+      "highrise_campaign.vpk",
+      "island_campaign.vpk",
+      "maze_campaign.vpk",
+      "metro_campaign.vpk",
+      "skyisle_campaign.vpk",
+      "wheat_campaign.vpk"
+    ],
+    "stats": {
+      "static_maps_ok": 12,
+      "entity_identical_except_maze_rain": true,
+      "maze_rain_rendercolor": "180 200 230 140",
+      "maze_rain_renderamt": "140",
+      "maze_rain_density_present": false,
+      "maze_rain_runtime_clr": -1931032396,
+      "clamp_static_scripts_ok": 3,
+      "clamp_unit_boundary_cases": 8,
+      "clamp_runtime_maps_ok": 3,
+      "clamp_runtime_cases_ok": 15,
+      "clamp_runtime_clr": {
+        "cruise": {
+          "over1": -1,
+          "over2": -10158081,
+          "neg": -8323328,
+          "zero": -16777216,
+          "restore": -13590273
+        },
+        "skyisle": {
+          "over1": -1,
+          "over2": -10158081,
+          "neg": -8323328,
+          "zero": -16777216,
+          "restore": -15296
+        },
+        "metro": {
+          "over1": -1,
+          "over2": -10158081,
+          "neg": -8323328,
+          "zero": -16777216,
+          "restore": -13590273
+        }
+      },
+      "clamp_script_sha": {
+        "cruise": "481b441ad5e644478849f8676cfba54999ba1953c9e17481d150b0c28aee5921",
+        "skyisle": "5b339cdeb6cda216e193be716cc1458a5f7c1fb454e664f0b1c800f91e733e95",
+        "metro": "084d2c4fbb8283027273857d8216194b2e0fc957afdece3199a35b311d489e4e"
+      },
+      "render_audit_before": {
+        "packages": 9,
+        "maps": 36,
+        "errors": 0,
+        "warnings": 2,
+        "infos": 35
+      },
+      "render_audit_candidate": {
+        "packages": 4,
+        "maps": 16,
+        "errors": 0,
+        "warnings": 0,
+        "infos": 8
+      },
+      "console_maps_pass": 12,
+      "repack_unchanged_checked": 152,
+      "final_vpk": {
+        "maze": {
+          "bytes": 100150894,
+          "sha256": "56c4793c65eea0e7fdab057bd52bce843bed091b1b26abb35ab8517f46d61296"
+        },
+        "metro": {
+          "bytes": 116191517,
+          "sha256": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8"
+        },
+        "cruise": {
+          "bytes": 41849088,
+          "sha256": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1"
+        },
+        "skyisle": {
+          "bytes": 27801688,
+          "sha256": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70"
+        }
+      }
+    }
+  }
+}
