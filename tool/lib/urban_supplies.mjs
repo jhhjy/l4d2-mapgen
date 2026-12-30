@@ -654,3 +654,337 @@ export function applyUrbanSupplyPlan(doc, ctx) {
   if (stats) stats.urbanSupplyPlan = out;
   return out;
 }
+
+// 【R696】城市双战役（city / highrise）街道「应急信号塔」守点机关布点。
+// 设计约束（采纳 R696 只读学习线平衡评审，红线优先于“贴近路线中点”）：
+// 1) 只追加点实体与 VScript 挂载，不增加任何世界刷体/碰撞体，NAV 与主路径零改动；
+// 2) 逐图扫描路线候选锚点，硬约束“完成后 512u 最大聚集 ≤6”（R661-10/R670 红线）与
+//    4 件奖励散布半径 ≤120u；无合格候选直接抛错终止生成，禁止悄悄交付破线机关；
+// 3) 4 件奖励复用已验证 hull_min 的补给类（自动霰弹/弹药/急救包/管雷）与统一贴地拍面，
+//    在锚点周边 120u 紧凑落位并避开既有补给/街景道具/建筑；
+// 4) 输出完整 stats（锚点、候选数、基线/完成后聚集、最近/次近补给站距、奖励落点）供审计。
+export function addUrbanHoldoutMechanism(doc, ctx, plan) {
+  const { opt, routePts, H, inRegion, startRoomCenter, endRoomCenter, stats, r2 } = ctx;
+  if (!opt || opt.island || opt.farm || opt.metro || opt.maze || !Array.isArray(doc.entities)) return null;
+  if (!plan || !plan.station_range || !Array.isArray(routePts) || routePts.length < 2) {
+    throw new Error("[R696] 城市机关缺少补给计划或玩法路线，无法确定锚点");
+  }
+  const route = buildRoute(routePts, plan.station_range.route_start_idx || 0);
+  const range = stationRange(route);
+  const targetFrac = 0.575;
+  const REWARD_SCATTER_MAX = 120;
+
+  // 1) 记录当前 VMF 中全部 weapon_* 补给点（含起点 3 枪、关卡急救包与 7 站 14 件），
+  //    作为 512u 聚集红线基线、奖励避让与既有补给距离统计的统一口径。
+  const baselinePts = [];
+  for (const e of doc.entities) {
+    const cls = readClass(e);
+    if (!cls || !cls.startsWith("weapon_")) continue;
+    const o = readOrigin(e);
+    if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) baselinePts.push({ x: o.x, y: o.y, z: o.z, cls });
+  }
+  const cluster512 = (pts) => {
+    // 与 R661/R670 审计同口径：以每个补给点为圆心，统计 512u 内补给数量（含自身），取最大值。
+    let best = 0;
+    for (let i = 0; i < pts.length; i++) {
+      let n = 0;
+      for (let j = 0; j < pts.length; j++) {
+        if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) <= 512.0) n++;
+      }
+      if (n > best) best = n;
+    }
+    return best;
+  };
+  const baselineCluster = cluster512(baselinePts);
+  // 避让点：既有补给 + 起点/终点房中心（防止奖励落进安全屋/换关触发区）
+  const avoidPts = baselinePts.map((p) => ({ x: p.x, y: p.y }));
+  const addAvoidCenter = (p) => {
+    if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) avoidPts.push({ x: p[0], y: p[1] });
+    else if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) avoidPts.push({ x: p.x, y: p.y });
+  };
+  addAvoidCenter(startRoomCenter);
+  addAvoidCenter(endRoomCenter);
+  const stationPts = (plan.stations || []).map((s) => ({ x: s.x, y: s.y }));
+  const distStats = (x, y) => {
+    const ds = stationPts.map((p) => Math.hypot(x - p.x, y - p.y)).sort((a, b) => a - b);
+    return {
+      nearest: ds.length ? Number(ds[0].toFixed(1)) : null,
+      second: ds.length > 1 ? Number(ds[1].toFixed(1)) : null,
+    };
+  };
+  const minDistTo = (pts, x, y) => {
+    let best = Infinity;
+    for (const p of pts) best = Math.min(best, Math.hypot(x - p.x, y - p.y));
+    return best;
+  };
+
+  // 2) 道具占位半径：与 R667b/R669b 补给计划一致，奖励不压车辆/报刊亭/花池等街景碰撞体
+  const propObs = collectPropObstacles(doc);
+  const baseOccFree = ctx.occFree;
+  const propAwareOccFree = (x, y, r) => {
+    if (!baseOccFree(x, y, r)) return false;
+    const zRef = H(x, y) + 8;
+    const rp = Math.max(r, 32);
+    for (const p of propObs) {
+      if (Math.abs(p.z - zRef) > 180) continue;
+      if (Math.hypot(p.x - x, p.y - y) < p.r + rp) return false;
+    }
+    return true;
+  };
+
+  // 3) 锚点周边 120u 内的紧凑奖励候选偏移（沿路线切向 al / 法向 nr，同心环由近到远）：
+  //    半径 0/20/40/60/80/100/120 分层取样，保证确定性且优先靠近锚点，降低 512u 聚集峰值。
+  const offsets = [];
+  for (let rad = 0; rad <= REWARD_SCATTER_MAX; rad += 20) {
+    const n = rad === 0 ? 1 : (rad <= 40 ? 6 : 12);
+    for (let k = 0; k < n; k++) {
+      const ang = -Math.PI / 2.0 + (2.0 * Math.PI * k) / n;
+      offsets.push({
+        al: Number((rad * Math.cos(ang)).toFixed(3)),
+        nr: Number((rad * Math.sin(ang)).toFixed(3)),
+        dist: rad,
+      });
+    }
+  }
+  offsets.sort((a, b) => a.dist - b.dist || a.al - b.al || a.nr - b.nr);
+
+  // 在给定路线点周围尝试放 4 件紧凑奖励；失败返回 null
+  const tryCompactRewards = (pt) => {
+    const nx = -pt.uy;
+    const ny = pt.ux;
+    const placed = [];
+    const placedIdx = new Set();
+    for (let k = 0; k < 4; k++) {
+      let found = null;
+      for (let oi = 0; oi < offsets.length; oi++) {
+        if (placedIdx.has(oi)) continue;
+        const off = offsets[oi];
+        const x = pt.x + pt.ux * off.al + nx * off.nr;
+        const y = pt.y + pt.uy * off.al + ny * off.nr;
+        if (!inRegion([x, y])) continue;
+        if (ctx.inBuilding && ctx.inBuilding(x, y, 22)) continue;
+        if (!propAwareOccFree(x, y, 26)) continue;
+        if (avoidPts.some((p) => Math.hypot(x - p.x, y - p.y) < 118)) continue;
+        if (placed.some((p) => Math.hypot(x - p.x, y - p.y) < 55)) continue;
+        found = { x, y, al: off.al, nr: off.nr, dist: Number(Math.hypot(x - pt.x, y - pt.y).toFixed(1)), idx: oi };
+        break;
+      }
+      if (!found) return null;
+      placedIdx.add(found.idx);
+      placed.push(found);
+    }
+    return placed;
+  };
+
+  // 4) 全路线候选扫描：约束可玩区/建筑外/锚点空位/奖励 4 件可落位/完成后 512u 聚集 ≤6
+  const scanned = [];
+  const clusterOk = [];
+  const fLo = Math.min(range.hi, range.lo + 0.02);
+  const fHi = Math.max(range.lo, range.hi - 0.02);
+  for (let f = fLo; f <= fHi + 1e-9; f += 0.005) {
+    const p = pointAt(route, f);
+    if (!p) continue;
+    scanned.push(Number(f.toFixed(3)));
+    if (!inRegion([p.x, p.y])) continue;
+    if (ctx.inBuilding && ctx.inBuilding(p.x, p.y, 26)) continue;
+    if (!propAwareOccFree(p.x, p.y, 26)) continue; // 锚点圆心可站立即可，4 件奖励在其 120u 环内另找空位
+    const rewardsTry = tryCompactRewards(p);
+    if (!rewardsTry) continue;
+    const combined = [
+      ...baselinePts.map((q) => ({ x: q.x, y: q.y })),
+      ...rewardsTry.map((q) => ({ x: q.x, y: q.y })),
+    ];
+    const clusterAfter = cluster512(combined);
+    if (clusterAfter > 6) continue;
+    const minSupply = minDistTo(baselinePts, p.x, p.y);
+    const scatter = Math.max(...rewardsTry.map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+    if (scatter > REWARD_SCATTER_MAX + 1e-6) continue;
+    const score = clusterAfter * 10000
+      + Math.abs(f - targetFrac) * route.total * 0.4
+      + Math.max(0, 512 + REWARD_SCATTER_MAX - minSupply) * 1.0;
+    clusterOk.push({ f, pt: p, rewards: rewardsTry, clusterAfter, minSupply, scatter, score });
+  }
+  if (!clusterOk.length) {
+    throw new Error(`[R696] 路线扫描无合格锚点：扫描 ${scanned.length} 点，无候选同时满足 512u 聚集≤6、奖励散布≤120u、4 件合规落位`);
+  }
+  clusterOk.sort((a, b) => a.score - b.score || Math.abs(a.f - targetFrac) - Math.abs(b.f - targetFrac));
+  const bestCand = clusterOk[0];
+  const pt = bestCand.pt;
+  const anchorZ = H(pt.x, pt.y) + 36; // 玩家原点参考高度，与 metro_mech_zone / R656 口径一致
+  if (!Number.isFinite(anchorZ)) throw new Error(`[R696] 机关锚点高度非法：${pt.x},${pt.y}`);
+  const stDist = distStats(pt.x, pt.y);
+
+  // 5) 生成 4 件奖励模板实体（先按 H+8 落位，稍后统一贴地拍面）
+  const rewardDefs = [
+    { cls: "weapon_autoshotgun", kv: {} },
+    { cls: "weapon_ammo_spawn", kv: { spawnflags: "2", count: "1" } },
+    { cls: "weapon_first_aid_kit_spawn", kv: { spawnflags: "2", count: "1" } },
+    { cls: "weapon_pipe_bomb_spawn", kv: { spawnflags: "2", count: "1" } },
+  ];
+  const rewards = [];
+  const snapItems = [];
+  // 仅对新增 4 件奖励做逐件贴地拍面：原有 14+ 件补给已在 applyUrbanSupplyPlan 内拍过面，
+  // 绝不可再次全量 snap（重复拍面会把已贴地武器抬到建筑/雨棚顶面，R696 已实证 +58u 回归）。
+  const solids = collectDocSolids(doc);
+  const tplKv = {
+    targetname: "city_mech_tpl",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
+  };
+  for (let k = 0; k < rewardDefs.length; k++) {
+    const def = rewardDefs[k];
+    const rp = bestCand.rewards[k];
+    const z0 = H(rp.x, rp.y) + 8;
+    if (!Number.isFinite(z0)) throw new Error(`[R696] 机关奖励 ${k + 1} 高度非法：${rp.x},${rp.y}`);
+    const hullMin = SUPPLY_HULL_MIN_Z[def.cls];
+    if (hullMin === undefined) throw new Error(`[R696] 机关奖励类 ${def.cls} 缺少 hull_min 常量，拒绝盲放`);
+    // 与 R669 贴地口径逐字一致：先查 origin 上方 64u 内埋入顶面，再查下方 128u 内最高顶面
+    let surf = topSurfaceInRange(solids, rp.x, rp.y, z0 + 0.05, z0 + 64);
+    if (!surf) surf = topSurfaceInRange(solids, rp.x, rp.y, z0 - 128, z0 + 0.05);
+    if (!surf) throw new Error(`[R696] 机关奖励 ${k + 1} 在 (${rp.x},${rp.y}) 找不到贴地顶面，拒绝悬空交付`);
+    const zTo = Math.round((surf.z - hullMin + SUPPLY_GROUND_EPS) * 100) / 100;
+    const nm = `city_mech_reward_${k + 1}`;
+    const kv = {
+      targetname: nm,
+      origin: `${r2(rp.x)} ${r2(rp.y)} ${r2(zTo)}`,
+      angles: "0 0 0",
+      ...def.kv,
+    };
+    doc.entity(def.cls, kv);
+    tplKv[`Template${String(k + 1).padStart(2, "0")}`] = nm;
+    const rec = {
+      cls: def.cls,
+      x: Number(r2(rp.x)),
+      y: Number(r2(rp.y)),
+      from_z: Number(r2(z0)),
+      to_z: zTo,
+      surface_z: Number(r2(surf.z)),
+      hull_min_z: hullMin,
+      delta_z: Number(r2(zTo - z0)),
+      surface_material: surf.mat,
+    };
+    snapItems.push(rec);
+    rewards.push({
+      index: k + 1,
+      cls: def.cls,
+      targetname: nm,
+      x: rec.x,
+      y: rec.y,
+      z: zTo,
+      surface_z: rec.surface_z,
+      hull_min_z: hullMin,
+      delta_z: rec.delta_z,
+      offset: rp.nr, // 法向偏移（垂直于路线方向，由路线切向 (-uy, ux) 定义）
+      along: rp.al, // 切向偏移（沿路线前进方向）
+      dist_from_anchor: rp.dist,
+    });
+  }
+
+  // 6) 核心点实体：全部挂在锚点附近，不产生任何碰撞体积
+  doc.entity("info_target", {
+    targetname: "city_mech_zone",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
+  });
+  doc.entity("ambient_generic", {
+    targetname: "city_mech_alarm",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
+    message: "ambient/alarms/alarm1.wav",
+    health: "4", radius: "1000", spawnflags: "0", pitch: "100", volume: "0.8",
+  });
+  doc.entity("ambient_generic", {
+    targetname: "city_mech_bell",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
+    message: "level/timer_bell.wav",
+    health: "3", radius: "800", spawnflags: "0", pitch: "100", volume: "0.8",
+  });
+  doc.entity("env_shake", {
+    targetname: "city_mech_shake",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
+    amplitude: "7", frequency: "85", duration: "1.4", radius: "900", spawnflags: "1",
+  });
+  doc.entity("point_servercommand", {
+    targetname: "city_mech_cmd",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
+  });
+  // 信标灯：琥珀=待机，红=守点，绿=完成；rendercolor 必须 4 分量，rendermode=5(Additive)
+  // 【R696 实拍修正】原 origin=anchorZ+60 与玩家站立时的眼高（anchorZ+64）几乎重合，
+  // 站在守点中心会被加法光晕铺满整屏（city_c1 done 实拍出现大面积绿雾遮挡）；
+  // 抬高到 anchorZ+160（约地面以上 196u、眼高上方约 96u），作为悬在街道上空的应急信号灯光球，
+  // scale 1.4→1.2 收敛近距占屏，仍保证从街道来向可远远看到并避免遮挡第一人称视野。
+  doc.entity("env_sprite", {
+    targetname: "city_mech_beacon",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 160)}`,
+    model: "sprites/light_glow03.vmt",
+    rendermode: "5", rendercolor: "255 160 48 255", renderamt: "255", scale: "1.2", spawnflags: "1",
+  });
+  doc.entity("point_template", tplKv);
+  doc.entity("env_entity_maker", {
+    targetname: "city_mech_maker",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
+    EntityTemplate: "city_mech_tpl",
+  });
+  // 独立 logic_script，与 urban_random.nut 分属两个脚本实体，互不覆盖
+  doc.entity("logic_script", {
+    targetname: "city_mech_script",
+    origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
+    vscripts: "city_gameplay",
+  });
+
+  // 7) 仅针对新增 4 件奖励做贴地校验汇总（原有补给不再二次拍面，防止整体抬升回归）
+  const adjustedCount = snapItems.filter((it) => Math.abs(it.delta_z) > 0.05).length;
+  const unchangedCount = snapItems.length - adjustedCount;
+  // 8) 生成后复核 512u 聚集（坐标未变，仍按已落位奖励坐标复算）并写入可审计 stats
+  const postCluster = cluster512([
+    ...baselinePts.map((q) => ({ x: q.x, y: q.y })),
+    ...rewards.map((q) => ({ x: q.x, y: q.y })),
+  ]);
+  if (postCluster > 6) {
+    throw new Error(`[R696] 机关生成后 512u 聚集=${postCluster} 超出红线 6，拒绝交付`);
+  }
+  const out = {
+    enabled: true,
+    anchor: {
+      x: Number(r2(pt.x)),
+      y: Number(r2(pt.y)),
+      z: Number(r2(anchorZ)),
+      floor_z: Number(r2(anchorZ - 36)),
+      frac: Number(bestCand.f.toFixed(4)),
+      frac_target: targetFrac,
+      frac_shift: Number((bestCand.f - targetFrac).toFixed(4)),
+      supply_dist: Number(bestCand.minSupply.toFixed(1)),
+      nearest_station_dist: stDist.nearest,
+      second_station_dist: stDist.second,
+      yaw: Number((Math.atan2(pt.uy, pt.ux) * 180 / Math.PI).toFixed(1)),
+      score: Number(bestCand.score.toFixed(1)),
+    },
+    zone: { shape: "circle", radius: REWARD_SCATTER_MAX, note: "XY 平面圆 r=120u，贴合车道半宽并保留路缘绕行空间" },
+    hold_sec: 16,
+    leave_reset_sec: 6,
+    retry_cd_sec: 8,
+    wave_times_sec: [1, 8],
+    rewards,
+    clusters: {
+      baseline_points: baselinePts.length,
+      baseline_512_max: baselineCluster,
+      post_points: baselinePts.length + rewards.length,
+      post_512_max: postCluster,
+      redline_max: 6,
+      ok: postCluster <= 6,
+      reward_scatter_max: Number(bestCand.scatter.toFixed(1)),
+      reward_scatter_limit: REWARD_SCATTER_MAX,
+    },
+    candidates: {
+      scanned: scanned.length,
+      cluster_ok: clusterOk.length,
+      range: [Number(fLo.toFixed(3)), Number(fHi.toFixed(3))],
+    },
+    reward_snap: {
+      scanned: snapItems.length,
+      adjusted_count: adjustedCount,
+      unchanged_count: unchangedCount,
+      unresolved_count: 0,
+      items: snapItems,
+    },
+  };
+  if (stats) stats.urbanHoldoutMechanism = out;
+  return out;
+}

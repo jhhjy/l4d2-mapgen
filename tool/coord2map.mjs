@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import { applyOutdoorSupplyPlan } from "./lib/outdoor_supplies.mjs";
 // 【R667】城市类（city / highrise）确定性补给：实体层后处理，不改世界刷体与随机流
-import { applyUrbanSupplyPlan } from "./lib/urban_supplies.mjs";
+import { applyUrbanSupplyPlan, addUrbanHoldoutMechanism } from "./lib/urban_supplies.mjs";
 
 // 【R506】Python 解析：本机 PATH 上的 `python` 常是应用商店的别名桩，里面没有 srctools，
 // 导致 clean_white_canopy.py 直接 ModuleNotFoundError（island 首轮就踩到，白顶清理被静默跳过）。
@@ -12370,10 +12370,17 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
   // 【R667】城市类（city / highrise）确定性补给：放在同一实体后处理层，只增删点实体，
   // 保留起点 3 枪、关卡急救包与所有世界刷体/随机流，保证几何与光照可逐字节对照。
   if (opt.gameplay && isCityTheme) {
-    applyUrbanSupplyPlan(doc, {
+    const urbanSupplyCtx = {
       opt, routePts, routeZones, startRoomCenter, endRoomCenter, H, stats, r2,
       inRegion, inBuilding, occFree, zoneSpec, u,
-    });
+    };
+    const urbanSupplyPlan = applyUrbanSupplyPlan(doc, urbanSupplyCtx);
+    // 【R696】城市双战役街道中段「应急信号塔」守点：补给计划完成后在同一实体后处理层追加点实体，
+    // 只增点实体与 VScript 挂载，不改任何世界刷体；锚点取站 4/站 5 之间的路线中点。
+    const urbanMech = addUrbanHoldoutMechanism(doc, urbanSupplyCtx, urbanSupplyPlan);
+    if (urbanMech && urbanMech.enabled) {
+      log(`R696 城市守点机关：锚点 (${urbanMech.anchor.x}, ${urbanMech.anchor.y}, ${urbanMech.anchor.z}) frac=${urbanMech.anchor.frac}，奖励 ${urbanMech.rewards.length} 件，512u 聚集 ${urbanMech.clusters.baseline_512_max}->${urbanMech.clusters.post_512_max}（红线≤${urbanMech.clusters.redline_max}），散布 ${urbanMech.clusters.reward_scatter_max}u`);
+    }
   }
   // 【R671】所有世界刷体/细节层生成完毕后，调用安全屋作用域登记的细节净空执行器，
   //   把 func_detail 层侵入安全屋室内净空盒的旋转棱柱（c3 的 18u 高路缘/广场板）切掉并保留室外街景。
@@ -12609,6 +12616,7 @@ function removeHallStrayWalls(text, boxes) {
         // 【R672】非 metro 安全屋门外下行中间台阶审计：down=新建台阶数、steps=涉及安全屋数（每图应 1）
         nonMetroShedBridge: { down: stats.nonMetroShedBridgeDown || 0, steps: stats.nonMetroShedBridgeSteps || 0 },
         urbanSupplyPlan: stats.urbanSupplyPlan || null, // 【R667】城市类确定性补给计划/落点/缺失明细
+        urbanHoldoutMechanism: stats.urbanHoldoutMechanism || null, // 【R696】城市街道中段应急信号塔守点机关/4 件奖励落点
       }, null, 1), "utf8");
     } catch (e) { log(`⚠ 门权威字段落盘失败：${e.message}`); }
     log(`门净宽(权威) : ${stats.doorClearWidth}u / 门 ${stats.doorCount} 扇`);
@@ -12796,6 +12804,16 @@ function removeHallStrayWalls(text, boxes) {
     const metroSrc = resolve("tool", "vscripts", "metro_gameplay.nut");
     if (existsSync(metroSrc)) { copyFileSync(metroSrc, metroNut); console.log(`🚇 metro 机关脚本：${metroNut}`); }
     else console.log(`⚠ metro 机关脚本缺失：${metroSrc}`);
+  }
+  // 【R696】city / highrise 城市双战役守点机关脚本：六图复制同一份静态源码（逐字节一致），
+  // 与 urban_random.nut 分属两个独立 logic_script；VMF 实体 vscripts="city_gameplay" 引用。
+  if (isCityTheme) {
+    const cityNut = join(assetDir, "scripts", "vscripts", "city_gameplay.nut");
+    mkdirSync(dirname(cityNut), { recursive: true });
+    const citySrc = resolve("tool", "vscripts", "city_gameplay.nut");
+    if (!existsSync(citySrc)) throw new Error(`R696 城市机关脚本缺失：${citySrc}`);
+    copyFileSync(citySrc, cityNut);
+    console.log(`🏙 city 机关脚本：${cityNut}`);
   }
   if (wx && wx.weather === "storm") {
     const weatherNut = join(assetDir, "scripts", "vscripts", "coord2map_weather.nut");
