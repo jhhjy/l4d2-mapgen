@@ -7886,6 +7886,52 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             HealthCount: _chHC, role: _chFinale ? "finale" : "end",
           };
         }
+      } else if (isCityTheme && /^(city|highrise)_c\d+$/.test(String(opt.name || ""))) {
+        // 【R712 落地·city/highrise 六图】出口安全屋（c1/c2）/ 终局屋（c3）挂装官方急救站 prop_health_cabinet：
+        //   模型、几何公式与 R711 metro 完全一致——门对面那面实墙的内侧、沿墙横向偏 100u、origin = 内墙面 + 内法线×1u、
+        //   z = 室内地板顶（z0+24，与 shed 地板盒一致）；模型 hull 背面 x=-1、正面 x=+11.62 → 门朝房间内即贴墙。
+        //   仅对 city/highrise 战役（opt.name 形如 city_c1 / highrise_c2）生效，不波及其他 coord2map 地图类型。
+        //   .nav 依据（R702 快照）：c1/c2 出口安全屋已烘 CHECKPOINT+NO_MOBS，c3 终局屋已烘 FINALE(0x40) → 三关开柜均出急救包。
+        //   命名：检查点关（有下一关）<campaign>_health_cabinet_end；末关 <campaign>_health_cabinet_finale。
+        //   R712 裁定 HealthCount：c1/c2 出口安全屋与 c3 终局屋当前都没有静态急救包（R702 §3.3 + R712 复核 320u 内 0 件），
+        //   统一给 3 包补足医疗（metro 沿用 R711：c1/c2=3、c3 因屋内已有静态包取 2）。
+        const _chEd2 = _lastShedDoorDir || "y-";
+        const _chHalf2 = 200, _chTh2 = SPEC.wallThickness;
+        const _chZ2 = Math.floor(groundMin(endRoomCenter[0], endRoomCenter[1], _chHalf2, _chHalf2)) - 4 + 24; // 地板盒顶 z0+24
+        const _chOff2 = 100; // 沿墙横向偏移，避开门洞中线
+        let _chX2 = endRoomCenter[0], _chY2 = endRoomCenter[1], _chYaw2 = 0;
+        if (_chEd2 === "y-") {        // 门在南墙 → 柜贴北墙内侧，门面朝南（yaw 270）
+          _chX2 = endRoomCenter[0] + _chOff2; _chY2 = endRoomCenter[1] + _chHalf2 - _chTh2 - 1; _chYaw2 = 270;
+        } else if (_chEd2 === "y+") { // 门在北墙 → 柜贴南墙内侧，门面朝北（yaw 90）
+          _chX2 = endRoomCenter[0] + _chOff2; _chY2 = endRoomCenter[1] - _chHalf2 + _chTh2 + 1; _chYaw2 = 90;
+        } else if (_chEd2 === "x-") { // 门在西墙 → 柜贴东墙内侧，门面朝西（yaw 180）
+          _chX2 = endRoomCenter[0] + _chHalf2 - _chTh2 - 1; _chY2 = endRoomCenter[1] + _chOff2; _chYaw2 = 180;
+        } else {                      // 门在东墙 → 柜贴西墙内侧，门面朝东（yaw 0）
+          _chX2 = endRoomCenter[0] - _chHalf2 + _chTh2 + 1; _chY2 = endRoomCenter[1] + _chOff2; _chYaw2 = 0;
+        }
+        const _chFinale2 = !_hasNextMap; // 末关（无下一关）：这间终点屋即官方终局屋
+        // 【R712 实测修正·终局屋】c3 终局屋北墙内侧/东墙内侧被高层天际线的 toolsskybox 塔楼刷体侵入 40–52u
+        //   （实测 NAV 可走区只到 y=cy+141、x=cx+129；挂北墙中段的柜子会整个埋在 skybox 刷体里，最近 NAV 区在 49.4u 外，
+        //   贴墙/净空/站位全不可用）。终局屋改挂南墙内侧门西侧：origin=(cx−100, 南墙内面+1, z)，门面朝北 yaw=90；
+        //   实测该处贴墙背实、前空、AABB 零相交、最近 NAV 区 FINALE(189) 且柜脚 NAV 面距 23.9u（> 门洞 4618.41 西侧 72u）。
+        if (_chFinale2 && _chEd2 === "y-") {
+          _chYaw2 = 90;
+          _chX2 = endRoomCenter[0] - _chOff2;
+          _chY2 = endRoomCenter[1] - _chHalf2 + _chTh2 + 1;
+        }
+        const _chHC2 = 3;                // 柜内急救包个数（HealthCount 1..4）
+        const _chCamp = String(opt.name).replace(/_c\d+$/, ""); // city / highrise
+        doc.entity("prop_health_cabinet", {
+          targetname: `${_chCamp}_health_cabinet_${_chFinale2 ? "finale" : "end"}`,
+          model: "models/props_interiors/medicalcabinet02.mdl",
+          origin: `${r2(_chX2)} ${r2(_chY2)} ${r2(_chZ2)}`,
+          angles: `0 ${_chYaw2} 0`,
+          HealthCount: String(_chHC2),
+        });
+        stats.cityEndHealthCabinet = {
+          origin: [Number(r2(_chX2)), Number(r2(_chY2)), Number(r2(_chZ2))], yaw: _chYaw2,
+          HealthCount: _chHC2, role: _chFinale2 ? "finale" : "end", doorDir: _chEd2,
+        };
       }
     } else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
 
@@ -12038,6 +12084,11 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
       // 【修正 119b】田边栅栏常压在田块外缘，inRect 合法但 inRegion 不覆盖；
       // 它们不是会漏进虚空的点实体，且已通过 inRect 校验，放行，否则四边只剩零星几段。
       if (doc.entities[i].includes('"targetname" "farm_fence"')) continue;
+      // 【R712】出口安全屋/终局屋的官方急救站 prop_health_cabinet：柜子挂在封闭安全屋（四墙+顶+地板均为
+      //   world 实体刷体）的实墙内侧，c3 终局屋靠外的一段会让柜子 origin 落到 wide 形状 REGION 之外，
+      //   但屋子封闭不会漏进虚空；不过滤会把 c3 的柜当“出界点实体”静默删掉（R712 实测 city_c3 首建
+      //   VMF 与基线逐字节相同、柜子缺失的根因）。按 farm_fence 同口径对 prop_health_cabinet 放行。
+      if (doc.entities[i].includes('"classname" "prop_health_cabinet"')) continue;
       // 【海岛例外】灯塔/码头/救生艇/发电机这些点实体本来就在路线走廊之外，
       // 但都在已铺地形的 TRECT 内，不能按 inRegion 删除，否则海岛上只剩空气。
       if (opt.island && ex >= TRECT[0] && ex <= TRECT[2] && ey >= TRECT[1] && ey <= TRECT[3]) continue;

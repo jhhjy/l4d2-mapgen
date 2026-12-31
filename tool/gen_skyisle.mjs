@@ -720,6 +720,65 @@ doc.entity("logic_script", {
 });
 
 // =====================================================================
+// 8b) 【R712】出口急救站 prop_health_cabinet（官方 models/props_interiors/medicalcabinet02.mdl）
+// ---------------------------------------------------------------------
+// 依据 R702 学习 + R712 静态/精确几何复核：三关出口触发体（info_changelevel 刷体）附近的 NAV 区带
+//   CHECKPOINT(0x800)，柜子 WorldSpaceCenter 的最近 NAV 区必须落在 CK 区才会开急救包。
+// 【R712 二次修正·精确棱柱】草地台地是三块 12 边形棱柱（octagon(r, phase=0.2) 后逐顶点 snap 到 16 栅格，
+//   真实多边形边界比 AABB 内缩很多）；按精确多边形复核，原方案「贴北石栏」c1 在棱柱外悬空、c2 贴栏处
+//   草地盒也只有极少支撑，已否决。三关最终柜位全部落在真实刷体面上：
+//   c1（第一层台地 z=96）：第二层台座（r=1300）的 12 边形北侧斜面 face2：
+//        顶点 (416,1232) → (-256,1280)，外法线 n=(48,672)/|…| ≈ (0.07125,0.99746)，门面朝向 yaw≈85.91°；
+//        沿边取 t=0.75（面上点 (-88,1268)），origin = 面上点 + n×1u ≈ (-87.93,1269,96)；
+//        柜脚站台一层草地（z=96），最近 NAV 区 CK（id21），实测 150u 内 CK 区 3 个、柜前 38u 站位同区。
+//   c2（第二层台地 z=192）：第二层北水渠外壁（方盒刷体 y[1184,1200]、高 48）的南立面 y=1184：
+//        origin = 面 - 1u → y=1183，x=-352（换关触发体 x[-320,320] 之外，柜 AABB x[-371,-333] 相距 13u），
+//        门朝南 yaw=270，站位在渠内 CK 区 id3436（x[-400,-175]×y[1100,1175]），与静态药片点相距 670u+。
+//        （c2 北侧干区 CK 小格 x[-300,150] 全在换关触发体 y[1080,1260] 内，柜/站位都会误触换图，已否决。）
+//   c3（顶层神殿 z=288）：神殿东南角柱（真实刷体 x[224,288] y[-288,-224]）南面，x=256、y=-289；
+//        柱宽 64、高 320 正好当背板，站位在触发体 y[-520,-360] 北侧约 60u 外，最近 NAV 区带 CK（id122）。
+// 命名：c1/c2 <战役>_health_cabinet_end，c3 <战役>_health_cabinet_finale；
+//   R712 裁定 HealthCount=2（天空岛三关路程短，已有 2 个静态急救包 + 守点奖励 1 包，给 2 包平衡不膨胀）。
+{
+  const cabHC = 2;       // 柜内急救包个数（1..4）
+  const cabName = `${LM_BASE}_health_cabinet_${LEVEL === 3 ? "finale" : "end"}`;
+  let cabOrg, cabYaw;
+  if (LEVEL === 3) {
+    // 顶层神殿东南角柱南面：刷体 y 下界 = snap(-260-32) = -288，背面贴柱 → origin = 面 + 内法线×1u = -289
+    cabOrg = [snap(260), snap(-260 - 32) - 1, TIER[2].z];
+    cabYaw = 270; // 门朝南（面向登顶来的玩家）
+  } else if (LEVEL === 1) {
+    // 第一层：贴第二层 12 边形台座北侧斜面 face2 (416,1232)→(-256,1280)
+    //   沿边 0.75 处：面上点 = (416-672*0.75, 1232+48*0.75) = (-88, 1268)
+    //   外法线（CCW 边右法线）= (48,672)/|(-672,48)|，origin = 面上点 + n*1u，门沿外法线朝外
+    const fdx = -672, fdy = 48;                 // face2 边向量（与多边形顶点表一致）
+    const flen = Math.hypot(fdx, fdy);
+    const fnx = fdy / flen, fny = -fdx / flen;  // 右法线朝外
+    const tt = 0.75;
+    cabOrg = [
+      Number((416 + fdx * tt + fnx).toFixed(2)), // -87.93
+      Number((1232 + fdy * tt + fny).toFixed(2)), // 1269
+      TIER[0].z,
+    ];
+    cabYaw = Number((Math.atan2(fny, fnx) * 180 / Math.PI).toFixed(2)); // 85.91
+  } else {
+    // 第二层：贴北水渠外壁南面 y=1184（= snap(rr + CANAL_HALF)，rr = r-160），origin y = 面 - 1 = 1183；
+    //   x=-352 位于换关触发体 x[-320,320] 之外（柜体 AABB 与触发体保持 13u 间隙），门朝南 yaw=270
+    const rr = TIER[1].r - 160;
+    cabOrg = [-352, snap(rr + CANAL_HALF) - 1, TIER[1].z];
+    cabYaw = 270;
+  }
+  doc.entity("prop_health_cabinet", {
+    targetname: cabName,
+    model: "models/props_interiors/medicalcabinet02.mdl",
+    origin: `${cabOrg[0]} ${cabOrg[1]} ${cabOrg[2]}`,
+    angles: `0 ${cabYaw} 0`,
+    HealthCount: String(cabHC),
+  });
+  console.log(`[skyisle] 急救站：${cabName} @ (${cabOrg.join(", ")}) yaw=${cabYaw} HealthCount=${cabHC}`);
+}
+
+// =====================================================================
 // 9) 写出 + 可选编译
 // =====================================================================
 mkdirSync(dirname(OUT), { recursive: true });
