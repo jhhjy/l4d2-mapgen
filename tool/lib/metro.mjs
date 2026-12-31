@@ -2247,11 +2247,15 @@ function buildMetroHub(c) {
     origin: `${r2(ex - cabHalf + 6)} ${r2(ey)} ${r2(z3 + doorH / 2)}`,
     angles: "0 90 0", speed: "80", wait: "2", lip: "8", distance: "60", spawnflags: "0",
   }, [[ex - cabHalf + 1, ey - doorW / 2 + 2, z3, ex - cabHalf + cabT, ey + doorW / 2 - 2, z3 + doorH]], mMet, null, 0.05);
-  // 到层提示音 + 随轿厢升降的顶灯
+  // 【R701】到层提示音：旧写法 message="plats/elevbell1.wav" 在游戏目录与 4 套 pak01 VPK 里都不存在（无音源），
+  //   spawnflags="1"（EVERYWHERE，缺 START_SILENT=16｜NOT_LOOPING=32）会让 ambient_generic 开图即循环并置
+  //   m_fActive=true 使到达时 PlaySound 被 if(!m_fActive) 吞掉，volume 也不是源码认的键。
+  //   改：官方真实存在的 buttons/bell1.wav（0.69s 单次铃响，RMS≈0.251；health=4 → 有效响度≈0.10），
+  //   spawnflags=48（静默起始+单次不循环）、pitch=100、radius=600；由到层输出 PlaySound 单次触发。
   doc.entity("ambient_generic", {
     targetname: `${elevName}_bell`,
     origin: `${r2(ex)} ${r2(ey)} ${r2(z3 + 64)}`,
-    message: "plats/elevbell1.wav", volume: "6", spawnflags: "1",
+    message: "buttons/bell1.wav", health: "4", radius: "600", pitch: "100", spawnflags: "48",
   });
   doc.entity("light", {
     parentname: elevName,
@@ -2445,9 +2449,12 @@ function buildMetroHub(c) {
       }, [[kx - 24, trgLo, cf + 10, kx + 24, trgHi, cf + 86]], "TOOLS/TOOLSTRIGGER", [
         ["OnStartTouch", `metro_keyrelay_${keyId}`, "Trigger", "", "0", "-1"],
       ], 0.04);
+      // 【R701】门禁卡拾取/解锁提示音：旧写法同样是缺失的 plats/elevbell1.wav + spawnflags="1" + 无效 volume；
+      //   改官方真实存在的 buttons/latchunlocked2.wav（0.47s 门锁解锁扣响，RMS≈0.119；health=6 → 有效响度≈0.071），
+      //   spawnflags=48（静默起始+单次不循环）、pitch=100、radius 沿用 420；由 metro_keyrelay OnTrigger 的 PlaySound 单次触发。
       doc.entity("ambient_generic", {
         targetname: `metro_keysnd_${keyId}`, origin: `${r2(kx)} ${r2(ky)} ${r2(kz + 6)}`,
-        message: "plats/elevbell1.wav", volume: "8", radius: "420", spawnflags: "1",
+        message: "buttons/latchunlocked2.wav", health: "6", radius: "420", pitch: "100", spawnflags: "48",
       });
       doc.entity("logic_relay", { targetname: `metro_keyrelay_${keyId}`, spawnflags: "0" }, [
         ["OnTrigger", `metro_keydoor_${keyId}`, "Unlock", "", "0", "-1"],

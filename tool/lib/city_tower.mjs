@@ -1501,12 +1501,17 @@ function buildElevator(doc, ctx) {
   }, [[wx(ecx - doorW / 2), wy(ecy + cabHalf - 14), wz(z0), wx(ecx + doorW / 2), wy(ecy + cabHalf - 2), wz(z0 + doorH)]],
     MAT.doorSteel, null, 0.04);
 
-  // 到层提示音（plats/elevbell1.wav），origin 在厢内；由到达输出（info_floor.OnReachedFloor / 电梯 OnReachedTop·Bottom）触发
+  // 【R701】到层提示音：原写法 message="plats/elevbell1.wav" 在游戏 left4dead2 与 dlc1/2/3 的 pak01 VPK
+  //   及 sound\plats 松文件里都不存在（无音源）；且 spawnflags="1"（EVERYWHERE，缺 START_SILENT=16｜
+  //   NOT_LOOPING=32）按本机 L4D2 源码 ambientgeneric.cpp 语义会开图即循环播放并置 m_fActive=true，
+  //   令到达时 PlaySound 输入被 if(!m_fActive) 守卫吞掉；volume 在源码里不是 ambient_generic 的键。
+  //   R701 改：官方真实存在的 buttons/bell1.wav（0.69s 单次铃响，RMS≈0.251；health=4 → 有效响度≈0.10），
+  //   spawnflags=48（静默起始+单次不循环）、pitch=100、radius=600（电梯井+候梯厅），由到达输出 PlaySound 单次触发。
   addEntity("ambient_generic", {
     targetname: `${en}_bell`,
     origin: `${wx(ecx)} ${wy(ecy)} ${wz(z0 + 64)}`,
-    message: "plats/elevbell1.wav",
-    volume: "6", spawnflags: "1",
+    message: "buttons/bell1.wav",
+    health: "4", radius: "600", pitch: "100", spawnflags: "48",
   });
 
   // 轿厢顶灯（parent 电梯，随轿厢升降；厢内无固定楼层灯，否则轿厢升到高处会留悬空光）

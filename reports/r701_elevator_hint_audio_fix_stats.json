@@ -1,0 +1,2264 @@
+{
+  "round": "R701",
+  "date": "2026-12-31",
+  "scope": "city/highrise/metro 9 maps non-holdout ambient_generic broken hint sfx fix: missing plats/elevbell1.wav + spawnflags=1 + dead volume -> buttons/bell1.wav / buttons/latchunlocked2.wav with spawnflags=48",
+  "git_numstat": {
+    "tool/lib/city_tower.mjs": {
+      "added": 8,
+      "deleted": 3
+    },
+    "tool/lib/metro.mjs": {
+      "added": 10,
+      "deleted": 3
+    }
+  },
+  "scan_before": {
+    "total_maps": 36,
+    "total_ambient_generic": 81,
+    "broken_playsound_ambient": 15,
+    "loop_ambient": 18
+  },
+  "spec": {
+    "city": {
+      "entities": {
+        "city_tower_elevator_bell": {
+          "message": "buttons/bell1.wav",
+          "health": "4",
+          "radius": "600"
+        }
+      }
+    },
+    "highrise": {
+      "entities": {
+        "city_tower_elevator_bell": {
+          "message": "buttons/bell1.wav",
+          "health": "4",
+          "radius": "600"
+        }
+      }
+    },
+    "metro": {
+      "entities": {
+        "metro_hub_elevator_bell": {
+          "message": "buttons/bell1.wav",
+          "health": "4",
+          "radius": "600"
+        },
+        "metro_keysnd_alley": {
+          "message": "buttons/latchunlocked2.wav",
+          "health": "6",
+          "radius": "420"
+        },
+        "metro_keysnd_control": {
+          "message": "buttons/latchunlocked2.wav",
+          "health": "6",
+          "radius": "420"
+        }
+      }
+    }
+  },
+  "study": {
+    "study_md_bytes": 45781,
+    "sources_json_bytes": 20075
+  },
+  "baseline": {
+    "rows": [
+      {
+        "campaign": "city",
+        "vpk_bytes": 475724157,
+        "vpk_sha256": "ea624594cef4180d54b0cb87b2bfc4db2b787352c682da4643f74a05337b9f81",
+        "copy_sha_match": true,
+        "entries": 151,
+        "maps": [
+          {
+            "map": "city_c1",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 66652632,
+            "sha256": "2b0278d6d1e2d309adc9a9c230b3b40394e2ec2782c295a4eb6dc61a50f49486"
+          },
+          {
+            "map": "city_c1",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 16239841,
+            "sha256": "567cb7576f32137c81486b02c844fd2cfedacae4dda12dfff95f95730b72f837"
+          },
+          {
+            "map": "city_c2",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 63045368,
+            "sha256": "e54de998278ec6671c096f63ae9ddf48afa1671db14f2975262cd81eb579059b"
+          },
+          {
+            "map": "city_c2",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 30892000,
+            "sha256": "eaafea78b5160886f4a58ab21252183691670b8790de7694ff4786220705a679"
+          },
+          {
+            "map": "city_c3",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 55033788,
+            "sha256": "b7b676f4211846592a618165c792c8a2e4a7561fe2866b449dfec8fcb2098f8f"
+          },
+          {
+            "map": "city_c3",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 20000448,
+            "sha256": "a5eccabecb6c1421cb558efda9792161388c1f981137de8b5cb04602d22e9fce"
+          }
+        ]
+      },
+      {
+        "campaign": "highrise",
+        "vpk_bytes": 475731126,
+        "vpk_sha256": "79b4ba03b20c6327e311f656b9aa562436a6da16b42252b7798f65f674214ab5",
+        "copy_sha_match": true,
+        "entries": 151,
+        "maps": [
+          {
+            "map": "highrise_c1",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 66654968,
+            "sha256": "5308cceec5807bead1f2a58d714305193a4f65536a2fe807c1ae6efa418a107d"
+          },
+          {
+            "map": "highrise_c1",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 16239831,
+            "sha256": "bcd8953e65572e05ab468c09288c142d2d610aa1a1b8b9d5a2df18f95be1bddf"
+          },
+          {
+            "map": "highrise_c2",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 63047692,
+            "sha256": "1f241a5010a70f4ee1423c5508fa7200510fff4950d45d25b7a64b32ea061f50"
+          },
+          {
+            "map": "highrise_c2",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 30891990,
+            "sha256": "76a66effac0b5513b39ac178b01430f9709eda613aad0a2eacc385c5860068e6"
+          },
+          {
+            "map": "highrise_c3",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 55036024,
+            "sha256": "95a8f5f9c601e6eb968d93d3a687c99a95b13bc5f2a97c76bdbc9c2b4d3f460f"
+          },
+          {
+            "map": "highrise_c3",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 20000473,
+            "sha256": "3ac8561f286aed7e71596aae74e3af15a98fa8b53e5758e34efa45188130e0ca"
+          }
+        ]
+      },
+      {
+        "campaign": "metro",
+        "vpk_bytes": 116191439,
+        "vpk_sha256": "b28b21a3240e1421ddf7cfcb32974a92341df4a2a52f7bd31218cf8f067443de",
+        "copy_sha_match": true,
+        "entries": 92,
+        "maps": [
+          {
+            "map": "metro_c1",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 16618478,
+            "sha256": "91ec68c6694a1581bea52e58e638d1d07ca6c0e0cf621df18b5178d126d455d2"
+          },
+          {
+            "map": "metro_c1",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 1419664,
+            "sha256": "1db86d2e92066c965ee940c617ee71e903fc98990e914a9e997ced1c94b30fad"
+          },
+          {
+            "map": "metro_c2",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 17162134,
+            "sha256": "b8221c71438b89876365f77a30eaeba3931cacac5d91bc927771f303cc64c5bb"
+          },
+          {
+            "map": "metro_c2",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 1364191,
+            "sha256": "fbd82d0220a6a103d86381a09cd2600921155f48160bc883fddedba1029fd9e1"
+          },
+          {
+            "map": "metro_c3",
+            "ext": "bsp",
+            "ok": true,
+            "bytes": 18113950,
+            "sha256": "aaccf71c5846a4aa9f8b6b0e1a28ba24d08ed60b06630a94419c35c4a9d0ee4a"
+          },
+          {
+            "map": "metro_c3",
+            "ext": "nav",
+            "ok": true,
+            "bytes": 1700412,
+            "sha256": "6076457d4815d6fe976607139924fd49eaf1bdd06b568e485c06fa59be8390c9"
+          }
+        ]
+      }
+    ],
+    "all_ok": true
+  },
+  "bake": {
+    "timestamp": "20261231_133011",
+    "maps": [
+      {
+        "map": "city_c1",
+        "prebake_bytes": 46809376,
+        "baked_bytes": 66652640,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 55.0,
+        "precheck_bad": [],
+        "hwnd": 6554968,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 166,
+        "console_has_error": false
+      },
+      {
+        "map": "city_c2",
+        "prebake_bytes": 43201844,
+        "baked_bytes": 63045376,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.9,
+        "precheck_bad": [],
+        "hwnd": 1050192,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 162,
+        "console_has_error": false
+      },
+      {
+        "map": "city_c3",
+        "prebake_bytes": 35190192,
+        "baked_bytes": 55033796,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "precheck_bad": [],
+        "hwnd": 723016,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 168,
+        "console_has_error": false
+      },
+      {
+        "map": "highrise_c1",
+        "prebake_bytes": 46811704,
+        "baked_bytes": 66654976,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 52.9,
+        "precheck_bad": [],
+        "hwnd": 1378356,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 170,
+        "console_has_error": false
+      },
+      {
+        "map": "highrise_c2",
+        "prebake_bytes": 43204160,
+        "baked_bytes": 63047700,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.9,
+        "precheck_bad": [],
+        "hwnd": 14485362,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 163,
+        "console_has_error": false
+      },
+      {
+        "map": "highrise_c3",
+        "prebake_bytes": 35192420,
+        "baked_bytes": 55036032,
+        "load_ok": true,
+        "f7_seen": true,
+        "sample_16_seen": true,
+        "bsp_grew": true,
+        "ok": true,
+        "error": "",
+        "seconds": 51.4,
+        "precheck_bad": [],
+        "hwnd": 919644,
+        "foreground_ok": true,
+        "input_f7": "keybd_event",
+        "input_f5": "keybd_event",
+        "prep_seen": true,
+        "bake_triggered_echo": true,
+        "console_lines": 169,
+        "console_has_error": false
+      }
+    ],
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13,
+    "all_ok": true
+  },
+  "pak_inject": {
+    "timestamp": "2026-12-31T13:36:18",
+    "note": "R701 metro 战役 3 图仅改 ambient_generic 实体键值（ENTITIES lump：metro_hub_elevator_bell、metro_keysnd_alley/control），复用同图基线完整 PAKFILE（含 DCT/cubemap），非 PAKFILE lump 逐项不变。",
+    "all_ok": true,
+    "rows": [
+      {
+        "map": "metro_c1",
+        "ok": true,
+        "issues": [],
+        "out_bytes": 16618550,
+        "out_sha256": "99ead20d6aa46c198a0e9082634abc93b4a41fefb10d85f8afa254919a2d3d46",
+        "pre_pak_bytes": 15125088,
+        "dct_bytes": 1493353,
+        "dct_present": true,
+        "dct_sha256": "9d74092d21efd0f49899abad576165ff6c4f366ebe830541ad6fb0d96efffb4a",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c1/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c1/c0_0_0.vtf",
+          "materials/maps/metro_c1/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c1/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c1/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c1/cubemapdefault.vtf",
+          "materials/maps/metro_c1/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "cubemap_asset_diffs": [
+          "materials/maps/metro_c1/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c1/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true,
+        "entities_blocks_base": 493,
+        "entities_blocks_new": 493,
+        "entities_only_base_count": 3,
+        "entities_only_new_count": 3,
+        "entities_diff_mech_only": true
+      },
+      {
+        "map": "metro_c2",
+        "ok": true,
+        "issues": [],
+        "out_bytes": 17162206,
+        "out_sha256": "a0a941464287c3ff55c0951faa269551dd77cb277877fa15b06bb1f2763305e5",
+        "pre_pak_bytes": 15668736,
+        "dct_bytes": 1493353,
+        "dct_present": true,
+        "dct_sha256": "e774f487588717f432c391fe7daea5382e77b06396c26c4051029d9d6101b352",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c2/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c2/c0_0_0.vtf",
+          "materials/maps/metro_c2/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c2/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c2/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c2/cubemapdefault.vtf",
+          "materials/maps/metro_c2/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "cubemap_asset_diffs": [
+          "materials/maps/metro_c2/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c2/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true,
+        "entities_blocks_base": 492,
+        "entities_blocks_new": 492,
+        "entities_only_base_count": 3,
+        "entities_only_new_count": 3,
+        "entities_diff_mech_only": true
+      },
+      {
+        "map": "metro_c3",
+        "ok": true,
+        "issues": [],
+        "out_bytes": 18114022,
+        "out_sha256": "df5237769475d1a2b496f45176ea536af30bd844b000281ce84204b26f7a763d",
+        "pre_pak_bytes": 16620496,
+        "dct_bytes": 1493422,
+        "dct_present": true,
+        "dct_sha256": "bc48853e2532f3447c582fc934842baa59a0ab0b997c258c68c88e590700b5c8",
+        "dct_bsp_refs": 2,
+        "pak_entries_after": [
+          "materials/maps/metro_c3/c0_0_0.hdr.vtf",
+          "materials/maps/metro_c3/c0_0_0.vtf",
+          "materials/maps/metro_c3/concrete/blend_concrete_01_wvt_patch.vmt",
+          "materials/maps/metro_c3/concrete/blend_sidewalk_01_wvt_patch.vmt",
+          "materials/maps/metro_c3/coord2map/roof_0_0_0.vmt",
+          "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c3/cubemapdefault.vtf",
+          "materials/maps/metro_c3/metal/metal_roof01_0_0_0.vmt",
+          "stringtable_dictionary.dct"
+        ],
+        "non_pak_lumps_identical": true,
+        "asset_count_verified": 8,
+        "cubemap_asset_diffs": [
+          "materials/maps/metro_c3/cubemapdefault.hdr.vtf",
+          "materials/maps/metro_c3/c0_0_0.hdr.vtf"
+        ],
+        "pak_sha256_matches_baseline": true,
+        "entities_blocks_base": 524,
+        "entities_blocks_new": 524,
+        "entities_only_base_count": 3,
+        "entities_only_new_count": 3,
+        "entities_diff_mech_only": true
+      }
+    ]
+  },
+  "nav_reuse": {
+    "timestamp": "2026-12-31T13:36:29",
+    "note": "R701 三套战役 9 图只改 ambient_generic 实体键值（塔楼/枢纽电梯到层铃 + 门禁卡提示音），r499 判定几何/NAV 相关实体全同；复用基线 NAV 并只对齐头 bspSize。",
+    "all_ok": true,
+    "rows": [
+      {
+        "map": "city_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 16239841,
+        "bsp_bytes": 66652640,
+        "nav_sha256_before": "567cb7576f32137c81486b02c844fd2cfedacae4dda12dfff95f95730b72f837",
+        "nav_sha256_after": "391a2716a3fdb4c92a689b319820811069ffc14eb10183b653b72189ee7bfe5c",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 66652632,
+        "bspSize_after": 66652640,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "city_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 30892000,
+        "bsp_bytes": 63045376,
+        "nav_sha256_before": "eaafea78b5160886f4a58ab21252183691670b8790de7694ff4786220705a679",
+        "nav_sha256_after": "e58701786e52728605d7c31ea599674dbbd247ce42181d2c1903d46849121e6a",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 63045368,
+        "bspSize_after": 63045376,
+        "diff_bytes": [
+          12,
+          13
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "city_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 20000448,
+        "bsp_bytes": 55033796,
+        "nav_sha256_before": "a5eccabecb6c1421cb558efda9792161388c1f981137de8b5cb04602d22e9fce",
+        "nav_sha256_after": "e46620e8a683fc400b5e76fb45f3de32c605e876c0a3fe5bdbcfbde1693ea2b5",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 55033788,
+        "bspSize_after": 55033796,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "highrise_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 16239831,
+        "bsp_bytes": 66654976,
+        "nav_sha256_before": "bcd8953e65572e05ab468c09288c142d2d610aa1a1b8b9d5a2df18f95be1bddf",
+        "nav_sha256_after": "ec77e9ad2434915f846e35ea1a750caf45e62e11106e61bd14d4ce05cc48461c",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 66654968,
+        "bspSize_after": 66654976,
+        "diff_bytes": [
+          12,
+          13
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "highrise_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 30891990,
+        "bsp_bytes": 63047700,
+        "nav_sha256_before": "76a66effac0b5513b39ac178b01430f9709eda613aad0a2eacc385c5860068e6",
+        "nav_sha256_after": "4b351deba893bb717244ad4baf0227eb7702e6419adbfd4b1e65e07877fb7909",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 63047692,
+        "bspSize_after": 63047700,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "highrise_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 20000473,
+        "bsp_bytes": 55036032,
+        "nav_sha256_before": "3ac8561f286aed7e71596aae74e3af15a98fa8b53e5758e34efa45188130e0ca",
+        "nav_sha256_after": "18e01e10e24e13c5091a093c8509c695e11aee314735ce616fef1d566e8dd68d",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 55036024,
+        "bspSize_after": 55036032,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c1",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1419664,
+        "bsp_bytes": 16618550,
+        "nav_sha256_before": "1db86d2e92066c965ee940c617ee71e903fc98990e914a9e997ced1c94b30fad",
+        "nav_sha256_after": "9031823af123125a919ad22c8e57d52fc72b5e3be0c381f97f57b2b416006952",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 16618478,
+        "bspSize_after": 16618550,
+        "diff_bytes": [
+          12,
+          13
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c2",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1364191,
+        "bsp_bytes": 17162206,
+        "nav_sha256_before": "fbd82d0220a6a103d86381a09cd2600921155f48160bc883fddedba1029fd9e1",
+        "nav_sha256_after": "96d994e8c1d5a83783cff873b77ccfbe0bb55e513f5c77e5d2889f5e83e1e2f2",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 17162134,
+        "bspSize_after": 17162206,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      },
+      {
+        "map": "metro_c3",
+        "issues": [],
+        "ok": true,
+        "nav_bytes": 1700412,
+        "bsp_bytes": 18114022,
+        "nav_sha256_before": "6076457d4815d6fe976607139924fd49eaf1bdd06b568e485c06fa59be8390c9",
+        "nav_sha256_after": "c3edab569ddbfda422f83a181b352771d2b5be754615962e3343bd6568909367",
+        "magic": "0xfeedface",
+        "version": 16,
+        "sub_version": 14,
+        "bspSize_before": 18113950,
+        "bspSize_after": 18114022,
+        "diff_bytes": [
+          12
+        ],
+        "verdict": "REUSE_NAV",
+        "disp_nondet_ignored": false,
+        "whole_nav_identical_except_bspsize": true
+      }
+    ]
+  },
+  "audit_static": {
+    "round": "R701",
+    "all_ok": true,
+    "maps_total": 9,
+    "spec": {
+      "city": {
+        "entities": {
+          "city_tower_elevator_bell": {
+            "message": "buttons/bell1.wav",
+            "health": "4",
+            "radius": "600"
+          }
+        }
+      },
+      "highrise": {
+        "entities": {
+          "city_tower_elevator_bell": {
+            "message": "buttons/bell1.wav",
+            "health": "4",
+            "radius": "600"
+          }
+        }
+      },
+      "metro": {
+        "entities": {
+          "metro_hub_elevator_bell": {
+            "message": "buttons/bell1.wav",
+            "health": "4",
+            "radius": "600"
+          },
+          "metro_keysnd_alley": {
+            "message": "buttons/latchunlocked2.wav",
+            "health": "6",
+            "radius": "420"
+          },
+          "metro_keysnd_control": {
+            "message": "buttons/latchunlocked2.wav",
+            "health": "6",
+            "radius": "420"
+          }
+        }
+      }
+    },
+    "old_msg_forbidden": "plats/elevbell1.wav",
+    "wavs": [
+      "buttons/bell1.wav",
+      "buttons/latchunlocked2.wav"
+    ],
+    "rows": [
+      {
+        "campaign": "city",
+        "map": "city_c1",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 736,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 1200 524",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "44215"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 66652640,
+        "nav_bytes": 16239841,
+        "pak_entries": 166,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/city_c1.bsp": true,
+          "maps/city_c1.nav": true
+        }
+      },
+      {
+        "campaign": "city",
+        "map": "city_c2",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 609,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 1200 584",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "42130"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 63045376,
+        "nav_bytes": 30892000,
+        "pak_entries": 165,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/city_c2.bsp": true,
+          "maps/city_c2.nav": true
+        }
+      },
+      {
+        "campaign": "city",
+        "map": "city_c3",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 760,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 800 567",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "49230"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 55033796,
+        "nav_bytes": 20000448,
+        "pak_entries": 160,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/city_c3.bsp": true,
+          "maps/city_c3.nav": true
+        }
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c1",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 736,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 1200 524",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "44215"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 66654976,
+        "nav_bytes": 16239831,
+        "pak_entries": 166,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/highrise_c1.bsp": true,
+          "maps/highrise_c1.nav": true
+        }
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c2",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 609,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 1200 584",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "42130"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 63047700,
+        "nav_bytes": 30891990,
+        "pak_entries": 165,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/highrise_c2.bsp": true,
+          "maps/highrise_c2.nav": true
+        }
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c3",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 760,
+        "diff_only_base": [
+          "city_tower_elevator_bell"
+        ],
+        "diff_only_new": [
+          "city_tower_elevator_bell"
+        ],
+        "target_entities": {
+          "city_tower_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "-1200 800 567",
+            "targetname": "city_tower_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "49230"
+          }
+        },
+        "ambient_generic_total": 3,
+        "other_ambient_generic": [
+          {
+            "targetname": "city_mech_alarm",
+            "message": "ambient/alarms/perimeter_alarm.wav",
+            "spawnflags": "48",
+            "health": "5"
+          },
+          {
+            "targetname": "city_mech_bell",
+            "message": "ambient/atmosphere/arena_lights_on_01.wav",
+            "spawnflags": "48",
+            "health": "4"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          }
+        },
+        "bsp_bytes": 55036032,
+        "nav_bytes": 20000473,
+        "pak_entries": 160,
+        "pak_has_dct": true,
+        "vpk_total_entries": 151,
+        "vpk_base_total_entries": 151,
+        "vpk_map_ok": {
+          "maps/highrise_c3.bsp": true,
+          "maps/highrise_c3.nav": true
+        }
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c1",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 493,
+        "diff_only_base": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "diff_only_new": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "target_entities": {
+          "metro_hub_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "1563.03 1414.56 -660",
+            "targetname": "metro_hub_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "20504"
+          },
+          "metro_keysnd_alley": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "383.03 2057.56 -662.5",
+            "targetname": "metro_keysnd_alley",
+            "classname": "ambient_generic",
+            "hammerid": "20533"
+          },
+          "metro_keysnd_control": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "383.03 1451.56 -662.5",
+            "targetname": "metro_keysnd_control",
+            "classname": "ambient_generic",
+            "hammerid": "20564"
+          }
+        },
+        "ambient_generic_total": 8,
+        "other_ambient_generic": [
+          {
+            "targetname": "metro_mech_alarm",
+            "message": "ambient/energy/zap1.wav",
+            "spawnflags": "48",
+            "health": "3"
+          },
+          {
+            "targetname": "metro_mech_bell",
+            "message": "level/generator_stop.wav",
+            "spawnflags": "48",
+            "health": "4"
+          },
+          {
+            "targetname": "metro_tunnel_amb_1",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_2",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_3",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          },
+          "buttons/latchunlocked2.wav": {
+            "bytes": 5306,
+            "sha256": "65ce91ec2010b9d5bbec251b843985244726b2c1893d8040b7cbf7dc07de1694"
+          }
+        },
+        "bsp_bytes": 16618550,
+        "nav_bytes": 1419664,
+        "pak_entries": 9,
+        "pak_has_dct": true,
+        "vpk_total_entries": 92,
+        "vpk_base_total_entries": 92,
+        "vpk_map_ok": {
+          "maps/metro_c1.bsp": true,
+          "maps/metro_c1.nav": true
+        }
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c2",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 492,
+        "diff_only_base": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "diff_only_new": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "target_entities": {
+          "metro_hub_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "949.96 1549.43 -660",
+            "targetname": "metro_hub_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "20492"
+          },
+          "metro_keysnd_alley": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "-256.04 2206.43 -662.5",
+            "targetname": "metro_keysnd_alley",
+            "classname": "ambient_generic",
+            "hammerid": "20521"
+          },
+          "metro_keysnd_control": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "-256.04 1600.43 -662.5",
+            "targetname": "metro_keysnd_control",
+            "classname": "ambient_generic",
+            "hammerid": "20552"
+          }
+        },
+        "ambient_generic_total": 8,
+        "other_ambient_generic": [
+          {
+            "targetname": "metro_mech_alarm",
+            "message": "ambient/energy/zap1.wav",
+            "spawnflags": "48",
+            "health": "3"
+          },
+          {
+            "targetname": "metro_mech_bell",
+            "message": "level/generator_stop.wav",
+            "spawnflags": "48",
+            "health": "4"
+          },
+          {
+            "targetname": "metro_tunnel_amb_1",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_2",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_3",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          },
+          "buttons/latchunlocked2.wav": {
+            "bytes": 5306,
+            "sha256": "65ce91ec2010b9d5bbec251b843985244726b2c1893d8040b7cbf7dc07de1694"
+          }
+        },
+        "bsp_bytes": 17162206,
+        "nav_bytes": 1364191,
+        "pak_entries": 9,
+        "pak_has_dct": true,
+        "vpk_total_entries": 92,
+        "vpk_base_total_entries": 92,
+        "vpk_map_ok": {
+          "maps/metro_c2.bsp": true,
+          "maps/metro_c2.nav": true
+        }
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c3",
+        "ok": true,
+        "issues": [],
+        "entity_blocks": 524,
+        "diff_only_base": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "diff_only_new": [
+          "metro_hub_elevator_bell",
+          "metro_keysnd_alley",
+          "metro_keysnd_control"
+        ],
+        "target_entities": {
+          "metro_hub_elevator_bell": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "600",
+            "health": "4",
+            "message": "buttons/bell1.wav",
+            "origin": "2648.18 -163.66 -660",
+            "targetname": "metro_hub_elevator_bell",
+            "classname": "ambient_generic",
+            "hammerid": "20754"
+          },
+          "metro_keysnd_alley": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "1417.18 506.34 -662.5",
+            "targetname": "metro_keysnd_alley",
+            "classname": "ambient_generic",
+            "hammerid": "20783"
+          },
+          "metro_keysnd_control": {
+            "spawnflags": "48",
+            "pitch": "100",
+            "radius": "420",
+            "health": "6",
+            "message": "buttons/latchunlocked2.wav",
+            "origin": "1417.18 -99.66 -662.5",
+            "targetname": "metro_keysnd_control",
+            "classname": "ambient_generic",
+            "hammerid": "20814"
+          }
+        },
+        "ambient_generic_total": 8,
+        "other_ambient_generic": [
+          {
+            "targetname": "metro_mech_alarm",
+            "message": "ambient/energy/zap1.wav",
+            "spawnflags": "48",
+            "health": "3"
+          },
+          {
+            "targetname": "metro_mech_bell",
+            "message": "level/generator_stop.wav",
+            "spawnflags": "48",
+            "health": "4"
+          },
+          {
+            "targetname": "metro_tunnel_amb_1",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_2",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          },
+          {
+            "targetname": "metro_tunnel_amb_3",
+            "message": "ambient/Ambience/crucial_UnderGroundRumbleTone_loop.wav",
+            "spawnflags": "0",
+            "health": "6"
+          }
+        ],
+        "wav_check": {
+          "buttons/bell1.wav": {
+            "bytes": 15406,
+            "sha256": "64dceec45b7d687df5071750f7c029fa65ee9fe72d005c2dce97dd49980c16c3"
+          },
+          "buttons/latchunlocked2.wav": {
+            "bytes": 5306,
+            "sha256": "65ce91ec2010b9d5bbec251b843985244726b2c1893d8040b7cbf7dc07de1694"
+          }
+        },
+        "bsp_bytes": 18114022,
+        "nav_bytes": 1700412,
+        "pak_entries": 9,
+        "pak_has_dct": true,
+        "vpk_total_entries": 92,
+        "vpk_base_total_entries": 92,
+        "vpk_map_ok": {
+          "maps/metro_c3.bsp": true,
+          "maps/metro_c3.nav": true
+        }
+      }
+    ]
+  },
+  "repack": {
+    "packages": {
+      "city": {
+        "type": "city",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\baseline_final\\city_campaign.vpk",
+          "bytes": 475724157,
+          "sha256": "ea624594cef4180d54b0cb87b2bfc4db2b787352c682da4643f74a05337b9f81",
+          "entries": 151
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\city\\city_campaign.vpk",
+          "bytes": 475724181,
+          "sha256": "32f20eeceed7d2ed6f9087e52303167be33eca76a19a407f1be53f9257e88a9b",
+          "entries": 151
+        },
+        "extracted": 145,
+        "replaced": [
+          "maps/city_c1.bsp",
+          "maps/city_c1.nav",
+          "maps/city_c2.bsp",
+          "maps/city_c2.nav",
+          "maps/city_c3.bsp",
+          "maps/city_c3.nav"
+        ],
+        "unchanged_entries_checked": 145,
+        "map_entries": [
+          {
+            "name": "maps/city_c3.nav",
+            "len": 20000448,
+            "crc": 418236186
+          },
+          {
+            "name": "maps/city_c2.nav",
+            "len": 30892000,
+            "crc": 3769004319
+          },
+          {
+            "name": "maps/city_c1.nav",
+            "len": 16239841,
+            "crc": 1094236192
+          },
+          {
+            "name": "maps/city_c3.bsp",
+            "len": 55033796,
+            "crc": 2776138561
+          },
+          {
+            "name": "maps/city_c2.bsp",
+            "len": 63045376,
+            "crc": 780398737
+          },
+          {
+            "name": "maps/city_c1.bsp",
+            "len": 66652640,
+            "crc": 600061234
+          }
+        ],
+        "issues": [],
+        "ok": true
+      },
+      "highrise": {
+        "type": "highrise",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\baseline_final\\highrise_campaign.vpk",
+          "bytes": 475731126,
+          "sha256": "79b4ba03b20c6327e311f656b9aa562436a6da16b42252b7798f65f674214ab5",
+          "entries": 151
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\highrise\\highrise_campaign.vpk",
+          "bytes": 475731150,
+          "sha256": "a05602b89d17a710295349875fce961e9138c6a707d5a0a9304505c0e555cce1",
+          "entries": 151
+        },
+        "extracted": 145,
+        "replaced": [
+          "maps/highrise_c1.bsp",
+          "maps/highrise_c1.nav",
+          "maps/highrise_c2.bsp",
+          "maps/highrise_c2.nav",
+          "maps/highrise_c3.bsp",
+          "maps/highrise_c3.nav"
+        ],
+        "unchanged_entries_checked": 145,
+        "map_entries": [
+          {
+            "name": "maps/highrise_c3.nav",
+            "len": 20000473,
+            "crc": 4272001120
+          },
+          {
+            "name": "maps/highrise_c2.nav",
+            "len": 30891990,
+            "crc": 4117127413
+          },
+          {
+            "name": "maps/highrise_c1.nav",
+            "len": 16239831,
+            "crc": 936731984
+          },
+          {
+            "name": "maps/highrise_c3.bsp",
+            "len": 55036032,
+            "crc": 2224215267
+          },
+          {
+            "name": "maps/highrise_c2.bsp",
+            "len": 63047700,
+            "crc": 2762712622
+          },
+          {
+            "name": "maps/highrise_c1.bsp",
+            "len": 66654976,
+            "crc": 3064545652
+          }
+        ],
+        "issues": [],
+        "ok": true
+      },
+      "metro": {
+        "type": "metro",
+        "old_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\baseline_final\\metro_campaign.vpk",
+          "bytes": 116191439,
+          "sha256": "b28b21a3240e1421ddf7cfcb32974a92341df4a2a52f7bd31218cf8f067443de",
+          "entries": 92
+        },
+        "new_vpk": {
+          "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\metro\\metro_campaign.vpk",
+          "bytes": 116191655,
+          "sha256": "21626710fc5c6cebcca24170cf2bd610db9582c332286b2b0302f1fc701f1684",
+          "entries": 92
+        },
+        "extracted": 86,
+        "replaced": [
+          "maps/metro_c1.bsp",
+          "maps/metro_c1.nav",
+          "maps/metro_c2.bsp",
+          "maps/metro_c2.nav",
+          "maps/metro_c3.bsp",
+          "maps/metro_c3.nav"
+        ],
+        "unchanged_entries_checked": 86,
+        "map_entries": [
+          {
+            "name": "maps/metro_c3.nav",
+            "len": 1700412,
+            "crc": 2294590733
+          },
+          {
+            "name": "maps/metro_c2.nav",
+            "len": 1364191,
+            "crc": 3524561422
+          },
+          {
+            "name": "maps/metro_c1.nav",
+            "len": 1419664,
+            "crc": 1946963899
+          },
+          {
+            "name": "maps/metro_c3.bsp",
+            "len": 18114022,
+            "crc": 2079949669
+          },
+          {
+            "name": "maps/metro_c2.bsp",
+            "len": 17162206,
+            "crc": 3909890532
+          },
+          {
+            "name": "maps/metro_c1.bsp",
+            "len": 16618550,
+            "crc": 1431926571
+          }
+        ],
+        "issues": [],
+        "ok": true
+      }
+    },
+    "all_ok": true,
+    "timestamp": "2026-12-31T05:36:54.265Z"
+  },
+  "console_retest": {
+    "timestamp": "20261231_133709",
+    "vpk_sources": [
+      {
+        "campaign": "city",
+        "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\city\\city_campaign.vpk",
+        "bytes": 475724181
+      },
+      {
+        "campaign": "highrise",
+        "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\highrise\\highrise_campaign.vpk",
+        "bytes": 475731150
+      },
+      {
+        "campaign": "metro",
+        "path": "D:\\L4D2_Work\\_r701_work\\out_r701\\metro\\metro_campaign.vpk",
+        "bytes": 116191655
+      }
+    ],
+    "maps": [
+      {
+        "campaign": "city",
+        "map": "city_c1",
+        "started": "2026-12-31T13:37:10",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "city_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\city_c1_r701.png",
+          "bytes": 1923602,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_city_c1_r701.log",
+        "console_lines": 86,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 40.1
+      },
+      {
+        "campaign": "city",
+        "map": "city_c2",
+        "started": "2026-12-31T13:37:50",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "city_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\city_c2_r701.png",
+          "bytes": 2061819,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_city_c2_r701.log",
+        "console_lines": 84,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 36.1
+      },
+      {
+        "campaign": "city",
+        "map": "city_c3",
+        "started": "2026-12-31T13:38:26",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "city_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\city_c3_r701.png",
+          "bytes": 1956053,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_city_c3_r701.log",
+        "console_lines": 87,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 36.3
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c1",
+        "started": "2026-12-31T13:39:03",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "highrise_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\highrise_c1_r701.png",
+          "bytes": 1922721,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_highrise_c1_r701.log",
+        "console_lines": 86,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 36.1
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c2",
+        "started": "2026-12-31T13:39:39",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "highrise_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\highrise_c2_r701.png",
+          "bytes": 2062434,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_highrise_c2_r701.log",
+        "console_lines": 84,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 36.2
+      },
+      {
+        "campaign": "highrise",
+        "map": "highrise_c3",
+        "started": "2026-12-31T13:40:15",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "highrise_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\highrise_c3_r701.png",
+          "bytes": 1956293,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_highrise_c3_r701.log",
+        "console_lines": 87,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 36.4
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c1",
+        "started": "2026-12-31T13:40:51",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c1",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\metro_c1_r701.png",
+          "bytes": 1693043,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_metro_c1_r701.log",
+        "console_lines": 93,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.1
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c2",
+        "started": "2026-12-31T13:41:24",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c2",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\metro_c2_r701.png",
+          "bytes": 1694014,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_metro_c2_r701.log",
+        "console_lines": 86,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.3
+      },
+      {
+        "campaign": "metro",
+        "map": "metro_c3",
+        "started": "2026-12-31T13:41:58",
+        "cmd": [
+          "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2.exe",
+          "-insecure",
+          "+sv_lan",
+          "1",
+          "-console",
+          "-game",
+          "left4dead2",
+          "-windowed",
+          "-w",
+          "1280",
+          "-h",
+          "720",
+          "-noborder",
+          "-novid",
+          "-condebug",
+          "-nopause",
+          "-nocef",
+          "-nogameoverlay",
+          "+sv_cheats",
+          "1",
+          "+map",
+          "metro_c3",
+          "coop"
+        ],
+        "load_ok": true,
+        "precheck_ok": true,
+        "console_bad": [],
+        "missing_hiding_spot": 0,
+        "corrupt_navigation": 0,
+        "shot": {
+          "ok": true,
+          "path": "D:\\L4D2_Work\\_r701_work\\shots\\console_r701\\metro_c3_r701.png",
+          "bytes": 1750540,
+          "attempt": 1
+        },
+        "error": "",
+        "alive_after": true,
+        "wait_before_shot_sec": 18.0,
+        "missing_hiding_spot_after": 0,
+        "corrupt_navigation_after": 0,
+        "console_bad_after": [],
+        "postcheck_ok": true,
+        "console_log": "D:\\L4D2_Work\\_r701_work\\logs\\console_metro_c3_r701.log",
+        "console_lines": 90,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 33.0
+      }
+    ],
+    "all_pass": true,
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13
+  },
+  "final_update": {
+    "updated": {
+      "city": {
+        "bytes": 475724181,
+        "sha256": "32f20eeceed7d2ed6f9087e52303167be33eca76a19a407f1be53f9257e88a9b",
+        "old_bytes": 475724157,
+        "old_sha256": "ea624594cef4180d54b0cb87b2bfc4db2b787352c682da4643f74a05337b9f81",
+        "entries": 151,
+        "old_entries": 151,
+        "unchanged_entries": 145
+      },
+      "highrise": {
+        "bytes": 475731150,
+        "sha256": "a05602b89d17a710295349875fce961e9138c6a707d5a0a9304505c0e555cce1",
+        "old_bytes": 475731126,
+        "old_sha256": "79b4ba03b20c6327e311f656b9aa562436a6da16b42252b7798f65f674214ab5",
+        "entries": 151,
+        "old_entries": 151,
+        "unchanged_entries": 145
+      },
+      "metro": {
+        "bytes": 116191655,
+        "sha256": "21626710fc5c6cebcca24170cf2bd610db9582c332286b2b0302f1fc701f1684",
+        "old_bytes": 116191439,
+        "old_sha256": "b28b21a3240e1421ddf7cfcb32974a92341df4a2a52f7bd31218cf8f067443de",
+        "entries": 92,
+        "old_entries": 92,
+        "unchanged_entries": 86
+      }
+    },
+    "final_packages_files": [
+      "README.md",
+      "SHA256SUMS.txt",
+      "bridge_campaign.vpk",
+      "city_campaign.vpk",
+      "cruise_campaign.vpk",
+      "highrise_campaign.vpk",
+      "island_campaign.vpk",
+      "maze_campaign.vpk",
+      "metro_campaign.vpk",
+      "skyisle_campaign.vpk",
+      "wheat_campaign.vpk"
+    ],
+    "stats": {
+      "audit_maps_ok": 9,
+      "console_pass": 9,
+      "console_residual": [],
+      "nav_reuse": 9,
+      "pak_inject_ok": 3,
+      "bake_ok": 6,
+      "spec": {
+        "city": {
+          "entities": {
+            "city_tower_elevator_bell": {
+              "message": "buttons/bell1.wav",
+              "health": "4",
+              "radius": "600"
+            }
+          }
+        },
+        "highrise": {
+          "entities": {
+            "city_tower_elevator_bell": {
+              "message": "buttons/bell1.wav",
+              "health": "4",
+              "radius": "600"
+            }
+          }
+        },
+        "metro": {
+          "entities": {
+            "metro_hub_elevator_bell": {
+              "message": "buttons/bell1.wav",
+              "health": "4",
+              "radius": "600"
+            },
+            "metro_keysnd_alley": {
+              "message": "buttons/latchunlocked2.wav",
+              "health": "6",
+              "radius": "420"
+            },
+            "metro_keysnd_control": {
+              "message": "buttons/latchunlocked2.wav",
+              "health": "6",
+              "radius": "420"
+            }
+          }
+        }
+      },
+      "bsp_bytes": {
+        "city": {
+          "city_c1": 66652640,
+          "city_c2": 63045376,
+          "city_c3": 55033796
+        },
+        "highrise": {
+          "highrise_c1": 66654976,
+          "highrise_c2": 63047700,
+          "highrise_c3": 55036032
+        },
+        "metro": {
+          "metro_c1": 16618550,
+          "metro_c2": 17162206,
+          "metro_c3": 18114022
+        }
+      },
+      "console_maps": {
+        "city_c1": {
+          "seconds": 40.1,
+          "shot_ok": true
+        },
+        "city_c2": {
+          "seconds": 36.1,
+          "shot_ok": true
+        },
+        "city_c3": {
+          "seconds": 36.3,
+          "shot_ok": true
+        },
+        "highrise_c1": {
+          "seconds": 36.1,
+          "shot_ok": true
+        },
+        "highrise_c2": {
+          "seconds": 36.2,
+          "shot_ok": true
+        },
+        "highrise_c3": {
+          "seconds": 36.4,
+          "shot_ok": true
+        },
+        "metro_c1": {
+          "seconds": 33.1,
+          "shot_ok": true
+        },
+        "metro_c2": {
+          "seconds": 33.3,
+          "shot_ok": true
+        },
+        "metro_c3": {
+          "seconds": 33.0,
+          "shot_ok": true
+        }
+      }
+    },
+    "nine_packages_verified": {
+      "metro_campaign.vpk": {
+        "bytes": 116191655,
+        "expected": "21626710fc5c6cebcca24170cf2bd610db9582c332286b2b0302f1fc701f1684",
+        "actual": "21626710fc5c6cebcca24170cf2bd610db9582c332286b2b0302f1fc701f1684",
+        "ok": true
+      },
+      "city_campaign.vpk": {
+        "bytes": 475724181,
+        "expected": "32f20eeceed7d2ed6f9087e52303167be33eca76a19a407f1be53f9257e88a9b",
+        "actual": "32f20eeceed7d2ed6f9087e52303167be33eca76a19a407f1be53f9257e88a9b",
+        "ok": true
+      },
+      "maze_campaign.vpk": {
+        "bytes": 106221203,
+        "expected": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "actual": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "ok": true
+      },
+      "skyisle_campaign.vpk": {
+        "bytes": 27801595,
+        "expected": "b748c2ae720842df6affaa55961651d45e529231325ad2fa405fe606b293d438",
+        "actual": "b748c2ae720842df6affaa55961651d45e529231325ad2fa405fe606b293d438",
+        "ok": true
+      },
+      "cruise_campaign.vpk": {
+        "bytes": 41849067,
+        "expected": "3fc9d7291f4963f3e6f2867a87d0e4d670f5b906e3baca0c5066f1e13241e5c6",
+        "actual": "3fc9d7291f4963f3e6f2867a87d0e4d670f5b906e3baca0c5066f1e13241e5c6",
+        "ok": true
+      },
+      "bridge_campaign.vpk": {
+        "bytes": 52152043,
+        "expected": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+        "actual": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+        "ok": true
+      },
+      "island_campaign.vpk": {
+        "bytes": 232530313,
+        "expected": "ad0e37a9d2a32c19bdf205b0340ec2e7847f902c941cb9608ae2f79c16219121",
+        "actual": "ad0e37a9d2a32c19bdf205b0340ec2e7847f902c941cb9608ae2f79c16219121",
+        "ok": true
+      },
+      "highrise_campaign.vpk": {
+        "bytes": 475731150,
+        "expected": "a05602b89d17a710295349875fce961e9138c6a707d5a0a9304505c0e555cce1",
+        "actual": "a05602b89d17a710295349875fce961e9138c6a707d5a0a9304505c0e555cce1",
+        "ok": true
+      },
+      "wheat_campaign.vpk": {
+        "bytes": 203382304,
+        "expected": "86abe253913df85fc864b1c62660c24202f59da52869005f7fa86346d626549b",
+        "actual": "86abe253913df85fc864b1c62660c24202f59da52869005f7fa86346d626549b",
+        "ok": true
+      }
+    }
+  }
+}
