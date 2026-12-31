@@ -1,0 +1,420 @@
+{
+ "report": "D:\\L4D2_Work\\_r717_study\\study.md",
+ "generated_at": "2027-01-01T06:32:00+08:00",
+ "scope": "R717 只读学习线：bridge_c1/c2/c3 与 maze_c1/c2/c3 落地官方 prop_health_cabinet 的落位/朝向/HealthCount/NAV(SPAWN_FINALE/CHECKPOINT) 可行方案；核对本机 L4D2 源码、现行生成器 R717 候选快照、final_packages 正式包与 NAV 现状。未启动游戏、未编译、未改 repo/autopilot/final_packages/地图文件，仅写 _r717_study。",
+ "sources": [
+  {
+   "id": "S0",
+   "type": "prior_study",
+   "path": "D:\\L4D2_Work\\_r713_study\\study.md",
+   "bytes": 31852,
+   "sha256": "ac2512c88280ae9e7b2424a62da314c4b387b0180a79a1674c75d5fa9e79baf0",
+   "mtime": "2027-01-01 04:28:04",
+   "used_for": "落位规范 v1（候选并集口径、HC 口径、验收断言、CHECKPOINT/FINALE 结论）",
+   "key_sections": "§2 源码语义与 §5 落位规范 v1、验收"
+  },
+  {
+   "id": "S1",
+   "type": "prior_study",
+   "path": "D:\\L4D2_Work\\_r714_study\\study.md",
+   "bytes": 29217,
+   "sha256": "6deced2e82cbb08f977100f0b6155d8167b16160db7523625584794704f1e5bc",
+   "mtime": "2027-01-01 04:46:40",
+   "used_for": "上一轮 cruise 落位经验：引擎 GetNearestNavArea 选区和冗余补丁、HC=2 防膨胀、模型 hull 数据来源",
+   "key_sections": "落位/NAV 补丁章节"
+  },
+  {
+   "id": "S2",
+   "type": "prior_study",
+   "path": "D:\\L4D2_Work\\_r702_study\\study.md",
+   "bytes": 38221,
+   "sha256": "73c9f5f55b96641f8aa5dbdcd9c02bed40e55e9b70b9954cf1d7f5dd950c7e43",
+   "mtime": "2026-12-31 14:10:35",
+   "used_for": "prop_health_cabinet 源码语义与官方 16 柜 HealthCount 分布基线"
+  },
+  {
+   "id": "S3",
+   "type": "final_package",
+   "path": "D:\\L4D2_Work\\final_packages\\bridge_campaign.vpk",
+   "bytes": 52152043,
+   "sha256": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+   "mtime": "2026-12-31 11:39:36",
+   "used_for": "bridge 正式包真源（BSP ENTITIES/NAV）；与 out_r699 逐字节一致",
+   "entries": {
+    "bridge_c1": {
+     "bsp_bytes": 4747455,
+     "bsp_sha256": "14b589f58360b4f066dc5ab8ea001363b4046ec50f2c95b23c96f9dc99b7195c",
+     "nav_bytes": 51483,
+     "nav_sha256": "8f69719cd0e3b6d694c68236cb255c90e748d145042f7afc68257a5688df010b"
+    },
+    "bridge_c2": {
+     "bsp_bytes": 6046427,
+     "bsp_sha256": "80ab7a2a7b5b30234bd7a4b1d8a5b53ef44333de8f46816ca7de07cd316128c1",
+     "nav_bytes": 368330,
+     "nav_sha256": "239444df086acd666866fe9090efa6e06ca031e832681fe91b5daf8b4bdc5839"
+    },
+    "bridge_c3": {
+     "bsp_bytes": 4232867,
+     "bsp_sha256": "21c7a42d8753c34fa9508894d967dec44db2c4922e0f6c5f8bab2841c7069a39",
+     "nav_bytes": 72423,
+     "nav_sha256": "b3bcba9ee2744dcfd937f42fe575dd383777f7c97a237217f16434966b504f6a"
+    }
+   }
+  },
+  {
+   "id": "S4",
+   "type": "final_package",
+   "path": "D:\\L4D2_Work\\final_packages\\maze_campaign.vpk",
+   "bytes": 106221203,
+   "sha256": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+   "mtime": "2026-12-30 21:15:20",
+   "used_for": "maze 正式包真源；与 out_r695 逐字节一致",
+   "entries": {
+    "maze_c1": {
+     "bsp_bytes": 23065207,
+     "bsp_sha256": "511596a0f697375efafb44f2811c33fd1ddf759b8f774dec0e3ec6f3846f6804",
+     "nav_bytes": 290327,
+     "nav_sha256": "41133c9de7abcdd554fd34c4006ac7d4a20b92c84165b8fdfa270d729fe97183"
+    },
+    "maze_c2": {
+     "bsp_bytes": 18804360,
+     "bsp_sha256": "77a891f37774d2a7f452d2075f9b5bfc81c76dce701ac7fc751e46cb12d59300",
+     "nav_bytes": 433876,
+     "nav_sha256": "b5903c7af177a4a4cb36fcc13333cf248bd1cf006dd9adaafea8e5fe241d9fac"
+    },
+    "maze_c3": {
+     "bsp_bytes": 28463211,
+     "bsp_sha256": "389d3dd4e60b2795b4562174a13e88ba8fa358f225776133b7a4179847345dd0",
+     "nav_bytes": 205399,
+     "nav_sha256": "159ad5b3b3365d15c6094fcb390ebbb47b73ccc2df76eb79fa1711b44777e7e5"
+    }
+   }
+  },
+  {
+   "id": "S5",
+   "type": "vmf_nav_bsp_baseline",
+   "used_for": "六图基线 VMF/BSP/NAV（R717 前构建，几何核验与 NAV 区 id 推导输入）",
+   "files": [
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c1.vmf",
+     "bytes": 557848,
+     "sha256": "dac388d454ddecc3cf482bda2e33d981f84ed55ea64dfa0c0cd104cfd9c63261",
+     "mtime": "2026-12-31 11:38:58"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c2.vmf",
+     "bytes": 701599,
+     "sha256": "a5fb619f13de8d0b4a0d9c74d5c0bf5b1b422f044e2eb581443842004b64a7bc",
+     "mtime": "2026-12-31 11:39:03"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c3.vmf",
+     "bytes": 480325,
+     "sha256": "87c0907794765f019886b65019c7eaa501ff256868e30436ed9a7e41707b9890",
+     "mtime": "2026-12-31 11:39:11"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c1.nav",
+     "bytes": 51483,
+     "sha256": "8f69719cd0e3b6d694c68236cb255c90e748d145042f7afc68257a5688df010b",
+     "mtime": "2026-12-31 11:39:24"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c2.nav",
+     "bytes": 368330,
+     "sha256": "239444df086acd666866fe9090efa6e06ca031e832681fe91b5daf8b4bdc5839",
+     "mtime": "2026-12-31 11:39:24"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c3.nav",
+     "bytes": 72423,
+     "sha256": "b3bcba9ee2744dcfd937f42fe575dd383777f7c97a237217f16434966b504f6a",
+     "mtime": "2026-12-31 11:39:24"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c1.bsp",
+     "bytes": 4747455,
+     "sha256": "14b589f58360b4f066dc5ab8ea001363b4046ec50f2c95b23c96f9dc99b7195c",
+     "mtime": "2026-12-31 11:39:19"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c2.bsp",
+     "bytes": 6046427,
+     "sha256": "80ab7a2a7b5b30234bd7a4b1d8a5b53ef44333de8f46816ca7de07cd316128c1",
+     "mtime": "2026-12-31 11:39:19"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r699_work\\out_r699\\bridge\\bridge_c3.bsp",
+     "bytes": 4232867,
+     "sha256": "21c7a42d8753c34fa9508894d967dec44db2c4922e0f6c5f8bab2841c7069a39",
+     "mtime": "2026-12-31 11:39:19"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c1.vmf",
+     "bytes": 2151054,
+     "sha256": "4e6817eee5abbf8fe5ef30ebfa8b2101e097f5f1c4511f3a3959ae0b3d83b616",
+     "mtime": "2026-12-30 20:51:27"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c2.vmf",
+     "bytes": 2942426,
+     "sha256": "daf8812561e292793bab316b6a8a1e07c99a8bc6ad63657d1f880d4b47b00465",
+     "mtime": "2026-12-30 20:51:46"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c3.vmf",
+     "bytes": 4923960,
+     "sha256": "3641a36f2e580fa3b329d56c04e07161900e172db69f8606f104a041b59ae44a",
+     "mtime": "2026-12-30 20:52:00"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c1.nav",
+     "bytes": 290327,
+     "sha256": "41133c9de7abcdd554fd34c4006ac7d4a20b92c84165b8fdfa270d729fe97183",
+     "mtime": "2026-12-30 21:07:05"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c2.nav",
+     "bytes": 433876,
+     "sha256": "b5903c7af177a4a4cb36fcc13333cf248bd1cf006dd9adaafea8e5fe241d9fac",
+     "mtime": "2026-12-30 21:12:03"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c3.nav",
+     "bytes": 205399,
+     "sha256": "159ad5b3b3365d15c6094fcb390ebbb47b73ccc2df76eb79fa1711b44777e7e5",
+     "mtime": "2026-12-30 21:14:51"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c1.bsp",
+     "bytes": 23065207,
+     "sha256": "511596a0f697375efafb44f2811c33fd1ddf759b8f774dec0e3ec6f3846f6804",
+     "mtime": "2026-12-30 20:52:21"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c2.bsp",
+     "bytes": 18804360,
+     "sha256": "77a891f37774d2a7f452d2075f9b5bfc81c76dce701ac7fc751e46cb12d59300",
+     "mtime": "2026-12-30 20:52:21"
+    },
+    {
+     "path": "D:\\L4D2_Work\\_r695_work\\out_r695\\maze\\maze_c3.bsp",
+     "bytes": 28463211,
+     "sha256": "389d3dd4e60b2795b4562174a13e88ba8fa358f225776133b7a4179847345dd0",
+     "mtime": "2026-12-30 20:52:21"
+    }
+   ]
+  },
+  {
+   "id": "S6",
+   "type": "generator_snapshot_readonly",
+   "path": "D:\\L4D2_Work\\repo\\tool\\make_bridge_alone.py",
+   "bytes": 85439,
+   "sha256": "251aecf85b215edc176964156a997d95339702a61e410fa8cae2a52abdd6eceb",
+   "mtime": "2027-01-01 06:26:09",
+   "note": "主代理 R717 编辑后的只读快照；R717 段尚未进入 final_packages",
+   "key_lines": "L46-72 尺寸; L850-887 exit_door(); L869-879 R717 柜位; L1109-1114 c1 安全屋墙; L1145/L1191/L1261 删除终点静态包注释; L1149/L1195/L1267 toll_gantry; L1151/L1197/L1269 exit_door 调用"
+  },
+  {
+   "id": "S7",
+   "type": "generator_snapshot_readonly",
+   "path": "D:\\L4D2_Work\\repo\\tool\\make_maze_alone.py",
+   "bytes": 259363,
+   "sha256": "89882f2b86ce63a008b8e151585a946f1e883efd4a9dbb68ef44e28485a4da9a",
+   "mtime": "2027-01-01 06:26:10",
+   "note": "主代理 R717 编辑后的只读快照；R717 段尚未进入 final_packages",
+   "key_lines": "L342-349 尺寸; L2197-2204 入口安全屋; L2286-2295 出口触发/命令; L2298-2303 出口房墙; L2466 发电机位; L2535-2544 R717 柜位; L2757 起步长武器柜; L3316 起步顶棚"
+  },
+  {
+   "id": "S8",
+   "type": "repo_tool_readonly",
+   "path": "D:\\L4D2_Work\\repo\\tool\\nav_patch_spawn_attr.py",
+   "bytes": 8950,
+   "sha256": "00fdc315b398c2f60590ece97195f8c21f1d6bd2082e74576a066c2197ef00eb",
+   "mtime": "2026-12-29 13:55:36",
+   "used_for": "NAV spawn_attr 补丁 CLI：--area-ids / --rect --z + --attr 0x40"
+  },
+  {
+   "id": "S9",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\prophealthcabinet.cpp",
+   "bytes": 7290,
+   "sha256": "926c8605adf300faed13a2e208f5e4d936404dba78b6752b3e81cdacf96f8676",
+   "mtime": "2026-12-05 06:20:04",
+   "used_for": "官方柜源码语义：HealthCount 字段/取值钳制、Spawn 物理形态、SpawnItems 判定、Use、item1~4 挂点",
+   "key_lines": "L55 LINK/HealthCount; L68 事件; L83-95 FireGameEvent; L98-214 SpawnItems; L114 checkpoint; L116-129 过图空柜支路; L131-145 150u 膨胀; L147-154 FINALE 支路; L156-163 versus; L165-166 classname; L194 clamp(1..4); L195-212 挂点生成; L217-229 Spawn; L233-254 Use"
+  },
+  {
+   "id": "S10",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\prophealthcabinet.h",
+   "bytes": 2118,
+   "sha256": "21cff02d08d84baec2f4102fdeb247d55e4161f806c76ee29d636ce61dc6743b",
+   "used_for": "ObjectCaps FCAP_IMPULSE_USE|FCAP_USE_IN_RADIUS、成员位",
+   "key_lines": "L33-39; L72-75"
+  },
+  {
+   "id": "S11",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\checkpoint.cpp",
+   "bytes": 25911,
+   "sha256": "be372e50ba7726211db5515636f8eb0fb4f3ce25f1f0863aa4d2cb9bab1be03d",
+   "used_for": "checkpoint 仅来自 SPAWN_CHECKPOINT 区、GetCheckpoint 搜索范围、m_outwardFacing",
+   "key_lines": "L154-156; L186; L747-758; L779-807; L864-886"
+  },
+  {
+   "id": "S12",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\checkpoint.h",
+   "bytes": 3675,
+   "sha256": "caae36097b0bbdbe265ca7c59ea27d27522a0f0d44b00a8e7d905cb1be2afc7f",
+   "used_for": "IsOutwardFacing 语义",
+   "key_lines": "L67; L72-75"
+  },
+  {
+   "id": "S13",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornav.cpp",
+   "bytes": 177140,
+   "sha256": "161d6b35f70c3021defce80daa02cf0c46ac8295d49d5a1777cbd4178e638cd2",
+   "used_for": "NAV 属性实体的官方施加方式（读图遍历 + Spawn 时按位 OR m_spawnflags）",
+   "key_lines": "L4809-4821 读图施加; L6033-6144 CFuncNavAttributeRegion; L6086-6094 Spawn; L6126 OR m_spawnflags; L6099-6144 ApplyNavAttributes"
+  },
+  {
+   "id": "S14",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_itemmanager.cpp",
+   "bytes": 91988,
+   "sha256": "341231d6d1fd5c5e8495e6a1f7c901378fa45a16c991d94683e38a4572d551dd",
+   "used_for": "revisit 首存强制 SpawnItems；OnHealthCabinetOpened；FINALE 区 item 放置影响",
+   "key_lines": "L318-334; L538-565; L1060/L1161/L1826/L2511 (SPAWN_FINALE)"
+  },
+  {
+   "id": "S15",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombiemanager.cpp",
+   "bytes": 115728,
+   "sha256": "10ce01ec09114a9e0fd60abccb7198c6c139883ab5267e6db22bbaf21967ce25",
+   "used_for": "SPAWN_FINALE 区刷怪开关副作用",
+   "key_lines": "L3551-3557"
+  },
+  {
+   "id": "S16",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director.cpp",
+   "bytes": 280009,
+   "sha256": "d561d0318886f77dad82cc467728b420583017d5dc4cb2138057b02c3b83c9a2",
+   "used_for": "SPAWN_FINALE 区跳过 threat",
+   "key_lines": "L6817"
+  },
+  {
+   "id": "S17",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\vocalizer.cpp",
+   "bytes": 21302,
+   "sha256": "fda028456c00f383d09ae6e8e0a8d87e578b22f63e9470b669c9bc44b69b3eb5",
+   "used_for": "进入 FINALE 区且 flow>1000 的语音副作用",
+   "key_lines": "L683; L713"
+  },
+  {
+   "id": "S18",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\props.cpp",
+   "bytes": 273513,
+   "sha256": "12b314b468075c4196c5e6127359b6095a8a72644cc860b9168998d7e16d323f",
+   "used_for": "SPAWN_FINALE 对可破坏物/僵尸拆物的影响",
+   "key_lines": "L1304"
+  },
+  {
+   "id": "S19",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\func_break.cpp",
+   "bytes": 36967,
+   "sha256": "b9b45905fe6a0d4cda473f340ec4c4c8b72d8395f92e6375b9cb8034636a9018",
+   "used_for": "同上",
+   "key_lines": "L863"
+  },
+  {
+   "id": "S20",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrorplayer.cpp",
+   "bytes": 648932,
+   "sha256": "3bee4d746284a7e0de40e066dc690cdad5d78c823ad49c32565ed07bf9efea0e",
+   "used_for": "SPAWN_FINALE 对 scrimmage 防线回退的影响",
+   "key_lines": "L4668; L4736"
+  },
+  {
+   "id": "S21",
+   "type": "l4d2_source",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\itemweaponspawn.cpp",
+   "bytes": 54997,
+   "sha256": "49792cc9c92413bbb0edfbd683974b70a20fc793302c1ce06ca8c30e7061c581",
+   "used_for": "武器点生成避开未开柜的邻近急救柜",
+   "key_lines": "L413"
+  },
+  {
+   "id": "S22",
+   "type": "prior_report",
+   "path": "D:\\L4D2_Work\\repo\\reports\\r711_metro_health_cabinet.md",
+   "bytes": 12478,
+   "sha256": "b66ce42bfdf31f0624e23c0cda43c42864f2a2bb77dfff9903bf0dd0171eb98d",
+   "used_for": "R711 管线与实机探针口径参照"
+  },
+  {
+   "id": "S23",
+   "type": "prior_report",
+   "path": "D:\\L4D2_Work\\repo\\reports\\r713_island_wheat_health_cabinet.md",
+   "bytes": 22224,
+   "sha256": "a73d581e564330b096e5f3d04126300b273018a7e3afb11d53b78e394d986e52",
+   "used_for": "R713 落地/验收/复测口径参照（无 info_changelevel 的 trigger changelevel 图只用 FINALE）"
+  },
+  {
+   "id": "S24",
+   "type": "prior_report",
+   "path": "D:\\L4D2_Work\\repo\\reports\\r714_cruise_health_cabinet.md",
+   "bytes": 25250,
+   "sha256": "5f378774c7f4aeac067758fe4ccb94d3bcb487ea9c1e5179f39a79544e6f1938",
+   "used_for": "HC=2 防膨胀与候选冗余补丁口径参照"
+  },
+  {
+   "id": "E1",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\inspect_pkg_r717.txt",
+   "alt_path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\inspect_pkg_r717.json",
+   "generator": "D:\\L4D2_Work\\_r717_study\\tools\\inspect_pkg_r717.py",
+   "used_for": "正式包与 out 字节一致、实体计数（0柜/0属性区/0换关点/0 finale）、换关方式、NAV 属性直方图全 0"
+  },
+  {
+   "id": "E2",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\candidates_r717.txt",
+   "alt_path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\candidates_r717.json",
+   "generator": "D:\\L4D2_Work\\_r717_study\\tools\\analyze_candidates_r717.py",
+   "used_for": "六图 R717 候选与备选逐项：210 采样/背墙/地板/站位/扳机/邻实体/NAV 最近区与贴地候选区"
+  },
+  {
+   "id": "E3",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\patch_plan_r717.json",
+   "used_for": "机器可读落位 + FINALE 区 id 补丁清单（{12}/{11,1804,1805}/{17,45,538,539}/{85,206,376}/{97,214,1503}/{99,197,1037}）"
+  },
+  {
+   "id": "E4",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\source_quotes.txt",
+   "used_for": "源码关键行号与原文摘录（283 行）"
+  },
+  {
+   "id": "E5",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\sources_meta.json",
+   "used_for": "全部引用文件 bytes/sha256/mtime"
+  },
+  {
+   "id": "E6",
+   "type": "evidence",
+   "path": "D:\\L4D2_Work\\_r717_study\\tools\\evidence\\candidates_run.log",
+   "used_for": "分析脚本运行日志（exit 0）"
+  }
+ ]
+}

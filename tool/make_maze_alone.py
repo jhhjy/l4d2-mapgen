@@ -2532,7 +2532,16 @@ vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 + W + 380} 220",
 # 旧版这里还有第 3 个 15 项通用刷新点（可吐汽油罐/氧气瓶）和一把出口 SMG 地面武器，
 # 既和 2796 行的终结区急救包重复（旧审计 exit+breath 合计让全图急救包到 18~20 个），
 # 又让终局房变成“满地枪包”。出口弹药由终结区那一堆提供，枪械由路旁/支路配给架提供。
-_r691_supply_spawn("weapon_first_aid_kit_spawn", origin=f"{EX0 + 80} {Y0 + W + 260} 8")
+# 【R717】出口安全屋官方急救站：东墙内立面（墙厚 24，内表面 x=EX1-24）挂 prop_health_cabinet，
+# 柜背贴墙面 x=EX1-24、门朝本地 +X，故 yaw=180 门朝 -X（房间中心/入口）；origin 取墙面 -1u = EX1-25。
+# 落位 y=Y0+W+240=4080，距原出口静态急救包点 (1725,4100) 约 445u、距出口触发体北端 y=4300 留 200u+，
+# 不挡东侧三台发电机（y=4260）与出口通道。HC=2 替换原出口单颗静态急救包（净 +1 包），避免终点膨胀。
+vmf.create_ent("prop_health_cabinet",
+               targetname="maze_health_cabinet_end",
+               origin=f"{EX1 - 25} {Y0 + W + 240} 0",
+               angles="0 180 0",
+               model="models/props_interiors/medicalcabinet02.mdl",
+               HealthCount="2", spawnflags="0")
 vmf.create_ent("info_target", targetname="maze_entrance", origin=f"{gx + GATE / 2} {Y0 - 60} 32")
 vmf.create_ent("info_target", targetname="maze_exit", origin=f"{gx + GATE / 2} {Y0 + W + 260} 32")
 vmf.create_ent("light", origin=f"{gx + GATE / 2} {Y0 - 260} 160", _light="255 250 235 420", _distance="1100", _lightHDR="-1 -1 -1 1")

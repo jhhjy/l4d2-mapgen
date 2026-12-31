@@ -866,6 +866,17 @@ class Builder:
         # 门框（官方 checkpoint 门框模型，尺寸 70×112，已在 maze 里验证）
         self.vmf.create_ent("prop_dynamic", model="models/props_doors/checkpoint_doorframe_02.mdl",
                             origin=f"{x + 36} {DECK_W/2:.0f} {z}", angles="0 90 0")
+        # 【R717】官方急救站：挂在出口门框南侧门垛朝桥面的西立面（墙面 x+24 为来路方向法线 -X）。
+        # 模型 medicalcabinet02.mdl 背面在本地 x=-1、门朝本地 +X，故 yaw=180 门朝来路，origin 取墙面 -1u
+        # （x+24-1=x+23）；门垛柱体 y=0..238、高 160u，柜宽 38u 居中 y=160（143..179 全在墙面内），
+        # 距门洞（y=238..294）留 59u 且不侵入 changelevel 触发体（y 238..294）。
+        # 本柜替代原终点静态急救包（total-260, y=472），HC=2 只让终点治疗量 +1，避免叠加膨胀。
+        self.vmf.create_ent("prop_health_cabinet",
+                            targetname="bridge_health_cabinet_end",
+                            origin=f"{x + 23} 160 {z}",
+                            angles="0 180 0",
+                            model="models/props_interiors/medicalcabinet02.mdl",
+                            HealthCount="2", spawnflags="0")
         # 触碰区：进门即换关
         trig_solid = self.vmf.make_prism(Vec(x + 16, stub, z), Vec(x + 64, DECK_W - stub, z + 132), TRIGGER_MAT).solid
         trig = Entity(self.vmf, {"classname": "trigger_multiple", "targetname": "bridge_exit_trig",
@@ -1131,7 +1142,7 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.weapon_cache(5550, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
         b.weapon_cache(7280, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(deck_x0 + 120, 0)
-        b.medkit(total - 260, 0)
+        # 【R717】终点静态急救包已改由 exit_door() 内的官方 prop_health_cabinet(HC=2) 承担。
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(-160, ground)
         b.zombie_spawns(range(deck_x0 + 200, total - 200, 320))
@@ -1177,7 +1188,7 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.weapon_cache(5350, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
         b.weapon_cache(7100, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(200, 0)
-        b.medkit(total - 260, 0)
+        # 【R717】终点静态急救包已改由 exit_door() 内的官方 prop_health_cabinet(HC=2) 承担。
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(120, 0)
         b.zombie_spawns(range(320, total - 320, 256))
@@ -1247,7 +1258,7 @@ def build(level: int, seed: int, style=None) -> Builder:
         b.weapon_cache(6400, 0, "weapon_rifle_spawn", "weapon_pain_pills_spawn")
         b.weapon_cache(7900, 0, "weapon_hunting_rifle_spawn", "weapon_adrenaline_spawn")
         b.medkit(200, 0)
-        b.medkit(total - 260, 0)
+        # 【R717】终点静态急救包已改由 exit_door() 内的官方 prop_health_cabinet(HC=2) 承担。
         b.tank_trigger(int(total * 0.80))
         b.spawn_and_ammo(-160, ground)
         b.zombie_spawns(range(deck_x0 + 160, total - 160, 256))
