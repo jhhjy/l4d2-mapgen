@@ -1340,6 +1340,39 @@ doc.entity("logic_script", {
 });
 
 // =====================================================================
+// 9b) 【R714 落地·cruise 三图】二层左舷外墙挂装官方急救站 prop_health_cabinet
+// ---------------------------------------------------------------------
+// 落位依据（R713 学习线规范 v1 + R714 主代理实测核对）：
+//   ① 二层甲板（Z_D1=208）左舷 hull_plate 内墙面 y=-736（墙厚 32，外舷 -768），
+//      柜背朝墙外（本地 -X → 世界 -Y），yaw=90 让柜门朝 +Y 舱内走廊；origin.y=-735 时
+//      背板贴墙 1u、旋转后模型 6×7×5 采样网格（内缩 0.5u）零穿模；
+//   ② x=-288（16 的整数倍）在三关同一位置均无楼梯洞/舱壁/家具/火管/医护实体，
+//      柜前 40u 站位点落在同层 NAV 区（c1=35 / c2=33 / c3=18），从出生点 BFS 可达；
+//   ③ cruise 本轮不烘 CHECKPOINT(0x800)（过渡进场会被引擎置空柜），仍走旧换关链；
+//      注意：R714 只读学习线审计发现既有 info_changelevel 触发体埋在上层建筑 func_detail 实心盒内
+//      （0 个 NAV 区相交、trigger_finale=0），属既有 P0 结构缺陷，已单列队列项，不在本次柜子改动内；
+//      由 R714 流水线给最近/贴地候选 NAV 区统一补 SPAWN_FINALE(0x40)，确保开柜出急救包；
+//   ④ HealthCount=3 与 R713 同口径；R714 学习线审计指出三关常驻静态急救包 2 个 + 守点机关奖励模板 1 个
+//      （共 3 个 spawner），HC=3 会让常驻包 2→5、总量 3→6；建议 HC=2 或替换 1 个常驻包，已记入队列后续评估；
+//   ⑤ c1/c2 名为 *_end、c3 名为 *_finale 仅为命名一致性；柜位实际在二层船中段补给走廊，
+//      并非出口/终局位置；待出口/终局修复后建议按学习线候选 B 迁至上层层建筑后墙（c2 无合格墙面，需先改结构）。
+// =====================================================================
+const CRUISE_CABINET = {
+  origin: "-288 -735 208",  // 二层甲板左舷内墙：x=-288、y=-736 内墙面 +1、z=Z_D1=208
+  yaw: 90,                  // 柜门朝 +Y（舱内走廊）
+  targetname: LEVEL === 3 ? "cruise_health_cabinet_finale" : "cruise_health_cabinet_end",
+  hc: 3,
+};
+doc.entity("prop_health_cabinet", {
+  targetname: CRUISE_CABINET.targetname,
+  model: "models/props_interiors/medicalcabinet02.mdl",
+  origin: CRUISE_CABINET.origin,
+  angles: `0 ${CRUISE_CABINET.yaw} 0`,
+  HealthCount: String(CRUISE_CABINET.hc),
+  spawnflags: "0",
+});
+
+// =====================================================================
 // 写出 + 可选编译
 // =====================================================================
 mkdirSync(dirname(OUT), { recursive: true });
