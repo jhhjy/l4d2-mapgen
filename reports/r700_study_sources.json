@@ -1,0 +1,236 @@
+{
+  "round": "R700",
+  "role": "只读学习线（五族守点 ambient_generic 同源音效缺陷修复依据）",
+  "date": "2026-12-31",
+  "confidence_overall": 8.0,
+  "sources": [
+    {
+      "id": "S01",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\urban_supplies.mjs",
+      "locator": "L890-901（city_mech_alarm / city_mech_bell 两个 ambient_generic 实体块）",
+      "claim": "city/highrise 守点现状：alarm message=ambient/alarms/alarm1.wav health=4 radius=1000 spawnflags=0 pitch=100 volume=0.8；bell message=level/timer_bell.wav health=3 radius=800 spawnflags=0 pitch=100 volume=0.8。均为旧同源缺陷（非静默+循环+无效 volume）。",
+      "confidence": 9.5,
+      "verified": true
+    },
+    {
+      "id": "S02",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\urban_supplies.mjs",
+      "locator": "L916-921（city_mech_beacon env_sprite）/ L929-933（city_gameplay 挂载 logic_script）",
+      "claim": "city 信标：origin anchorZ+160、scale 1.2、rendermode 5、rendercolor '255 160 48 255'、renderamt 255、spawnflags 1；脚本 vscripts/city_gameplay（由 coord2map 拷贝进 assets）。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S03",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\city_gameplay.nut",
+      "locator": "L176（DISABLED missing_zone）、L188（待机 255,160,48）、L232-233（ACTIVE：红 255,72,48 + EntFire city_mech_alarm PlaySound）、L236（ACTIVE 日志）、L260（RESET 回待机色）、L291-292（DONE：EntFire city_mech_bell PlaySound + 绿 96,255,120）",
+      "claim": "city/highrise 的 PlaySound 触发点已存在：ACTIVE 播 alarm 一次，DONE 播 bell 一次；三态色与 bridge R699 新冷色不同（为旧琥珀/红/草绿）。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S04",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+      "locator": "L599（const isCityTheme = !(island||farm||metro||maze)）、L12369-12377（outdoor 挂载）、L12381-12393（city/highrise 调 addUrbanHoldoutMechanism）、L12812-12838（三族 VScript 拷贝）",
+      "claim": "city 与 highrise 共用 isCityTheme 路径与同一套 urban 守点机制；island/wheat 共用 outdoor 路径；metro/city/outdoor 的 VScript 在 coord2map 阶段被原样拷进 assets（改仓库脚本必须重生成才会带进 BSP pak）。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S05",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\outdoor_supplies.mjs",
+      "locator": "L408-419（outdoor_mech_alarm/bell）、L431-436（outdoor_mech_beacon）、L444-448（outdoor_gameplay 挂载）、L486（侧车 beacon 对象）",
+      "claim": "island/wheat 守点现状：alarm alarm1.wav health=4 radius=1200 spawnflags=0 volume=0.8；bell timer_bell.wav health=3 radius=1000 spawnflags=0 volume=0.8；信标 anchorZ+160 scale 1.5 GlowProxySize 10 rendercolor '255 160 48 255'；侧车含 beacon。",
+      "confidence": 9.5,
+      "verified": true
+    },
+    {
+      "id": "S06",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\outdoor_gameplay.nut",
+      "locator": "L182（DISABLED）、L194（待机 255,160,48）、L238-239（ACTIVE 红 + EntFire outdoor_mech_alarm PlaySound）、L266（RESET）、L297-298（DONE EntFire outdoor_mech_bell PlaySound + 绿 96,255,120）",
+      "claim": "outdoor 脚本三态色与 city 完全同款；PlaySound 触发点已存在。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S07",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+      "locator": "L2922-2933（metro_mech_alarm/bell）、L2945-2950（metro_mech_beacon）、L2980-2984（metro_gameplay 挂载）",
+      "claim": "metro 守点现状：alarm alarm1.wav health=4 radius=900 spawnflags=0 volume=0.8；bell timer_bell.wav health=3 radius=700 spawnflags=0 volume=0.8；信标 mechZ+96 scale 1.4 rendercolor '255 160 48 255'。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S08",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\metro_gameplay.nut",
+      "locator": "L172（待机 255,160,48）、L213-214（ACTIVE 红 + EntFire metro_mech_alarm PlaySound）、L241（RESET）、L272-273（DONE EntFire metro_mech_bell PlaySound + 绿 96,255,120）、L274（Power restored HUD 文案）",
+      "claim": "metro 脚本三态色与 city 同款；PlaySound 触发点已存在；DONE 文案语义为「供电恢复→应急补给解锁」。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S09",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+      "locator": "L2251-2255（电梯到层铃 plats/elevbell1.wav volume=6 spawnflags=1）、L2448-2451（门禁提示 metro_keysnd_* plats/elevbell1.wav volume=8 radius=420 spawnflags=1）、L2458（logic_relay OnTrigger→PlaySound）、L1592-1596（metro_tunnel_amb_* 故意循环底噪）",
+      "claim": "metro 另有 3 处 ambient_generic 用同源旧写法（其中 2 处是 spawnflags=1 的旧缺陷、1 处是故意循环），不在 R700 守点范围，审计时需按 *_mech_* 过滤以免误伤/误报。",
+      "confidence": 8.0,
+      "verified": true,
+      "unconfirmed_part": "实机是否真的开图循环（未实机听）"
+    },
+    {
+      "id": "S10",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\gen_cruise.mjs",
+      "locator": "L1264-1275（cruise_mech_alarm/bell）、L1287-1298（cruise_mech_beacon）、L1331-1335（logic_script gameplay_mech）、L1349-1350（机制侧车写出）",
+      "claim": "cruise 守点现状：alarm alarm1.wav health=4 radius=900 spawnflags=0 volume=0.8；bell timer_bell.wav health=3 radius=700 spawnflags=0 volume=0.8；信标 MECH_FLOOR+96 scale 1.4 rendercolor '255 160 48 255'；脚本为生成的 gameplay_mech.nut。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S11",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\mechanisms.mjs",
+      "locator": "cruiseMechanismNut：L193（待机 255,160,48）、L234-235（ACTIVE 红 + EntFire cruise_mech_alarm PlaySound）、L262（RESET）、L293-294（DONE EntFire cruise_mech_bell PlaySound + 绿 96,255,120）；skyisleMechanismNut：L409-411（初色 0=64,196,255 / 1,2=255,160,48）、L489-499（SkyReset）、L557-559（S1 东印绿 + alarm PlaySound）、L572-576（S2 北印蓝）、L592-595（S3 西印守点黄 255,210,64 + alarm PlaySound）、L622-624（DONE 绿 + bell PlaySound）",
+      "claim": "cruise 三态色与 city 同款；skyisle 为四色顺序方案（东蓝/北蓝→绿/西守点黄/完成绿），且同一 sky_mech_alarm 在 S1/S2/S3 被 PlaySound 三次；两族模板触发点均已存在。",
+      "confidence": 8.5,
+      "verified": true
+    },
+    {
+      "id": "S12",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\gen_skyisle.mjs",
+      "locator": "L638-649（sky_mech_alarm/bell）、L662-677（sky_mech_seal_0/1/2 三个 env_sprite）、L710-714（logic_script gameplay_mech）、L728-729（机制侧车写出）",
+      "claim": "skyisle 守点现状：alarm alarm1.wav health=4 radius=1100 spawnflags=0 volume=0.8；bell timer_bell.wav health=3 radius=900 spawnflags=0 volume=0.8；三印信标 MECH_FLOOR+104 scale 1.2，seal_0 '64 196 255 255'，seal_1/2 '255 160 48 255'。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S13",
+      "type": "engine-source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\ambientgeneric.h",
+      "locator": "L61-63 SF_AMBIENT_SOUND_EVERYWHERE=1 / SF_AMBIENT_SOUND_START_SILENT=16 / SF_AMBIENT_SOUND_NOT_LOOPING=32；L96 float m_radius",
+      "claim": "静默起始+非循环 = 16|32 = 48；radius 是唯一空间参数。",
+      "confidence": 10.0,
+      "verified": true
+    },
+    {
+      "id": "S14",
+      "type": "engine-source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\ambientgeneric.cpp",
+      "locator": "L32-46 ComputeSoundlevel（40+20*log10(radius/36)）；L152-161 Spawn（m_fActive=false；NOT_LOOPING→m_fLooping=false）；L315-320 Precache（非 START_SILENT 且 m_fLooping → m_fActive=true）；L641-643 InitModulationParms（volrun=m_iHealth*10 clamp 0..100）；L719-728 InputPlaySound（if(!m_fActive){SendSound(SND_STOP);ToggleSound();}）；L755-756 SendSound vol=m_dpv.vol*0.01；L782-783/ToggleSound L846-857（非循环绝不置 m_fActive；循环置 true 否则 SND_STOP）；L861-863（InitModulationParms + SendSound(SND_NOFLAGS)）；L873-1020 KeyValue（无 volume 分支）",
+      "claim": "spawnflags=0 会让 ambient_generic 开图即循环且 m_fActive=true 使 PlaySound 空操作；spawnflags=48 则开图静默、health 即音量、PlaySound 每次都能重播（非循环不置 m_fActive，且先 SND_STOP 再播）；radius→声级公式可算各族 dB。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S15",
+      "type": "measurement",
+      "path": "D:\\L4D2_Work\\_r700_study\\tools\\measure_wav.py",
+      "locator": "输出 D:\\L4D2_Work\\_r700_study\\tools\\wav_metrics.json（第一批 61 条）与 wav_metrics_b.json（第二批 17 条）",
+      "claim": "本线实测：候选 wav 的时长/采样率/peak/RMS/头尾 50ms RMS/10 段包络（相对峰值）/自相关周期峰。主推 10 个均为单次衰减（尾 50ms ≤0.039，多数 ≤0.017）；旧 alarm1.wav 包络全平（循环）、timer_bell 单次但极短（0.33s）且轻（RMS 0.117@health3=0.035）。",
+      "confidence": 9.0,
+      "verified": true,
+      "note": "自相关周期峰列对噪声样本有 0.2~0.48 本底，循环判别以包络平直/尾部归零为准。"
+    },
+    {
+      "id": "S16",
+      "type": "measurement",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\pak01_dir.vpk",
+      "locator": "tools\\vpk_soundscript_scan.py + _tmp_ext.py 输出：总条目 22273；wav 条目 0、bsp 条目 0、sound/ 条目 0；scripts/*.txt 151 个",
+      "claim": "游戏音频全在 left4dead2\\sound\\ 松散目录，VPK 内无 wav（推荐音效无需进 VPK，R700 只需改 BSP 里的 message 字符串）。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S17",
+      "type": "vpk-soundscript",
+      "path": "pak01_*.vpk: scripts/game_sounds_world.txt; scripts/game_sounds_doors.txt; scripts/game_sounds_terror.txt; scripts/game_sounds_ambient_generic.txt; scripts/level_sounds_general.txt; scripts/game_sounds_bots.txt; scripts/soundscapes_lighthouse.txt",
+      "locator": "条目名见 study.md §3.4 表",
+      "claim": "候选 wav 的官方语义与默认参数：perimeter_alarm=c5m2.Security_alarm/perimeter.Alarm；arena_lights_on_01=c2m5.stage_light_on；countdown=WAM.CountDown；floodgate_stop1=floodgate_stop；generator_stop=scavenge.generator_turnoff；zap1=ambient.electrical_zap_1；boat_horn_1=Boat.Horn；bell_normal=Strongman.Bell；bell_impact=Strongman.BellImpact；sugarcane_lift_gate_open_01=Doors.ConstructionLift.Open；urb_4b_elevator_open=Doors.Elevator.Open；door_metal_large_open1=Doors.Metal.FullOpen1；gate_move1=Doors.Manhole.Move；light_on=Strongman.LightsOn；churchbell_end=Churchbell.End；elevator_emergency_power_off_01=Elevator.PowerOff；hall_elev_stop=Elevator.Stop；floodgate_move_short1=bridge.groan00（与桥同源，回避）；heavy_metal_stop1=bridge.gate_slam（回避）；car_alarm=Car.Alarm（循环）；car_alarm2/3 未被任何 soundscript 引用；foghorn_close 仅见于 lighthouse soundscape。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S18",
+      "type": "repo-report",
+      "path": "D:\\L4D2_Work\\final_packages\\README.md",
+      "locator": "L1 标题「2026-12-31 R699 后」；R699 段（bridge 差异升级）与文末表格 bridge_campaign.vpk 行",
+      "claim": "R699 bridge 已用 klaxon1.wav/hydraulic_1.wav、health=5、spawnflags=48 静默单次触发并删无效 volume；R699 明确「音效未实机听音（静默/单次触发语义以源码+静态键值核实）」，且 city/outdoor/metro/cruise/skyisle 同源 spawnflags=0 未改。",
+      "confidence": 9.5,
+      "verified": true
+    },
+    {
+      "id": "S19",
+      "type": "repo-report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r699_bridge_holdout_theme.md",
+      "locator": "§8 边界/低信心；§3 改动清单；§4 VMF/BSP/NAV/VPK 流程",
+      "claim": "R699 报告确认 bridge 三图「BSP 实体键值静态审计 PASS、实机探针 PASS」，但音效听感未验证；给出 R699 全流程（重建→DCT 回填→NAV REUSE→重打包→console 复测）可作 R700 模板。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S20",
+      "type": "repo-report",
+      "path": "D:\\L4D2_Work\\autopilot\\QUEUE.md",
+      "locator": "L173（R700 TODO 行）、L172（R699 DONE 行）",
+      "claim": "R700 任务定义：五族 ambient_generic 按源码语义改 spawnflags=48、health=音量、删无效 volume，核换各战役主题音效并重编重打包实机复核；来源为 R699 学习线 §1.4 与 R699 报告 §8。",
+      "confidence": 9.5,
+      "verified": true
+    },
+    {
+      "id": "S21",
+      "type": "repo-study",
+      "path": "D:\\L4D2_Work\\_r699_study\\study.md",
+      "locator": "§1.4（ambient_generic 源码语义）、§3（候选音效实测）、§4.3（只改脚本首帧旧色结论）、§5.1（ent_dump 需 player cmd）",
+      "claim": "R699 学习线已确认 spawnflags=48/health=5/删 volume 的口径与「只改 VScript 不足」结论；本线 R700 在其基础上补充「非循环不置 m_fActive→可重复触发」的新源码证据与 21 图五族逐行现状 + 新候选实测。",
+      "confidence": 9.0,
+      "verified": true
+    },
+    {
+      "id": "S22",
+      "type": "repo-source",
+      "path": "D:\\L4D2_Work\\repo\\tool\\build_type_campaign.ps1",
+      "locator": "L38（ValidateSet 含 island/wheat/maze/highrise/metro/bridge/cruise/skyisle，无 city）、L121（注释「highrise 类型＝city/highrise 共用」）",
+      "claim": "city/highrise 共用 highrise 构建路径；五族构建入口在 -Type 中可直接选到。",
+      "confidence": 8.5,
+      "verified": true
+    },
+    {
+      "id": "S23",
+      "type": "work-artifact",
+      "path": "D:\\L4D2_Work\\_r699_work",
+      "locator": "audit_static? 实际文件名：audit_r699_static.py(15742B)、inject_dct_r699.py(4784B)、audit_vpk_diff_r699.mjs(5205B)、run_probe_r699.py(25760B)、run_console_retest_r699.py(14716B)、update_final_packages_r699.py(21648B)、privacy_scan_r699.py(5446B)",
+      "claim": "R700 可直接复用的流水线脚本清单（静态审计/DCT 回填/VPK 差异/实机探针/console 复测/最终包更新/隐私扫描）。",
+      "confidence": 9.0,
+      "verified": true
+    }
+  ],
+  "unconfirmed": [
+    {"id": "U1", "item": "五族现网 spawnflags=0 实机是否开图常响 + PlaySound 空操作", "confidence": 8.0, "why": "本线不启动游戏、R699 亦未听音；结论来自 ambientgeneric.cpp 源码 + FGD + 官方 soundscript"},
+    {"id": "U2", "item": "推荐 10 个 wav（尤备选 car_alarm2.wav）由 ambient_generic 直接 message 加载实机是否 0 预缓存告警", "confidence": 7.0, "why": "主推均有官方 soundscript/soundscape 引用；car_alarm2/3 无引用"},
+    {"id": "U3", "item": "各族推荐 health 实机响度是否合适（floodgate_stop1@3、boat_horn_1@2、bell_normal@7）", "confidence": 6.5, "why": "按 RMS×health/10 线性换算，未经听音；建议实机 ±1 微调"},
+    {"id": "U4", "item": "spawnflags=48 下 skyisle 三印各一次与 RESET 后重进的重复 PlaySound 是否每次出声", "confidence": 8.5, "why": "源码 L846-852/L719-728 支持，未实机"},
+    {"id": "U5", "item": "VScript 能否用 NetProps 读 m_spawnflags / m_iHealth / m_iszSound", "confidence": 4.0, "why": "非网络字段，R699 只验证过 env_sprite 的 m_clrRender/m_nBrightness；不建议作为必过项"},
+    {"id": "U6", "item": "各族各图基线 BSP 是否带 stringtable_dictionary.dct", "confidence": 5.0, "why": "R694/R697/R699 记录显示 metro/skyisle/city/highrise/island/wheat 走回填、cruise 基线无 DCT 保持无 DCT；本轮未逐图实测"},
+    {"id": "U7", "item": "cruise/skyisle 是否有 .gen.stats.json 侧车可挂 sfx 对象", "confidence": 4.0, "why": "本轮未在两生成器中发现 stats 写出段落"},
+    {"id": "U8", "item": "metro 电梯铃 L2251-2255 与门禁提示 L2448-2451 是否同样开图循环", "confidence": 7.0, "why": "源码语义推断，未实机；且不在 R700 范围"},
+    {"id": "U9", "item": "21 图改完是否全部 NAV REUSE_NAV", "confidence": 7.5, "why": "只改 ENTITIES 预期是，但需 r499 实跑判定"}
+  ],
+  "artifacts": [
+    "D:\\L4D2_Work\\_r700_study\\study.md",
+    "D:\\L4D2_Work\\_r700_study\\sources.json",
+    "D:\\L4D2_Work\\_r700_study\\tools\\measure_wav.py",
+    "D:\\L4D2_Work\\_r700_study\\tools\\vpk_soundscript_scan.py",
+    "D:\\L4D2_Work\\_r700_study\\tools\\wav_metrics.json",
+    "D:\\L4D2_Work\\_r700_study\\tools\\wav_metrics_b.json"
+  ]
+}

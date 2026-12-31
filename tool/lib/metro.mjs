@@ -2919,17 +2919,23 @@ function buildMetroHub(c) {
       targetname: "metro_mech_zone",
       origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,
     });
+    // 【R700 音效同源缺陷修复】spawnflags 由 0 改 48（16 START_SILENT + 32 NOT_LOOPING 单次不循环），
+    // 修复开图即循环且 m_fActive=true 使 PlaySound 失效；health 才是音量（0~10），删除无效 volume 键。
+    // 主题：地铁 B2「应急供电闸」——激活用 ambient/energy/zap1.wav（0.67s 电弧合闸打火，官方 ambient.electrical_zap_1 同源）；
+    // 守满解锁用 level/generator_stop.wav（2.70s 应急发电机停机，官方 scavenge.generator_turnoff 同源，对应脚本
+    // “Power restored! Emergency cache unlocked.” 市电恢复→发电机停机）。health 按 R700 学习线实测 RMS 校准：
+    // zap1 RMS≈0.331 取 3（有效≈0.099）；generator_stop RMS≈0.169 取 4（有效≈0.068）；半径沿用 900/700。
     doc.entity("ambient_generic", {
       targetname: "metro_mech_alarm",
       origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 68)}`,
-      message: "ambient/alarms/alarm1.wav",
-      health: "4", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+      message: "ambient/energy/zap1.wav",
+      health: "3", radius: "900", spawnflags: "48", pitch: "100",
     });
     doc.entity("ambient_generic", {
       targetname: "metro_mech_bell",
       origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 68)}`,
-      message: "level/timer_bell.wav",
-      health: "3", radius: "700", spawnflags: "0", pitch: "100", volume: "0.8",
+      message: "level/generator_stop.wav",
+      health: "4", radius: "700", spawnflags: "48", pitch: "100",
     });
     doc.entity("env_shake", {
       targetname: "metro_mech_shake",

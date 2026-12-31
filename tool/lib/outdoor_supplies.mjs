@@ -405,17 +405,23 @@ export function addOutdoorHoldoutMechanism(doc, ctx, plan) {
     targetname: "outdoor_mech_zone",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
   });
+  // 【R700 音效同源缺陷修复】spawnflags 由 0 改 48（16 START_SILENT 静默起始 + 32 NOT_LOOPING 单次不循环），
+  // 否则开图即循环且 m_fActive=true 会让 VScript 的 PlaySound 失效；health 才是音量（0~10），删无效 volume 键。
+  // 主题：野地「应急气象站」——激活用 level/countdown.wav（3.01s 三声间隔约 1s 的提示音，官方 WAM.CountDown 同源，像天气预警/守点倒计时）；
+  // 守满解锁用 ambient/machines/floodgate_stop1.wav（3.36s 闸门落位，官方 floodgate_stop 同源；海岛潮闸/麦田水田灌溉闸都贴题）。
+  // health 按 R700 学习线实测样本 RMS 校准：countdown 每声段 RMS≈0.164 取 6（段内有效≈0.098）；
+  // floodgate_stop1 RMS≈0.338 取 3（有效≈0.101，≈旧 alarm1@health4 的 0.118，不宜再高）。半径沿用 1200/1000。
   doc.entity("ambient_generic", {
     targetname: "outdoor_mech_alarm",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
-    message: "ambient/alarms/alarm1.wav",
-    health: "4", radius: "1200", spawnflags: "0", pitch: "100", volume: "0.8",
+    message: "level/countdown.wav",
+    health: "6", radius: "1200", spawnflags: "48", pitch: "100",
   });
   doc.entity("ambient_generic", {
     targetname: "outdoor_mech_bell",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
-    message: "level/timer_bell.wav",
-    health: "3", radius: "1000", spawnflags: "0", pitch: "100", volume: "0.8",
+    message: "ambient/machines/floodgate_stop1.wav",
+    health: "3", radius: "1000", spawnflags: "48", pitch: "100",
   });
   doc.entity("env_shake", {
     targetname: "outdoor_mech_shake",

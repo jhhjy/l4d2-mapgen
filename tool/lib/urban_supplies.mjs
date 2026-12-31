@@ -887,17 +887,25 @@ export function addUrbanHoldoutMechanism(doc, ctx, plan) {
     targetname: "city_mech_zone",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ)}`,
   });
+  // 【R700 音效同源缺陷修复】旧写法 spawnflags=0 会让 ambient_generic 开图即自动循环且 m_fActive=true，
+  // 导致 VScript 的 PlaySound 输入被 InputPlaySound 的 if(!m_fActive) 守卫吞掉；按本地 L4D2 源码 ambientgeneric.h
+  // 改 spawnflags=48（16 START_SILENT 静默起始 + 32 NOT_LOOPING 单次不循环），每次 PlaySound 播一次且播完可再次触发。
+  // health 才是音量（0~10，每点 10%），旧 volume="0.8" 键不被 CAmbientGeneric::KeyValue 解析已删除。
+  // 主题：城市/高楼「应急信号塔」——激活用周界警报 perimeter_alarm.wav（2.24s 单次衰减，官方 c5m2.Security_alarm / perimeter.Alarm 同源）；
+  // 守满解锁用 arena_lights_on_01.wav（2.30s 场馆/塔灯通电亮起声，官方 c2m5.stage_light_on 同源，贴合信号塔恢复供电）。
+  // health 按 R700 学习线实测样本 RMS 校准：perimeter_alarm RMS≈0.205 取 5（有效≈0.103，≈旧 alarm1@health4 的 0.118）；
+  // arena_lights_on_01 RMS≈0.199 取 4（有效≈0.080；旧 timer_bell@health3 仅 0.035，明显偏轻）。半径沿用 1000/800。
   doc.entity("ambient_generic", {
     targetname: "city_mech_alarm",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
-    message: "ambient/alarms/alarm1.wav",
-    health: "4", radius: "1000", spawnflags: "0", pitch: "100", volume: "0.8",
+    message: "ambient/alarms/perimeter_alarm.wav",
+    health: "5", radius: "1000", spawnflags: "48", pitch: "100",
   });
   doc.entity("ambient_generic", {
     targetname: "city_mech_bell",
     origin: `${r2(pt.x)} ${r2(pt.y)} ${r2(anchorZ + 32)}`,
-    message: "level/timer_bell.wav",
-    health: "3", radius: "800", spawnflags: "0", pitch: "100", volume: "0.8",
+    message: "ambient/atmosphere/arena_lights_on_01.wav",
+    health: "4", radius: "800", spawnflags: "48", pitch: "100",
   });
   doc.entity("env_shake", {
     targetname: "city_mech_shake",

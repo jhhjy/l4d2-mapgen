@@ -635,17 +635,23 @@ const MECH_FLOOR = TIER[2].z;                 // 第三层台地顶面 288
 const MECH_Z0 = MECH_FLOOR + 36;              // 玩家原点参考高度
 const MECH_SEALS = [[420, 0], [0, 420], [-420, 0]];
 // 音效与状态机点实体：全部悬在神殿上方，不占刷体、不影响光照曝光
+// 【R700 音效同源缺陷修复】spawnflags 由 0 改 48（16 START_SILENT + 32 NOT_LOOPING 单次不循环）：
+// 源码 CAmbientGeneric::ToggleSound 对非循环声音不置 m_fActive=true，因此三枚信标各触发一次 PlaySound
+// 以及完成再触发都可正常逐次单播（旧 spawnflags=0 开图即循环且 m_fActive=true 反而让全部 PlaySound 失效）；
+// health 才是音量（0~10），删除无效 volume 键。主题：天空岛神殿三印——激活用 level/bell_normal.wav（3.32s 神殿铜钟一击，
+// 官方 Strongman.Bell 同源；RMS≈0.073 偏轻取 health=7，有效≈0.051）；三印全亮用 level/bell_impact.wav（3.32s 撞钟收束，
+// 官方 Strongman.BellImpact 同源；RMS≈0.089 取 health=6，有效≈0.053；两文件 MD5/SHA 不同）；半径沿用 1100/900。
 doc.entity("ambient_generic", {
   targetname: "sky_mech_alarm",
   origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
-  message: "ambient/alarms/alarm1.wav",
-  health: "4", radius: "1100", spawnflags: "0", pitch: "100", volume: "0.8",
+  message: "level/bell_normal.wav",
+  health: "7", radius: "1100", spawnflags: "48", pitch: "100",
 });
 doc.entity("ambient_generic", {
   targetname: "sky_mech_bell",
   origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
-  message: "level/timer_bell.wav",
-  health: "3", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+  message: "level/bell_impact.wav",
+  health: "6", radius: "900", spawnflags: "48", pitch: "100",
 });
 doc.entity("env_shake", {
   targetname: "sky_mech_shake",

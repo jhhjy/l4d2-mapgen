@@ -1261,17 +1261,22 @@ doc.entity("logic_script", {
 const MECH_FLOOR = Z_D1;
 const MECH_Z0 = MECH_FLOOR + 36;            // 玩家原点参考高度
 // 信标与音效点实体：全部贴走廊中线（x=0..2400 之间中央走廊无家具/货箱）
+// 【R700 音效同源缺陷修复】spawnflags 由 0 改 48（16 START_SILENT + 32 NOT_LOOPING 单次不循环），
+// 修复开图即循环且 m_fActive=true 使 PlaySound 失效；health 才是音量（0~10），删除无效 volume 键。
+// 主题：邮轮——激活用 vehicles/boat/boat_horn_1.wav（1.79s 船笛一记，官方 Boat.Horn 同源；RMS≈0.486 很响取 health=2，有效≈0.097）；
+// 守满解锁用 doors/sugarcane_lift_gate_open_01.wav（4.09s 升降货闸开启，官方 Doors.ConstructionLift.Open 同源，对应脚本
+// “Airdrop secured! Supply cache deployed.” 空投补给箱货闸打开；RMS≈0.243 取 health=4，有效≈0.097）。半径沿用 900/700。
 doc.entity("ambient_generic", {
   targetname: "cruise_mech_alarm",
   origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
-  message: "ambient/alarms/alarm1.wav",
-  health: "4", radius: "900", spawnflags: "0", pitch: "100", volume: "0.8",
+  message: "vehicles/boat/boat_horn_1.wav",
+  health: "2", radius: "900", spawnflags: "48", pitch: "100",
 });
 doc.entity("ambient_generic", {
   targetname: "cruise_mech_bell",
   origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,
-  message: "level/timer_bell.wav",
-  health: "3", radius: "700", spawnflags: "0", pitch: "100", volume: "0.8",
+  message: "doors/sugarcane_lift_gate_open_01.wav",
+  health: "4", radius: "700", spawnflags: "48", pitch: "100",
 });
 // 震屏与提示命令：point_servercommand 发 say，玩家能明确看到倒计时/波次提示
 doc.entity("env_shake", {
