@@ -230,12 +230,15 @@ function slabHoles(x0, x1, y0, y1, zTop, holes, mats) {
 
 // 三层甲板 + 露天甲板：每层一个楼梯洞（洞的位置由关卡程序决定）
 // c1：货舱→二层(x≈−600)、二层→三层(x≈320)、三层→露天(x≈700 靠左舷)
-// c2：餐厅→二层(x≈−900)、二层→三层(x≈100)、三层→露天(x≈1200)
+// c2：餐厅→二层(x≈−900)、二层→三层(x≈100)、三层→露天(x≈1330)
 // c3：二层? →三层(x≈400)、三层→露天(x≈1100)  （c3 从露天甲板起，向上到舰桥）
+// 【R715】c2 的三层→露天洞口从 [1180,1660] 前移到 [1080,1560]：原洞口顶边到 1660，
+//   而上层建筑（x=1700 起）前只剩 36u 甲板条，NAV 无落点，候选 B 出口墙/急救柜站位（x=1647）
+//   无法成立；前移 100u 后洞顶到 1560，三关在 x=1560..1696 都有同宽 140u 的出口前厅甲板。
 const HOLES = {
   d1: LEVEL === 1 ? [-640, -160, -320, 320] : LEVEL === 2 ? [-960, -440, -320, 320] : [-960, -440, -320, 320],
   d2: LEVEL === 1 ? [320, 800, -320, 320] : LEVEL === 2 ? [60, 560, -320, 320] : [368, 800, -320, 320],
-  d3: LEVEL === 1 ? [680, 1160, -600, -240] : LEVEL === 2 ? [1180, 1660, -600, -240] : [1080, 1560, -600, -240],
+  d3: LEVEL === 1 ? [680, 1160, -600, -240] : LEVEL === 2 ? [1080, 1560, -600, -240] : [1080, 1560, -600, -240],
 };
 // 【R362 修正】三层甲板的底面原本是 MAT.nodraw —— 从下层舱室抬头能直接看穿整条船、
 //   看到天空，等于舱室没有天花板（c2 餐厅实拍里头顶是一片蓝）。底面是「下层房间的天花」，
@@ -331,7 +334,7 @@ if (LEVEL === 1) {
 if (LEVEL === 2) {
   stairsToHole(HOLES.d1, 0, Z_HOLD, Z_D1, 320);     // 餐厅 → 二层（洞 −960..−440）
   stairsToHole(HOLES.d2, 0, Z_D1, Z_D2, 288);       // 二层 → 三层（洞 60..560）
-  stairsToHole(HOLES.d3, -420, Z_D2, Z_D3, 288);    // 三层 → 露天甲板（洞 1180..1660）
+  stairsToHole(HOLES.d3, -420, Z_D2, Z_D3, 288);    // 三层 → 露天甲板（R715 洞口前移为 1080..1560）
 }
 if (LEVEL === 3) {
   stairsToHole(HOLES.d1, 0, Z_HOLD, Z_D1, 288);     // 货舱 → 二层
@@ -366,7 +369,9 @@ function wallY(y, x0, x1, z0, z1, doors = [], m = MAT.wall) {
       if (xB < b) out.push([xB, b]);
     }
     segs = out;
-    box(xA, y, z0, xB, y + T, z0 + 128, WALL(m));
+    // 【R715 修 wallY 门楣 Bug】旧版把门楣写成 z0..z0+128（反而封住地面 128u），
+    //   与 wallX 的 z0+128..z1 相反，导致 c3 舰桥两舷门在 VMF 里被实心封死；此处按 wallX 口径修正。
+    box(xA, y, z0 + 128, xB, y + T, z1, WALL(m));
   }
   for (const [a, b] of segs) box(a, y, z0, b, y + T, z1, WALL(m));
 }
@@ -1068,8 +1073,14 @@ doc.entity("info_landmark", {
   targetname: LM_SELF,
   origin: `${snap(spawn[0])} ${snap(spawn[1])} ${snap(spawn[2] + 64)}`,
 });
-for (const dy of [-64, 0, 64]) {
-  doc.entity("info_survivor_position", { origin: `${snap(spawn[0] + 64)} ${snap(spawn[1] + dy)} ${snap(spawn[2])}`, angles: "0 90 0" });
+for (const [i, dy] of [-64, 0, 64].entries()) {
+  // 【R715 终局实机修正】c3 的 OnForceSurvivorPositions 会把地图上所有 info_survivor_position 按 Order
+  // 升序分配给幸存者：这 3 个出生点占位默认 Order=0，会排在 9c 登机位（Order 1..4）前面，导致过关时
+  // 3 个 BOT 被拉回出生点、只有主机进登机位（BOARD_POS active_saved=1，结算流程拖到 80s 才走完）。
+  // 仅 c3 把它们排到 10..12，让 1..4 号登机位真正给 4 名幸存者使用；c1/c2 不生成 ForceSurvivorPositions，不改动。
+  const startPosKv = { origin: `${snap(spawn[0] + 64)} ${snap(spawn[1] + dy)} ${snap(spawn[2])}`, angles: "0 90 0" };
+  if (LEVEL === 3) startPosKv.Order = String(10 + i);
+  doc.entity("info_survivor_position", startPosKv);
 }
 // 【R475 声音/节奏】info_director 必须带 targetname "director"：
 //   Director 的 PanicEvent 是「对 director 实体打输入」，没有 targetname 时
@@ -1190,54 +1201,204 @@ GUN_PLAN.forEach(([idx, cls, dx, dy], gi) => {
   ]);
 }
 
-// 换关：c3 走 credits，其余走下一关；触发体放在船首门厅
-const trigMap = LEVEL === 3 ? "credits" : (NEXT || "credits");
-// 【R379 M3-04】出口地标：名字 = 目标图的出生地标；当前图也要放一份在触发体中心，
-// 让引擎能用「玩家相对本地地标的偏移」换算到目标图（老五类 wheat_c2 的 wheat_c3_start 同款）。
-const LM_NEXT = LEVEL === 3 ? "credits_start" : `${LM_BASE}_c${LEVEL + 1}_start`;
-const TRIG_BOX = [L1 - 400, -320, Z_D3, L1 - 200, 320, Z_D3 + 192];
-doc.entity("info_landmark", {
-  targetname: LM_NEXT,
-  origin: `${snap((TRIG_BOX[0] + TRIG_BOX[3]) / 2)} ${snap((TRIG_BOX[1] + TRIG_BOX[4]) / 2)} ${snap((TRIG_BOX[2] + TRIG_BOX[5]) / 2)}`,
-});
-// 【R379 关键纠错】L4D2 的换关体积实体叫 info_changelevel（笔刷实体），不是 Source 的
-// trigger_changelevel。R378 的报错 "info_changelevel ... doesn't have a landmark" 指的就是它；
-// 改名前引擎只把它当普通触发体，补了 landmark 也不会换图（R379 样板实测仍不触发）。
-// 对照：stock c1m1_hotel.bsp 全图 0 个 trigger_changelevel、1 个 info_changelevel（model *34）。
-doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT }, TRIG_BOX, MAT.trigger);
+// =====================================================================
+// 9c) 【R715】出口前厅（c1/c2）与官方终局（c3）
+// ---------------------------------------------------------------------
+// 旧布局的三处 P0 缺陷（R714 学习线审计）：
+//   ① 旧换关触发体 [2160,-320,640,2360,320,832] 与 checkpoint_exit 门原点 (2260,-96,640)
+//      整个埋在上层建筑 func_detail 实心盒 [1696,-560,640,2496,560,864] 内（BSP 采样 1815/1815 实心、
+//      0 个 NAV 区相交），玩家永远走不到，换关不可能触发；
+//   ② c3 没有 trigger_finale、也没有 SPAWN_FINALE(0x40) 区，所谓终局只是同一个被埋的 info_changelevel→credits；
+//   ③ c2 洞口原本到 1660，上层建筑前仅剩 36u 甲板条，三关里唯独 c2 在出口墙前没有落点。
+// R715 裁定：
+//   - 三关共用的“出口前厅”改到露天甲板、上层建筑前墙（x=1696 的 -X 向空面）正前方：
+//     EXIT_BOX=[1472,-240,640,1696,240,832]（200×480×192u，地面 z=640），三关在 x1560..1696
+//     都有连续木甲板；c1/c2 在此放 info_changelevel + checkpoint_exit（保留 OnMapSpawn Kill 门），
+//     引擎 PostCustomAnalysis 会按 info_changelevel 刷体给叠合 NAV 区打 SPAWN_CHECKPOINT(0x800)；
+//   - c3 改为官方 trigger_finale 官方链（电台 → FinaleRelay → 直升机撤离区 TruckCheck →
+//     ForceSurvivorPositions → FinaleEscapeFinished → OuttroStats.RollStatsCrawl），彻底移除
+//     info_changelevel→credits；c3 的 SPAWN_FINALE(0x40) 覆盖露天甲板主甲板区，0x8000 救援区与
+//     TruckCheck 登机环带收在右舷空闲区（x≈672..1168,y≈240..460），避开电台/急救柜站位及舰桥。
+// =====================================================================
+const EXIT_BOX = [1472, -240, Z_D3, 1696, 240, Z_D3 + 192];
+const EXIT_CX = snap((EXIT_BOX[0] + EXIT_BOX[3]) / 2);   // 1584
+const EXIT_CY = snap((EXIT_BOX[1] + EXIT_BOX[4]) / 2);   // 0
+const EXIT_CZ = snap(Z_D3);
 
-// 【R380 M3-04 关键修复】Valve 官方 wiki 对 info_changelevel 的说明（2025-06-11 版）：
-//   “prop_door_rotating_checkpoint leading to the saferoom with this trigger that is also
-//    properly marked with CHECKPOINT nav attributes must be present when this entity spawns
-//    for transition to be possible.”
-// 即：info_changelevel 不是「踩进体积就换图」，必须有 checkpoint 门参与判定；没有门时
-// 官方给的替代做法是「地图里先放一扇 checkpoint 门，再用 logic_auto 的 OnMapSpawn 把它 Kill 掉」，
-// 这样安全区变成「全员一碰就换图」。本图船首是开放甲板、没有实体门框，正好用这一招。
-// 门放在触发体中心偏后 96u（仍在体积内），只活到 OnMapSpawn，玩家看不到它。
-// 【R381 实机教训】门必须用 stock 保留名 checkpoint_entrance / checkpoint_exit 之一。
-// 用自定义名（R380 的 <base>_cN_cpdoor）会让引擎在关卡装载阶段找不到 checkpoint，
-// 卡死在 Host_NewGame 之后（窗口无响应；实测等到 90 s 仍不进图），而把同一份 BSP 里
-// 的门改名为 checkpoint_exit 后秒进图。本图的门在「出口」触发体内，按语义取 checkpoint_exit。
-const CP_DOOR = "checkpoint_exit";
-doc.entity("prop_door_rotating_checkpoint", {
-  targetname: CP_DOOR,
-  model: "models/props_doors/checkpoint_door_-02.mdl",
-  origin: `${snap((TRIG_BOX[0] + TRIG_BOX[3]) / 2)} ${snap((TRIG_BOX[1] + TRIG_BOX[4]) / 2 - 96)} ${snap(Z_D3)}`,
-  angles: "0 90 0",
-  spawnpos: "2",
-  speed: "200",
-  distance: "90",
-  spawnflags: "8192",
-});
-doc.entity("logic_auto", { origin: "0 0 0" }, [
-  ["OnMapSpawn", CP_DOOR, "Kill", "", "0", "-1"],
-]);
+if (LEVEL < 3) {
+  // 换关：c1 → c2、c2 → c3；地标名 = 目标图出生点的 info_landmark（LM_SELF）
+  const trigMap = NEXT || "credits";
+  // 【R379 M3-04】出口地标：名字 = 目标图的出生地标；当前图也要放一份在触发体中心，
+  // 让引擎能用「玩家相对本地地标的偏移」换算到目标图（wheat_c2 的 wheat_c3_start 同款口径）。
+  const LM_NEXT = `${LM_BASE}_c${LEVEL + 1}_start`;
+  doc.entity("info_landmark", {
+    targetname: LM_NEXT,
+    origin: `${EXIT_CX} ${EXIT_CY} ${snap((EXIT_BOX[2] + EXIT_BOX[5]) / 2)}`,
+  });
+  // 【R379 关键纠错】L4D2 的换关体积实体叫 info_changelevel（笔刷实体），不是 Source 的
+  // trigger_changelevel；引擎按它的世界 AABB 刷 SPAWN_CHECKPOINT(0x800) 给重叠 NAV 区。
+  doc.brushEntity("info_changelevel", { map: trigMap, landmark: LM_NEXT }, EXIT_BOX, MAT.trigger);
 
-// 出口指示灯
-doc.entity("light", {
-  origin: `${snap(L1 - 320)} 0 ${snap(Z_D3 + 160)}`,
-  _light: "210 230 255 320", _distance: "520", _lightHDR: "-1 -1 -1 1",
-});
+  // 【R380/R381】checkpoint 门必须是 stock 保留名 checkpoint_exit；放在触发体中心偏后 96u（仍在体积内），
+  // 只活到 OnMapSpawn，由 logic_auto 立即 Kill，这样安全区表现为“全员进入前厅即换关”。
+  // 与 skyisle/其它图同样的替代法；门名/模型/按键都要保持现役实机验证过的值。
+  const CP_DOOR = "checkpoint_exit";
+  doc.entity("prop_door_rotating_checkpoint", {
+    targetname: CP_DOOR,
+    model: "models/props_doors/checkpoint_door_-02.mdl",
+    origin: `${EXIT_CX} ${snap(EXIT_CY - 96)} ${EXIT_CZ}`,
+    angles: "0 90 0",
+    spawnpos: "2",
+    speed: "200",
+    distance: "90",
+    spawnflags: "8192",
+  });
+  doc.entity("logic_auto", { origin: "0 0 0" }, [
+    ["OnMapSpawn", CP_DOOR, "Kill", "", "0", "-1"],
+  ]);
+
+  // 出口指示灯：从前厅正上方照亮甲板与急救柜，给玩家“这里就是出口”的冷白高亮（旧灯在实心盒内不可见）。
+  doc.entity("light", {
+    origin: `${EXIT_CX} ${EXIT_CY} ${snap(Z_D3 + 160)}`,
+    _light: "210 230 255 320", _distance: "520", _lightHDR: "-1 -1 -1 1",
+  });
+}
+
+if (LEVEL === 3) {
+  // ---------- c3 官方终局：露天甲板无线电 → 撤离直升机 ----------
+  // 电台锚点取露天甲板主分量中心 (1160,0,640)，周边 200u 内无天窗基座/楼梯洞/舰桥墙；
+  // 触发链参数逐条对齐 coord2map 城市/地铁已实机收口的官方 trigger_finale 链（R677/R679/R684）。
+  const FIN_X = 1160, FIN_Y = 0, FIN_FLOOR = Z_D3;
+  doc.entity("trigger_finale", {
+    targetname: "FinaleTrigger",
+    model: "models/props/terror/hamradio.mdl",
+    origin: `${FIN_X} ${FIN_Y} ${FIN_FLOOR}`,
+    angles: "0 0 0",
+    FirstUseDelay: "0",
+    UseDelay: "0",
+    type: "0",
+    VersusTravelCompletion: "0.2",
+    spawnflags: "0",
+    StartDisabled: "0",
+    disableshadows: "1",
+  }, [
+    ["FinaleEscapeStarted", "FinaleRelay", "Trigger"],
+  ]);
+  // 电台高亮：与 R693 实机标准一致（Additive + 4 分量颜色，避免 alpha 被清零）。
+  doc.entity("env_sprite", {
+    targetname: "FinaleRadioGlow",
+    model: "sprites/light_glow03.vmt",
+    origin: `${FIN_X} ${FIN_Y} ${FIN_FLOOR + 36}`,
+    rendermode: "5", rendercolor: "255 220 120 200", renderamt: "200",
+    scale: "2.5", spawnflags: "1", GlowProxySize: "8",
+  });
+  // SPAWN_FINALE(0x40) 区域：不只压在露天甲板 z=640（x=660..1680,y=-660..660），
+  // 还要覆盖前部船体下层舱室（x=600..1720,y=-700..700,z=0..648）。
+  // 【R715 实机修正】露天甲板空间小且无遮挡：只标甲板层时，幸存者在甲板中央会完全看见全部 78 个
+  // FINALE 区，Director 的可见性过滤把它们全部剔除，四波尸潮刷出 0 只并反复报
+  // 「MOB SPAWN ERROR: ANYWHERE = Empty spawn area set」，终局波次永远不结束。
+  // 覆盖下层主分量舱室后，被甲板/舱壁遮挡的室内区可正常刷尸潮并沿主分量楼梯回到甲板；
+  // 同时仍是主分量区域，急救柜在 FINALE 区出急救包、导演推进逻辑不受影响。
+  doc.brushEntity("func_nav_attribute_region", {
+    targetname: "attr_finale_room",
+    spawnflags: "64",
+  }, [600, -700, 0, 1720, 700, 648], "TOOLS/TOOLSNODRAW");
+  // SPAWN_RESCUE_VEHICLE(0x8000) 区域：右舷登机环带内的单块平地 NAV 区（navgen 后实测该甲板被合并为
+  // 两个特大区：id55=x[675,925]y[175,450] 靠右舷、id11=x[925,1600]y[-225,450] 含电台/柜前；
+  // 本框 [680,180,632,920,448,648] 只与 id55 相交、与 id11 留 5u 间隙，保证 RESCUE 区仅落在右舷环带，
+  // 不会把电台锚点/柜台前厅/整片主甲板都涂成 0x8000；环带整体在 BOARD_BOX 内，BOT 进入即算登机）。
+  const BOARD_BOX = [668, 168, Z_D3, 932, 460, Z_D3 + 128];
+  doc.brushEntity("func_nav_attribute_region", {
+    targetname: "attr_rescue_vehicle",
+    spawnflags: "32768",
+  }, [680, 180, 632, 920, 448, 648], "TOOLS/TOOLSNODRAW");
+  // 撤离开始继电器：主任清完终局波次后给 trigger_finale 发 FinaleEscapeStarted，由它触发本继电器；
+  // 延迟 1s 向官方声明载具就绪并启用登机触发。c3 没有 survivor_start_* 命名站位，无需 Kill 项。
+  doc.entity("logic_relay", {
+    targetname: "FinaleRelay",
+  }, [
+    ["OnTrigger", "FinaleTrigger", "FinaleEscapeVehicleReadyForSurvivors", "", "1.0", "-1"],
+    ["OnTrigger", "TruckCheck", "Enable", "", "1.0", "-1"],
+  ]);
+  // 运行期补刷 SPAWN_FINALE：部分旧 NAV 载入时序下 PostLoad 可能漏刷，延迟 1s 幂等 ApplyNavAttributes。
+  doc.entity("logic_auto", {}, [
+    ["OnMapSpawn", "attr_finale_room", "ApplyNavAttributes", "", "1.0", "-1"],
+  ]);
+  // 登机触发：整个右舷空闲甲板环带，全员同时进入才触发；StartDisabled=1，由 FinaleRelay 1s 后 Enable。
+  doc.brushEntity("trigger_multiple", {
+    targetname: "TruckCheck", StartDisabled: "1", spawnflags: "1", wait: "1",
+    entireteam: "2", allowincap: "0", allowghost: "0",
+  }, BOARD_BOX, MAT.trigger, [
+    // ForceSurvivorPositions 由 TruckCheck 直接发，pCaller 是触发体，只收集真实在环带内的存活幸存者。
+    ["OnEntireTeamStartTouch", "FinaleTrigger", "FinaleEscapeForceSurvivorPositions", "", "0", "-1"],
+    ["OnEntireTeamStartTouch", "FinaleBoardRelay", "Trigger"],
+  ]);
+  // 结算继电器：2.5s 后 FinaleEscapeFinished 置胜；12.5s 后让 OuttroStats 滚统计（coop 必须走它才回大厅）。
+  doc.entity("env_outtro_stats", {
+    targetname: "OuttroStats",
+    origin: `${FIN_X} ${FIN_Y} ${FIN_FLOOR}`,
+  });
+  doc.entity("logic_relay", {
+    targetname: "FinaleBoardRelay",
+  }, [
+    ["OnTrigger", "FinaleTrigger", "FinaleEscapeFinished", "", "2.5", "-1"],
+    ["OnTrigger", "OuttroStats", "RollStatsCrawl", "", "12.5", "-1"],
+  ]);
+  // 官方上车锁定位 ×4：放在右舷登机环带（id55）内的平整甲板，避开 AC/天窗/救生艇/楼梯洞；
+  // 面向悬停在外舷的撤离直升机 (896,1024,~800)，Order 1-4 供 OnForceSurvivorPositions 按登机顺序分配。
+  const heliCX = 896, heliCY = 1024;
+  const boardSpots = [
+    [712, 240, Z_D3 + 4], [712, 408, Z_D3 + 4],
+    [880, 240, Z_D3 + 4], [880, 408, Z_D3 + 4],
+  ];
+  boardSpots.forEach(([sx, sy, sz], i) => {
+    const yaw = Math.round((Math.atan2(heliCY - sy, heliCX - sx) * 180) / Math.PI + 360) % 360;
+    doc.entity("info_survivor_position", {
+      origin: `${snap(sx)} ${snap(sy)} ${snap(sz)}`,
+      angles: `0 ${yaw} 0`,
+      Order: String(i + 1),
+    });
+  });
+
+  // 撤离直升机视觉体：世界笔刷拼成（不引用外部 model，避免缺失模型隐形；参考 coord2map 已实机验证的
+  // 新闻直升机笔刷构造），悬停在右舷外侧 (896,1024,768) 海面上空，机身不入甲板/NAV。
+  // 全部放进 func_detail，纯装饰不参与 BSP 切分，也不改可玩区碰撞与 NAV。
+  doc.beginDetail();
+  {
+    const hx = heliCX, hy = heliCY, hz = 768;
+    // 机舱主体（深钢）+ 前风挡（亮色）
+    box(hx - 96, hy - 48, hz + 64, hx + 96, hy + 48, hz + 144, WALL(MAT.hullDark));
+    box(hx + 96, hy - 32, hz + 80, hx + 144, hy + 32, hz + 128, WALL(MAT.hullDark));
+    box(hx + 100, hy - 28, hz + 92, hx + 104, hy - 12, hz + 120, WALL(MAT.ceil));
+    box(hx + 100, hy + 12, hz + 92, hx + 104, hy + 28, hz + 120, WALL(MAT.ceil));
+    // 救援涂装：机身两侧红带 + 机腹深色裙板（甲板上远远就能认出是救援机）
+    box(hx - 80, hy - 52, hz + 96, hx + 80, hy - 48, hz + 116, WALL(MAT.accentRed));
+    box(hx - 80, hy + 48, hz + 96, hx + 80, hy + 52, hz + 116, WALL(MAT.accentRed));
+    box(hx - 88, hy - 44, hz + 56, hx + 88, hy + 44, hz + 64, WALL(MAT.hullDark));
+    // 尾梁 + 垂尾 + 尾桨（十字）
+    box(hx - 320, hy - 16, hz + 96, hx - 96, hy + 16, hz + 120, WALL(MAT.hullDark));
+    box(hx - 352, hy - 8, hz + 120, hx - 320, hy + 8, hz + 192, WALL(MAT.hullDark));
+    box(hx - 360, hy - 40, hz + 144, hx - 352, hy + 40, hz + 160, WALL(MAT.hullDark));
+    // 主旋翼：桅杆 + 十字桨叶（z 顶 968，距甲板 328u，悬停时明显可见）
+    box(hx - 16, hy - 16, hz + 144, hx + 16, hy + 16, hz + 168, WALL(MAT.hullDark));
+    box(hx - 288, hy - 16, hz + 168, hx + 288, hy + 16, hz + 184, WALL(MAT.hullDark));
+    box(hx - 16, hy - 288, hz + 168, hx + 16, hy + 288, hz + 184, WALL(MAT.hullDark));
+    // 起落橇：两根纵向滑橇 + 四根支柱
+    for (const s of [-1, 1]) {
+      box(hx - 112, hy + s * 56 - 8, hz + 24, hx + 112, hy + s * 56 + 8, hz + 40, WALL(MAT.hullDark));
+      for (const dx of [-64, 64]) {
+        box(hx + dx - 8, hy + s * 48, hz + 40, hx + dx + 8, hy + s * 56, hz + 72, WALL(MAT.hullDark));
+      }
+    }
+  }
+  doc.endDetail();
+
+  // 电台/终局区顶灯：让 c3 甲板终局点有明确的冷白高亮，不改变进入终局前的常规曝光。
+  doc.entity("light", {
+    origin: `${FIN_X} ${FIN_Y} ${snap(Z_D3 + 190)}`,
+    _light: "210 230 255 300", _distance: "560", _lightHDR: "-1 -1 -1 1",
+  });
+}
 
 // ---------------------------------------------------------------------
 // VScript 随机事件层（R357 补，补齐与其它五类同规格的脚本层）
@@ -1340,28 +1501,24 @@ doc.entity("logic_script", {
 });
 
 // =====================================================================
-// 9b) 【R714 落地·cruise 三图】二层左舷外墙挂装官方急救站 prop_health_cabinet
+// 9b) 【R714 落地 / R715 迁位】出口前厅（c1/c2）与终局甲板（c3）急救站 prop_health_cabinet
 // ---------------------------------------------------------------------
-// 落位依据（R713 学习线规范 v1 + R714 主代理实测核对）：
-//   ① 二层甲板（Z_D1=208）左舷 hull_plate 内墙面 y=-736（墙厚 32，外舷 -768），
-//      柜背朝墙外（本地 -X → 世界 -Y），yaw=90 让柜门朝 +Y 舱内走廊；origin.y=-735 时
-//      背板贴墙 1u、旋转后模型 6×7×5 采样网格（内缩 0.5u）零穿模；
-//   ② x=-288（16 的整数倍）在三关同一位置均无楼梯洞/舱壁/家具/火管/医护实体，
-//      柜前 40u 站位点落在同层 NAV 区（c1=35 / c2=33 / c3=18），从出生点 BFS 可达；
-//   ③ cruise 本轮不烘 CHECKPOINT(0x800)（过渡进场会被引擎置空柜），仍走旧换关链；
-//      注意：R714 只读学习线审计发现既有 info_changelevel 触发体埋在上层建筑 func_detail 实心盒内
-//      （0 个 NAV 区相交、trigger_finale=0），属既有 P0 结构缺陷，已单列队列项，不在本次柜子改动内；
-//      由 R714 流水线给最近/贴地候选 NAV 区统一补 SPAWN_FINALE(0x40)，确保开柜出急救包；
-//   ④ HealthCount=3 与 R713 同口径；R714 学习线审计指出三关常驻静态急救包 2 个 + 守点机关奖励模板 1 个
-//      （共 3 个 spawner），HC=3 会让常驻包 2→5、总量 3→6；建议 HC=2 或替换 1 个常驻包，已记入队列后续评估；
-//   ⑤ c1/c2 名为 *_end、c3 名为 *_finale 仅为命名一致性；柜位实际在二层船中段补给走廊，
-//      并非出口/终局位置；待出口/终局修复后建议按学习线候选 B 迁至上层层建筑后墙（c2 无合格墙面，需先改结构）。
+// R715 按 R714 学习线候选 B 把柜子从二层中段左舷（-288,-735,208）迁到真正的出口/终局位置：
+//   - 贴上层建筑前墙（墙实心盒 x=1696 起，朝 -X 的立面），origin=(1695,0,640)、yaw=180：
+//     旋转后柜体占 x≈1683.4..1696、y±?，背板贴墙 1u、柜门朝 -X（迎向来路与出口前厅）；
+//   - 站姿点 (1647,0,640) 在三关均为连续木甲板 NAV 区（c2 靠 R715 洞口前移 100u 才成立），
+//     并且位于 9c 的出口前厅 EXIT_BOX 内，玩家开柜时自然站在换关区/终局区；
+//   - c1/c2 前厅由 info_changelevel 刷 SPAWN_CHECKPOINT(0x800)（有效 info_changelevel 的
+//     checkpoint IsOutwardFacing=true，过渡进场不会把柜子置空，源码 prophealthcabinet.cpp L116-129）；
+//     c3 由 attr_finale_room 刷 SPAWN_FINALE(0x40)，开柜同样出急救包；
+//   - HealthCount：c1/c2 出口柜 3（与 metro/city/highrise 同口径），c3 终局柜 2（与 metro 同口径）；
+//     静态包数量/守点奖励模板的平衡复核仍由 R716 独立跟进。
 // =====================================================================
 const CRUISE_CABINET = {
-  origin: "-288 -735 208",  // 二层甲板左舷内墙：x=-288、y=-736 内墙面 +1、z=Z_D1=208
-  yaw: 90,                  // 柜门朝 +Y（舱内走廊）
+  origin: "1695 0 640",    // 上层建筑前墙内面 +1u，z=Z_D3 甲板面
+  yaw: 180,                // 柜门朝 -X（出口前厅/来路方向）
   targetname: LEVEL === 3 ? "cruise_health_cabinet_finale" : "cruise_health_cabinet_end",
-  hc: 3,
+  hc: LEVEL === 3 ? 2 : 3,
 };
 doc.entity("prop_health_cabinet", {
   targetname: CRUISE_CABINET.targetname,
@@ -1397,7 +1554,7 @@ writeFileSync(OUT, doc.toString(), "utf8");
   const written = ensureSkyMaterials(skyAssets, SEA_SKY_NAME, "ocean");
   console.log(`[cruise] 天空盒：${SEA_SKY_NAME}（${written.length} 个文件）`);
 }
-console.log(`[cruise] 已生成 ${OUT}（level=${LEVEL}，换关=${trigMap}）`);
+console.log(`[cruise] 已生成 ${OUT}（level=${LEVEL}，${LEVEL === 3 ? "终局=官方 trigger_finale 直升机撤离" : "换关=" + (NEXT || "credits")}）`);
 
 if (has("--compile")) {
   const gameDir = join(GAME, "left4dead2");
