@@ -4726,6 +4726,32 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
             doorHeight: _doorH, steps: _stepCount, radio: "FinaleTrigger",
           };
           log(`海岛灯塔可进入：朝岛内 ${Math.round(_lhInYaw)}° 开门洞（高 ${_doorH}u），内径 ${_rIn}u，室内 z=${_chZ0}..${_chZ1}，石阶 ${_stepCount} 级`);
+          // 【R713 落地·island_c3 急救站】灯塔救援关没有出口安全屋，柜子挂进灯塔室八边形内墙：
+          //   选与门洞正对的那一面内墙（_doorIdx+4），面宽 2*74*sin(22.5°)=56.64u，柜宽 38u 可完整贴入；
+          //   八边形内切圆半径（边心距）= _rIn*cos(22.5°)，柜背面在原点外 1u，故 origin 取 边心距-1 处；
+          //   门面朝室内中心（内法线方向 = 墙面外法线反向），z=_chZ0 室内地面。柜体前伸 11.62u 后仍离中心约 55.7u，
+          //   不挡中央电台触发盒（±46u）的通行；玩家站到柜前会进入触发盒，旧岛链只 Enable 码头 TruckCheck、不拉尸潮，安全。
+          if (/^island_c\d+$/.test(String(opt.name || ""))) {
+            const _hcIdx = (_doorIdx + 4) % 8;                       // 门洞正对面那条边
+            const _hcAng = ((_hcIdx + 1) * Math.PI) / 4;             // 八边形边外法线角（与门洞判定同口径）
+            const _hcApothem = _rIn * Math.cos(Math.PI / 8);         // 内切圆半径 ≈68.35u
+            const _hcX = _lh.x + Math.cos(_hcAng) * (_hcApothem - 1); // 背面 -1u 正好落在内墙面上
+            const _hcY = _lh.y + Math.sin(_hcAng) * (_hcApothem - 1);
+            const _hcYawRaw = ((_hcAng + Math.PI) * 180) / Math.PI;  // 门面朝室内中心
+            const _hcYaw = ((_hcYawRaw % 360) + 360) % 360;
+            doc.entity("prop_health_cabinet", {
+              targetname: "island_health_cabinet_finale",
+              model: "models/props_interiors/medicalcabinet02.mdl",
+              origin: `${r2(_hcX)} ${r2(_hcY)} ${r2(_chZ0)}`,
+              angles: `0 ${r2(_hcYaw)} 0`,
+              HealthCount: "3",
+            });
+            stats.islandEndHealthCabinet = {
+              origin: [Number(r2(_hcX)), Number(r2(_hcY)), Number(r2(_chZ0))], yaw: Number(r2(_hcYaw)),
+              HealthCount: 3, role: "finale", mount: "lighthouse_octagon_inner_wall_opposite_door",
+              faceIndex: _hcIdx, doorEdge: _doorIdx, navSpawnAttrPlan: "FINALE_0x40_NEAREST_AREA",
+            };
+          }
           doc.prism(_oct(_lh.x, _lh.y, 90), _chZ1, _lhZ + 192, _mRed);
           doc.prism(_oct(_lh.x, _lh.y, 84), _lhZ + 192, _lhZ + 252, _mWhite);
         } else {
@@ -7931,6 +7957,50 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
         stats.cityEndHealthCabinet = {
           origin: [Number(r2(_chX2)), Number(r2(_chY2)), Number(r2(_chZ2))], yaw: _chYaw2,
           HealthCount: _chHC2, role: _chFinale2 ? "finale" : "end", doorDir: _chEd2,
+        };
+      } else if (/^(island|wheat)_c\d+$/.test(String(opt.name || ""))) {
+        // 【R713 落地·island/wheat 五图】出口安全屋挂装官方急救站 prop_health_cabinet：
+        //   模型/贴墙公式与 R711 metro、R712 city/highrise 完全一致——门对面那面实墙内侧、沿墙横向偏 100u、
+        //   origin=内墙面+内法线×1u、z=室内地板顶（z0+24），门面朝房间内（模型背面 x=-1 正好贴墙）。
+        //   【R713 关键裁定】这两类图仍走旧 trigger_multiple 换关，info_changelevel 只是无刷体点实体
+        //   （IsValidChangelevel=false → IsOutwardFacing=false）；若把出口屋标成 SPAWN_CHECKPOINT，
+        //   玩家从上一关过渡进场时柜子会被自动置 m_isUsed 变成空柜（prophealthcabinet.cpp L116-129）。
+        //   因此本组不写 CHECKPOINT，而是在 NAV 收尾阶段给柜子最近 NAV 区补 FINALE(0x40)：
+        //   SpawnItems 只看“最近区带 FINALE”就出急救包（L147-154），且自动空柜分支只认 CHECKPOINT，不会误空。
+        //   island_c3 为灯塔救援关（无出口屋），其柜子单独挂在灯塔室八边形内墙，见上方 _openChamber 分支。
+        const _chEd3 = _lastShedDoorDir || "y-";
+        const _chHalf3 = 200, _chTh3 = SPEC.wallThickness;
+        const _chZ3 = Math.floor(groundMin(endRoomCenter[0], endRoomCenter[1], _chHalf3, _chHalf3)) - 4 + 24; // 地板盒顶 z0+24
+        // 【R713 实测修正】原 +100 横向偏移在 island_c1 / wheat_c1 / wheat_c2 上撞进地形/黑顶 func_detail：
+        //   - island_c1 北墙 +100 处最近 NAV 区在 54.8u 外且柜脚无同层 NAV；改 -100 后柜体落在室内 NAV 区 8019 内（d=0）。
+        //   - wheat_c1 北墙 +100 处被 nature/ground_grass02 刷体侵入柜体至 16.8u 高；改 -100 后零相交且站位落在平整 NAV 区 856。
+        //   - wheat_c2 北墙 +100 处被 concrete/blacktop_ext_02 侵入柜底 0.5u；改 -100 后零相交。
+        //   island_c2（+100 原候选已干净）与 wheat_c3（+100 原候选已干净）保持原偏移，不做无谓改动。
+        const _chOff3 = (String(opt.name) === "island_c2" || String(opt.name) === "wheat_c3") ? 100 : -100; // 沿墙横向偏移，避开门洞中线
+        let _chX3 = endRoomCenter[0], _chY3 = endRoomCenter[1], _chYaw3 = 0;
+        if (_chEd3 === "y-") {        // 门在 y- 墙 → 柜贴 y+ 墙内侧，门面朝 y-（yaw 270）
+          _chX3 = endRoomCenter[0] + _chOff3; _chY3 = endRoomCenter[1] + _chHalf3 - _chTh3 - 1; _chYaw3 = 270;
+        } else if (_chEd3 === "y+") { // 门在 y+ 墙 → 柜贴 y- 墙内侧，门面朝 y+（yaw 90）
+          _chX3 = endRoomCenter[0] + _chOff3; _chY3 = endRoomCenter[1] - _chHalf3 + _chTh3 + 1; _chYaw3 = 90;
+        } else if (_chEd3 === "x-") { // 门在 x- 墙 → 柜贴 x+ 墙内侧，门面朝 x-（yaw 180）
+          _chX3 = endRoomCenter[0] + _chHalf3 - _chTh3 - 1; _chY3 = endRoomCenter[1] + _chOff3; _chYaw3 = 180;
+        } else {                      // 门在 x+ 墙 → 柜贴 x- 墙内侧，门面朝 x+（yaw 0）
+          _chX3 = endRoomCenter[0] - _chHalf3 + _chTh3 + 1; _chY3 = endRoomCenter[1] + _chOff3; _chYaw3 = 0;
+        }
+        const _chFinale3 = !_hasNextMap; // 末关（无下一关）：这间终点屋即终局屋
+        const _chHC3 = 3;                // 柜内急救包个数（HealthCount 1..4；本组图现有 4 个静态包，新增 3 包与 R712 同口径）
+        const _chCamp3 = String(opt.name).replace(/_c\d+$/, ""); // island / wheat
+        doc.entity("prop_health_cabinet", {
+          targetname: `${_chCamp3}_health_cabinet_${_chFinale3 ? "finale" : "end"}`,
+          model: "models/props_interiors/medicalcabinet02.mdl",
+          origin: `${r2(_chX3)} ${r2(_chY3)} ${r2(_chZ3)}`,
+          angles: `0 ${_chYaw3} 0`,
+          HealthCount: String(_chHC3),
+        });
+        stats.islandWheatEndHealthCabinet = {
+          origin: [Number(r2(_chX3)), Number(r2(_chY3)), Number(r2(_chZ3))], yaw: _chYaw3,
+          HealthCount: _chHC3, role: _chFinale3 ? "finale" : "end", doorDir: _chEd3,
+          navSpawnAttrPlan: "FINALE_0x40_NEAREST_AREA",
         };
       }
     } else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
