@@ -153,6 +153,27 @@ R698_REWARD_DEFS = (
 # 各关主甲板水平段（用于生成期自检：锚点区与四件奖励不得压进 c3 断口或起点坡道）
 R698_DECK_SPANS = {1: ((2176, 8704),), 2: ((0, 9216),), 3: ((4832, 9216),)}
 
+# 【R699】桥面检修闸主题差异化（主代理采纳 R698 学习线 U2 建议并修正音效触发语义）：
+# 1) 信标三态配色不再沿用 city 的琥珀/红/绿，改为桥面检修专属冷色系：
+#    待机冰青蓝 (64,192,255) -> 激活检修红 (255,48,32) -> 完成青绿 (64,255,200)（R699 学习线按 R698 实拍背景做 WCAG 对比计算后推荐值）。
+#    白昼雾色 180,190,200 + 加成发光精灵下：(64,192,255) 相对亮天空对比 1.37≈旧琥珀 1.38，比原提案 64,160,255 的 1.03 更醒目；
+#    青绿与 city 完成绿 (96,255,120) 的 B 通道差 80，肉眼可区分「桥面检修」与「城市信号塔」。
+# 2) 音效改桥面检修专属：激活用道口/检修警报 klaxon1.wav，完成用液压绞盘解锁 hydraulic_1.wav；
+#    两文件均在本机 Left 4 Dead 2\left4dead2\sound 松散目录实测存在（klaxon1 44,944 B、hydraulic_1 195,702 B）。
+# 3) 【音效触发修正】按本地 L4D2 源码 ambientgeneric.h：SF_AMBIENT_SOUND_EVERYWHERE=1、
+#    SF_AMBIENT_SOUND_START_SILENT=16、SF_AMBIENT_SOUND_NOT_LOOPING=32（与 HL2 FGD 的 2/4 不同）。
+#    R698 旧实体写 spawnflags=0 -> 开图即自动循环播放且 m_fActive=true，PlaySound 输入直接无效；
+#    R699 统一改 spawnflags=48（16|32，静音起始 + 单次不循环），PlaySound 才会在机关触发时响一次。
+#    另据 ambientgeneric.cpp：health 才是音量（m_iHealth*10 百分比），volume 键不被解析，故不再写 volume。
+R699_BEACON_IDLE_RGB = (64, 192, 255)
+R699_BEACON_ACTIVE_RGB = (255, 48, 32)
+R699_BEACON_DONE_RGB = (64, 255, 200)
+R699_SFX_ALARM = "ambient/alarms/klaxon1.wav"
+R699_SFX_BELL = "ambient/machines/hydraulic_1.wav"
+R699_SFX_ALARM_HEALTH = "5"
+R699_SFX_BELL_HEALTH = "5"
+R699_SFX_SPAWNFLAGS = "48"
+
 
 class Builder:
     """一张桥图的构建器：所有几何/实体都从这里出，方便统计与自检。"""
@@ -961,24 +982,31 @@ class Builder:
         # 5) 写入无碰撞核心点实体（与户外 R697 同构，名称加 bridge_ 前缀避免跨图冲突）
         self.vmf.create_ent("info_target", targetname="bridge_mech_zone",
                             origin=f"{ax} {ay} {anchor_z:.2f}")
+        # 【R699】音效改桥面检修专属 + spawnflags=48：静音起始(16)+单次不循环(32)，由 VScript 的
+        # PlaySound 输入在进区/守满时单次触发；R698 旧值 0 会在开图即循环播放且让 PlaySound 失效。
+        # health 在 L4D2 源码里是音量百分比（health=5 -> 50%，klaxon1/hydraulic_1 实测 RMS 偏轻故都用 50%），不再写无效的 volume 键。
         self.vmf.create_ent("ambient_generic", targetname="bridge_mech_alarm",
                             origin=f"{ax} {ay} {anchor_z + 32:.2f}",
-                            message="ambient/alarms/alarm1.wav",
-                            health="4", radius="1200", spawnflags="0", pitch="100", volume="0.8")
+                            message=R699_SFX_ALARM,
+                            health=R699_SFX_ALARM_HEALTH, radius="1200",
+                            spawnflags=R699_SFX_SPAWNFLAGS, pitch="100")
         self.vmf.create_ent("ambient_generic", targetname="bridge_mech_bell",
                             origin=f"{ax} {ay} {anchor_z + 32:.2f}",
-                            message="level/timer_bell.wav",
-                            health="3", radius="1000", spawnflags="0", pitch="100", volume="0.8")
+                            message=R699_SFX_BELL,
+                            health=R699_SFX_BELL_HEALTH, radius="1000",
+                            spawnflags=R699_SFX_SPAWNFLAGS, pitch="100")
         self.vmf.create_ent("env_shake", targetname="bridge_mech_shake",
                             origin=f"{ax} {ay} {anchor_z:.2f}",
                             amplitude="7", frequency="85", duration="1.4", radius="1100", spawnflags="1")
         self.vmf.create_ent("point_servercommand", targetname="bridge_mech_cmd",
                             origin=f"{ax} {ay} {anchor_z:.2f}")
-        # 信标灯：琥珀=待机，红=守点，绿=完成；抬高 160u 防近景整屏泛光
+        # 【R699】信标灯：冰青蓝=待机，检修红=守点，青绿=完成；初始 rendercolor 必须 4 分量
+        # （VBSP 按字母序重排键值，3 分量会被补成 alpha=0 导致整颗信标透明），与 VScript 首帧上色一致。
+        idle_r, idle_g, idle_b = R699_BEACON_IDLE_RGB
         self.vmf.create_ent("env_sprite", targetname="bridge_mech_beacon",
                             origin=f"{ax} {ay} {anchor_z + 160:.2f}",
                             model="sprites/light_glow03.vmt",
-                            rendermode="5", rendercolor="255 160 48 255", renderamt="255",
+                            rendermode="5", rendercolor=f"{idle_r} {idle_g} {idle_b} 255", renderamt="255",
                             scale="1.5", spawnflags="1", GlowProxySize="10")
         self.vmf.create_ent("point_template", **tpl_kv)
         self.vmf.create_ent("env_entity_maker", targetname="bridge_mech_maker",
@@ -999,8 +1027,21 @@ class Builder:
             "retry_cd_sec": R698_RETRY_CD_SEC,
             "wave_times_sec": list(R698_WAVE_TIMES),
             "beacon": {"model": "sprites/light_glow03.vmt",
-                       "colors_rgb": [[255, 160, 48], [255, 72, 48], [96, 255, 120]],
+                       "colors_rgb": [list(R699_BEACON_IDLE_RGB), list(R699_BEACON_ACTIVE_RGB),
+                                      list(R699_BEACON_DONE_RGB)],
+                       # 【R699】与 VScript 位打包公式 r+g*256+b*65536-16777216 一致的 int32 期望值，
+                       # 供静态审计/实机探针逐态核对（IDLE -16320 / ACTIVE -14667521 / DONE -3604672）
+                       "packed_int32": [r + g * 256 + b * 65536 - 16777216
+                                        for (r, g, b) in (R699_BEACON_IDLE_RGB, R699_BEACON_ACTIVE_RGB, R699_BEACON_DONE_RGB)],
+                       "color_states": ["IDLE", "ACTIVE", "DONE"],
+                       "theme": "bridge_maintenance_cold",
                        "scale": 1.5, "z_offset": 160},
+            "sfx": {
+                "alarm": {"message": R699_SFX_ALARM, "health": R699_SFX_ALARM_HEALTH,
+                          "radius": "1200", "spawnflags": R699_SFX_SPAWNFLAGS, "trigger": "PlaySound on ACTIVE"},
+                "bell": {"message": R699_SFX_BELL, "health": R699_SFX_BELL_HEALTH,
+                         "radius": "1000", "spawnflags": R699_SFX_SPAWNFLAGS, "trigger": "PlaySound on DONE"},
+            },
             "rewards": rewards,
             "clusters": {
                 "baseline_points": len(baseline_pts),

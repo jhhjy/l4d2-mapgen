@@ -1,4 +1,7 @@
 // bridge_gameplay.nut —— R698 桥类战役机关层：桥面中段「检修闸应急守点」
+// 【R699】主题差异化升级：信标改桥面检修专属冷色三态（冰青蓝待机/检修红守点/青绿完成），
+//         配合 VMF 内改名的单次触发音效（klaxon1.wav 激活 / hydraulic_1.wav 完成，spawnflags=48）；
+//         每次换色额外打印 [R698][BRIDGE] beacon state=<IDLE|ACTIVE|RESET|DONE> packed=<int32> 供实机逐态断言。
 // bridge c1/c2/c3 三张图逐字节共用本脚本；守点中心坐标在运行时从 VMF 的
 // bridge_mech_zone 点实体读取，不写死关卡名与坐标。
 // 机制链：玩家踏入守点区 -> 警报/震屏/提示 -> 16 秒守点，
@@ -71,12 +74,15 @@ function R698_SetSpriteRGBA(entName, r, g, b)
 		EntFire(entName, "ColorGreenValue", cg.tostring(), 0, null);
 		EntFire(entName, "ColorBlueValue", cb.tostring(), 0, null);
 	}
+	return packed;
 }
 
-// 切换检修闸信标灯颜色：琥珀=待机，红=守点，绿=完成
-function R698_BridgeBeacon(r, g, b)
+// 切换检修闸信标灯颜色：冰青蓝=待机，检修红=守点，青绿=完成
+// 【R699】新增状态标签 stateTag 并打印运行时打包值，供实机探针与控制台日志逐态断言（不改信号灯写入路径）
+function R698_BridgeBeacon(r, g, b, stateTag)
 {
-	R698_SetSpriteRGBA("bridge_mech_beacon", r, g, b);
+	local packed = R698_SetSpriteRGBA("bridge_mech_beacon", r, g, b);
+	printl("[R698][BRIDGE] beacon state=" + stateTag + " packed=" + packed.tostring());
 }
 
 // 返回守点区内的任意一名存活幸存者；无则返回 null
@@ -163,6 +169,7 @@ function OnPostSpawn(...)
 	R698_WAIT_START = -1.0;
 	AddThinkToEnt(self, "R698_BridgeThink");
 	printl("[R698][BRIDGE] script_loaded");
+	printl("[R698][BRIDGE] theme=bridge_gate beacon_idle=64,192,255 beacon_active=255,48,32 beacon_done=64,255,200 alarm=klaxon1 bell=hydraulic_1");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -193,7 +200,7 @@ function R698_BridgeThink(...)
 		R698_READY = true;
 		R698_LAST = now;
 		R698_BASE_REWARD = R698_CountReward();
-		R698_BridgeBeacon(255, 160, 48);   // 待机琥珀色
+		R698_BridgeBeacon(64, 192, 255, "IDLE");   // R699 待机冰青蓝（桥面检修冷色主题，packed=-16320）
 		printl("[R698][BRIDGE] state=IDLE ready=1 center=" + R698_BX.tostring() + "," + R698_BY.tostring() + "," + R698_FLOOR_Z.tostring() + " hold=" + R698_HOLD_NEED.tostring() + " base_reward=" + R698_BASE_REWARD.tostring());
 		return 0.2;
 	}
@@ -237,10 +244,10 @@ function R698_BridgeThink(...)
 			R698_HOLD = 0.0;
 			R698_OUTSIDE_SINCE = -1.0;
 			R698_WAVES = 0;
-			R698_BridgeBeacon(255, 72, 48);   // 激活红色
+			R698_BridgeBeacon(255, 48, 32, "ACTIVE");   // R699 激活检修红
 			EntFire("bridge_mech_alarm", "PlaySound", "", 0, null);
 			EntFire("bridge_mech_shake", "StartShake", "", 0, null);
-			R698_BridgeSay("[BRIDGE] Maintenance lock armed! Hold the deck for 16s for the emergency cache.");
+			R698_BridgeSay("[BRIDGE] Deck service gate armed! Hold the bridge deck for 16s for the emergency cache.");
 			printl("[R698][BRIDGE] state=ACTIVE hold=0 waves=0");
 		}
 		return 0.15;
@@ -265,8 +272,8 @@ function R698_BridgeThink(...)
 			R698_OUTSIDE_SINCE = -1.0;
 			R698_RETRY_AT = now + R698_RETRY_CD;
 			R698_RESET_COUNT++;
-			R698_BridgeBeacon(255, 160, 48);
-			R698_BridgeSay("[BRIDGE] Lock signal lost. Bay resets in 8s - return to retry.");
+			R698_BridgeBeacon(64, 192, 255, "RESET");    // R699 复位回待机冰青蓝
+			R698_BridgeSay("[BRIDGE] Gate signal lost. Service gate resets in 8s - return to retry.");
 			printl("[R698][BRIDGE] state=RESET reason=left_zone resets=" + R698_RESET_COUNT.tostring());
 			return 0.2;
 		}
@@ -278,7 +285,7 @@ function R698_BridgeThink(...)
 		R698_WAVES = 1;
 		EntFire("director", "ForcePanicEvent", "", 0, null);
 		R698_WAVE1_CHECK = now + 6.0;
-		R698_BridgeSay("[BRIDGE] Horde on the deck! Stay inside the maintenance bay.");
+		R698_BridgeSay("[BRIDGE] Horde on the bridge! Stay inside the service gate zone.");
 		printl("[R698][BRIDGE] wave=1 fired hold=" + R698_HOLD.tostring());
 	}
 	if (R698_WAVES < 2 && R698_HOLD >= 8.0)
@@ -297,8 +304,8 @@ function R698_BridgeThink(...)
 		R698_OUTSIDE_SINCE = -1.0;
 		EntFire("bridge_mech_maker", "ForceSpawn", "", 0, null);
 		EntFire("bridge_mech_bell", "PlaySound", "", 0, null);
-		R698_BridgeBeacon(96, 255, 120);
-		R698_BridgeSay("[BRIDGE] Lockdown cleared! Emergency cache unlocked.");
+		R698_BridgeBeacon(64, 255, 200, "DONE");   // R699 完成青绿（区别于 city 完成绿 96,255,120）
+		R698_BridgeSay("[BRIDGE] Service gate released! Emergency cache unlocked.");
 		R698_VERIFY_AT = now + 0.8;
 		printl("[R698][BRIDGE] state=DONE hold=" + R698_HOLD.tostring() + " waves=" + R698_WAVES.tostring());
 	}

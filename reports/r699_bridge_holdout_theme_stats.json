@@ -1,0 +1,1901 @@
+{
+  "round": "R699",
+  "date": "2026-12-31",
+  "scope": "bridge 3 maps holdout theme differentiation (cold 3-state beacon + maintenance sfx + HUD copy)",
+  "script_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+  "script_bytes": 12215,
+  "study": {
+    "study_md_bytes": 44173,
+    "sources_json_bytes": 14837
+  },
+  "maps": {
+    "bridge_c1": {
+      "bsp_pre_dct_bytes": 3083532,
+      "bsp_bytes": 4747455,
+      "nav_bytes": 51483,
+      "static": {
+        "map": "bridge_c1",
+        "ok": true,
+        "issues": [],
+        "entity_count": 74,
+        "weapon_count": 24,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          5100.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "beacon": {
+          "rendercolor": "64 192 255 255",
+          "rendermode": "5",
+          "renderamt": "255",
+          "scale": "1.5",
+          "GlowProxySize": "10",
+          "model": "sprites/light_glow03.vmt"
+        },
+        "alarm": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bell": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "sidecar_r699": {
+          "beacon": {
+            "model": "sprites/light_glow03.vmt",
+            "colors_rgb": [
+              [
+                64,
+                192,
+                255
+              ],
+              [
+                255,
+                48,
+                32
+              ],
+              [
+                64,
+                255,
+                200
+              ]
+            ],
+            "packed_int32": [
+              -16320,
+              -14667521,
+              -3604672
+            ],
+            "color_states": [
+              "IDLE",
+              "ACTIVE",
+              "DONE"
+            ],
+            "theme": "bridge_maintenance_cold",
+            "scale": 1.5,
+            "z_offset": 160
+          },
+          "sfx": {
+            "alarm": {
+              "message": "ambient/alarms/klaxon1.wav",
+              "health": "5",
+              "radius": "1200",
+              "spawnflags": "48",
+              "trigger": "PlaySound on ACTIVE"
+            },
+            "bell": {
+              "message": "ambient/machines/hydraulic_1.wav",
+              "health": "5",
+              "radius": "1000",
+              "spawnflags": "48",
+              "trigger": "PlaySound on DONE"
+            }
+          }
+        },
+        "bsp_bytes": 4747455,
+        "nav_bytes": 51483,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c1.bsp": true,
+          "maps/bridge_c1.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c1",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 3083532,
+        "after_bytes": 4747455,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "75740130737131c7ba8cd0b84b89e6a952dec8fc3737d1b4d4a1ffb2898ee131",
+        "bsp_sha256": "14b589f58360b4f066dc5ab8ea001363b4046ec50f2c95b23c96f9dc99b7195c"
+      },
+      "nav": {
+        "map": "bridge_c1",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 4747455,
+        "nav_bytes": 51483,
+        "nav_header_bsp_size": 4747455,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "nav_base_bsp_size": 4570892,
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 68.4,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_idle": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "beacon_log_idle": true,
+          "beacon_log_active": true,
+          "beacon_log_reset": true,
+          "beacon_log_done": true,
+          "theme_line": true,
+          "beacon_probe_idle": true,
+          "beacon_probe_active": true,
+          "beacon_probe_reset": true,
+          "beacon_probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "beacon_readback": {
+          "IDLE": [
+            -16320,
+            255
+          ],
+          "ACTIVE": [
+            -14667521,
+            255
+          ],
+          "RESET": [
+            -16320,
+            255
+          ],
+          "DONE": [
+            -3604672,
+            255
+          ]
+        },
+        "shots": [
+          "bridge_c1_idle_beacon.png",
+          "bridge_c1_hold1.png",
+          "bridge_c1_hold2.png",
+          "bridge_c1_done.png",
+          "bridge_c1_beacon_up.png"
+        ]
+      },
+      "pixels": {
+        "idle_beacon": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 415,
+          "blue_avg": [
+            165.1,
+            210.9,
+            235.2
+          ],
+          "red_px": 89,
+          "red_avg": [
+            218.7,
+            182.7,
+            178.3
+          ],
+          "green_px": 948,
+          "green_avg": [
+            140.9,
+            232.4,
+            12.0
+          ]
+        },
+        "hold1": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 746,
+          "blue_avg": [
+            138.9,
+            182.6,
+            220.4
+          ],
+          "red_px": 27,
+          "red_avg": [
+            234.7,
+            201.5,
+            181.5
+          ],
+          "green_px": 955,
+          "green_avg": [
+            142.1,
+            232.8,
+            13.8
+          ]
+        },
+        "hold2": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 482,
+          "blue_avg": [
+            137.3,
+            179.9,
+            217.0
+          ],
+          "red_px": 68,
+          "red_avg": [
+            239.2,
+            207.3,
+            174.0
+          ],
+          "green_px": 955,
+          "green_avg": [
+            141.9,
+            232.7,
+            13.6
+          ]
+        },
+        "done": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 335,
+          "blue_avg": [
+            135.9,
+            174.1,
+            230.1
+          ],
+          "red_px": 116,
+          "red_avg": [
+            235.8,
+            108.8,
+            88.3
+          ],
+          "green_px": 968,
+          "green_avg": [
+            140.7,
+            231.9,
+            14.6
+          ]
+        },
+        "beacon_up": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 127,
+          "blue_avg": [
+            139.0,
+            183.0,
+            221.0
+          ],
+          "red_px": 75,
+          "red_avg": [
+            238.0,
+            4.4,
+            4.8
+          ],
+          "green_px": 1791,
+          "green_avg": [
+            127.5,
+            220.1,
+            96.4
+          ]
+        }
+      },
+      "ring": {
+        "idle": {
+          "center": [
+            645,
+            310
+          ],
+          "core": [
+            201,
+            255,
+            255
+          ],
+          "ring24_96": [
+            157.7,
+            162.9,
+            158.2
+          ]
+        },
+        "done_up": {
+          "peak": [
+            640,
+            394
+          ],
+          "core": [
+            110,
+            210,
+            190
+          ],
+          "ring24_96": [
+            99.9,
+            165.6,
+            157.9
+          ]
+        }
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 5100,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              64,
+              192,
+              255
+            ],
+            [
+              255,
+              48,
+              32
+            ],
+            [
+              64,
+              255,
+              200
+            ]
+          ],
+          "packed_int32": [
+            -16320,
+            -14667521,
+            -3604672
+          ],
+          "color_states": [
+            "IDLE",
+            "ACTIVE",
+            "DONE"
+          ],
+          "theme": "bridge_maintenance_cold",
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "sfx": {
+          "alarm": {
+            "message": "ambient/alarms/klaxon1.wav",
+            "health": "5",
+            "radius": "1200",
+            "spawnflags": "48",
+            "trigger": "PlaySound on ACTIVE"
+          },
+          "bell": {
+            "message": "ambient/machines/hydraulic_1.wav",
+            "health": "5",
+            "radius": "1000",
+            "spawnflags": "48",
+            "trigger": "PlaySound on DONE"
+          }
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 5016,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 5072,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 5128,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5184,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 20,
+          "baseline_512_max": 6,
+          "post_points": 24,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 366.0,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    },
+    "bridge_c2": {
+      "bsp_pre_dct_bytes": 4382504,
+      "bsp_bytes": 6046427,
+      "nav_bytes": 368330,
+      "static": {
+        "map": "bridge_c2",
+        "ok": true,
+        "issues": [],
+        "entity_count": 92,
+        "weapon_count": 27,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          4920.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "beacon": {
+          "rendercolor": "64 192 255 255",
+          "rendermode": "5",
+          "renderamt": "255",
+          "scale": "1.5",
+          "GlowProxySize": "10",
+          "model": "sprites/light_glow03.vmt"
+        },
+        "alarm": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bell": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "sidecar_r699": {
+          "beacon": {
+            "model": "sprites/light_glow03.vmt",
+            "colors_rgb": [
+              [
+                64,
+                192,
+                255
+              ],
+              [
+                255,
+                48,
+                32
+              ],
+              [
+                64,
+                255,
+                200
+              ]
+            ],
+            "packed_int32": [
+              -16320,
+              -14667521,
+              -3604672
+            ],
+            "color_states": [
+              "IDLE",
+              "ACTIVE",
+              "DONE"
+            ],
+            "theme": "bridge_maintenance_cold",
+            "scale": 1.5,
+            "z_offset": 160
+          },
+          "sfx": {
+            "alarm": {
+              "message": "ambient/alarms/klaxon1.wav",
+              "health": "5",
+              "radius": "1200",
+              "spawnflags": "48",
+              "trigger": "PlaySound on ACTIVE"
+            },
+            "bell": {
+              "message": "ambient/machines/hydraulic_1.wav",
+              "health": "5",
+              "radius": "1000",
+              "spawnflags": "48",
+              "trigger": "PlaySound on DONE"
+            }
+          }
+        },
+        "bsp_bytes": 6046427,
+        "nav_bytes": 368330,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c2.bsp": true,
+          "maps/bridge_c2.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c2",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 4382504,
+        "after_bytes": 6046427,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "924b7fe6de075f898f3de6320b5a441f4bc53f7a0047cd9db60f56d3eedaa8c6",
+        "bsp_sha256": "80ab7a2a7b5b30234bd7a4b1d8a5b53ef44333de8f46816ca7de07cd316128c1"
+      },
+      "nav": {
+        "map": "bridge_c2",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 6046427,
+        "nav_bytes": 368330,
+        "nav_header_bsp_size": 6046427,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "nav_base_bsp_size": 5869864,
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 67.0,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_idle": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "beacon_log_idle": true,
+          "beacon_log_active": true,
+          "beacon_log_reset": true,
+          "beacon_log_done": true,
+          "theme_line": true,
+          "beacon_probe_idle": true,
+          "beacon_probe_active": true,
+          "beacon_probe_reset": true,
+          "beacon_probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "beacon_readback": {
+          "IDLE": [
+            -16320,
+            255
+          ],
+          "ACTIVE": [
+            -14667521,
+            255
+          ],
+          "RESET": [
+            -16320,
+            255
+          ],
+          "DONE": [
+            -3604672,
+            255
+          ]
+        },
+        "shots": [
+          "bridge_c2_idle_beacon.png",
+          "bridge_c2_hold1.png",
+          "bridge_c2_hold2.png",
+          "bridge_c2_done.png",
+          "bridge_c2_beacon_up.png"
+        ]
+      },
+      "pixels": {
+        "idle_beacon": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 232,
+          "blue_avg": [
+            121.7,
+            202.8,
+            232.2
+          ],
+          "red_px": 88,
+          "red_avg": [
+            216.6,
+            180.4,
+            176.7
+          ],
+          "green_px": 967,
+          "green_avg": [
+            141.4,
+            232.1,
+            14.2
+          ]
+        },
+        "hold1": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 616,
+          "blue_avg": [
+            138.9,
+            182.5,
+            220.2
+          ],
+          "red_px": 348,
+          "red_avg": [
+            216.0,
+            119.7,
+            115.8
+          ],
+          "green_px": 989,
+          "green_avg": [
+            141.9,
+            231.6,
+            16.0
+          ]
+        },
+        "hold2": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 596,
+          "blue_avg": [
+            139.0,
+            181.7,
+            218.9
+          ],
+          "red_px": 255,
+          "red_avg": [
+            231.6,
+            139.3,
+            117.8
+          ],
+          "green_px": 967,
+          "green_avg": [
+            141.4,
+            232.1,
+            14.1
+          ]
+        },
+        "done": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 376,
+          "blue_avg": [
+            137.7,
+            173.2,
+            228.3
+          ],
+          "red_px": 692,
+          "red_avg": [
+            220.5,
+            178.3,
+            137.2
+          ],
+          "green_px": 1019,
+          "green_avg": [
+            142.1,
+            231.3,
+            21.6
+          ]
+        },
+        "beacon_up": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 127,
+          "blue_avg": [
+            139.0,
+            183.0,
+            221.0
+          ],
+          "red_px": 97,
+          "red_avg": [
+            237.5,
+            23.9,
+            19.8
+          ],
+          "green_px": 2726,
+          "green_avg": [
+            132.5,
+            227.1,
+            138.2
+          ]
+        }
+      },
+      "ring": {
+        "idle": {
+          "center": [
+            625,
+            305
+          ],
+          "core": [
+            236,
+            255,
+            255
+          ],
+          "ring24_96": [
+            124.9,
+            131.1,
+            126.2
+          ]
+        },
+        "done_up": {
+          "peak": [
+            630,
+            354
+          ],
+          "core": [
+            67,
+            196,
+            148
+          ],
+          "ring24_96": [
+            95.8,
+            167.7,
+            147.8
+          ]
+        }
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 4920,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              64,
+              192,
+              255
+            ],
+            [
+              255,
+              48,
+              32
+            ],
+            [
+              64,
+              255,
+              200
+            ]
+          ],
+          "packed_int32": [
+            -16320,
+            -14667521,
+            -3604672
+          ],
+          "color_states": [
+            "IDLE",
+            "ACTIVE",
+            "DONE"
+          ],
+          "theme": "bridge_maintenance_cold",
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "sfx": {
+          "alarm": {
+            "message": "ambient/alarms/klaxon1.wav",
+            "health": "5",
+            "radius": "1200",
+            "spawnflags": "48",
+            "trigger": "PlaySound on ACTIVE"
+          },
+          "bell": {
+            "message": "ambient/machines/hydraulic_1.wav",
+            "health": "5",
+            "radius": "1000",
+            "spawnflags": "48",
+            "trigger": "PlaySound on DONE"
+          }
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 4836,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 4892,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 4948,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5004,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 23,
+          "baseline_512_max": 6,
+          "post_points": 27,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 346.0,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    },
+    "bridge_c3": {
+      "bsp_pre_dct_bytes": 2568944,
+      "bsp_bytes": 4232867,
+      "nav_bytes": 72423,
+      "static": {
+        "map": "bridge_c3",
+        "ok": true,
+        "issues": [],
+        "entity_count": 89,
+        "weapon_count": 27,
+        "cluster512": 6,
+        "mech_present": 13,
+        "zone_origin": [
+          5700.0,
+          224.0,
+          36.0
+        ],
+        "reward_scatter_max": 84.0,
+        "assets_nut_ok": true,
+        "vmf_nut_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+        "gen_stats_has_mech": true,
+        "gen_stats_cluster": 6,
+        "beacon": {
+          "rendercolor": "64 192 255 255",
+          "rendermode": "5",
+          "renderamt": "255",
+          "scale": "1.5",
+          "GlowProxySize": "10",
+          "model": "sprites/light_glow03.vmt"
+        },
+        "alarm": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bell": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "sidecar_r699": {
+          "beacon": {
+            "model": "sprites/light_glow03.vmt",
+            "colors_rgb": [
+              [
+                64,
+                192,
+                255
+              ],
+              [
+                255,
+                48,
+                32
+              ],
+              [
+                64,
+                255,
+                200
+              ]
+            ],
+            "packed_int32": [
+              -16320,
+              -14667521,
+              -3604672
+            ],
+            "color_states": [
+              "IDLE",
+              "ACTIVE",
+              "DONE"
+            ],
+            "theme": "bridge_maintenance_cold",
+            "scale": 1.5,
+            "z_offset": 160
+          },
+          "sfx": {
+            "alarm": {
+              "message": "ambient/alarms/klaxon1.wav",
+              "health": "5",
+              "radius": "1200",
+              "spawnflags": "48",
+              "trigger": "PlaySound on ACTIVE"
+            },
+            "bell": {
+              "message": "ambient/machines/hydraulic_1.wav",
+              "health": "5",
+              "radius": "1000",
+              "spawnflags": "48",
+              "trigger": "PlaySound on DONE"
+            }
+          }
+        },
+        "bsp_bytes": 4232867,
+        "nav_bytes": 72423,
+        "pak_entries": 8,
+        "pak_has_dct": true,
+        "vpk_entries_ok": {
+          "maps/bridge_c3.bsp": true,
+          "maps/bridge_c3.nav": true,
+          "scripts/vscripts/bridge_gameplay.nut": true
+        }
+      },
+      "dct": {
+        "map": "bridge_c3",
+        "ok": true,
+        "note": "appended",
+        "before_bytes": 2568944,
+        "after_bytes": 4232867,
+        "pak_entries": 8,
+        "only_base": [],
+        "only_new": [],
+        "changed_shared_entries": [],
+        "dct_bytes": 1489495,
+        "dct_sha256": "62f5c5de43842129b7bb8c63fe4b633b5dc918f7cbdf463ae78e984b61468e89",
+        "bsp_sha256": "21c7a42d8753c34fa9508894d967dec44db2c4922e0f6c5f8bab2841c7069a39"
+      },
+      "nav": {
+        "map": "bridge_c3",
+        "verdict": "REUSE_NAV",
+        "bsp_bytes": 4232867,
+        "nav_bytes": 72423,
+        "nav_header_bsp_size": 4232867,
+        "nav_diff_offsets": [
+          12,
+          13,
+          14
+        ],
+        "geometry_diff_lumps": 0
+      },
+      "nav_base_bsp_size": 4056308,
+      "probe": {
+        "ok": true,
+        "elapsed_sec": 67.1,
+        "checks": {
+          "script_loaded": true,
+          "ready": true,
+          "active_count": 2,
+          "wave1_fired": 2,
+          "wave2_fired": 1,
+          "reset": true,
+          "done": true,
+          "done_waves2": true,
+          "reward_pass": true,
+          "probe_idle": true,
+          "probe_in1": true,
+          "probe_out": true,
+          "probe_in2": true,
+          "probe_done": true,
+          "beacon_log_idle": true,
+          "beacon_log_active": true,
+          "beacon_log_reset": true,
+          "beacon_log_done": true,
+          "theme_line": true,
+          "beacon_probe_idle": true,
+          "beacon_probe_active": true,
+          "beacon_probe_reset": true,
+          "beacon_probe_done": true,
+          "no_script_error": true,
+          "no_fatal": true
+        },
+        "beacon_readback": {
+          "IDLE": [
+            -16320,
+            255
+          ],
+          "ACTIVE": [
+            -14667521,
+            255
+          ],
+          "RESET": [
+            -16320,
+            255
+          ],
+          "DONE": [
+            -3604672,
+            255
+          ]
+        },
+        "shots": [
+          "bridge_c3_idle_beacon.png",
+          "bridge_c3_hold1.png",
+          "bridge_c3_hold2.png",
+          "bridge_c3_done.png",
+          "bridge_c3_beacon_up.png"
+        ]
+      },
+      "pixels": {
+        "idle_beacon": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 285,
+          "blue_avg": [
+            176.1,
+            222.8,
+            241.1
+          ],
+          "red_px": 73,
+          "red_avg": [
+            220.7,
+            185.7,
+            180.3
+          ],
+          "green_px": 948,
+          "green_avg": [
+            141.3,
+            232.7,
+            12.7
+          ]
+        },
+        "hold1": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 608,
+          "blue_avg": [
+            138.8,
+            182.6,
+            220.4
+          ],
+          "red_px": 57,
+          "red_avg": [
+            240.4,
+            207.0,
+            193.6
+          ],
+          "green_px": 989,
+          "green_avg": [
+            142.0,
+            231.7,
+            16.1
+          ]
+        },
+        "hold2": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 478,
+          "blue_avg": [
+            138.3,
+            181.7,
+            219.4
+          ],
+          "red_px": 43,
+          "red_avg": [
+            241.3,
+            205.9,
+            193.8
+          ],
+          "green_px": 990,
+          "green_avg": [
+            142.2,
+            231.8,
+            16.4
+          ]
+        },
+        "done": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 383,
+          "blue_avg": [
+            135.9,
+            171.7,
+            229.3
+          ],
+          "red_px": 61,
+          "red_avg": [
+            237.5,
+            194.0,
+            171.8
+          ],
+          "green_px": 1013,
+          "green_avg": [
+            140.6,
+            231.2,
+            21.4
+          ]
+        },
+        "beacon_up": {
+          "size": [
+            1280,
+            720
+          ],
+          "sampled_px": 230400,
+          "blue_px": 127,
+          "blue_avg": [
+            139.0,
+            183.0,
+            221.0
+          ],
+          "red_px": 0,
+          "red_avg": null,
+          "green_px": 2692,
+          "green_avg": [
+            125.5,
+            226.7,
+            134.6
+          ]
+        }
+      },
+      "ring": {
+        "idle": {
+          "center": [
+            640,
+            300
+          ],
+          "core": [
+            208,
+            255,
+            255
+          ],
+          "ring24_96": [
+            156.1,
+            163.0,
+            159.3
+          ]
+        },
+        "done_up": {
+          "peak": [
+            646,
+            346
+          ],
+          "core": [
+            126,
+            255,
+            224
+          ],
+          "ring24_96": [
+            102.4,
+            175.8,
+            163.7
+          ]
+        }
+      },
+      "mechanism": {
+        "anchor": {
+          "x": 5700,
+          "y": 224,
+          "z": 36.0,
+          "floor_z": 0.0
+        },
+        "zone": {
+          "shape": "circle",
+          "radius": 120
+        },
+        "hold_sec": 16,
+        "leave_reset_sec": 6,
+        "retry_cd_sec": 8,
+        "wave_times_sec": [
+          1.0,
+          8.0
+        ],
+        "beacon": {
+          "model": "sprites/light_glow03.vmt",
+          "colors_rgb": [
+            [
+              64,
+              192,
+              255
+            ],
+            [
+              255,
+              48,
+              32
+            ],
+            [
+              64,
+              255,
+              200
+            ]
+          ],
+          "packed_int32": [
+            -16320,
+            -14667521,
+            -3604672
+          ],
+          "color_states": [
+            "IDLE",
+            "ACTIVE",
+            "DONE"
+          ],
+          "theme": "bridge_maintenance_cold",
+          "scale": 1.5,
+          "z_offset": 160
+        },
+        "sfx": {
+          "alarm": {
+            "message": "ambient/alarms/klaxon1.wav",
+            "health": "5",
+            "radius": "1200",
+            "spawnflags": "48",
+            "trigger": "PlaySound on ACTIVE"
+          },
+          "bell": {
+            "message": "ambient/machines/hydraulic_1.wav",
+            "health": "5",
+            "radius": "1000",
+            "spawnflags": "48",
+            "trigger": "PlaySound on DONE"
+          }
+        },
+        "rewards": [
+          {
+            "index": 1,
+            "cls": "weapon_autoshotgun",
+            "targetname": "bridge_mech_reward_1",
+            "x": 5616,
+            "y": 224,
+            "z": 2.54,
+            "hull_min_z": -2.29,
+            "offset_x": -84,
+            "dist_from_anchor": 84
+          },
+          {
+            "index": 2,
+            "cls": "weapon_ammo_spawn",
+            "targetname": "bridge_mech_reward_2",
+            "x": 5672,
+            "y": 224,
+            "z": 1.41,
+            "hull_min_z": -1.16,
+            "offset_x": -28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 3,
+            "cls": "weapon_first_aid_kit_spawn",
+            "targetname": "bridge_mech_reward_3",
+            "x": 5728,
+            "y": 224,
+            "z": 0.43,
+            "hull_min_z": -0.18,
+            "offset_x": 28,
+            "dist_from_anchor": 28
+          },
+          {
+            "index": 4,
+            "cls": "weapon_pipe_bomb_spawn",
+            "targetname": "bridge_mech_reward_4",
+            "x": 5784,
+            "y": 224,
+            "z": 5.15,
+            "hull_min_z": -4.9,
+            "offset_x": 84,
+            "dist_from_anchor": 84
+          }
+        ],
+        "clusters": {
+          "baseline_points": 23,
+          "baseline_512_max": 4,
+          "post_points": 27,
+          "post_512_max": 6,
+          "redline_max": 6,
+          "ok": true,
+          "reward_scatter_max": 84,
+          "reward_scatter_limit": 120,
+          "min_dist_to_baseline": 383.1,
+          "baseline_min_gap_limit": 118
+        },
+        "script": "bridge_gameplay.nut"
+      }
+    }
+  },
+  "vpk_diff": {
+    "old_vpk": {
+      "path": "D:/L4D2_Work/final_packages/bridge_campaign.vpk",
+      "bytes": 52151053,
+      "sha256": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+      "entries": 28
+    },
+    "new_vpk": {
+      "path": "D:/L4D2_Work/_r699_work/out_r699/bridge/bridge_campaign.vpk",
+      "bytes": 52152043,
+      "sha256": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+      "entries": 28
+    },
+    "added": [],
+    "removed": [],
+    "changed": [
+      "maps/bridge_c1.bsp",
+      "maps/bridge_c1.nav",
+      "maps/bridge_c2.bsp",
+      "maps/bridge_c2.nav",
+      "maps/bridge_c3.bsp",
+      "maps/bridge_c3.nav",
+      "scripts/vscripts/bridge_gameplay.nut"
+    ],
+    "unchanged_entries": 21,
+    "unchanged_meta_entries": [
+      "addoninfo.txt",
+      "materials/coord2map/brick.vmt",
+      "materials/coord2map/brick.vtf",
+      "materials/coord2map/brick_n.vtf",
+      "materials/coord2map/facade_concrete.vmt",
+      "materials/coord2map/facade_concrete.vtf",
+      "materials/coord2map/facade_concrete_n.vtf",
+      "materials/coord2map/hazard_stripe.vmt",
+      "materials/coord2map/hazard_stripe.vtf",
+      "materials/coord2map/roof.vmt",
+      "materials/coord2map/roof.vtf",
+      "materials/coord2map/roof_n.vtf",
+      "materials/coord2map/window_glass.vmt",
+      "materials/coord2map/window_glass.vtf",
+      "materials/coord2map/window_glass_n.vtf",
+      "materials/vgui/loadingscreen_bridge.vmt",
+      "materials/vgui/loadingscreen_bridge.vtf",
+      "materials/vgui/loadingscreen_bridge_widescreen.vmt",
+      "materials/vgui/loadingscreen_bridge_widescreen.vtf",
+      "missions/bridge.txt"
+    ],
+    "crc_all_ok": true,
+    "script_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+    "repo_nut_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+    "old_script_sha256": "dbcbc2220385a9c49a7716822466d51fd218fee55657c35e7850ef6321f11b34",
+    "script_upgraded": true,
+    "issues": [],
+    "ok": true
+  },
+  "console": {
+    "all_pass": true,
+    "residual_process": [],
+    "addons_held": 13,
+    "addons_restored": 13,
+    "vpk_sources": [
+      {
+        "campaign": "bridge",
+        "bytes": 52152043
+      }
+    ],
+    "maps": [
+      {
+        "campaign": "bridge",
+        "map": "bridge_c1",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.8,
+        "shot_ok": true,
+        "shot_bytes": 1990050
+      },
+      {
+        "campaign": "bridge",
+        "map": "bridge_c2",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6,
+        "shot_ok": true,
+        "shot_bytes": 1969830
+      },
+      {
+        "campaign": "bridge",
+        "map": "bridge_c3",
+        "load_ok": true,
+        "precheck_ok": true,
+        "postcheck_ok": true,
+        "missing_hiding_spot_final": 0,
+        "corrupt_navigation_final": 0,
+        "console_bad_final": [],
+        "seconds": 32.6,
+        "shot_ok": true,
+        "shot_bytes": 1820810
+      }
+    ]
+  },
+  "final_packages": {
+    "updated": {
+      "bridge": {
+        "bytes": 52152043,
+        "sha256": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+        "old_bytes": 52151053,
+        "old_sha256": "7189e8a8ae2e295dda3b9873049a78875210ed64527b89e61b6a5d4583d6fedc",
+        "entries": 28,
+        "old_entries": 28,
+        "changed": [
+          "maps/bridge_c1.bsp",
+          "maps/bridge_c1.nav",
+          "maps/bridge_c2.bsp",
+          "maps/bridge_c2.nav",
+          "maps/bridge_c3.bsp",
+          "maps/bridge_c3.nav",
+          "scripts/vscripts/bridge_gameplay.nut"
+        ],
+        "added": [],
+        "unchanged_entries": 21,
+        "script_upgraded": true
+      }
+    },
+    "final_packages_files": [
+      "README.md",
+      "SHA256SUMS.txt",
+      "bridge_campaign.vpk",
+      "city_campaign.vpk",
+      "cruise_campaign.vpk",
+      "highrise_campaign.vpk",
+      "island_campaign.vpk",
+      "maze_campaign.vpk",
+      "metro_campaign.vpk",
+      "skyisle_campaign.vpk",
+      "wheat_campaign.vpk"
+    ],
+    "stats": {
+      "bsp_bytes": {
+        "bridge_c1": 4747455,
+        "bridge_c2": 6046427,
+        "bridge_c3": 4232867
+      },
+      "audit_maps_ok": 3,
+      "weapon_count_per_map": {
+        "bridge_c1": 24,
+        "bridge_c2": 27,
+        "bridge_c3": 27
+      },
+      "cluster512": {
+        "bridge_c1": 6,
+        "bridge_c2": 6,
+        "bridge_c3": 6
+      },
+      "reward_scatter_max": {
+        "bridge_c1": 84.0,
+        "bridge_c2": 84.0,
+        "bridge_c3": 84.0
+      },
+      "zone_origin": {
+        "bridge_c1": [
+          5100.0,
+          224.0,
+          36.0
+        ],
+        "bridge_c2": [
+          4920.0,
+          224.0,
+          36.0
+        ],
+        "bridge_c3": [
+          5700.0,
+          224.0,
+          36.0
+        ]
+      },
+      "beacon_initial_rendercolor": {
+        "bridge_c1": "64 192 255 255",
+        "bridge_c2": "64 192 255 255",
+        "bridge_c3": "64 192 255 255"
+      },
+      "alarm": {
+        "bridge_c1": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bridge_c2": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bridge_c3": {
+          "message": "ambient/alarms/klaxon1.wav",
+          "health": "5",
+          "radius": "1200",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        }
+      },
+      "bell": {
+        "bridge_c1": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bridge_c2": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        },
+        "bridge_c3": {
+          "message": "ambient/machines/hydraulic_1.wav",
+          "health": "5",
+          "radius": "1000",
+          "spawnflags": "48",
+          "pitch": "100",
+          "volume": null
+        }
+      },
+      "nav_rows": [
+        {
+          "map": "bridge_c1",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 4747455,
+          "nav_bytes": 51483,
+          "nav_header_bsp_size": 4747455,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        },
+        {
+          "map": "bridge_c2",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 6046427,
+          "nav_bytes": 368330,
+          "nav_header_bsp_size": 6046427,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        },
+        {
+          "map": "bridge_c3",
+          "verdict": "REUSE_NAV",
+          "bsp_bytes": 4232867,
+          "nav_bytes": 72423,
+          "nav_header_bsp_size": 4232867,
+          "nav_diff_offsets": [
+            12,
+            13,
+            14
+          ],
+          "geometry_diff_lumps": 0
+        }
+      ],
+      "console_pass": 3,
+      "probes": {
+        "bridge_c1": {
+          "elapsed_sec": 68.4,
+          "shots": [
+            "bridge_c1_idle_beacon.png",
+            "bridge_c1_hold1.png",
+            "bridge_c1_hold2.png",
+            "bridge_c1_done.png",
+            "bridge_c1_beacon_up.png"
+          ],
+          "beacon_readback": {
+            "IDLE": [
+              -16320,
+              255
+            ],
+            "ACTIVE": [
+              -14667521,
+              255
+            ],
+            "RESET": [
+              -16320,
+              255
+            ],
+            "DONE": [
+              -3604672,
+              255
+            ]
+          },
+          "reward_entities": 4,
+          "result": "PASS"
+        },
+        "bridge_c2": {
+          "elapsed_sec": 67.0,
+          "shots": [
+            "bridge_c2_idle_beacon.png",
+            "bridge_c2_hold1.png",
+            "bridge_c2_hold2.png",
+            "bridge_c2_done.png",
+            "bridge_c2_beacon_up.png"
+          ],
+          "beacon_readback": {
+            "IDLE": [
+              -16320,
+              255
+            ],
+            "ACTIVE": [
+              -14667521,
+              255
+            ],
+            "RESET": [
+              -16320,
+              255
+            ],
+            "DONE": [
+              -3604672,
+              255
+            ]
+          },
+          "reward_entities": 4,
+          "result": "PASS"
+        },
+        "bridge_c3": {
+          "elapsed_sec": 67.1,
+          "shots": [
+            "bridge_c3_idle_beacon.png",
+            "bridge_c3_hold1.png",
+            "bridge_c3_hold2.png",
+            "bridge_c3_done.png",
+            "bridge_c3_beacon_up.png"
+          ],
+          "beacon_readback": {
+            "IDLE": [
+              -16320,
+              255
+            ],
+            "ACTIVE": [
+              -14667521,
+              255
+            ],
+            "RESET": [
+              -16320,
+              255
+            ],
+            "DONE": [
+              -3604672,
+              255
+            ]
+          },
+          "reward_entities": 4,
+          "result": "PASS"
+        }
+      },
+      "nut_sha256": "155f3f52864ffe7eb9c129d210ccf087beb7a5fefd8f4c5d06ad8eeac755dfdc",
+      "nut_bytes": 12215,
+      "expect_beacon": {
+        "IDLE": [
+          -16320,
+          255
+        ],
+        "ACTIVE": [
+          -14667521,
+          255
+        ],
+        "RESET": [
+          -16320,
+          255
+        ],
+        "DONE": [
+          -3604672,
+          255
+        ]
+      }
+    },
+    "nine_packages_verified": {
+      "metro_campaign.vpk": {
+        "bytes": 116191517,
+        "expected": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "actual": "d369d05bd194ec65e2f70328bd31415368061600894e4dee9d445f8ecfb785c8",
+        "ok": true
+      },
+      "city_campaign.vpk": {
+        "bytes": 475724017,
+        "expected": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "actual": "95a9aa7452ab2076eeca8995009f2864c9f7f8e92c2595ada2e81abac12b2b85",
+        "ok": true
+      },
+      "maze_campaign.vpk": {
+        "bytes": 106221203,
+        "expected": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "actual": "e58643e6871d37b39d2254360146b9a5a93b3e5473e8e5fa289b427043d993dc",
+        "ok": true
+      },
+      "skyisle_campaign.vpk": {
+        "bytes": 27801688,
+        "expected": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "actual": "b827f39297c5490d51dd18c9b7f2ca1889d40bd11afba501c1ed0b52b7463a70",
+        "ok": true
+      },
+      "cruise_campaign.vpk": {
+        "bytes": 41849088,
+        "expected": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "actual": "6f37b59033e602f0fa8f0163cc2a27397472a5acc43916a3c0be89a0150056f1",
+        "ok": true
+      },
+      "bridge_campaign.vpk": {
+        "bytes": 52152043,
+        "expected": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+        "actual": "e63851d91c5b754e6dca8359a55e974adbde3fa76a7b4c4d2590483888122a0d",
+        "ok": true
+      },
+      "island_campaign.vpk": {
+        "bytes": 232530429,
+        "expected": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "actual": "2d8e7913a198f48770bd32c71910cc299c17f8984b40433d106762d6eb18903c",
+        "ok": true
+      },
+      "highrise_campaign.vpk": {
+        "bytes": 475730986,
+        "expected": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "actual": "924a6fb5cf770b36643cbd71dba0fe85c2fa818739939679d3baf9eee383d8df",
+        "ok": true
+      },
+      "wheat_campaign.vpk": {
+        "bytes": 203382399,
+        "expected": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "actual": "e3279ce0338497c064ae6b7221a6c287976b0b61818507f8f3e6192a5d50177b",
+        "ok": true
+      }
+    }
+  }
+}
