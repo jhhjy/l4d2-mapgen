@@ -7849,6 +7849,43 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           spawnflags: "2", count: "1",
         });
         stats.metroEndSupplies = 2;
+        // 【R702 落地·metro 三图】出口安全屋挂装官方急救站 prop_health_cabinet（models/props_interiors/medicalcabinet02.mdl）：
+        //   官方 16 例柜子 100% 用该模型（4 个 item 挂点 + idle/Open 序列）；我方旧装饰模型 small_cabinet_firstaid 无挂点不可用。
+        //   位置：门对面那面实墙的内侧（门向 _ed 的对侧），沿墙横向偏移 100u 避开中线，origin = 内墙面 + 内法线×1u，
+        //   z = 室内地板顶（z0+24）。模型 hull：背面 x=-1、正面 x=+11.62、宽 ±19、底 z=0，故门朝房间内即贴墙。
+        //   出包/出药只看 .nav：c1/c2 出口安全屋已烘 CHECKPOINT 位 → 开柜出急救包；c3 终局屋已烘 FINALE(0x40) 位 → 同样出急救包。
+        //   【R711 统一】检查点关（有下一关 _hasNextMap）：命名 metro_health_cabinet_end、HealthCount=3
+        //   （出口安全屋内无静态包，靠柜补 3 包）；末关（metro_c3 官方终局，无下一关 → 这间屋就是终局屋）：
+        //   命名 metro_health_cabinet_finale、HealthCount=2（屋内 R685 已有 1 静态包 + 门外 R661 1 包 → 屋内合计 3 包平衡）。
+        //   三图一律走同一几何公式；末关不再另加第二座柜（R711 首版曾在 c3 同一面北墙并排挂两座，已修正）。
+        {
+          const _chHalf = 200, _chTh = SPEC.wallThickness;
+          const _chZ = Math.floor(groundMin(endRoomCenter[0], endRoomCenter[1], _chHalf, _chHalf)) - 4 + 24; // 与 shed 地板盒顶 z0+24 一致
+          const _chOff = 100; // 沿墙横向偏移，避开门洞中线
+          let _chX = endRoomCenter[0], _chY = endRoomCenter[1], _chYaw = 0;
+          if (_ed === "y-") {        // 门在南墙 → 柜贴北墙内侧，门面朝南（yaw 270）
+            _chX = endRoomCenter[0] + _chOff; _chY = endRoomCenter[1] + _chHalf - _chTh - 1; _chYaw = 270;
+          } else if (_ed === "y+") { // 门在北墙 → 柜贴南墙内侧，门面朝北（yaw 90）
+            _chX = endRoomCenter[0] + _chOff; _chY = endRoomCenter[1] - _chHalf + _chTh + 1; _chYaw = 90;
+          } else if (_ed === "x-") { // 门在西墙 → 柜贴东墙内侧，门面朝西（yaw 180）
+            _chX = endRoomCenter[0] + _chHalf - _chTh - 1; _chY = endRoomCenter[1] + _chOff; _chYaw = 180;
+          } else {                   // 门在东墙 → 柜贴西墙内侧，门面朝东（yaw 0）
+            _chX = endRoomCenter[0] - _chHalf + _chTh + 1; _chY = endRoomCenter[1] + _chOff; _chYaw = 0;
+          }
+          const _chFinale = !_hasNextMap;         // 末关（无下一关）：这间终点屋即官方终局屋
+          const _chHC = _chFinale ? 2 : 3;        // 柜内急救包个数（HealthCount 1..4）
+          doc.entity("prop_health_cabinet", {
+            targetname: _chFinale ? "metro_health_cabinet_finale" : "metro_health_cabinet_end",
+            model: "models/props_interiors/medicalcabinet02.mdl",
+            origin: `${r2(_chX)} ${r2(_chY)} ${r2(_chZ)}`,
+            angles: `0 ${_chYaw} 0`,
+            HealthCount: String(_chHC),
+          });
+          stats.metroEndHealthCabinet = {
+            origin: [Number(r2(_chX)), Number(r2(_chY)), Number(r2(_chZ))], yaw: _chYaw,
+            HealthCount: _chHC, role: _chFinale ? "finale" : "end",
+          };
+        }
       }
     } else stats.shedSkipped = (stats.shedSkipped || 0) + 1;
 
@@ -8732,6 +8769,9 @@ const pickGround = (cat) => diversePick(GROUND_POOLS[cat], groundMatCounts, rng,
           stats.metroFinalePreSupplies = _preSupply.map((s2) => ({
             cls: s2.cls, origin: [s2.x, s2.y, s2.z],
           }));
+          // 【R711】终局屋的急救站不再在此处单独挂装：上方 metro 出口安全屋分支已用统一几何公式
+          //   在同一位置（北墙内侧 x=center+100、y=内墙面−1、z=地板顶）放了 prop_health_cabinet（role=finale，HealthCount=2），
+          //   这里重复挂装会导致同一面北墙并排两座柜（R711 首版实测复现），故整段删除并保留此说明。
           const _rg = _mo2.ring; // [x0,y0,z0,x1,y1,z1]
           const _pz = _mo2.platZ;
           const _gx0 = _rg[0], _gy0 = _rg[1], _gx1 = _rg[3], _gy1 = _rg[4];
