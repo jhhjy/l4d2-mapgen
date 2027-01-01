@@ -1,0 +1,434 @@
+[
+ {
+  "id": "S01",
+  "kind": "web-standard",
+  "url": "https://gb.atlisp.cn/std/%E5%9C%B0%E9%93%81%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83GB50157-2013/",
+  "line": "GB 50157-2013 第9.3.1条",
+  "claim": "站台计算长度=列车最大编组有效长度+停车误差；无站台门停车误差1~2m，有站台门±0.3m。6节B型车实批复有效长118m。",
+  "quote": "9.3.1 站台计算长度应采用列车最大编组数的有效长度与停车误差之和……停车误差当无站台门时应取1m～2m；有站台门时应取±0．3m之内。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S02",
+  "kind": "web-standard",
+  "url": "https://gb.atlisp.cn/std/%E5%9C%B0%E9%93%81%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83GB50157-2013/",
+  "line": "GB 50157-2013 第9.3.2、9.3.15条",
+  "claim": "站台宽度按9.3.2公式计算，并应符合表9.3.15-1最小宽度；表9.3.15-1/2正文为图片未可OCR，数值以GB55033 5.4.3/5.4.5与地方标准/批复补证。",
+  "quote": "9.3.2 站台宽度应按下列公式计算，并应符合表9.3.15-1的规定……9.3.15 车站各部位的最小宽度和最小高度，应符合表9.3.15-1、表9.3.15-2的规定。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S03",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11380.htm",
+  "line": "GB 50157-2013 第9.3.6条",
+  "claim": "直线段站台边缘与静止车辆车门安全间隙宜70mm（内藏门/外挂门）或100mm（塞拉门）；站台面低于车厢地板≤50mm。",
+  "quote": "站台边缘与静止车辆车门处的安全间隙，在直线段宜为70mm(内藏门或外挂门)或100mm(塞拉门)……站台面应低于车辆地板面，高差不得大于50mm。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S04",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11382.htm",
+  "line": "GB 50157-2013 第9.5.1条",
+  "claim": "每个公共区直通地面的出入口数量不得少于2个；出入口宽度按分向设计客流×1.1~1.25不均匀系数计算。",
+  "quote": "9.5.1 车站出入口的数量，应根据吸引与疏散客流的要求设置；每个公共区直通地面的出入口数量不得少于两个，每个出入口宽度应按远期或客流控制期分向设计客流量乘以1.1～1.25不均匀系数计算确定。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S05",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11382.htm",
+  "line": "GB 50157-2013 第9.5.6条",
+  "claim": "地下出入口通道应力求短、直，弯折不宜超过3处；长度不宜超过100m，超过时应采取消防疏散措施。",
+  "quote": "9.5.6 地下出入口通道应力求短、直，通道的弯折不宜超过三处，弯折角度不宜小于90°。地下出入口通道长度不宜超过100m，当超过时应采取能满足消防疏散要求的措施。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S06",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11384.htm",
+  "line": "GB 50157-2013 第9.7.1条",
+  "claim": "乘客楼梯宜26°34′，宽>3.6m设中间扶手，每梯段3~18级，休息平台1.2~1.8m。",
+  "quote": "9.7.1 乘客使用的楼梯宜采用26°34′倾角，当宽度大于3.6m时，应设置中间扶手。楼梯宽度应符合人流股数和建筑模数。每个梯段不应超过18级，且不应少于3级。休息平台长度宜为1.2m～1.8m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S07",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11384.htm",
+  "line": "GB 50157-2013 第9.7.2条",
+  "claim": "出入口及站台至站厅应设上、下行自动扶梯；每站至少一处出入口及站台至站厅至少一处设上下行扶梯。",
+  "quote": "9.7.2 车站出入口、站台至站厅应设上、下行自动扶梯……每座车站应至少有一个出入口设上、下行自动扶梯；站台至站厅应至少设一处上、下行自动扶梯。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S08",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11384.htm",
+  "line": "GB 50157-2013 第9.7.3条",
+  "claim": "出入口扶梯倾角≤30°，站台至站厅扶梯倾角=30°。",
+  "quote": "9.7.3 车站出入口自动扶梯的倾斜角度不应大于30°，站台至站厅自动扶梯的倾斜角度应为30°。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S09",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.3条",
+  "claim": "每个站厅公共区安全出口≥2个直通地面；同方向时两口部净距≥10m；竖井、爬梯、电梯、消防专用通道不得作为安全出口。",
+  "quote": "28.2.3 车站安全出口设置应符合下列规定：1 车站每个站厅公共区安全出口数量应经计算确定，且应设置不少于2个直通地面的安全出口……4 安全出口应分散设置，当同方向设置时，两个安全出口通道口部之间净距不应小于10m；5 竖井、爬梯、电梯、消防专用通道……不应作为安全出口。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S10",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.4条",
+  "claim": "每区间轨道区应设到达站台疏散楼梯；两单线区间联络通道间距≤600m；道床面作疏散通道且平整连续无障碍。",
+  "quote": "28.2.4 区间的安全疏散应符合下列规定：1 每个区间隧道轨道区均应设置到达站台的疏散楼梯；2 两条单线区间隧道应设联络通道，相邻两个联络通道之间的距离不应大于600m……3 道床面应作为疏散通道，道床步行面应平整、连续、无障碍物。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S11",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.7条",
+  "claim": "站台和站厅公共区内任一点至安全出口疏散距离≤50m。",
+  "quote": "28.2.7 站台和站厅公共区内任一点，与安全出口疏散的距离不得大于50m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S12",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.11条",
+  "claim": "站台公共区楼梯/扶梯/出入口通道应满足火灾时6min内将一列进站列车乘客及候车人员全部撤离站台至安全区。",
+  "quote": "28.2.11 车站站台公共区的楼梯、自动扶梯、出入口通道，应满足当发生火灾时在6min内将远期或客流控制期超高峰小时一列进站列车所载的乘客及站台上的候车人员全部撤离站台到达安全区的要求。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S13",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.12条",
+  "claim": "事故疏散时间按Q1/Q2与扶梯通过能力A1、楼梯能力A2、扶梯数量N、楼梯总宽B计算；B按0.55m整倍数。",
+  "quote": "28.2.12 提升高度不超过三层的车站，乘客从站台层疏散至站厅公共区或其他安全区域的时间，应按下式计算……B——疏散楼梯的总宽度(m)，每组楼梯的宽度应按0.55m的整倍数计算。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S14",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11355.htm",
+  "line": "GB 50157-2013 第5.3.2条",
+  "claim": "矩形隧道建筑限界宽度=左/右侧墙至线路中心净距相加；A型/B2型高度=受电弓工作高度+接触网系统高度+轨道结构高度；安全间隙c取50mm。",
+  "quote": "5.3.2 矩形隧道建筑限界应符合下列规定：1 直线地段矩形隧道建筑限界，应在直线设备限界基础上，按下列公式计算确定：B S ＝B L＋B R……A型车和B 2 型车：H＝h 1 ＋h 2 ＋h 3……c——安全间隙，取50(mm)。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S15",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11355.htm",
+  "line": "GB 50157-2013 第5.3.8条",
+  "claim": "站台面距轨顶：A型1080±5mm，B1/B2型1050±5mm；站台计算长度内站台边缘至轨道中心线距离按不侵入车辆限界确定。",
+  "quote": "5.3.8 车站直线地段建筑限界……1) A型车应为1080mm±5mm；2) B1、B2型车应为1050mm±5mm；2 站台计算长度内的站台边缘至轨道中心线的距离，应按不侵入车站车辆限界确定。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S16",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-18067.htm",
+  "line": "GB 50157-2013 第28.2.10条",
+  "claim": "疏散出口楼梯/通道按第9章计算；设备区单面布置通道≥1.2m，双面≥1.5m；地下出入口通道长度不宜超过100m。",
+  "quote": "28.2.10 ……2 设备与管理用房区房间单面布置时，疏散通道宽度不得小于1.2m，双面布置时不得小于1.5m……4 地下出入口通道的长度不宜超过100m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S17",
+  "kind": "web-standard",
+  "url": "http://m.jianbiaoku.com/webarbs/book/170398/4850843.shtml",
+  "line": "GB 55033-2022 第5.4.3条",
+  "claim": "岛式站台宽度≥8m、乘降区≥2.5m；侧式站台平行楼扶梯乘降区≥2.5m、垂直楼扶梯≥3.5m。",
+  "quote": "5.4.3 除有轨电车系统外，车站站台和乘降区的宽度应符合下列规定：1 岛式站台车站的乘降区宽度不应小于2.5m，站台宽度不应小于8m；2 侧式站台车站，平行于线路方向设置楼扶梯时站台乘降区宽度不应小于2.5m，垂直于侧站台设置楼扶梯时乘降区宽度不应小于3.5m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S18",
+  "kind": "web-standard",
+  "url": "http://m.jianbiaoku.com/webarbs/book/170398/4850843.shtml",
+  "line": "GB 55033-2022 第5.4.5条",
+  "claim": "通道≥2.4m；单向人行楼梯≥1.8m；双向≥2.4m；消防梯≥1.2m；工作梯（兼疏散）≥1.1m；区间风井疏散梯≥1.8m。",
+  "quote": "5.4.5 车站楼梯和通道的宽度应符合下列规定：1 天桥和通道宽度不应小于2.4m；2 单向公共区人行楼梯宽度不应小于1.8m；3 双向公共区人行楼梯宽度不应小于2.4m；4 消防专用楼梯宽度不应小于1.2m，站台至轨行区的工作梯（兼疏散梯）宽度不应小于1.1m，区间风井疏散梯宽度不应小于1.8m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S19",
+  "kind": "web-standard",
+  "url": "https://www.mohurd.gov.cn/gongkai/zc/wjk/art/2022/art_17339_767715.html",
+  "line": "住建部公告2022年第110号",
+  "claim": "GB 55033-2022 全文强制；现行工程建设标准不一致者以本规范为准，并废止GB 50157-2013部分强制性条文（含28.2.3、28.2.11等）。",
+  "quote": "现批准《城市轨道交通工程项目规范》为国家标准，编号为GB 55033-2022，自2023年3月1日起实施。本规范为强制性工程建设规范，全部条文必须严格执行。现行工程建设标准中有关规定与本规范不一致的，以本规范的规定为准。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S20",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-28330.htm",
+  "line": "CJJ/T 96-2018 第3.3.4条",
+  "claim": "单线圆形隧道建筑限界最小直径：普通道床5200mm、减振道床5300mm。",
+  "quote": "3.3.4……区间圆形隧道建筑限界直径普通道床地段最小应为5200mm、减振道床地段最小应为5300mm。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S21",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-28330.htm",
+  "line": "CJJ/T 96-2018 第3.3.12条",
+  "claim": "站台面距轨顶A型1080mm、B型1050mm；站台边缘至轨道中心线距离按表3.3.12-1/-2；屏蔽门至未开门车辆轮廓净距停站≤130mm、越行≤140mm。",
+  "quote": "3.3.12 ……1 站台面不应高于车厢地板面，A1、A2型车站台面距轨顶平面高度应为1080mm，B1、B2型车站台面距轨顶平面高度应为1050mm。……3 当车站设屏蔽门时……停站作业及调度模式的站台屏蔽门至未开门车辆轮廓线之间的净距不应大于130mm，越行作业及调度模式的站台屏蔽门至未开门车辆轮廓线之间的净距不应大于140mm。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S22",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-27251.htm",
+  "line": "GB 50016-2014(2018年版) 第5.5.4条",
+  "claim": "自动扶梯和电梯不应计作安全疏散设施。",
+  "quote": "5.5.4 自动扶梯和电梯不应计作安全疏散设施。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S23",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-27251.htm",
+  "line": "GB 50016-2014(2018年版) 第5.5.17条",
+  "claim": "公共建筑安全出口≥2个的观众厅/展览厅等室内任一点至最近疏散门≤30m；表5.5.17其他建筑单多层40m/22m、高层40m/20m。地铁另有50m专门规定。",
+  "quote": "5.5.17 ……4 一、二级耐火等级建筑内疏散门或安全出口不少于2个的观众厅、展览厅、多功能厅、餐厅、营业厅等，其室内任一点至最近疏散门或安全出口的直线距离不应大于30m……",
+  "evidence_level": 2
+ },
+ {
+  "id": "S24",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-27251.htm",
+  "line": "GB 50016-2014(2018年版) 第5.5.18条",
+  "claim": "公共建筑疏散门/安全出口净宽≥0.90m；疏散走道和疏散楼梯净宽≥1.10m。",
+  "quote": "5.5.18 除本规范另有规定外，公共建筑内疏散门和安全出口的净宽度不应小于0.90m，疏散走道和疏散楼梯的净宽度不应小于1.10m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S25",
+  "kind": "web-gov",
+  "url": "https://fgw.fujian.gov.cn/zfxxgkzl/zfxxgkml/yzdgkdqtxx/202203/t20220329_5869268.htm",
+  "line": "福州市轨道交通2号线东延线一期工程初步设计批复（2022-03-29）",
+  "claim": "6辆编组B2型车；站台有效长度118m、屏蔽门114m；岛式≥11m、侧式≥3m；站台边缘至线路中心线1500mm；站台面至轨顶1050mm；站台层净高≥3.0m、站厅层≥3.2m。",
+  "quote": "车辆选型：国标B2型车，4动2拖……站台有效长度：118m。屏蔽门长度：114m。站台宽度：岛式车站不小于11m，侧式车站不小于3m；站台边缘至线路中心线距离（直线段）1500mm，站台面至轨顶面1050mm。站台层净高：不小于3.0m。站厅层净高：一般车站不小于3.2m，换乘站不小于3.2m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S26",
+  "kind": "web-gov",
+  "url": "http://fgw.fujian.gov.cn/zfxxgkzl/zfxxgkml/yzdgkdqtxx/201908/t20190801_4957369.htm",
+  "line": "福州市轨道交通5号线一期工程初步设计批复（2019-08-01）",
+  "claim": "6辆B2型车；站台有效计算长度118m、屏蔽门暂定114m；岛式≥11m；边缘至中心线1500mm；站台面1050mm；站台净高3m、站厅3.2m。",
+  "quote": "编组辆数（辆）：初、近、远期均采用6辆编组……站台有效计算长度：118m。……站台宽度：岛式车站不小于11m；站台边缘至线路中心线距离（直线段）1500mm，站台面至轨顶面1050mm。站台层公共区净高：装修后不小于3m。站厅层公共区净高：装修后不小于3.2m。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S27",
+  "kind": "web-paper",
+  "url": "http://tdgcxb.crec.cn/CN/Y2013/V30/I4/110",
+  "line": "韩静《地铁地下标准岛式车站公共区布置研究》，铁道工程学报2013,30(4):110-115 摘要",
+  "claim": "地下标准岛式站公共区：单柱车站柱距8m，双柱车站柱距9.75m（兼顾屏蔽门开启扇位置）。",
+  "quote": "在单柱车站采用8 m 柱距，双柱车站采用9．75 m……不仅可以满足使用功能也可有效的降低资金成本，是较为合理的布置方式。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S28",
+  "kind": "web-paper",
+  "url": "http://www.shturl.cc/90bf3ab15c5d1da16b510aa4d71c60b5",
+  "line": "羡彬《地铁车站公共区设计研究》（2011）第1节",
+  "claim": "10m宽岛式站台单柱布置柱距宜8m；12m以上岛式双柱柱距宜9.75m；单柱站台柱距一般8~9m，部分9.6~10.5m。",
+  "quote": "在10m宽的岛式站台中采用单柱布置形式，在12m以上的岛式站台中采用双柱布置形式……10m单柱岛式车站柱距宜为8m，12m双柱岛式站台柱距宜为9.75m……8m柱距及9.75m柱距在实际工程中取得了很好的效果。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S29",
+  "kind": "web-paper",
+  "url": "http://www.shturl.cc/867627109957216f56c0591c400afe3f",
+  "line": "《地铁车站矩形框架结构设计过程初步探析》1.3(4)及表2",
+  "claim": "明挖车站立柱常为方/矩/圆形截面；常规荷载站台区柱距一般6~8m；实例柱截面600×600~1100×1100mm、800×900mm等。",
+  "quote": "立柱。明挖车站的立柱一般采用钢筋混凝土结构，可采用方形、矩形、圆形等截面形式。按常规荷载设计的地铁车站站台区的柱距一般取 6～8m……",
+  "evidence_level": 2
+ },
+ {
+  "id": "S30",
+  "kind": "web-paper",
+  "url": "https://www.chinametro.net/index.php?m=mobilenewscon&id=539&aid=35888",
+  "line": "《地铁地下车站建筑空间创作探讨》（中国土木工程学会轨道交通分会）2.4",
+  "claim": "明挖地下二层标准站站厅、站台高度基本5~6m；8m站台无柱、10m单柱、12m以上双柱，近年倾向11~12m单柱。",
+  "quote": "现在的地下二层标准站的站厅、站台高度基本为 5 m ～6 m……一般在 8 m 站台上采用无柱，10 m 宽站台上采用单柱，12 m 宽以上站台采用双柱……现在比较倾向于在 11 m 宽站台上采用单柱。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S31",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\geo.mjs",
+  "line": 14,
+  "claim": "工程统一换算：UNITS_PER_METER = 39.37（1m≈39.37 Hammer units，即 1u≈2.54cm）。",
+  "quote": "export const UNITS_PER_METER = 39.37;",
+  "evidence_level": 3
+ },
+ {
+  "id": "S32",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+  "line": "135,174-188,333",
+  "claim": "metro 生成器基础常量：zF=-768、zC=-192；TW=120（隧道半宽）；HW=20m×scale、HD=14m×scale（站厅半宽/半深）；PF=60（月台边缘距轨道中心）；PH=44（月台抬高）；TZ=zF+340（隧道净高）；普通站厅吊顶相对 zF 高 300u（-468）。",
+  "quote": "const zF = -768, zC = -192; …… const TW = opt.metroTunnelHalfW ?? 120; const HW = (opt.metroHallHalfW ?? 20) * UNITS_PER_METER * opt.scale * _stationScale; const HD = (opt.metroHallHalfD ?? 14) * UNITS_PER_METER * opt.scale * _stationScale; …… const PF = 60; const _PH = opt.metroPlatformRise ?? 44; …… const TZ = zF + 340; …… const _ceilH = opt.metroCeilingZ ?? 300;",
+  "evidence_level": 3
+ },
+ {
+  "id": "S33",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+  "line": "332-334,462-467",
+  "claim": "普通站台内嵌楼梯井：半宽 _notchHalf=40（净宽 80u=2.03m），外沿 PF+144=204u；3 级踏步，每级升 11u（0.279m）、踏面深 36u（0.914m），顶 11/22/33 接站台面 44u。",
+  "quote": "const _notchHalf = 40; const _notchOuter = PF + 144; …… const _st0 = PF + 36 + k * 36; …… const _zTop = zF + 11 * (k + 1); doc.box(_ncx - _notchHalf, _sy0, zF, _ncx + _notchHalf, _sy1, _zTop, mStair);",
+  "evidence_level": 3
+ },
+ {
+  "id": "S34",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+  "line": "1605-1625",
+  "claim": "首尾地面竖井：SH=260（井半长 260u，井内 520u≈13.2m）；洞口 26×28u；井壁从 zC+32=-160 升到 0，梯段 12 级、踏步升 13.33u、踏面深 46u、梯宽 320u（ix±160），雨棚 286u。",
+  "quote": "const SH = 260; …… doc.box(ix - 160, iy - SH + s * 46, zt - 40, ix + 160, iy - SH + (s + 1) * 46, zt, mF);",
+  "evidence_level": 3
+ },
+ {
+  "id": "S35",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+  "line": "1926-1956",
+  "claim": "枢纽站折返楼梯：6 级/跑、踏面 26u、单跑 156u、两跑共升一个层高180u（每级升15u）；梯段净宽 lane=88u（2.24m）；中间平台 90u（2.29m）。",
+  "quote": "const steps = 6, run = 26, rise = (zEnd - zStart) / (steps * 2); …… const lane = 88, gap = 14;",
+  "evidence_level": 3
+ },
+ {
+  "id": "S36",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+  "line": "1767,1876-1878",
+  "claim": "结构框架：柱网纵向 colOffsetsU=[-460,0,460]（柱距460u=11.68m×scale）；横向柱列距中心 rowOffset=HD−170；梁 36u深×28u宽；柱帽半径46u、高22u。",
+  "quote": "beamDepth = 36, beamWidth = 28, capitalHeight = 22, capitalRadius = 46, …… colOffsetsU: [-460, 0, 460], rowOffsetFromCenterU: HD - 170, …… beamDepthU: beamDepth, beamWidthU: beamWidth,",
+  "evidence_level": 3
+ },
+ {
+  "id": "S37",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\gamerules.cpp",
+  "line": "40-47",
+  "claim": "L4D2 玩家碰撞盒：站姿 (-16,-16,0)~(16,16,72) 即 32×32×72u；蹲姿高 36u（32×32×36）；站姿视点 64u、蹲视点 28u。",
+  "quote": "Vector( 0, 0, 64 ), //VEC_VIEW …… Vector(-16, -16, 0 ), //VEC_HULL_MIN …… Vector( 16, 16, 72 ), //VEC_HULL_MAX …… Vector(-16, -16, 0 ), //VEC_DUCK_HULL_MIN …… Vector( 16, 16, 36 ), //VEC_DUCK_HULL_MAX",
+  "evidence_level": 4
+ },
+ {
+  "id": "S38",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\gamemovement.cpp",
+  "line": "2663-2677,2685-2689",
+  "claim": "L4D2（非HL2分支）sv_gravity=800 时跳跃初速 flMul=268.328，注释按跳高45u计算（t=sqrt(2·45/g)），即理论跳跃最高约45u=1.14m。",
+  "quote": "Assert( sv_gravity.GetFloat() == 800.0f ); flMul = 268.3281572999747f; …… // t = sqrt(2.0 * 45 / g) - how long to fall 45 units",
+  "evidence_level": 4
+ },
+ {
+  "id": "S39",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\movevars_shared.cpp",
+  "line": "16-21,63-65",
+  "claim": "L4D2 默认 sv_gravity=800；sv_stepsize 在 L4D2 分支取 18u（0.457m），通用分支24u（0.610m）。",
+  "quote": "#define DEFAULT_GRAVITY_STRING \"800\" …… ConVar sv_stepsize ( \"sv_stepsize\",\"18\", …);",
+  "evidence_level": 4
+ },
+ {
+  "id": "S40",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+  "line": "77,83",
+  "claim": "NAV area 属性位：NAV_MESH_WALK=0x40，NAV_MESH_STAIRS=0x1000（供 nav 实测识别楼梯区）。",
+  "quote": "NAV_MESH_WALK = 0x0000040, …… NAV_MESH_STAIRS = 0x0001000, // this area represents stairs",
+  "evidence_level": 4
+ },
+ {
+  "id": "S41",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r711_work\\out_r711\\metro\\metro_c1.gen.stats.json",
+  "line": "metro.halls / metro.shell / metro.hub",
+  "claim": "r711 生成统计（r721 暂存 BSP/NAV 与 r711 vpk_stage SHA256 均一致）：4 个站厅；shafts 2 个（首尾站心）；shell perimeter 64/墙体40；平台抬高44；hub 3层 -724/-544/-364、24级梯、1部电梯；站厅 rect 与 r721 nav 实测吻合（±10u）。",
+  "quote": "\"shafts\": [[-4346.46,-2897.64],[4346.46,2897.64]] …… \"hub\": {\"built\":1,\"floors\":{\"b3\":-724,\"b2\":-544,\"b1\":-364},\"flights\":2,\"stairs\":24,\"elevators\":1} …… \"platformRise\":44",
+  "evidence_level": 5
+ },
+ {
+  "id": "S42",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r730_study\\evidence\\bsp_levels_metro_c1.json",
+  "line": "levels_top40 / z_summary",
+  "claim": "r721 metro_c1 BSP 水平面实测：站台面 -724（上向面 3566.99m²）；轨床面 -768（上向面 1263.65m²）；普通站厅吊顶 -468（下向面 3102.1m²）；隧道顶 -428（下向面 1507.57m²，即净高340u）；枢纽板底/吊顶 -564/-384/-200；地面 0 处露天楼梯口楼板 24.64m²。",
+  "quote": "\"z_summary\": {\"-724.0\":{\"up_m2\":3566.99},\"-768.0\":{\"up_m2\":1263.65},\"-468.0\":{\"down_m2\":3102.1},\"-428.0\":{\"down_m2\":1507.57},\"-564.0\":{\"down_m2\":990.5,\"up_m2\":206.45},\"-384.0\":{\"down_m2\":968.09},\"-200.0\":{\"down_m2\":994.09},\"0.0\":{\"up_m2\":24.64}}",
+  "evidence_level": 5
+ },
+ {
+  "id": "S43",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r730_study\\evidence\\nav_dims_summary.json",
+  "line": "station_pairs / tunnel_components",
+  "claim": "r721 NAV 实测：c1/c2/c3 各 4 站；站台 NAV 净进深 10.16~12.07m、净长 39.37~42.55m；站台间轨槽 NAV 间隙 200~250u（几何120u，NAV 两侧内缩）；区间隧道 NAV 切片宽中位 175~200u（4.45~5.08m，几何240u=6.10m）；z>-200 的 NAV 面积三图均为 0（ stairs_attr 19/22/21）→ 地面竖井在 NAV 中无可行走格。",
+  "quote": "\"counts\": {\"platform\":552,\"track\":264,\"b2\":78,\"b1\":88,\"high_gt_-200\":0,\"stairs_attr\":19}; station_pairs[0]: south_depth_m=10.16, north_depth_m=11.43, length_m=39.37, track_gap_nav_u=225.0; tunnel_components[0].slice_width_u=[200.0,200.0,1225.0,12]",
+  "evidence_level": 5
+ },
+ {
+  "id": "S44",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r730_study\\evidence\\nav_evac_summary.json",
+  "line": "max_dist_m / station_rows",
+  "claim": "以首尾竖井坐标（=首末站台中心/安全屋）为出口种子、NAV 无向图 Dijkstra：c1 全图最远213.44m、站台层最远177.40m；c2 231.04/182.53m；c3 236.08/179.32m；各站最远 c1 [20.25,177.40,138.69,24.56]m（站2最远）；不可达 NAV 区 c1/c2/c3 分别 60/66/59 个。",
+  "quote": "\"metro_c1\":{\"max_dist_m\":213.44,\"platform_farthest\":{\"d_m\":177.4},\"station_rows\":[{\"station\":1,\"max_dist_m\":20.25},{\"station\":2,\"max_dist_m\":177.4},{\"station\":3,\"max_dist_m\":138.69},{\"station\":4,\"max_dist_m\":24.56}],\"unreachable\":60}",
+  "evidence_level": 5
+ },
+ {
+  "id": "S45",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r730_study\\evidence\\derived_table.json",
+  "line": "spec_u / current",
+  "claim": "规范值→u 换算与三图现状派生表（1m=39.3700787u）：岛式8m=315u、通道2.4m=94.5u、单向楼梯1.8m=70.9u、双向2.4m=94.5u、净高3.0m=118.1u、118m站台=4645.7u、隧道5.2m=204.7u、50m=1968.5u。",
+  "quote": "spec_u: 岛式站台最小宽 8.0m=315.0; 通道最小宽 2.4m=94.5; 站台有效长 118m=4645.7; 单线圆形隧道最小内径 5.2m=204.7; 疏散距离 50m=1968.5",
+  "evidence_level": 5
+ },
+ {
+  "id": "S46",
+  "kind": "file",
+  "path": "D:\\L4D2_Work\\_r730_study\\probe\\",
+  "line": "p0_introspect.py / p1_bsp_levels.py / p2_nav_dims.py / p3_nav_evac.py / p4_derived_table.py",
+  "claim": "全部量测均为只读脚本：p1 读 BSP 面层，p2/p3 复用 repo/tool/nav_parser.py 读 NAV，p4 汇总派生表；不写 repo、不编译、不启动游戏。",
+  "quote": "probe dir: p0_introspect.py, p1_bsp_levels.py, p2_nav_dims.py, p3_nav_evac.py, p4_derived_table.py",
+  "evidence_level": 5
+ },
+ {
+  "id": "S47",
+  "kind": "web-paper",
+  "url": "https://zhouwanggong.tongji.edu.cn/_upload/article/files/34/79/19afd9ee47eaa0a020759f27d92e/315fc779-37a1-41ad-8b79-82fa676067a0.pdf",
+  "line": "同济大学《城市轨道交通结构设计与施工》第1章 车辆参数表",
+  "claim": "A型车车体计算长度22100mm/宽3000mm；B型车车体计算长度19000mm/宽2800mm/最大高3800mm；客室地板面距轨顶A型1130mm、B型1100mm。据此6节B型编组约114m车体长度+站台门端门外侧/停车误差对应118m有效长。",
+  "quote": "车体计算长度：A型车 22100mm，B型车 19000mm；车体最大宽度：A型车 3000mm，B型车 2800mm；车辆最大高度 3800mm；客室地板面距轨顶面高度：1130mm（A型）/1100mm（B型）。",
+  "evidence_level": 2
+ },
+ {
+  "id": "S48",
+  "kind": "web-standard",
+  "url": "https://gf.cabr-fire.com/article-11380.htm",
+  "line": "GB 50157-2013 第9.3.5条",
+  "claim": "不设站台门时，距站台边缘400mm应设安全防护带，并于安全带内侧设不小于80mm宽纵向醒目安全线；防护带范围内设防滑地面。",
+  "quote": "9.3.5 当不设站台门时，距站台边缘400mm应设安全防护带，并应于安全带内侧设不小于80mm宽的纵向醒目的安全线。安全防护带范围内应设防滑地面。",
+  "evidence_level": 2
+ }
+]
