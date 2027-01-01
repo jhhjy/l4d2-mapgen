@@ -141,7 +141,7 @@
 
 ## 四、提交与门禁记录
 
-- 主提交：见 STATE.md / QUEUE.md 的 R735 条目（只 `git add` 本报告；未 push；未 `git add -A`）
-- 补记提交：见 STATE.md / QUEUE.md 的 R735 条目
+- 主提交：**`d027fa1`**（`reports/r706_video_watch_notes_p4n.md`，1 file changed 147 insertions；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交：见 STATE.md / QUEUE.md 的 R735 条目（本行写入提交哈希 `d027fa1`，UTF-8 无 BOM）
 - 门禁：`-Action end -Token 989bfa4200fc -Outcome "R735: P4 +41 notes -> 518/685 (75.6%), P4 335/502; report p4n; video first"`（结果见 STATE.md / QUEUE.md）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
