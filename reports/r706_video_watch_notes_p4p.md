@@ -134,21 +134,19 @@
 
 19. **R733 判据 K1–K20 对应**：K7 目标句（本轮 +10 句新原文，含 `Run to the safehouse! Go`、`已进入安全区域`、`Collect 4 Masks`）；K8 `say` 通道（六型定型，见 §二-1）；K10 机关高亮（白剪影高亮 BV1wJ411Q7ZS 01:49）；K11 防逃课（不采纳彩条整蛊/吃金币跳台）；K15 刷点（+反向「过稀」项）；K16 反挫败（警报三连、首关 Tank 不采纳）；K18 终局可读（对话框 `All survivors are ready to rush to the evacuation!`）；K19 换关状态重置（重生 bug 第 4 证）。阈值仍待主代理裁定与实测标定（沿用 R733 标注）。
 
-20. **本轮学习线**：新派只读学习线 **o_000scga9BM7《R737 机关刷怪学习线》**（22:1x 派出，主题《L4D2 第三方图机关设计与特感/刷怪平衡规范》，仅写 `D:\L4D2_Work\_r737_study\`，不启动游戏/不编译/不碰 repo 与 autopilot）；收尾时进度 46%（executing），详见 §三。
+20. **本轮学习线（已收口并归档）**：新派只读学习线 **o_000scga9BM7《R737 机关刷怪学习线》**（主题《L4D2 第三方图机关设计与特感/刷怪平衡规范》，仅写 `D:\L4D2_Work\_r737_study\`，不启动游戏/不编译/不碰 repo 与 autopilot）；收尾前 100% 完成（22:31），**已归档**：`repo\reports\r737_study_metro_mechanisms_spawn.md`（31,336 B）＋`repo\reports\r737_study_sources.json`（63,729 B，75 条来源：本机一手 11／官方 37／社区 27）。**要点（供下轮 metro 精修落地引用）**：① 官方机关＝「实体 I/O 为主＋VScript 补时序」；导演硬节流已在本机 `l4d2_src` 核实（`StartPanicEvent` **3.0s 重启节流**、普通 `PanicEvent` **90s 冷却**、coop 特感重生 45s、`z_common_limit 30`、`z_mega_mob_size 50`、源码无 `InfiniteHorde` 键）。② **metro 三项硬缺口（FAIL 4 项，三关一致）**：`weapon_item_spawn=0`、`weapon_spawn=0`、`weapon_melee_spawn=0`、`upgrade_spawn=0`（官方分别 32/32、32/32、32/32、26/32）→ 无随机补给池、全是固定点武器，正对用户 2026-12-27 批评「其他地图武器/物资分布布置也没到位」。③ 次硬缺口（WARN 7 项）：无 `logic_timer`/`logic_case`、`logic_relay` 仅 2–4（官方中位 8.5）、无 `func_breakable`（官方 29/32）、无 `info_game_event_proxy`（官方 32/32）、无屏幕提示实体、每图 72 个 `info_zombie_spawn`（官方 10/32 图用、最大 58）、实体总数 493–525（官方 p25=733、中位 1055）。④ nav 未用 `BATTLEFIELD/BATLESTATION` 属性区（官方 7 处 BATTLEFIELD）。⑤ 已写 **23 条自动体检 C01–C23**（`_r737_study\tools\check_metro_criteria.mjs`，可对任意新 BSP 复跑），当前 8 PASS／7 WARN／4 FAIL／1 INFO。**主代理裁定**：以上数字为学习线一手扫描结论，纳入 metro 精修待办第一优先（等视频队列完成后再落工程），本轮只归档、不改工程。
 
 ## 三、收尾与交接
 
 - 收尾统计（22:29–22:30）：`build_watch_queue.py` → `queue 685 skip 11 ... noted 644`；`progress_live.py` → `PROGRESS 644/685 (94.0%) alive=2`；`r730_status.py` → `noted/skip 304 ready_unwritten 2 pending 29`。
 - 备份：`D:\L4D2_Work\_r703_watch\watch_queue_before_r737.json`（已在 rebuild 前拷贝）。
-- **学习线 o_000scga9BM7（执行中，未回报）**：进度 46%（executing）。已落盘产物（全部在 `D:\L4D2_Work\_r737_study\`）：`sub_entity\notes.md`（18.7 KB，实体/VScript 机制 9 节＋`sources.json` 30 条来源）、`sub_balance\notes.md`（16.3 KB，社区阈值与批评＋`sources.json`）、`data\mechanism_summary.json`、`data\metro_criteria_result.json`、`data\metro_scan\metro_c1..c3.json`、`data\official_scan\c6m1..c13m4*.json`（40 个文件）、`tools\scan_bsp_entities.mjs`／`check_metro_criteria.mjs`／`reference_profiles.mjs`／`summarize_mechanisms.mjs`／`probe_entity_classes.mjs`；**`study.md`（总报告）与最终 `sources.json` 尚未产出**。
-  - mid-run 快照（**未验收，不得当最终结论引用**）：metro 对官方 `c8m2_subway`（1777 实体/97 类）对比——metro 的 `weapon_item_spawn/weapon_spawn/weapon_melee_spawn/upgrade_spawn` 为 0，`logic_director_query/math_counter/weapon_gascan/func_breakable/prop_car_alarm/logic_timer/logic_case/env_hudhint/game_text/point_viewcontrol/env_fade` 均为 0；`info_zombie_spawn=72`、`func_nav_attribute_region=4`、`func_door=6`、`func_button=6`、`logic_relay 2/4`、`logic_script=2`、`prop_health_cabinet=1`。
-  - **下轮首个动作**：`peek_task_progress o_000scga9BM7`；若已完成，把 `study.md` 归档为 `repo\reports\r737_study_metro_mechanisms_spawn.md`、`sources.json` 归档为 `repo\reports\r737_study_sources.json`（并核实 mid-run 数字），在 STATE/QUEUE 与本报告补记一行；若未完成，继续等并如实记「仍在执行」。
+- **学习线 o_000scga9BM7（已 100% 收口并归档）**：22:1x 派出，22:31 完成（`peek_task_progress` → `finished; 100.00% done`）。全部 52 个文件在 `D:\L4D2_Work\_r737_study\`，总报告与来源库已归档：**`repo\reports\r737_study_metro_mechanisms_spawn.md`（31,336 B）**＋**`repo\reports\r737_study_sources.json`（63,729 B，75 条来源）**；其余保留在 `_r737_study\`（`sub_entity\notes.md`＋`sources.json` 30 条、`sub_balance\notes.md`＋`sources.json`、`data\mechanism_summary.json`、`data\metro_criteria_result.json`、`data\metro_scan\metro_c1..c3.json`、`data\official_scan\c6m1..c13m4*.json`、`tools\` 6 个 mjs 脚本）。归档两文件隐私扫描命中 = 0。**下轮首个动作**：无需再等该学习线；若要把 23 条判据阈值/修复项落到 metro 工程，按口径「先把视频看完」仍暂缓，只记入待办（见 §二-20 主代理裁定）。
 - 交接：worker `alive=2/3`（w0 BV1zJ411j7G7、w1 BV164411o7NE；w2 已停）；收尾 ready 2 条：**BV1X4411578D、BV1w64y1Y7kD**（下轮先跑 `r730_status.py` 取实时 ready），pending 29 条待 worker 产出；重 ASR 条目用 `_r733_dig.py <BV> <行数>`；desc 全文读 `deep\<BV>\meta.json` 的 `desc`。
 - 本轮未触碰：city R601 收口、R723、跨视频裁定落地（工程项继续暂缓，按「先把视频看完」口径）；未 push。
 
 ## 四、提交与门禁记录
 
-- 主提交：见 STATE.md / QUEUE.md 的 R737 条目（本报告随主提交入库；主提交哈希由补记回填）
-- 补记提交：见 STATE.md / QUEUE.md 的 R737 条目（含本行哈希回填）
+- 主提交：**`35d57c7`**（`reports/r706_video_watch_notes_p4p.md`，154 insertions；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交：见 STATE.md / QUEUE.md 的 R737 条目（`reports/r706_video_watch_notes_p4p.md` 学习线归档回填＋`reports/r737_study_metro_mechanisms_spawn.md`＋`reports/r737_study_sources.json`）
 - 门禁：`-Action end -Token 591f3f574e37 -Outcome "..."`（结果见 STATE.md / QUEUE.md）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
