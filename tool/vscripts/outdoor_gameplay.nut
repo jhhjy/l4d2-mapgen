@@ -3,6 +3,7 @@
 // VMF 的 outdoor_mech_zone 点实体读取，不依赖关卡名。
 // 【R719】新增守点安全闸：按运行时锚点匹配 island/wheat 六图的 0x40 盒表，全员离开后再放波。
 // 【R720】所有 player 遍历统一执行 R720_IsLiveSurvivor（IsSurvivor 主口径 + GetTeam 兜底）。
+// 【R721】helper 兜底首次诊断日志；ACTIVE/RESET 清零 R719_SAFE_SINCE 防跨回合跳过 0.5s 稳定窗。
 // 机制链：玩家踏入气象站守点区 -> 报警/震屏/提示 -> 16 秒守点，
 //         第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 4 件套补给箱。
 // 防软锁：全员连续离开 6 秒复位回待机（8 秒冷却后可无限重试）；补给只发一次；
@@ -82,9 +83,10 @@ function R697_OutdoorBeacon(r, g, b)
 	R697_SetSpriteRGBA("outdoor_mech_beacon", r, g, b);
 }
 
-// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 【R720/R721 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
 // 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
 // 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+R720_FALLBACK_WARNED <- false;   // 【R721】survivor_filter_fallback 诊断日志只打印一次
 function R720_IsLiveSurvivor(p)
 {
 	local hp = 100;
@@ -94,6 +96,12 @@ function R720_IsLiveSurvivor(p)
 	local sv = true;
 	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
 	if (gotSv) return sv ? true : false;
+	// 【R721】IsSurvivor 接口不可用时只首次写诊断日志，既不刷屏，也不静默走 GetTeam 兜底
+	if (!R720_FALLBACK_WARNED)
+	{
+		R720_FALLBACK_WARNED = true;
+		printl("[R720][WARN] survivor_filter_fallback using GetTeam==2");
+	}
 	local team = 2;
 	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
 	return team == 2;
@@ -266,7 +274,7 @@ function OnPostSpawn(...)
 	R719_LAST_WAVE_AT = -100.0;
 	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R697_OutdoorThink");
-	printl("[R697][OUTDOOR] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1");
+	printl("[R697][OUTDOOR] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1 r721_fix=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -342,6 +350,7 @@ function R697_OutdoorThink(...)
 			R697_HOLD = 0.0;
 			R697_OUTSIDE_SINCE = -1.0;
 			R697_WAVES = 0;
+			R719_SAFE_SINCE = -1.0;   // 【R721】新回合重新累计 0.5s 安全稳定窗，避免沿用旧时间戳
 			R697_OutdoorBeacon(255, 72, 48);   // 激活红色
 			EntFire("outdoor_mech_alarm", "PlaySound", "", 0, null);
 			EntFire("outdoor_mech_shake", "StartShake", "", 0, null);
@@ -368,6 +377,7 @@ function R697_OutdoorThink(...)
 			R697_STATE = "IDLE";
 			R697_HOLD = 0.0;
 			R697_OUTSIDE_SINCE = -1.0;
+			R719_SAFE_SINCE = -1.0;   // 【R721】复位时清掉上一回合安全起始时刻
 			R697_RETRY_AT = now + R697_RETRY_CD;
 			R697_RESET_COUNT++;
 			R697_OutdoorBeacon(255, 160, 48);

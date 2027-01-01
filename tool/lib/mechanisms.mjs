@@ -27,6 +27,7 @@ export function cruiseMechanismNut() {
   return `// gameplay_mech.nut —— R656 邮轮机关层：中央走廊「应急信标守点」
 // 三关共用逐字节同一份脚本；所有坐标与时间常量固定，不依赖关卡名。
 // 机制：进入信标区 -> 16 秒守点 + 两波 ForcePanicEvent -> 奖励箱（仅一次）。
+// 【R721】奖励自证改基线差值（READY 帧采样 R656_BASE_REWARD），并补 0.5s 安全稳定窗。
 // 反软锁：离开 6 秒暂停并复位（8 秒冷却），可无限重试；全程不生成阻挡几何。
 
 // ---- 固定参数（与 gen_cruise.mjs 中 VMF 实体坐标保持一致）----
@@ -40,6 +41,7 @@ R656_HOLD_NEED <- 16.0;     // 守点总时长（秒）
 R656_LEAVE_RESET <- 6.0;    // 连续离开多少秒判定失败复位
 R656_RETRY_CD <- 8.0;       // 复位后的冷却时间
 R656_REWARD_RADIUS <- 120.0;
+R656_SAFE_SETTLE <- 0.5;    // 【R721】全员离开 0x40 后连续安全 0.5s 再放波（与四静态守点脚本统一）
 
 // ---- 运行时状态 ----
 R656_READY <- false;
@@ -50,15 +52,18 @@ R656_OUTSIDE_SINCE <- -1.0;
 R656_RETRY_AT <- 0.0;
 R656_WAVES <- 0;
 R656_LAST_WAVE_AT <- -100.0; // 上一波实际发出时刻，用于错开导演 3 秒节流
+R656_SAFE_SINCE <- -1.0;     // 【R721】当前连续安全起始时刻（-1=不满足 0.5s 稳定窗）
+R656_BASE_REWARD <- 0;       // 【R721】READY 帧奖励半径内既有可拾取物基线，用于 delta 自证
 R656_WAVE1_CHECK <- -1.0;
 R656_WAVE2_CHECK <- -1.0;
 R656_VERIFY_AT <- -1.0;
 R656_VERIFY_DONE <- false;
 R656_RESET_COUNT <- 0;
 
-// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 【R720/R721 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
 // 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
 // 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+R720_FALLBACK_WARNED <- false;   // 【R721】survivor_filter_fallback 诊断日志只打印一次
 function R720_IsLiveSurvivor(p)
 {
 	local hp = 100;
@@ -68,6 +73,12 @@ function R720_IsLiveSurvivor(p)
 	local sv = true;
 	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
 	if (gotSv) return sv ? true : false;
+	// 【R721】IsSurvivor 接口不可用时只首次写诊断日志，既不刷屏，也不静默走 GetTeam 兜底
+	if (!R720_FALLBACK_WARNED)
+	{
+		R720_FALLBACK_WARNED = true;
+		printl("[R720][WARN] survivor_filter_fallback using GetTeam==2");
+	}
 	local team = 2;
 	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
 	return team == 2;
@@ -323,13 +334,15 @@ function OnPostSpawn(...)
 	R656_RETRY_AT = 0.0;
 	R656_WAVES = 0;
 	R656_LAST_WAVE_AT = -100.0;
+	R656_SAFE_SINCE = -1.0;
+	R656_BASE_REWARD = 0;
 	R656_WAVE1_CHECK = -1.0;
 	R656_WAVE2_CHECK = -1.0;
 	R656_VERIFY_AT = -1.0;
 	R656_VERIFY_DONE = false;
 	R656_RESET_COUNT = 0;
 	AddThinkToEnt(self, "R656_CruiseThink");
-	printl("[R656][CRUISE] script_loaded r718_guard=0x40boxes boxes=85 wave_gap=3.05 r720_survivor=1");
+	printl("[R656][CRUISE] script_loaded r718_guard=0x40boxes boxes=85 wave_gap=3.05 r720_survivor=1 r721_fix=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态；首帧等世界实体装配完成再初始化信标颜色
@@ -340,8 +353,9 @@ function R656_CruiseThink(...)
 	{
 		R656_READY = true;
 		R656_LAST = now;
+		R656_BASE_REWARD = R656_CruiseCountReward();   // 【R721】首帧采样既有补给基线
 		R656_CruiseBeacon(255, 160, 48);   // 待机琥珀色
-		printl("[R656][CRUISE] state=IDLE ready=1 center=0,0,208 hold=" + R656_HOLD_NEED.tostring());
+		printl("[R656][CRUISE] state=IDLE ready=1 center=0,0,208 hold=" + R656_HOLD_NEED.tostring() + " base_reward=" + R656_BASE_REWARD.tostring());
 		return 0.2;
 	}
 	local dt = now - R656_LAST;
@@ -366,8 +380,9 @@ function R656_CruiseThink(...)
 		if (!R656_VERIFY_DONE && R656_VERIFY_AT > 0.0 && now >= R656_VERIFY_AT)
 		{
 			R656_VERIFY_DONE = true;
-			local n = R656_CruiseCountReward();
-			printl("[R656][CRUISE] state=DONE reward_spawn_requested=1 reward_entities=" + n.tostring() + " result=" + (n >= 4 ? "PASS" : "FAIL"));
+			local total = R656_CruiseCountReward();
+			local delta = total - R656_BASE_REWARD;
+			printl("[R656][CRUISE] state=DONE reward_spawn_requested=1 reward_entities=" + delta.tostring() + " nearby_total=" + total.tostring() + " result=" + (delta >= 4 ? "PASS" : "FAIL"));
 		}
 		return 0.25;
 	}
@@ -382,6 +397,7 @@ function R656_CruiseThink(...)
 			R656_OUTSIDE_SINCE = -1.0;
 			R656_WAVES = 0;
 			R656_LAST_WAVE_AT = -100.0;
+			R656_SAFE_SINCE = -1.0;   // 【R721】新回合重新累计 0.5s 安全稳定窗
 			R656_CruiseBeacon(255, 72, 48);   // 激活红色
 			EntFire("cruise_mech_alarm", "PlaySound", "", 0, null);
 			EntFire("cruise_mech_shake", "StartShake", "", 0, null);
@@ -409,6 +425,7 @@ function R656_CruiseThink(...)
 			R656_HOLD = 0.0;
 			R656_OUTSIDE_SINCE = -1.0;
 			R656_RETRY_AT = now + R656_RETRY_CD;
+			R656_SAFE_SINCE = -1.0;   // 【R721】复位清掉上一回合安全起始时刻
 			R656_RESET_COUNT++;
 			R656_CruiseBeacon(255, 160, 48);
 			R656_CruiseSay("[CRUISE] Signal lost. Beacon resets in 8s - return to retry.");
@@ -422,8 +439,17 @@ function R656_CruiseThink(...)
 	// R718：补发两波之间至少隔 R656_WAVE_GAP（3.05s），避免延迟到 hold>=8 才首次放波时两波同 tick
 	// 触发被导演 StartPanicEvent 的 3 秒节流吞掉第二波；同一 tick 用 else-if 保证只发一波。
 	local r656SafeNow = R656_CruiseAllOutsideFinale();
+	if (r656SafeNow)
+	{
+		if (R656_SAFE_SINCE < 0.0) R656_SAFE_SINCE = now;
+	}
+	else
+	{
+		R656_SAFE_SINCE = -1.0;
+	}
+	local r656Settled = r656SafeNow && R656_SAFE_SINCE >= 0.0 && (now - R656_SAFE_SINCE) >= R656_SAFE_SETTLE;
 	local r656GapOk = (now - R656_LAST_WAVE_AT) >= R656_WAVE_GAP;
-	if (r656SafeNow && r656GapOk)
+	if (r656Settled && r656GapOk)
 	{
 		if (R656_WAVES < 1 && R656_HOLD >= 1.0)
 		{
@@ -484,6 +510,7 @@ export function skyisleMechanismNut() {
   return `// gameplay_mech.nut —— R656 天空岛机关层：顶层神殿「三印朝圣」
 // 三关共用逐字节同一份脚本；顺序为东印 -> 北印 -> 西印。
 // 机制：顺序触发 + 两波 ForcePanicEvent + 西印守 5 秒 -> 奖励箱（仅一次）。
+// 【R721】奖励自证改基线差值（READY 帧采样 R656_BASE_REWARD）。
 // 反软锁：总时限 30 秒超时自动复位，可无限重开；不在任何位置生成阻挡几何。
 
 // ---- 固定参数（与 gen_skyisle.mjs 中 VMF 实体坐标保持一致）----
@@ -495,6 +522,7 @@ R656_SKY_LIMIT <- 30.0;      // 从东印启动到完成的时限
 R656_SKY_REWARD_X <- 0.0;    // 奖励落点：神殿南侧石板步道，三关均无刷体碰撞
 R656_SKY_REWARD_Y <- -300.0;
 R656_SKY_REWARD_R <- 92.0;
+R656_BASE_REWARD <- 0;       // 【R721】READY 帧奖励半径内既有可拾取物基线，用于 delta 自证
 
 // 三枚信标坐标：东 (420,0) / 北 (0,420) / 西 (-420,0)，均落在已验证补给点上
 R656_SKY_SEALS <- [
@@ -517,9 +545,10 @@ R656_VERIFY_AT <- -1.0;
 R656_VERIFY_DONE <- false;
 R656_RESET_COUNT <- 0;
 
-// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 【R720/R721 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
 // 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
 // 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+R720_FALLBACK_WARNED <- false;   // 【R721】survivor_filter_fallback 诊断日志只打印一次
 function R720_IsLiveSurvivor(p)
 {
 	local hp = 100;
@@ -529,6 +558,12 @@ function R720_IsLiveSurvivor(p)
 	local sv = true;
 	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
 	if (gotSv) return sv ? true : false;
+	// 【R721】IsSurvivor 接口不可用时只首次写诊断日志，既不刷屏，也不静默走 GetTeam 兜底
+	if (!R720_FALLBACK_WARNED)
+	{
+		R720_FALLBACK_WARNED = true;
+		printl("[R720][WARN] survivor_filter_fallback using GetTeam==2");
+	}
 	local team = 2;
 	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
 	return team == 2;
@@ -664,8 +699,9 @@ function OnPostSpawn(...)
 	R656_VERIFY_AT = -1.0;
 	R656_VERIFY_DONE = false;
 	R656_RESET_COUNT = 0;
+	R656_BASE_REWARD = 0;
 	AddThinkToEnt(self, "R656_SkyThink");
-	printl("[R656][SKY] script_loaded r720_survivor=1");
+	printl("[R656][SKY] script_loaded r720_survivor=1 r721_fix=1");
 }
 
 // 超时复位：全部信标回到「东印蓝、其余琥珀」的初始状态，可重新开始
@@ -689,8 +725,9 @@ function R656_SkyThink(...)
 	{
 		R656_READY = true;
 		R656_LAST = now;
+		R656_BASE_REWARD = R656_SkyCountReward();   // 【R721】首帧采样既有补给基线
 		R656_SkyInitColors();
-		printl("[R656][SKY] state=IDLE ready=1 seals=3 limit=" + R656_SKY_LIMIT.tostring() + " hold=" + R656_SKY_HOLD.tostring());
+		printl("[R656][SKY] state=IDLE ready=1 seals=3 limit=" + R656_SKY_LIMIT.tostring() + " hold=" + R656_SKY_HOLD.tostring() + " base_reward=" + R656_BASE_REWARD.tostring());
 		return 0.2;
 	}
 	local dt = now - R656_LAST;
@@ -715,8 +752,9 @@ function R656_SkyThink(...)
 		if (!R656_VERIFY_DONE && R656_VERIFY_AT > 0.0 && now >= R656_VERIFY_AT)
 		{
 			R656_VERIFY_DONE = true;
-			local n = R656_SkyCountReward();
-			printl("[R656][SKY] state=DONE reward_spawn_requested=1 reward_entities=" + n.tostring() + " result=" + (n >= 4 ? "PASS" : "FAIL"));
+			local total = R656_SkyCountReward();
+			local delta = total - R656_BASE_REWARD;
+			printl("[R656][SKY] state=DONE reward_spawn_requested=1 reward_entities=" + delta.tostring() + " nearby_total=" + total.tostring() + " result=" + (delta >= 4 ? "PASS" : "FAIL"));
 		}
 		return 0.25;
 	}

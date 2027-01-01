@@ -2,6 +2,7 @@
 // 三关共用逐字节同一份脚本；坐标从 VMF 的 metro_mech_zone 实体读取，不依赖关卡名。
 // 【R719】新增守点安全闸：带 metro_c3 的 0x40 静态盒表，并用 trigger_finale 存在性旁路 c1/c2。
 // 【R720】统一 IsSurvivor 过滤；补齐锚点缺失 10s DISABLED 兜底与 BASE_REWARD 奖励基线自证。
+// 【R721】helper 兜底首次诊断日志；ACTIVE/RESET 清零 R719_SAFE_SINCE 防跨回合跳过 0.5s 稳定窗。
 // 机制链：玩家踏入 B2 供电闸区 -> 警铃/震屏/提示 -> 16 秒守点 + 第 1/8 秒两波 ForcePanicEvent
 //         -> 守满后 ForceSpawn 奖励箱（步枪+弹药+急救包+燃烧瓶，仅发一次）。
 // 防软锁：离开供电区连续 6 秒自动复位回待机（8 秒冷却后可无限重试）；
@@ -83,9 +84,10 @@ function R661_MetroBeacon(r, g, b)
 	R661_SetSpriteRGBA("metro_mech_beacon", r, g, b);
 }
 
-// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 【R720/R721 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
 // 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
 // 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+R720_FALLBACK_WARNED <- false;   // 【R721】survivor_filter_fallback 诊断日志只打印一次
 function R720_IsLiveSurvivor(p)
 {
 	local hp = 100;
@@ -95,6 +97,12 @@ function R720_IsLiveSurvivor(p)
 	local sv = true;
 	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
 	if (gotSv) return sv ? true : false;
+	// 【R721】IsSurvivor 接口不可用时只首次写诊断日志，既不刷屏，也不静默走 GetTeam 兜底
+	if (!R720_FALLBACK_WARNED)
+	{
+		R720_FALLBACK_WARNED = true;
+		printl("[R720][WARN] survivor_filter_fallback using GetTeam==2");
+	}
 	local team = 2;
 	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
 	return team == 2;
@@ -285,7 +293,7 @@ function OnPostSpawn(...)
 	R719_LAST_WAVE_AT = -100.0;
 	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R661_MetroThink");
-	printl("[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1");
+	printl("[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1 r721_fix=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -362,6 +370,7 @@ function R661_MetroThink(...)
 			R661_HOLD = 0.0;
 			R661_OUTSIDE_SINCE = -1.0;
 			R661_WAVES = 0;
+			R719_SAFE_SINCE = -1.0;   // 【R721】新回合重新累计 0.5s 安全稳定窗，避免沿用旧时间戳
 			R661_MetroBeacon(255, 72, 48);   // 激活红色
 			EntFire("metro_mech_alarm", "PlaySound", "", 0, null);
 			EntFire("metro_mech_shake", "StartShake", "", 0, null);
@@ -388,6 +397,7 @@ function R661_MetroThink(...)
 			R661_STATE = "IDLE";
 			R661_HOLD = 0.0;
 			R661_OUTSIDE_SINCE = -1.0;
+			R719_SAFE_SINCE = -1.0;   // 【R721】复位时清掉上一回合安全起始时刻
 			R661_RETRY_AT = now + R661_RETRY_CD;
 			R661_RESET_COUNT++;
 			R661_MetroBeacon(255, 160, 48);

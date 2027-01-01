@@ -473,7 +473,9 @@ for (const dx of [-64, 0, 64]) {
     origin: `${snap(SPAWN[0] + dx)} ${snap(SPAWN[1] + 64)} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,
   });
 }
-doc.entity("info_director", { origin: `0 0 ${TIER[2].z + 320}`, angles: "0 0 0" });
+// 【R721】补齐 targetname="director"：gameplay_mech.nut 通过 EntFire("director","ForcePanicEvent") 放两波，
+// 之前 info_director 无 targetname 会导致导演实体点不到名，两波 panic 永远不生效。
+doc.entity("info_director", { targetname: "director", origin: `0 0 ${TIER[2].z + 320}`, angles: "0 0 0" });
 
 // 【R474 修点】补播怪点：原来只有 Director 的默认刷怪，全图没有一个 info_zombie_spawn，
 //   导致感染者只能在玩家附近的「可走面」上凭空出现，岛屿外环与台阶两侧这些

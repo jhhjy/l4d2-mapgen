@@ -1,0 +1,2724 @@
+{
+ "round": "R721 只读学习线（study）",
+ "generated_date": "2027-01-01",
+ "scope": "只读学习：metro 守点机关实机探针夹具设计 + skyisle info_director 缺 targetname 与 island_c1 city_manual_panic 静态事实；不启动游戏、不编译、不改 repo/autopilot/final_packages，产物仅写 D:\\L4D2_Work\\_r721_study\\",
+ "files_snapshot": {
+  "repo\\tool\\vscripts\\metro_gameplay.nut": {
+   "bytes": 19314,
+   "sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d"
+  },
+  "_r720_work\\candidate_scripts\\metro_gameplay.nut": {
+   "bytes": 18630,
+   "sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e"
+  },
+  "repo\\tool\\lib\\metro.mjs": {
+   "bytes": 206492,
+   "sha256": "8863760d06ec7f2dbea0b942a3b4c534db539a7bd5aa469f8a5cbab87992ab33"
+  },
+  "_r720_work\\r720_special_probe.tmpl.nut": {
+   "bytes": 9426,
+   "sha256": "1d647a2abcaab12f3d402ca0195d670fb34bf7c9d3488916c089a359766addef"
+  },
+  "_r720_work\\run_special_probe_r720.py": {
+   "bytes": 21245,
+   "sha256": "47ac9ce84a6a6054e90729e5030eb11b2f15b21202180975b6f5a42bbe907acd"
+  },
+  "repo\\tool\\r512_nav_patch_bspsize.mjs": {
+   "bytes": 2576,
+   "sha256": "4e0467d597afeb1496725865afa9f795405f59f63a2fce9726be472b5e211136"
+  },
+  "repo\\tool\\gen_skyisle.mjs": {
+   "bytes": 49886,
+   "sha256": "d680573ecd6c36dc4496fab957c7f57354db874f179d7f5c4e64adec1d78f63f"
+  },
+  "repo\\tool\\lib\\mechanisms.mjs": {
+   "bytes": 33424,
+   "sha256": "12381282d2b388db54445a7b212a393752e8147f58b070f6f56282c246468ebb"
+  },
+  "repo\\tool\\coord2map.mjs": {
+   "bytes": 920968,
+   "sha256": "7971424bb91ef4fac3517e2ddfc775d7afe9c6e28bd6d491b663d08cf5461a59"
+  },
+  "repo\\tool\\build_type_campaign.ps1": {
+   "bytes": 113285,
+   "sha256": "0f7ec7a774a7702759f2a4c9f8b9300df4b96b1ee4246055d54b3e6561d156f0"
+  },
+  "_r719_work\\patch_bridge_director_r719.py": {
+   "bytes": 2183,
+   "sha256": "1a2975401e283e8bf5633727dc4c09b9c42b1229702a8ee2ae884d3b320ea6a9"
+  },
+  "_r712_work\\out_r712\\skyisle\\skyisle_c1.vmf": {
+   "bytes": 377595,
+   "sha256": "953971335fec29e4d97f552b4f48c6b702e9338ce5baa0a63f89ed440d3207d2"
+  },
+  "repo\\8\\island_c1\\island_c1.vmf": {
+   "bytes": 13593978,
+   "sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a"
+  },
+  "repo\\reports\\r719_forcepanic_0x40_guard.md": {
+   "bytes": 20168,
+   "sha256": "ebf0341b104d0b511943def0c0a0f19fedda05fbec35963c986600209c5f2132"
+  },
+  "repo\\reports\\r720_guard_residuals_and_cruise_boxes.md": {
+   "bytes": 19246,
+   "sha256": "021b34597c5e3eaee820e74fadd2b859a7003a8087207373ff4a027a9e6ef38b"
+  },
+  "_r721_study\\evidence\\entities_scan_r721.json": {
+   "bytes": 32049,
+   "sha256": "d93cd7ece6a8fa7ae26a603807055f80f7c2a29f1ec812a41c177c65f7e0e703"
+  },
+  "_r721_study\\evidence\\metro_fixture_audit.json": {
+   "bytes": 124291,
+   "sha256": "3c37b86687ea91fd4dcc9d3c3f69a0003472b6f1624a1324dce31d6837b20c8f"
+  },
+  "_r721_study\\evidence\\island_panic_bbox.json": {
+   "bytes": 11348,
+   "sha256": "ab7041c1777b4f1eb007ad38b5a630857b3722b2d35e0604ed3fbeed62cb4245"
+  },
+  "_r721_study\\evidence\\metro_vpk_scripts.json": {
+   "bytes": 576,
+   "sha256": "c2a07ba7939aa4d8d93c1042217801a1eee3120325d16dc25b348b3eff83af85"
+  },
+  "_r721_study\\evidence\\git_state_r721.json": {
+   "bytes": 2128,
+   "sha256": "545b5085bf97727a01b21e87ab948b5a348629248c8b56c32b0b5b5806c41f6e"
+  },
+  "_r721_study\\evidence\\skyisle_vpk_summary.json": {
+   "bytes": 1265,
+   "sha256": "42a5da265cc0e0819554a13fbedb344bfb0e9d2c7ee187b9e6cdf784f5577040"
+  },
+  "_r721_study\\tools\\r721_pkg_entities.py": {
+   "bytes": 7067,
+   "sha256": "42a6ba4cd3927ff4d862d77accc1a377f392b267adc7234af4ea27f455ec9d6d"
+  },
+  "_r721_study\\tools\\r721_metro_fixture_audit.py": {
+   "bytes": 13359,
+   "sha256": "9e2328d9399dd87d8c78a2c2ddd5fd0ab8f423cb38a4c579ccec7863e499edfe"
+  },
+  "_r721_study\\tools\\r721_island_panic_bbox.py": {
+   "bytes": 7381,
+   "sha256": "d85dd5aae111ac10c68a2cc228b12cb6c3e8cb2772eaf14a6c538ce063089e7e"
+  },
+  "_r721_study\\tools\\r721_sources.py": {
+   "bytes": 14979,
+   "sha256": "faa06e9af3e56d33881be96ff7db4650c6b4929cc3a7d54d514f261c3c77ede8"
+  },
+  "_r721_study\\study.md": {
+   "bytes": 41822,
+   "sha256": "82aeab0728cf9daf998b1248128cb47ed995d389b8e2523b55530871c15e08e3"
+  },
+  "final_packages\\metro_campaign.vpk": {
+   "bytes": 116201439,
+   "sha256": "301f050ff272b7c264a38f1b03426d3af22234a1aee04235d8baa1aec355fa13"
+  },
+  "final_packages\\island_campaign.vpk": {
+   "bytes": 232536506,
+   "sha256": "7e8bd66ee2a28f020ae97f1a9fe581b60193384b9a03704624537d00cf747056"
+  },
+  "final_packages\\skyisle_campaign.vpk": {
+   "bytes": 27803029,
+   "sha256": "86ae76ad05ff2cd38ec9a21f23f9bc8488c8f96e99b3678ade1eeac55763cf81"
+  }
+ },
+ "quotes": {
+  "S01_metro_r721_consts": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 12,
+   "end_line": 22,
+   "note": "metro 机关常量：zone 半宽 120/110、tol70、折返36、hold16、reset6/cd8、奖励半径160",
+   "text": "// ---- 运行时读取的坐标（首帧由 metro_mech_zone 实体写入）----\nR661_BX <- 0.0;             // B2 供电闸中心 X\nR661_BY <- 0.0;             // B2 供电闸中心 Y\nR661_FLOOR_Z <- -544.0;     // B2 站厅地面 Z（由 zone.z - 36 反推）\nR661_ZONE_HALF_X <- 120.0;  // 触发/守点区 X 半宽\nR661_ZONE_HALF_Y <- 110.0;  // 触发/守点区 Y 半宽\nR661_ZONE_TOL <- 70.0;      // 只认 B2 层，避免与 B3/B1 高度误触\nR661_HOLD_NEED <- 16.0;     // 守点总时长（秒）\nR661_LEAVE_RESET <- 6.0;    // 连续离开多少秒判定复位\nR661_RETRY_CD <- 8.0;       // 复位后的重试冷却（秒）\nR661_REWARD_RADIUS <- 160.0;"
+  },
+  "S02_metro_r721_helper": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 87,
+   "end_line": 109,
+   "note": "R720/R721 统一幸存者过滤 helper（R721 加一次性 fallback 日志）",
+   "text": "// 【R720/R721 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），\n// 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，\n// 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。\nR720_FALLBACK_WARNED <- false;   // 【R721】survivor_filter_fallback 诊断日志只打印一次\nfunction R720_IsLiveSurvivor(p)\n{\n\tlocal hp = 100;\n\ttry { hp = p.GetHealth(); } catch (eHp) { hp = 100; }\n\tif (hp <= 0) return false;\n\tlocal gotSv = false;\n\tlocal sv = true;\n\ttry { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }\n\tif (gotSv) return sv ? true : false;\n\t// 【R721】IsSurvivor 接口不可用时只首次写诊断日志，既不刷屏，也不静默走 GetTeam 兜底\n\tif (!R720_FALLBACK_WARNED)\n\t{\n\t\tR720_FALLBACK_WARNED = true;\n\t\tprintl(\"[R720][WARN] survivor_filter_fallback using GetTeam==2\");\n\t}\n\tlocal team = 2;\n\ttry { team = p.GetTeam(); } catch (eTeam) { team = 2; }\n\treturn team == 2;\n}"
+  },
+  "S03_metro_r721_playerinzone": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 111,
+   "end_line": 129,
+   "note": "守点区判定：x±120 y±110 z=floor+36±70，只认存活幸存者",
+   "text": "// 返回供电闸守点区内的任意一名存活玩家；无则返回 null\nfunction R661_PlayerInZone()\n{\n\tlocal p = null;\n\tlocal z0 = R661_FLOOR_Z + 36.0;   // 玩家原点约在脚底上方 36u\n\twhile ((p = Entities.FindByClassname(p, \"player\")) != null)\n\t{\n\t\t// 【R720】守点/复位只认存活幸存者，排除共用 player 类名的特感/Tank\n\t\tif (!R720_IsLiveSurvivor(p)) continue;\n\t\tlocal o = p.GetOrigin();\n\t\tif (o.x >= R661_BX - R661_ZONE_HALF_X && o.x <= R661_BX + R661_ZONE_HALF_X\n\t\t\t&& o.y >= R661_BY - R661_ZONE_HALF_Y && o.y <= R661_BY + R661_ZONE_HALF_Y\n\t\t\t&& o.z >= z0 - R661_ZONE_TOL && o.z <= z0 + R661_ZONE_TOL)\n\t\t{\n\t\t\treturn p;\n\t\t}\n\t}\n\treturn null;\n}"
+  },
+  "S04_metro_r721_countreward": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 131,
+   "end_line": 152,
+   "note": "R661_CountReward：6 个类名、半径160、z∈[floor-40,floor+120]",
+   "text": "// 统计奖励点附近的实际补给实体数，用于实机日志自证奖励已生成\nfunction R661_CountReward()\n{\n\tlocal classes = [\"weapon_rifle\", \"weapon_ammo_spawn\", \"weapon_first_aid_kit_spawn\", \"weapon_molotov_spawn\", \"weapon_molotov\", \"weapon_first_aid_kit\"];\n\tlocal total = 0;\n\tforeach (cls in classes)\n\t{\n\t\tlocal e = null;\n\t\twhile ((e = Entities.FindByClassname(e, cls)) != null)\n\t\t{\n\t\t\tlocal o = e.GetOrigin();\n\t\t\tlocal dx = o.x - R661_BX;\n\t\t\tlocal dy = o.y - R661_BY;\n\t\t\tif (dx * dx + dy * dy <= R661_REWARD_RADIUS * R661_REWARD_RADIUS\n\t\t\t\t&& o.z >= R661_FLOOR_Z - 40.0 && o.z <= R661_FLOOR_Z + 120.0)\n\t\t\t{\n\t\t\t\ttotal++;\n\t\t\t}\n\t\t}\n\t}\n\treturn total;\n}"
+  },
+  "S05_metro_r721_guard_consts": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 164,
+   "end_line": 174,
+   "note": "R719 闸常量：Z容差24/72、WAVE_GAP3.05、SAFE_SETTLE0.5、69 盒表开头",
+   "text": "// 【R719 通用 0x40 安全闸】官方 ForcePanicEvent 在任意存活幸存者处于 SPAWN_FINALE(0x40) 区时会走空\n// battlefield 刷怪集，导致 Empty spawn area set 刷屏、pending 不清并整回合停刷。这里复用 R718\n// 已验证的轴对齐盒点检（x/y 闭区间，z 下容差 24、上容差 72，覆盖台阶/跳跃与玩家原点偏移），\n// 仅在持有 0x40 盒表的地图上启用；c1/c2 等无 0x40 图直接放行（trigger_finale 开关或空表）。\nR719_Z_TOL_DOWN <- 24.0;\nR719_Z_TOL_UP <- 72.0;\nR719_WAVE_GAP <- 3.05;       // 官方 StartPanicEvent 3.0s 节流 + 0.05s 余量\nR719_SAFE_SETTLE <- 0.5;     // 全员离开 0x40 后需连续安全 0.5s 再放波，等引擎 lastKnownArea 刷新，防传送/切区同帧误判\nR719_SAFE_SINCE <- -1.0;     // 当前连续安全的起始时刻（-1=不满足）\nR719_LAST_WAVE_AT <- -100.0; // 上一波真正送入导演的时刻（OnPostSpawn 重置）\nR719_GUARD_BOXES <- ["
+  },
+  "S06_metro_r721_scriptloaded": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 276,
+   "end_line": 297,
+   "note": "OnPostSpawn：状态清零 + AddThinkToEnt + script_loaded 打印（R721 尾部 r721_fix=1）",
+   "text": "// 引擎回调必须写成可变参数（零参会报参数个数错误）\nfunction OnPostSpawn(...)\n{\n\tR661_READY = false;\n\tR661_STATE = \"IDLE\";\n\tR661_LAST = Time();\n\tR661_HOLD = 0.0;\n\tR661_OUTSIDE_SINCE = -1.0;\n\tR661_RETRY_AT = 0.0;\n\tR661_WAVES = 0;\n\tR661_WAVE1_CHECK = -1.0;\n\tR661_WAVE2_CHECK = -1.0;\n\tR661_VERIFY_AT = -1.0;\n\tR661_VERIFY_DONE = false;\n\tR661_RESET_COUNT = 0;\n\tR661_BASE_REWARD = 0;\n\tR661_WAIT_START = -1.0;\n\tR719_LAST_WAVE_AT = -100.0;\n\tR719_SAFE_SINCE = -1.0;\n\tAddThinkToEnt(self, \"R661_MetroThink\");\n\tprintl(\"[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1 r721_fix=1\");\n}"
+  },
+  "S07_metro_r721_think_disabled_ready": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 299,
+   "end_line": 331,
+   "note": "首帧：10s 找不到 metro_mech_zone -> DISABLED reason=missing_zone；找到 -> IDLE ready=1 base_reward=N guard_boxes=69",
+   "text": "// 主循环：每 0.15 秒推进一次状态\nfunction R661_MetroThink(...)\n{\n\tlocal now = Time();\n\tif (!R661_READY)\n\t{\n\t\tlocal zone = Entities.FindByName(null, \"metro_mech_zone\");\n\t\tif (zone == null)\n\t\t{\n\t\t\t// 【R720】首帧等待世界实体装配；连续 10 秒仍找不到锚点则禁用本机关，避免永久静默空转\n\t\t\tif (R661_WAIT_START < 0.0) R661_WAIT_START = now;\n\t\t\tif (now - R661_WAIT_START >= 10.0)\n\t\t\t{\n\t\t\t\tR661_READY = true;\n\t\t\t\tR661_STATE = \"DISABLED\";\n\t\t\t\tR661_LAST = now;\n\t\t\t\tprintl(\"[R661][METRO] state=DISABLED reason=missing_zone\");\n\t\t\t}\n\t\t\treturn 0.15;\n\t\t}\n\t\tR661_WAIT_START = -1.0;\n\t\tlocal zo = zone.GetOrigin();\n\t\tR661_BX = zo.x;\n\t\tR661_BY = zo.y;\n\t\tR661_FLOOR_Z = zo.z - 36.0;\n\t\tR661_READY = true;\n\t\tR661_LAST = now;\n\t\t// 【R720】首帧采集奖励基线，避免附近既有补给把 4 件奖励自证顶成假 PASS\n\t\tR661_BASE_REWARD = R661_CountReward();\n\t\tR661_MetroBeacon(255, 160, 48);   // 待机琥珀色\n\t\tprintl(\"[R661][METRO] state=IDLE ready=1 center=\" + R661_BX.tostring() + \",\" + R661_BY.tostring() + \",\" + R661_FLOOR_Z.tostring() + \" hold=\" + R661_HOLD_NEED.tostring() + \" base_reward=\" + R661_BASE_REWARD.tostring() + \" guard_boxes=\" + R719_GUARD_BOXES.len().tostring());\n\t\treturn 0.2;\n\t}"
+  },
+  "S08_metro_r721_done_verify": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 349,
+   "end_line": 362,
+   "note": "DISABLED 每 0.5s 空转；DONE 后 +0.8s 打印 delta/nearby_total/result",
+   "text": "\tif (R661_STATE == \"DISABLED\") return 0.5;\n\n\tif (R661_STATE == \"DONE\")\n\t{\n\t\tif (!R661_VERIFY_DONE && R661_VERIFY_AT > 0.0 && now >= R661_VERIFY_AT)\n\t\t{\n\t\t\tR661_VERIFY_DONE = true;\n\t\t\t// 【R720】奖励自证改用相对基线的增量 delta（与 city/outdoor 同口径），并保留 nearby_total 便于核对\n\t\t\tlocal total = R661_CountReward();\n\t\t\tlocal delta = total - R661_BASE_REWARD;\n\t\t\tprintl(\"[R661][METRO] state=DONE reward_spawn_requested=1 reward_entities=\" + delta.tostring() + \" nearby_total=\" + total.tostring() + \" result=\" + (delta >= 4 ? \"PASS\" : \"FAIL\"));\n\t\t}\n\t\treturn 0.25;\n\t}"
+  },
+  "S09_metro_r721_idle_active": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 364,
+   "end_line": 408,
+   "note": "IDLE->ACTIVE（清零 SAFE_SINCE）；离区 6s -> RESET+冷却8s",
+   "text": "\tif (R661_STATE == \"IDLE\")\n\t{\n\t\tif (now < R661_RETRY_AT) return 0.2;\n\t\tif (R661_PlayerInZone() != null)\n\t\t{\n\t\t\tR661_STATE = \"ACTIVE\";\n\t\t\tR661_HOLD = 0.0;\n\t\t\tR661_OUTSIDE_SINCE = -1.0;\n\t\t\tR661_WAVES = 0;\n\t\t\tR719_SAFE_SINCE = -1.0;   // 【R721】新回合重新累计 0.5s 安全稳定窗，避免沿用旧时间戳\n\t\t\tR661_MetroBeacon(255, 72, 48);   // 激活红色\n\t\t\tEntFire(\"metro_mech_alarm\", \"PlaySound\", \"\", 0, null);\n\t\t\tEntFire(\"metro_mech_shake\", \"StartShake\", \"\", 0, null);\n\t\t\tR661_MetroSay(\"[METRO] Emergency power relay armed! Hold B2 for 16s for the cache.\");\n\t\t\tprintl(\"[R661][METRO] state=ACTIVE hold=0 waves=0\");\n\t\t}\n\t\treturn 0.15;\n\t}\n\n\t// ACTIVE：区内有人才累计守点时间；所有人连续离开 6 秒则复位\n\tif (R661_PlayerInZone() != null)\n\t{\n\t\tR661_HOLD += dt;\n\t\tR661_OUTSIDE_SINCE = -1.0;\n\t}\n\telse\n\t{\n\t\tif (R661_OUTSIDE_SINCE < 0.0)\n\t\t{\n\t\t\tR661_OUTSIDE_SINCE = now;\n\t\t}\n\t\telse if (now - R661_OUTSIDE_SINCE >= R661_LEAVE_RESET)\n\t\t{\n\t\t\tR661_STATE = \"IDLE\";\n\t\t\tR661_HOLD = 0.0;\n\t\t\tR661_OUTSIDE_SINCE = -1.0;\n\t\t\tR719_SAFE_SINCE = -1.0;   // 【R721】复位时清掉上一回合安全起始时刻\n\t\t\tR661_RETRY_AT = now + R661_RETRY_CD;\n\t\t\tR661_RESET_COUNT++;\n\t\t\tR661_MetroBeacon(255, 160, 48);\n\t\t\tR661_MetroSay(\"[METRO] Relay tripped. Reset in 8s - return to retry.\");\n\t\t\tprintl(\"[R661][METRO] state=RESET reason=left_zone resets=\" + R661_RESET_COUNT.tostring());\n\t\t\treturn 0.2;\n\t\t}\n\t}"
+  },
+  "S10_metro_r721_gate_waves": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 410,
+   "end_line": 443,
+   "note": "0x40 安全闸 + 3.05s 节流：hold≥1/≥8 两波 ForcePanicEvent",
+   "text": "\t// 【R719 安全闸】第 1 秒与第 8 秒两波 ForcePanicEvent：仅当全员都不在 0x40 危险区时放行；\n\t// 两波之间至少隔 R719_WAVE_GAP（3.05s），同一 tick 用 else-if 只发一波，避免导演节流吞第 2 波。\n\tlocal r719SafeNow = R719_AllSurvivorsOutsideDanger();\n\tif (r719SafeNow)\n\t{\n\t\tif (R719_SAFE_SINCE < 0.0) R719_SAFE_SINCE = now;\n\t}\n\telse\n\t{\n\t\tR719_SAFE_SINCE = -1.0;\n\t}\n\tlocal r719Settled = r719SafeNow && R719_SAFE_SINCE >= 0.0 && (now - R719_SAFE_SINCE) >= R719_SAFE_SETTLE;\n\tlocal r719GapOk = (now - R719_LAST_WAVE_AT) >= R719_WAVE_GAP;\n\tif (r719Settled && r719GapOk)\n\t{\n\t\tif (R661_WAVES < 1 && R661_HOLD >= 1.0)\n\t\t{\n\t\t\tR661_WAVES = 1;\n\t\t\tR719_LAST_WAVE_AT = now;\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tR661_WAVE1_CHECK = now + 6.0;\n\t\t\tR661_MetroSay(\"[METRO] Wave incoming! Stay in the relay zone.\");\n\t\t\tprintl(\"[R661][METRO] wave=1 fired hold=\" + R661_HOLD.tostring());\n\t\t}\n\t\telse if (R661_WAVES < 2 && R661_HOLD >= 8.0)\n\t\t{\n\t\t\tR661_WAVES = 2;\n\t\t\tR719_LAST_WAVE_AT = now;\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tEntFire(\"metro_mech_shake\", \"StartShake\", \"\", 0, null);\n\t\t\tR661_WAVE2_CHECK = now + 6.0;\n\t\t\tprintl(\"[R661][METRO] wave=2 fired hold=\" + R661_HOLD.tostring());\n\t\t}\n\t}"
+  },
+  "S11_metro_r721_done_hold": {
+   "file": "repo\\tool\\vscripts\\metro_gameplay.nut",
+   "file_sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+   "start_line": 445,
+   "end_line": 464,
+   "note": "hold≥16：必要时最多顺延 3.05s 等第 2 波再 DONE+ForceSpawn",
+   "text": "\t// 守满 16 秒：一次 ForceSpawn 投放奖励箱；状态置 DONE 后永久不再触发。\n\t// 【R719】若第 1 波刚在 16 秒前 3.05 秒内补发，最多再等 R719_WAVE_GAP 把第 2 波按节流间隔真实送出；\n\t// 若队友始终留在 0x40 危险区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。\n\tif (R661_HOLD >= R661_HOLD_NEED)\n\t{\n\t\tlocal r719WaitWave2 = (R661_WAVES == 1 && (now - R719_LAST_WAVE_AT) < R719_WAVE_GAP && R661_HOLD < R661_HOLD_NEED + R719_WAVE_GAP);\n\t\tif (!r719WaitWave2)\n\t\t{\n\t\t\tR661_STATE = \"DONE\";\n\t\t\tR661_OUTSIDE_SINCE = -1.0;\n\t\t\tEntFire(\"metro_mech_maker\", \"ForceSpawn\", \"\", 0, null);\n\t\t\tEntFire(\"metro_mech_bell\", \"PlaySound\", \"\", 0, null);\n\t\t\tR661_MetroBeacon(96, 255, 120);\n\t\t\tR661_MetroSay(\"[METRO] Power restored! Emergency cache unlocked.\");\n\t\t\tR661_VERIFY_AT = now + 0.8;\n\t\t\tprintl(\"[R661][METRO] state=DONE hold=\" + R661_HOLD.tostring() + \" waves=\" + R661_WAVES.tostring());\n\t\t}\n\t}\n\treturn 0.15;\n}"
+  },
+  "S12_metro_r720_think": {
+   "file": "_r720_work\\candidate_scripts\\metro_gameplay.nut",
+   "file_sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e",
+   "start_line": 292,
+   "end_line": 323,
+   "note": "R720 正式包同字节版：10s DISABLED / IDLE ready=1 base_reward",
+   "text": "function R661_MetroThink(...)\n{\n\tlocal now = Time();\n\tif (!R661_READY)\n\t{\n\t\tlocal zone = Entities.FindByName(null, \"metro_mech_zone\");\n\t\tif (zone == null)\n\t\t{\n\t\t\t// 【R720】首帧等待世界实体装配；连续 10 秒仍找不到锚点则禁用本机关，避免永久静默空转\n\t\t\tif (R661_WAIT_START < 0.0) R661_WAIT_START = now;\n\t\t\tif (now - R661_WAIT_START >= 10.0)\n\t\t\t{\n\t\t\t\tR661_READY = true;\n\t\t\t\tR661_STATE = \"DISABLED\";\n\t\t\t\tR661_LAST = now;\n\t\t\t\tprintl(\"[R661][METRO] state=DISABLED reason=missing_zone\");\n\t\t\t}\n\t\t\treturn 0.15;\n\t\t}\n\t\tR661_WAIT_START = -1.0;\n\t\tlocal zo = zone.GetOrigin();\n\t\tR661_BX = zo.x;\n\t\tR661_BY = zo.y;\n\t\tR661_FLOOR_Z = zo.z - 36.0;\n\t\tR661_READY = true;\n\t\tR661_LAST = now;\n\t\t// 【R720】首帧采集奖励基线，避免附近既有补给把 4 件奖励自证顶成假 PASS\n\t\tR661_BASE_REWARD = R661_CountReward();\n\t\tR661_MetroBeacon(255, 160, 48);   // 待机琥珀色\n\t\tprintl(\"[R661][METRO] state=IDLE ready=1 center=\" + R661_BX.tostring() + \",\" + R661_BY.tostring() + \",\" + R661_FLOOR_Z.tostring() + \" hold=\" + R661_HOLD_NEED.tostring() + \" base_reward=\" + R661_BASE_REWARD.tostring() + \" guard_boxes=\" + R719_GUARD_BOXES.len().tostring());\n\t\treturn 0.2;\n\t}"
+  },
+  "S13_metro_r720_done_verify": {
+   "file": "_r720_work\\candidate_scripts\\metro_gameplay.nut",
+   "file_sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e",
+   "start_line": 341,
+   "end_line": 354,
+   "note": "R720：DISABLED 0.5s 空转；DONE 奖励 delta 自证",
+   "text": "\tif (R661_STATE == \"DISABLED\") return 0.5;\n\n\tif (R661_STATE == \"DONE\")\n\t{\n\t\tif (!R661_VERIFY_DONE && R661_VERIFY_AT > 0.0 && now >= R661_VERIFY_AT)\n\t\t{\n\t\t\tR661_VERIFY_DONE = true;\n\t\t\t// 【R720】奖励自证改用相对基线的增量 delta（与 city/outdoor 同口径），并保留 nearby_total 便于核对\n\t\t\tlocal total = R661_CountReward();\n\t\t\tlocal delta = total - R661_BASE_REWARD;\n\t\t\tprintl(\"[R661][METRO] state=DONE reward_spawn_requested=1 reward_entities=\" + delta.tostring() + \" nearby_total=\" + total.tostring() + \" result=\" + (delta >= 4 ? \"PASS\" : \"FAIL\"));\n\t\t}\n\t\treturn 0.25;\n\t}"
+  },
+  "S14_metro_r720_gate_waves": {
+   "file": "_r720_work\\candidate_scripts\\metro_gameplay.nut",
+   "file_sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e",
+   "start_line": 400,
+   "end_line": 433,
+   "note": "R720：两波闸与节流",
+   "text": "\t// 【R719 安全闸】第 1 秒与第 8 秒两波 ForcePanicEvent：仅当全员都不在 0x40 危险区时放行；\n\t// 两波之间至少隔 R719_WAVE_GAP（3.05s），同一 tick 用 else-if 只发一波，避免导演节流吞第 2 波。\n\tlocal r719SafeNow = R719_AllSurvivorsOutsideDanger();\n\tif (r719SafeNow)\n\t{\n\t\tif (R719_SAFE_SINCE < 0.0) R719_SAFE_SINCE = now;\n\t}\n\telse\n\t{\n\t\tR719_SAFE_SINCE = -1.0;\n\t}\n\tlocal r719Settled = r719SafeNow && R719_SAFE_SINCE >= 0.0 && (now - R719_SAFE_SINCE) >= R719_SAFE_SETTLE;\n\tlocal r719GapOk = (now - R719_LAST_WAVE_AT) >= R719_WAVE_GAP;\n\tif (r719Settled && r719GapOk)\n\t{\n\t\tif (R661_WAVES < 1 && R661_HOLD >= 1.0)\n\t\t{\n\t\t\tR661_WAVES = 1;\n\t\t\tR719_LAST_WAVE_AT = now;\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tR661_WAVE1_CHECK = now + 6.0;\n\t\t\tR661_MetroSay(\"[METRO] Wave incoming! Stay in the relay zone.\");\n\t\t\tprintl(\"[R661][METRO] wave=1 fired hold=\" + R661_HOLD.tostring());\n\t\t}\n\t\telse if (R661_WAVES < 2 && R661_HOLD >= 8.0)\n\t\t{\n\t\t\tR661_WAVES = 2;\n\t\t\tR719_LAST_WAVE_AT = now;\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tEntFire(\"metro_mech_shake\", \"StartShake\", \"\", 0, null);\n\t\t\tR661_WAVE2_CHECK = now + 6.0;\n\t\t\tprintl(\"[R661][METRO] wave=2 fired hold=\" + R661_HOLD.tostring());\n\t\t}\n\t}"
+  },
+  "S15_metro_r720_done_hold": {
+   "file": "_r720_work\\candidate_scripts\\metro_gameplay.nut",
+   "file_sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e",
+   "start_line": 435,
+   "end_line": 452,
+   "note": "R720：16s DONE+ForceSpawn",
+   "text": "\t// 守满 16 秒：一次 ForceSpawn 投放奖励箱；状态置 DONE 后永久不再触发。\n\t// 【R719】若第 1 波刚在 16 秒前 3.05 秒内补发，最多再等 R719_WAVE_GAP 把第 2 波按节流间隔真实送出；\n\t// 若队友始终留在 0x40 危险区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。\n\tif (R661_HOLD >= R661_HOLD_NEED)\n\t{\n\t\tlocal r719WaitWave2 = (R661_WAVES == 1 && (now - R719_LAST_WAVE_AT) < R719_WAVE_GAP && R661_HOLD < R661_HOLD_NEED + R719_WAVE_GAP);\n\t\tif (!r719WaitWave2)\n\t\t{\n\t\t\tR661_STATE = \"DONE\";\n\t\t\tR661_OUTSIDE_SINCE = -1.0;\n\t\t\tEntFire(\"metro_mech_maker\", \"ForceSpawn\", \"\", 0, null);\n\t\t\tEntFire(\"metro_mech_bell\", \"PlaySound\", \"\", 0, null);\n\t\t\tR661_MetroBeacon(96, 255, 120);\n\t\t\tR661_MetroSay(\"[METRO] Power restored! Emergency cache unlocked.\");\n\t\t\tR661_VERIFY_AT = now + 0.8;\n\t\t\tprintl(\"[R661][METRO] state=DONE hold=\" + R661_HOLD.tostring() + \" waves=\" + R661_WAVES.tostring());\n\t\t}\n\t}"
+  },
+  "S16_metro_gen_zone": {
+   "file": "repo\\tool\\lib\\metro.mjs",
+   "file_sha256": "8863760d06ec7f2dbea0b942a3b4c534db539a7bd5aa469f8a5cbab87992ab33",
+   "start_line": 2917,
+   "end_line": 2928,
+   "note": "metro 机关生成：mechX/mechY/mechZ=z2，metro_mech_zone origin=z2+36",
+   "text": "  // —— 9b) 【R661】B2 应急供电闸守点机关（纯点实体 + VScript，不增阻挡几何）——\n  //   位置：B2 西南侧靠西墙空地：x 取西墙内皮与 WS 折返梯西沿的中点（240×220u 守点区两侧各留 20u+），\n  //   y=hy-K(230) 位于梯井以南/西侧长椅北侧；距 B3 废车厢南车 3 件≤300u、北车 1 件>530u（512 聚集≤6），\n  //   同时与 B1 东侧控制室、南侧毒气侧巷拉开 >512u，避免三组奖励叠成 7 件以上聚集；\n  //   流程：踏入 240×220u 供电区 → 16 秒守点（第 1/8 秒两波 ForcePanicEvent）→ ForceSpawn 4 件奖励；\n  //   离开 6 秒复位、冷却 8 秒可重试；Script 通过 metro_mech_zone 运行时读取坐标，三关共用同一份 nut。\n  {\n    const mechX = hx - HW + Math.round((HW - K(506)) / 2), mechY = hy - K(230), mechZ = z2;\n    doc.entity(\"info_target\", {\n      targetname: \"metro_mech_zone\",\n      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 36)}`,\n    });"
+  },
+  "S17_metro_gen_rewards": {
+   "file": "repo\\tool\\lib\\metro.mjs",
+   "file_sha256": "8863760d06ec7f2dbea0b942a3b4c534db539a7bd5aa469f8a5cbab87992ab33",
+   "start_line": 2964,
+   "end_line": 2997,
+   "note": "4 件奖励模板 dx=-72/-24/+24/+72，z2+8；spawnflags2 count1；point_template+env_entity_maker+logic_script",
+   "text": "    // 奖励模板（4 件横排，floor+8）：真实步枪 + 弹药 + 急救包 + 燃烧瓶\n    const rewardItems = [\n      [\"weapon_rifle\", -72],\n      [\"weapon_ammo_spawn\", -24],\n      [\"weapon_first_aid_kit_spawn\", 24],\n      [\"weapon_molotov_spawn\", 72],\n    ];\n    const tplKv = {\n      targetname: \"metro_mech_reward_tpl\",\n      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,\n    };\n    rewardItems.forEach(([cls, dx], i) => {\n      const nm = `metro_mech_reward_${i + 1}`;\n      const kv = {\n        targetname: nm,\n        origin: `${r2(mechX + dx)} ${r2(mechY)} ${r2(mechZ + 8)}`,\n        angles: \"0 0 0\",\n      };\n      // 生成器必须 Must Exist(2)+count=1；真实步枪不写生成器键\n      if (cls.endsWith(\"_spawn\")) { kv.spawnflags = \"2\"; kv.count = \"1\"; }\n      doc.entity(cls, kv);\n      tplKv[`Template${String(i + 1).padStart(2, \"0\")}`] = nm;\n    });\n    doc.entity(\"point_template\", tplKv);\n    doc.entity(\"env_entity_maker\", {\n      targetname: \"metro_mech_maker\",\n      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,\n      EntityTemplate: \"metro_mech_reward_tpl\",\n    });\n    doc.entity(\"logic_script\", {\n      targetname: \"metro_mech_script\",\n      origin: `${r2(mechX)} ${r2(mechY)} ${r2(mechZ + 32)}`,\n      vscripts: \"metro_gameplay\",\n    });"
+  },
+  "S18_probe_tmpl_collect_hold": {
+   "file": "_r720_work\\r720_special_probe.tmpl.nut",
+   "file_sha256": "1d647a2abcaab12f3d402ca0195d670fb34bf7c9d3488916c089a359766addef",
+   "start_line": 52,
+   "end_line": 105,
+   "note": "R720 探针可复用接口：R720Collect / R720Hold（容差拉回 SetOrigin/SetVelocity）",
+   "text": "// 收集主机、BOT 与所有非幸存者 player（特感/Tank）\nfunction R720Collect()\n{\n    local surv = [];\n    local ns = [];\n    local p = null;\n    while ((p = Entities.FindByClassname(p, \"player\")) != null)\n    {\n        if (R720IsSurvivor(p)) surv.append(p);\n        else ns.append(p);\n    }\n    local lsh = null;\n    try { lsh = GetListenServerHost(); } catch (eL) { lsh = null; }\n    if (host == null)\n    {\n        if (lsh != null) host = lsh;\n        else\n        {\n            foreach (q in surv)\n            {\n                local isB = true;\n                try { isB = IsPlayerABot(q); } catch (eB) { isB = true; }\n                if (!isB) { host = q; break; }\n            }\n        }\n    }\n    local nb = [];\n    foreach (q in surv)\n    {\n        if (q == host) continue;\n        local isB = false;\n        try { isB = IsPlayerABot(q); } catch (eB2) { isB = false; }\n        if (isB) nb.append(q);\n    }\n    bots = nb;\n    return { all = surv, ns = ns };\n}\n\n// 容差保持站位：偏离目标超过 tol 才瞬移拉回，避免每帧硬拉打断引擎\nfunction R720Hold(p, tgt, tol)\n{\n    if (p == null) return;\n    local o = p.GetOrigin();\n    local dx = o.x - tgt.x;\n    local dy = o.y - tgt.y;\n    local dz = o.z - tgt.z;\n    if (dx * dx + dy * dy + dz * dz <= tol * tol) return;\n    try\n    {\n        p.SetOrigin(tgt);\n        p.SetVelocity(Vector(0, 0, 0));\n    }\n    catch (eH) {}\n}"
+  },
+  "S19_probe_tmpl_keepalive": {
+   "file": "_r720_work\\r720_special_probe.tmpl.nut",
+   "file_sha256": "1d647a2abcaab12f3d402ca0195d670fb34bf7c9d3488916c089a359766addef",
+   "start_line": 160,
+   "end_line": 204,
+   "note": "R720KeepAlive + Think 阶段0：SendToConsole sv_cheats/nb_stop 1、GetListenServerHost、钉位",
+   "text": "// 让幸存者保持高血量，避免观察窗口内被打倒地影响机关判定\nfunction R720KeepAlive(all)\n{\n    foreach (p in all)\n    {\n        try { p.SetHealth(100); } catch (eH1) {}\n        try { p.SetHealthBuffer(99); } catch (eH2) {}\n    }\n}\n\nfunction Think()\n{\n    local now = Time();\n    local s = R720Collect();\n    local nav_count = -1;\n    try { nav_count = NavMesh.GetNavAreaCount(); } catch (eN) { nav_count = -1; }\n\n    // 阶段 0：等地图/NAV/4 名幸存者就绪后关闭随机干扰，先把幸存者摆到安全区\n    if (phase == 0)\n    {\n        if (nav_count > 50 && host != null && bots.len() >= 3)\n        {\n            t_pin = now;\n            SendToConsole(\"sv_cheats 1\");\n            SendToConsole(\"director_no_bosses 1\");\n            SendToConsole(\"director_no_specials 1\");\n            SendToConsole(\"nb_stop 1\");   // 禁止 BOT 自主寻路，避免把安全区站位 BOT 带走\n            R720Log(\"READY map=\" + R720_MAP + \" nav=\" + nav_count\n                + \" survivors=\" + s.all.len() + \" bots=\" + bots.len()\n                + \" finale_ents=\" + R720FinaleEntCount()\n                + \" diag={\" + R720PlayerDiag() + \"}\");\n            R720KeepAlive(s.all);\n            try { host.SetOrigin(R720_HOST_POS); host.SetVelocity(Vector(0, 0, 0)); } catch (eT1) {}\n            for (local i = 0; i < bots.len(); i++)\n            {\n                local bp = R720_BOT_POS[i % R720_BOT_POS.len()];\n                try { bots[i].SetOrigin(bp); bots[i].SetVelocity(Vector(0, 0, 0)); } catch (eT2) {}\n            }\n            R720Log(\"PIN_OK t=\" + (now - t0).tointeger() + \" \" + R720PosStr(s) + \" diag={\" + R720PlayerDiag() + \"}\");\n            t_log = now + 2.0;\n            phase = 1;\n            return 0.1;\n        }\n        return 0.1;\n    }"
+  },
+  "S20_probe_tmpl_window": {
+   "file": "_r720_work\\r720_special_probe.tmpl.nut",
+   "file_sha256": "1d647a2abcaab12f3d402ca0195d670fb34bf7c9d3488916c089a359766addef",
+   "start_line": 251,
+   "end_line": 282,
+   "note": "非幸存者钉位 + 28s 观察窗 + AddThinkToEnt self Think",
+   "text": "        // 每个 tick 把所有非幸存者 player（特感/Tank）钉在危险盒内四个落点之一\n        for (local j = 0; j < s.ns.len(); j++)\n        {\n            local dp = R720_DANGER_POS[j % R720_DANGER_POS.len()];\n            R720Hold(s.ns[j], dp, 22.0);\n            try { s.ns[j].SetVelocity(Vector(0, 0, 0)); } catch (eV) {}\n        }\n\n        if (now >= t_log)\n        {\n            t_log = now + 2.0;\n            R720Log(\"POS t=\" + (now - t0).tointeger() + \" ns=\" + s.ns.len().tostring()\n                + \" \" + R720PosStr(s) + \" diag={\" + R720PlayerDiag() + \"}\");\n        }\n        // 28 秒窗口覆盖 16s 守点 + 两波 8s + 奖励校验\n        if (!done_sent && now >= t_pin + 28.0)\n        {\n            done_sent = true;\n            R720Log(\"DONE ok=1 reason=observation_window_end ns=\" + s.ns.len().tostring()\n                + \" \" + R720PosStr(s) + \" diag={\" + R720PlayerDiag() + \"}\");\n            phase = 2;\n            return 0.5;\n        }\n        return 0.06;\n    }\n\n    return 0.5;\n}\n\nAddThinkToEnt(self, \"Think\");\nR720Log(\"SCRIPT_START map=\" + R720_MAP);"
+  },
+  "S21_runner_inject": {
+   "file": "_r720_work\\run_special_probe_r720.py",
+   "file_sha256": "47ac9ce84a6a6054e90729e5030eb11b2f15b21202180975b6f5a42bbe907acd",
+   "start_line": 73,
+   "end_line": 98,
+   "note": "srctools BSP 注入 logic_script + r512_nav_patch_bspsize 对齐 NAV 头 bspSize",
+   "text": "def inject_bsp(src_bsp: Path, src_nav: Path) -> tuple[Path, Path]:\n    \"\"\"复制 loose BSP 并追加临时 logic_script，同时对齐 NAV bspSize 头字段。\"\"\"\n    LOGS.mkdir(parents=True, exist_ok=True)\n    tmp_bsp = LOGS / f\"r720_tmp_{MAPNAME}.bsp\"\n    tmp_nav = LOGS / f\"r720_tmp_{MAPNAME}.nav\"\n    patched_nav = LOGS / f\"r720_nav_patched_{MAPNAME}.nav\"\n    for p in (tmp_bsp, tmp_nav, patched_nav):\n        archive_if_exists(p, \"pre_r720\")\n    shutil.copy2(src_bsp, tmp_bsp)\n    shutil.copy2(src_nav, tmp_nav)\n    bsp = BSP(tmp_bsp)\n    ent = Entity(bsp.ents, keys={\n        \"classname\": \"logic_script\",\n        \"origin\": \"0 0 0\",\n        \"vscripts\": NUT_NAME,\n        \"spawnflags\": \"0\",\n    })\n    bsp.ents.add_ent(ent)\n    bsp.save()\n    pr = subprocess.run(\n        [NODE, str(PATCH_NAV), \"--nav\", str(tmp_nav), \"--bsp\", str(tmp_bsp), \"--out\", str(patched_nav)],\n        capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\",\n    )\n    if pr.returncode != 0:\n        raise RuntimeError(f\"NAV bsp_size 对齐失败: {pr.stderr[-500:]}\")\n    return tmp_bsp, patched_nav"
+  },
+  "S22_runner_GATE": {
+   "file": "_r720_work\\run_special_probe_r720.py",
+   "file_sha256": "47ac9ce84a6a6054e90729e5030eb11b2f15b21202180975b6f5a42bbe907acd",
+   "start_line": 170,
+   "end_line": 192,
+   "note": "单实例 tasklist 闸门、启动前读 console.log 查错、旧 console 备份",
+   "text": "def main() -> int:\n    \"\"\"总入口：单场景实机探针，返回 0 通过 / 1 判据失败 / 2 环境前置失败。\"\"\"\n    # 单实例闸门：游戏未退出时直接拒绝启动\n    ps = subprocess.run([\"tasklist\", \"/FI\", \"IMAGENAME eq left4dead2.exe\", \"/NH\"],\n                        capture_output=True, text=True)\n    if \"left4dead2.exe\" in (ps.stdout or \"\").lower():\n        print(json.dumps({\"ok\": False, \"error\": \"game_already_running\"}, ensure_ascii=False))\n        return 2\n    for p in (TEMPLATE, SRC_BSP, SRC_NAV, CAND_SCRIPT):\n        if not p.exists():\n            print(json.dumps({\"ok\": False, \"error\": \"missing_inputs\", \"path\": str(p)}, ensure_ascii=False))\n            return 2\n\n    # 启动前先读 console.log 确认无 SCRIPT ERROR/Sys_Error（用户长期约束）\n    pre_text = CONSOLE.read_text(encoding=\"utf-8\", errors=\"ignore\") if CONSOLE.exists() else \"\"\n    pre_errors = [ln for ln in pre_text.splitlines()\n                  if re.search(r\"SCRIPT ERROR|Script Error|AN ERROR HAS OCCUR|Failed to compile script|Sys_Error\", ln, re.I)]\n    if pre_errors:\n        print(json.dumps({\"ok\": False, \"error\": \"pre_console_has_errors\", \"lines\": pre_errors[:5]}, ensure_ascii=False))\n        return 2\n    if CONSOLE.exists():\n        shutil.copy2(CONSOLE, LOGS / f\"console_before_special_r720.log\")\n"
+  },
+  "S23_runner_launch_archive": {
+   "file": "_r720_work\\run_special_probe_r720.py",
+   "file_sha256": "47ac9ce84a6a6054e90729e5030eb11b2f15b21202180975b6f5a42bbe907acd",
+   "start_line": 65,
+   "end_line": 70,
+   "note": "archive_if_exists：旧文件归档到 game_loose_archive，不永久删除",
+   "text": "def archive_if_exists(p: Path, tag: str) -> None:\n    \"\"\"不永久删除：把已有文件移入归档目录并加时间戳。\"\"\"\n    if p.exists():\n        ARCHIVE.mkdir(parents=True, exist_ok=True)\n        stamp = datetime.now().strftime(\"%Y%m%d_%H%M%S_%f\")\n        shutil.move(str(p), str(ARCHIVE / f\"{p.name}_{tag}_{stamp}\"))"
+  },
+  "S24_runner_launch": {
+   "file": "_r720_work\\run_special_probe_r720.py",
+   "file_sha256": "47ac9ce84a6a6054e90729e5030eb11b2f15b21202180975b6f5a42bbe907acd",
+   "start_line": 227,
+   "end_line": 244,
+   "note": "部署临时 BSP/NAV 到 loose maps 并以 -insecure -condebug +map MAPNAME coop 启动",
+   "text": "        # 部署注入了探针 logic_script 的临时地图 BSP/NAV\n        bsp_out, nav_out = inject_bsp(SRC_BSP, SRC_NAV)\n        dst_bsp = MAPS / f\"{MAPNAME}.bsp\"\n        dst_nav = MAPS / f\"{MAPNAME}.nav\"\n        archive_if_exists(dst_bsp, \"pre_r720\")\n        archive_if_exists(dst_nav, \"pre_r720\")\n        shutil.copy2(bsp_out, dst_bsp)\n        shutil.copy2(nav_out, dst_nav)\n        staged.extend([dst_bsp, dst_nav])\n        CONSOLE.write_text(\"\", encoding=\"utf-8\")\n        cmd = [\n            str(GAME / \"left4dead2.exe\"), \"-insecure\", \"+sv_lan\", \"1\", \"-console\",\n            \"-game\", \"left4dead2\", \"-windowed\", \"-w\", \"1280\", \"-h\", \"720\", \"-noborder\",\n            \"-novid\", \"-condebug\", \"-nopause\", \"-nocef\", \"-nogameoverlay\", \"-dev\",\n            \"+sv_cheats\", \"1\", \"+map\", MAPNAME, \"coop\",\n        ]\n        result[\"cmd\"] = cmd\n        proc = subprocess.Popen(cmd, cwd=str(GAME))"
+  },
+  "S25_r512_nav_usage": {
+   "file": "repo\\tool\\r512_nav_patch_bspsize.mjs",
+   "file_sha256": "4e0467d597afeb1496725865afa9f795405f59f63a2fce9726be472b5e211136",
+   "start_line": 1,
+   "end_line": 16,
+   "note": "NAV 头 offset12 bspSize 对齐工具用法",
+   "text": "#!/usr/bin/env node\n// =====================================================================\n// tool/r512_nav_patch_bspsize.mjs —— 把 NAV 头里的 bsp_size 对齐到正式 BSP\n// ---------------------------------------------------------------------\n// 背景：R511/R512 用「夹具 BSP」（多注入了 logic_auto + point_servercommand）\n//   生成 NAV。夹具与正式产物的几何完全一致，只多 2 个实体，因此 BSP 字节数\n//   会差几十字节。NAV 头 offset 12 记录生成时所用 BSP 的长度，引擎装载时会\n//   用它判断 NAV 是否过期；差 1 字节也会被判成「nav 过期」而重新生成。\n//\n// 本工具只改 offset 12 这 4 个字节，其余字节原样保留；改完回读校验。\n//\n// 用法：\n//   node tool/r512_nav_patch_bspsize.mjs --nav <a.nav> --bsp <正式.bsp> [--out <b.nav>]\n// 输出（供流水线抓取）：\n//   NAV_PATCH_OK=1 old=... new=... bytes=...\n// ====================================================================="
+  },
+  "S26_skyisle_gen_fix_worktree": {
+   "file": "repo\\tool\\gen_skyisle.mjs",
+   "file_sha256": "d680573ecd6c36dc4496fab957c7f57354db874f179d7f5c4e64adec1d78f63f",
+   "start_line": 471,
+   "end_line": 479,
+   "note": "R721 工作区：info_director 已补 targetname=\"director\"（尚未重编/打包，见 git diff HEAD）",
+   "text": "for (const dx of [-64, 0, 64]) {\n  doc.entity(\"info_survivor_position\", {\n    origin: `${snap(SPAWN[0] + dx)} ${snap(SPAWN[1] + 64)} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,\n  });\n}\n// 【R721】补齐 targetname=\"director\"：gameplay_mech.nut 通过 EntFire(\"director\",\"ForcePanicEvent\") 放两波，\n// 之前 info_director 无 targetname 会导致导演实体点不到名，两波 panic 永远不生效。\ndoc.entity(\"info_director\", { targetname: \"director\", origin: `0 0 ${TIER[2].z + 320}`, angles: \"0 0 0\" });\n"
+  },
+  "S27_skyisle_gen_script_refs": {
+   "file": "repo\\tool\\gen_skyisle.mjs",
+   "file_sha256": "d680573ecd6c36dc4496fab957c7f57354db874f179d7f5c4e64adec1d78f63f",
+   "start_line": 715,
+   "end_line": 722,
+   "note": "skyisle 生成器：logic_script vscripts=gameplay_mech",
+   "text": "  });\n}\n// 机关状态机挂载点；与 urban_random.nut 分属两个独立 logic_script\ndoc.entity(\"logic_script\", {\n  targetname: \"sky_mech_script\",\n  origin: `${snap(0)} ${snap(0)} ${snap(MECH_Z0 + 32)}`,\n  vscripts: \"gameplay_mech\",\n});"
+  },
+  "S28_skyisle_gen_nut_write": {
+   "file": "repo\\tool\\gen_skyisle.mjs",
+   "file_sha256": "d680573ecd6c36dc4496fab957c7f57354db874f179d7f5c4e64adec1d78f63f",
+   "start_line": 793,
+   "end_line": 797,
+   "note": "skyisle 生成器：写 .assets/scripts/vscripts/gameplay_mech.nut = skyisleMechanismNut()",
+   "text": "  console.log(`[skyisle] VScript：${nutPath}`);\n  // R656：三关写入逐字节一致的机关脚本；打包 staging 的同名冲突校验依赖这一点\n  const mechPath = join(OUTDIR, NAME + \".assets\", \"scripts\", \"vscripts\", \"gameplay_mech.nut\");\n  writeFileSync(mechPath, skyisleMechanismNut(), \"utf8\");\n  console.log(`[skyisle] 机关 VScript：${mechPath}`);"
+  },
+  "S29_mech_skyisle_consts": {
+   "file": "repo\\tool\\lib\\mechanisms.mjs",
+   "file_sha256": "12381282d2b388db54445a7b212a393752e8147f58b070f6f56282c246468ebb",
+   "start_line": 509,
+   "end_line": 532,
+   "note": "skyisleMechanismNut 头部：顶层坐标、三印坐标、R656_BASE_REWARD（R721）",
+   "text": "export function skyisleMechanismNut() {\n  return `// gameplay_mech.nut —— R656 天空岛机关层：顶层神殿「三印朝圣」\n// 三关共用逐字节同一份脚本；顺序为东印 -> 北印 -> 西印。\n// 机制：顺序触发 + 两波 ForcePanicEvent + 西印守 5 秒 -> 奖励箱（仅一次）。\n// 【R721】奖励自证改基线差值（READY 帧采样 R656_BASE_REWARD）。\n// 反软锁：总时限 30 秒超时自动复位，可无限重开；不在任何位置生成阻挡几何。\n\n// ---- 固定参数（与 gen_skyisle.mjs 中 VMF 实体坐标保持一致）----\nR656_SKY_FLOOR <- 288.0;     // 第三层台地顶面\nR656_SKY_RADIUS <- 130.0;    // 单枚信标触发半径\nR656_SKY_ZTOL <- 60.0;       // 玩家原点与楼层高度容差\nR656_SKY_HOLD <- 5.0;        // 西印最终守点时长\nR656_SKY_LIMIT <- 30.0;      // 从东印启动到完成的时限\nR656_SKY_REWARD_X <- 0.0;    // 奖励落点：神殿南侧石板步道，三关均无刷体碰撞\nR656_SKY_REWARD_Y <- -300.0;\nR656_SKY_REWARD_R <- 92.0;\nR656_BASE_REWARD <- 0;       // 【R721】READY 帧奖励半径内既有可拾取物基线，用于 delta 自证\n\n// 三枚信标坐标：东 (420,0) / 北 (0,420) / 西 (-420,0)，均落在已验证补给点上\nR656_SKY_SEALS <- [\n\tVector(420.0, 0.0, 288.0),\n\tVector(0.0, 420.0, 288.0),\n\tVector(-420.0, 0.0, 288.0)\n];"
+  },
+  "S30_mech_skyisle_waves": {
+   "file": "repo\\tool\\lib\\mechanisms.mjs",
+   "file_sha256": "12381282d2b388db54445a7b212a393752e8147f58b070f6f56282c246468ebb",
+   "start_line": 787,
+   "end_line": 821,
+   "note": "skyisle S1->S2/S2->S3：EntFire(\"director\",\"ForcePanicEvent\") 两处",
+   "text": "\tif (R656_STATE == \"S1\")\n\t{\n\t\tif (R656_SkySealHasPlayer(1) != null)\n\t\t{\n\t\t\tR656_STATE = \"S2\";\n\t\t\tR656_WAVES = 1;\n\t\t\tR656_SkySealColor(1, 96, 255, 120);\n\t\t\tR656_SkySealColor(2, 64, 196, 255);   // 西印成为当前目标\n\t\t\tEntFire(\"sky_mech_alarm\", \"PlaySound\", \"\", 0, null);\n\t\t\tEntFire(\"sky_mech_shake\", \"StartShake\", \"\", 0, null);\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tR656_WAVE1_CHECK = now + 6.0;\n\t\t\tR656_SkySay(\"[SKYISLE] Seal 2/3 awakened! Horde inbound - reach the west seal!\");\n\t\t\tprintl(\"[R656][SKY] state=S2 seal=2 waves=1\");\n\t\t}\n\t\treturn 0.15;\n\t}\n\n\tif (R656_STATE == \"S2\")\n\t{\n\t\tif (R656_SkySealHasPlayer(2) != null)\n\t\t{\n\t\t\tR656_STATE = \"S3\";\n\t\t\tR656_WAVES = 2;\n\t\t\tR656_HOLD = 0.0;\n\t\t\tR656_HOLD_PAUSED_LOGGED = false;\n\t\t\tR656_SkySealColor(2, 255, 210, 64);   // 西印守点中（黄）\n\t\t\tEntFire(\"sky_mech_alarm\", \"PlaySound\", \"\", 0, null);\n\t\t\tEntFire(\"sky_mech_shake\", \"StartShake\", \"\", 0, null);\n\t\t\tEntFire(\"director\", \"ForcePanicEvent\", \"\", 0, null);\n\t\t\tR656_WAVE2_CHECK = now + 6.0;\n\t\t\tR656_SkySay(\"[SKYISLE] Final seal! Hold the west seal 5 seconds!\");\n\t\t\tprintl(\"[R656][SKY] state=S3 seal=3 waves=2 hold=0\");\n\t\t}\n\t\treturn 0.15;"
+  },
+  "S31_coord2map_director_panic": {
+   "file": "repo\\tool\\coord2map.mjs",
+   "file_sha256": "7971424bb91ef4fac3517e2ddfc775d7afe9c6e28bd6d491b663d08cf5461a59",
+   "start_line": 9198,
+   "end_line": 9222,
+   "note": "coord2map：info_director targetname=director；city_manual_panic trigger_once ±420 × [H,H+260] 与 4 mobs",
+   "text": "    // 导演\n    doc.entity(\"info_director\", { targetname: \"director\", origin: `${r2(cx)} ${r2(cy)} ${r2(topZ)}` });\n\n    // 城市中心手动尸潮：即使 nav flow 不完整也能刷怪，不依赖 cheat\n    const _cityMobs = [];\n    const _mobOffsets = [[-260, -120], [260, -120], [-260, 180], [260, 180]];\n    for (let mi = 0; mi < _mobOffsets.length && !_metroFoot; mi++) {\n      const mx = cx + _mobOffsets[mi][0], my = cy + _mobOffsets[mi][1];\n      if (!inRect([mx, my]) || inBuilding(mx, my, 40)) continue;\n      const mob = doc.entity(\"info_zombie_spawn\", {\n        targetname: `city_manual_mob_${mi + 1}`,\n        origin: `${r2(mx)} ${r2(my)} ${r2(H(mx, my) + 8)}`,\n        angles: \"0 0 0\", population: \"default\",\n      });\n      _cityMobs.push(mob);\n    }\n    if (_cityMobs.length && !_metroFoot) {\n      const _mz = H(cx, cy);\n      const _outs = _cityMobs.map((m) => [\"OnStartTouch\", `city_manual_mob_${_cityMobs.indexOf(m) + 1}`, \"SpawnZombie\", \"\", \"0\", \"-1\"]);\n      _outs.push([\"OnStartTouch\", \"director\", \"PanicEvent\", \"\", \"0\", \"-1\"]);\n      doc.brushEntity(\"trigger_once\", { targetname: \"city_manual_panic\", spawnflags: \"1\" },\n        [cx - 420, cy - 420, _mz, cx + 420, cy + 420, _mz + 260],\n        \"TOOLS/TOOLSTRIGGER\", _outs);\n      stats.manualHorde = _cityMobs.length;\n    }"
+  },
+  "S32_build_skyisle_branch": {
+   "file": "repo\\tool\\build_type_campaign.ps1",
+   "file_sha256": "0f7ec7a774a7702759f2a4c9f8b9300df4b96b1ee4246055d54b3e6561d156f0",
+   "start_line": 1101,
+   "end_line": 1146,
+   "note": "skyisle 构建分支：gen_skyisle --level/--name/--out/--game；-Force 才覆盖 VMF；统一后置编译",
+   "text": "} elseif ($Type -eq 'cruise' -or $Type -eq 'skyisle') {\n    # -----------------------------------------------------------------\n    # 【R355】邮轮 / 天空岛分支：不走 coord2map（那套是城市/海岛地形专用，\n    # 塞不进船体和浮岛），改用各自的独立生成器。两个生成器的 CLI 完全一致：\n    #   node gen_xxx.mjs --level 1|2|3 --name <地图名> --out <目录> [--next <下一关>] [--compile]\n    # --compile 内部依次跑 vbsp → vvis -fast → vrad -fast -LDR + HDR 块补齐，本脚本不再重复调用编译器。\n    # -----------------------------------------------------------------\n    $genName = if ($Type -eq 'cruise') { 'gen_cruise.mjs' } else { 'gen_skyisle.mjs' }\n    $genPath = Join-Path $Tool $genName\n    if (-not (Test-Path -LiteralPath $genPath)) { throw \"找不到生成器：$genPath\" }\n\n    for ($i = 0; $i -lt $Levels.Count; $i++) {\n        $L = $Levels[$i]\n        $pct = [int](($i / 3.0) * 90 + 5)\n\n        # 复用模式：只校验已有 BSP，不重新生成/编译（与其它类型的复用口径一致）。\n        if ($ReuseArtifacts) {\n            $rBsp = Join-Path $Out ($L.Name + '.bsp')\n            if (-not (Test-Path -LiteralPath $rBsp)) { throw (\"复用模式缺少 BSP：{0}（先不加 -ReuseArtifacts 跑一次 -Compile）\" -f $rBsp) }\n            $rBspBytes = (Get-Item -LiteralPath $rBsp).Length\n            $rVmf = Join-Path $Out ($L.Name + '.vmf')\n            $rVmfSize = if (Test-Path -LiteralPath $rVmf) { (Get-Item -LiteralPath $rVmf).Length } else { 0 }\n            $Results += [pscustomobject]@{\n                Name = $L.Name; Tag = $L.Tag; Center = $L.Center; Next = $L.Next\n                Vmf = $rVmfSize; Bsp = $rBspBytes; Vpk = 0; Status = 'REUSED'\n            }\n            Write-Host (\"  复用 BSP = {0:N0} B\" -f $rBspBytes) -ForegroundColor Green\n            continue\n        }\n\n        Write-Prog $pct (\"第 {0}/3 关：{1}（{2}）\" -f ($i + 1), $L.Name, $L.Tag)\n        $vmf = Join-Path $Out ($L.Name + '.vmf')\n        if ((Test-Path -LiteralPath $vmf) -and -not $Force) { throw \"$($L.Name).vmf 已存在，拒绝覆盖（加 -Force）\" }\n        if ((Test-Path -LiteralPath $vmf) -and $Force) {\n            Copy-Item -LiteralPath $vmf -Destination ($vmf + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) -Force\n        }\n\n        $argv = @($genName, '--level', \"$($L.Id)\", '--name', $L.Name, '--out', $Out, '--game', $Game)\n        if ($L.Next -ne '') { $argv += @('--next', $L.Next) }\n        # 【R507b 实验】天空岛生成器支持 --vvispp；邮轮暂不支持，保持原版。\n        if ($VisPP -ne '' -and $Type -eq 'skyisle') { $argv += @('--vvispp', $VvisExe) }\n        # 【R653】实验类不再把 --compile 交给生成器：生成阶段只产出 VMF/.assets，\n        # 先归一，再由本脚本统一走「部署资产 → vbsp → vvis -fast → vrad -fast -LDR/HDR」，\n        # 与六类正式图同一条编译链；否则编译发生在资产部署之前，干净目录会静默缺材质。\n        # 保留生成器自身 --compile 仅作独立命令行兼容，构建入口不再使用。\n"
+  },
+  "S33_r719_patch_script": {
+   "file": "_r719_work\\patch_bridge_director_r719.py",
+   "file_sha256": "1a2975401e283e8bf5633727dc4c09b9c42b1229702a8ee2ae884d3b320ea6a9",
+   "start_line": 1,
+   "end_line": 48,
+   "note": "R719 桥梁 info_director targetname 补丁脚本范式（srctools + NAV bspSize 对齐 + JSON 摘要）",
+   "text": "# -*- coding: utf-8 -*-\n\"\"\"R719 主代理：给 bridge 地图 BSP 的 info_director 补齐 targetname=\"director\"，\n并同步重算 NAV 头 bspSize。只改实体 lump 文本与 NAV 4 字节头，不改几何；输出 JSON 摘要。\n用法：python patch_bridge_director_r719.py <in_bsp> <in_nav> <out_bsp> <out_nav>\"\"\"\nimport json\nimport shutil\nimport subprocess\nimport sys\nfrom pathlib import Path\nfrom srctools.bsp import BSP\n\nNODE = r\"C:\\Program Files\\nodejs\\node.exe\"\nPATCH_NAV = Path(r\"D:\\L4D2_Work\\repo\\tool\\r512_nav_patch_bspsize.mjs\")\n\n\ndef main() -> int:\n    in_bsp, in_nav, out_bsp, out_nav = [Path(x) for x in sys.argv[1:5]]\n    out_bsp.parent.mkdir(parents=True, exist_ok=True)\n    if out_bsp.exists():\n        out_bsp.unlink()  # 仅输出目录内的中间产物，可随时重建\n    if out_nav.exists():\n        out_nav.unlink()\n    shutil.copy2(in_bsp, out_bsp)\n    bsp = BSP(out_bsp)\n    found = []\n    changed = []\n    for ent in bsp.ents.entities:\n        if ent[\"classname\"] != \"info_director\":\n            continue\n        found.append({\"targetname_before\": ent[\"targetname\"], \"origin\": ent[\"origin\"]})\n        if ent[\"targetname\"] != \"director\":\n            ent[\"targetname\"] = \"director\"\n            changed.append(ent[\"origin\"])\n    bsp.save()\n    pr = subprocess.run(\n        [NODE, str(PATCH_NAV), \"--nav\", str(in_nav), \"--bsp\", str(out_bsp), \"--out\", str(out_nav)],\n        capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\",\n    )\n    res = {\n        \"in_bsp\": str(in_bsp), \"in_nav\": str(in_nav), \"out_bsp\": str(out_bsp), \"out_nav\": str(out_nav),\n        \"in_bsp_bytes\": in_bsp.stat().st_size, \"out_bsp_bytes\": out_bsp.stat().st_size,\n        \"in_nav_bytes\": in_nav.stat().st_size, \"out_nav_bytes\": out_nav.stat().st_size if out_nav.exists() else -1,\n        \"info_director_count\": len(found), \"found\": found, \"changed\": changed,\n        \"nav_patch_rc\": pr.returncode, \"nav_patch_stderr\": pr.stderr[-300:],\n        \"ok\": len(found) == 1 and len(changed) == 1 and pr.returncode == 0,\n    }\n    print(json.dumps(res, ensure_ascii=False, indent=1))\n    return 0 if res[\"ok\"] else 1"
+  },
+  "S34_skyisle_vmf_director": {
+   "file": "_r712_work\\out_r712\\skyisle\\skyisle_c1.vmf",
+   "file_sha256": "953971335fec29e4d97f552b4f48c6b702e9338ce5baa0a63f89ed440d3207d2",
+   "start_line": 17663,
+   "end_line": 17669,
+   "note": "skyisle_c1 VMF：info_director 无 targetname、origin 0 0 608（与最终 BSP 一致）",
+   "text": "entity\n{\n\t\"id\" \"1645\"\n\t\"classname\" \"info_director\"\n\t\"origin\" \"0 0 608\"\n\t\"angles\" \"0 0 0\"\n}"
+  },
+  "S35_island_vmf_panic": {
+   "file": "repo\\8\\island_c1\\island_c1.vmf",
+   "file_sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a",
+   "start_line": 419028,
+   "end_line": 419041,
+   "note": "island_c1 旧 VMF：city_manual_panic trigger_once 输出 4×SpawnZombie + director,PanicEvent",
+   "text": "entity\n{\n\t\"id\" \"22827\"\n\t\"classname\" \"trigger_once\"\n\t\"targetname\" \"city_manual_panic\"\n\t\"spawnflags\" \"1\"\n\tconnections\n\t{\n\t\t\"OnStartTouch\" \"city_manual_mob_1,SpawnZombie,,0,-1\"\n\t\t\"OnStartTouch\" \"city_manual_mob_2,SpawnZombie,,0,-1\"\n\t\t\"OnStartTouch\" \"city_manual_mob_3,SpawnZombie,,0,-1\"\n\t\t\"OnStartTouch\" \"city_manual_mob_4,SpawnZombie,,0,-1\"\n\t\t\"OnStartTouch\" \"director,PanicEvent,,0,-1\"\n\t}"
+  },
+  "S36_island_vmf_plane": {
+   "file": "repo\\8\\island_c1\\island_c1.vmf",
+   "file_sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a",
+   "start_line": 419042,
+   "end_line": 419054,
+   "note": "island_c1 旧 VMF 触发盒底面平面 z=696.96（最终 BSP z=627.01，数值已过期）",
+   "text": "\tsolid\n\t{\n\t\t\"id\" \"22828\"\n\tside\n\t{\n\t\t\"id\" \"22829\"\n\t\t\"plane\" \"(-420 -420 696.96) (420 -420 696.96) (420 420 696.96)\"\n\t\t\"material\" \"TOOLS/TOOLSTRIGGER\"\n\t\t\"uaxis\" \"[1 0 0 0] 0.25\"\n\t\t\"vaxis\" \"[0 -1 0 0] 0.25\"\n\t\t\"rotation\" \"0\"\n\t\t\"lightmapscale\" \"32\"\n\t\t\"smoothing_groups\" \"0\""
+  },
+  "S37_island_vmf_director": {
+   "file": "repo\\8\\island_c1\\island_c1.vmf",
+   "file_sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a",
+   "start_line": 418986,
+   "end_line": 418991,
+   "note": "island_c1 旧 VMF：info_director targetname=director origin 0 0 2066.63",
+   "text": "{\n\t\"id\" \"22822\"\n\t\"classname\" \"info_director\"\n\t\"targetname\" \"director\"\n\t\"origin\" \"0 0 2066.63\"\n}"
+  },
+  "S38_island_vmf_playerstart": {
+   "file": "repo\\8\\island_c1\\island_c1.vmf",
+   "file_sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a",
+   "start_line": 416746,
+   "end_line": 416751,
+   "note": "island_c1 旧 VMF：info_player_start -2614.01 -2428.85 370.64",
+   "text": "{\n\t\"id\" \"22613\"\n\t\"classname\" \"info_player_start\"\n\t\"origin\" \"-2614.01 -2428.85 370.64\"\n\t\"angles\" \"0 20.8 0\"\n}"
+  },
+  "S39_island_vmf_mob1": {
+   "file": "repo\\8\\island_c1\\island_c1.vmf",
+   "file_sha256": "592043880532a94b13e95d85862c9eb4b5da6a6f42895079bea6c1ef57a0b13a",
+   "start_line": 418993,
+   "end_line": 419000,
+   "note": "island_c1 旧 VMF：city_manual_mob_1 origin -260 -120 702.29",
+   "text": "{\n\t\"id\" \"22823\"\n\t\"classname\" \"info_zombie_spawn\"\n\t\"targetname\" \"city_manual_mob_1\"\n\t\"origin\" \"-260 -120 702.29\"\n\t\"angles\" \"0 0 0\"\n\t\"population\" \"default\"\n}"
+  },
+  "S40_r719_report_island_skyisle": {
+   "file": "repo\\reports\\r719_forcepanic_0x40_guard.md",
+   "file_sha256": "ebf0341b104d0b511943def0c0a0f19fedda05fbec35963c986600209c5f2132",
+   "start_line": 19,
+   "end_line": 22,
+   "note": "R719 报告：bridge targetname 修复先例；island_c1 501 条空刷怪集定位为探针把 host 钉在守点锚点并触发原生 city_manual_panic（文中称起点原生）",
+   "text": "2. 学习线指出的「bridge 三图 `info_director` 缺 `targetname` 导致 `ForcePanicEvent` 空放」认定为 R698 起历史 P0 缺陷，本轮一并修复生成器与三图 BSP/NAV（仅补实体键与 NAV 头 `bsp_size`，不改几何）。\n3. 实机发现 `GetTeam()` 在本机 player 实体不可用（进 catch）后，安全闸的成员筛选补 `IsSurvivor()` 兜底，避免共用 `player` 类名的特感/Tank 误压波次；安全闸之外既有 `PlayerInZone` 旧循环等缺口只记入学习/后续队列，不在本轮扩展改范围。\n4. 加入 0.5s「连续安全稳定期」：bridge 补 `targetname` 后首次探针出现同帧传送离开 0x40 立刻放波导致 372 条 `Empty spawn area set`（引擎 `lastKnownArea` 尚未刷新）；要求全员连续离开危险盒 ≥0.5s 再放波后复测清零。\n5. island_c1 实机出现的 501 条空刷怪集报错，定位为探针把 host 钉在守点锚点（同时落在起点原生 `trigger_once city_manual_panic → director PanicEvent` 盒内）并强制制造「有人在 0x40」的探针人为竞态；正式地图不删除该原生触发器，只在探针 BSP 副本隔离它后复测通过（静态扫描证实该原生盒与 0x40 盒无重叠，正常推进下安全）。"
+  },
+  "S41_r719_report_native_trigger_scan": {
+   "file": "repo\\reports\\r719_forcepanic_0x40_guard.md",
+   "file_sha256": "ebf0341b104d0b511943def0c0a0f19fedda05fbec35963c986600209c5f2132",
+   "start_line": 47,
+   "end_line": 48,
+   "note": "R719 扫描：12 图原生 city_manual_panic 与 0x40 盒不重叠（文中称出发点附近 ±420）",
+   "text": "- 盒表（学习线与本轮生成器一致）：city/highrise 共用 132 盒、metro 69 盒、bridge 1/2/3 盒、island 1/3/2 盒、wheat 2/1/2 盒；`logs\\boxes_r719.json`、`logs\\exposure_r719.json` 归档本轮输入；每张图 5u 网格逐层覆盖校验 0 漏 0 误、0x40 区中心 100% 命中、非 0x40 区中心 0 误命中。\n- 地图原生触发器扫描：city/highrise/island/wheat 共 12 图有 `trigger_once city_manual_panic -> director PanicEvent`（出发点附近 ±420u 盒，z 高度各图不同），与 0x40 盒不重叠；`maze_center_panic` 为 `spawn_probe` echo 误报。"
+  },
+  "S42_r719_report_future_notes": {
+   "file": "repo\\reports\\r719_forcepanic_0x40_guard.md",
+   "file_sha256": "ebf0341b104d0b511943def0c0a0f19fedda05fbec35963c986600209c5f2132",
+   "start_line": 151,
+   "end_line": 154,
+   "note": "R719 遗留：metro 缺 DISABLED/基线（后续项）、island_c1 仅在探针副本隔离、skyisle 缺 targetname 当时误记为无 ForcePanicEvent 调用",
+   "text": "3. **metro 既有缺口**：锚点缺失无 10s `DISABLED` 兜底（永远 0.15s 空转）；奖励验收无基线（半径内 6 类补给 `n>=4` 可能被既有物资虚增），建议抄 city 的 `BASE_REWARD` 差值或 bridge 点名口径。\n4. **island_c1 起点原生 `city_manual_panic`**：正常推进顺序下其 ±420u 盒与 0x40 盒不重叠；本轮仅在探针 BSP 副本隔离，未改正式地图；若未来调整出发点/0x40 区需重新核对不重叠。\n5. **skyisle `info_director` 同样缺 `targetname`**：但 skyisle 无守点 `ForcePanicEvent` 调用且无 0x40，本轮未改；若未来给 skyisle 增加 ForcePanicEvent 机关需先补 `targetname=\"director\"`。\n6. **wheat_c3 两个 0x40 区为 NAV 孤岛**：静态不可达、守点高度带也判不进，盒表保留覆盖以呼应 NAV 属性；不构成暴露，仅披露。"
+  },
+  "S43_r720_report_candidates": {
+   "file": "repo\\reports\\r720_guard_residuals_and_cruise_boxes.md",
+   "file_sha256": "021b34597c5e3eaee820e74fadd2b859a7003a8087207373ff4a027a9e6ef38b",
+   "start_line": 145,
+   "end_line": 157,
+   "note": "R720 报告 §8：R721 候选 1 metro 探针、2 cruise/skyisle 基线、4 skyisle director、5 island_c1 panic、6/7/8 P3",
+   "text": "## 8. 残余与 R721 候选\n\n按学习线 §6 的优先级登记，R721 建议按以下顺序处理（本轮不实施）：\n\n1. **[P1] metro `DISABLED` + `BASE_REWARD` 差值实机探针**：构造无 `metro_mech_zone` 注入局，10 s 后 console 出现 `state=DISABLED reason=missing_zone` 且不再刷帧；另在有既有补给的 zone 注入局验证 DONE `reward_entities=4 nearby_total=base+4 result=PASS`。\n2. **[P1] cruise / skyisle 奖励补基线差值**：两模板 `CountReward()` 仍为绝对值 `>=4`，既有补给可能假 PASS；加 `R656_BASE_REWARD`（READY 帧采样）+ `delta`，console 校验 IDLE 行 `base_reward=`。\n3. **[P2] 特感探针补齐**：Boomer/Hunter/Jockey/Smoker 全部 `sv=0`；把 Charger 钉进 city_c3 守点区确认不触发 `state=ACTIVE`；再放 1 名幸存者进区能正常 ACTIVE。\n4. **[P2] skyisle `info_director` 缺 `targetname` 补全**：补后 `EntFire(\"director\",\"ForcePanicEvent\")` 探针两波 `infected>0`。\n5. **[P2] island_c1 起点原生 `city_manual_panic`**：保持隔离探针并记录为已知项，或地图侧禁用后复测起手 30 s 无异常刷怪。\n6. **[P3] `R719_SAFE_SINCE` 跨回合残留**：四静态脚本在 ACTIVE 入口与 RESET 时补 `R719_SAFE_SINCE = -1.0;`，静态审计断言赋值点增加。\n7. **[P3] cruise 补 `SAFE_SETTLE`**：模板加 `R656_SAFE_SETTLE=0.5` / `R656_SAFE_SINCE`，与 `WAVE_GAP` 同构，六模板口径统一。\n8. **[P3] helper 兜底一次性诊断日志**：`gotSv=false` 时首次 `printl(\"[R720][WARN] survivor_filter_fallback ...\")`，正常局 console 断言不出现该行。\n"
+  }
+ },
+ "evidence_excerpts": {
+  "E01_entities_summary": {
+   "file": "_r721_study\\evidence\\entities_scan_r721.json",
+   "file_sha256": "d93cd7ece6a8fa7ae26a603807055f80f7c2a29f1ec812a41c177c65f7e0e703",
+   "json_path": "summary",
+   "value": {
+    "maps_total": 28,
+    "info_director_missing_targetname": [
+     "skyisle_c1",
+     "skyisle_c2",
+     "skyisle_c3"
+    ],
+    "info_director_missing_entity": [],
+    "maps_with_city_manual_panic": [
+     "city_c1",
+     "city_c2",
+     "city_c3",
+     "highrise_c1",
+     "highrise_c2",
+     "highrise_c3",
+     "island_c1",
+     "island_c2",
+     "island_c3",
+     "wheat_c1",
+     "wheat_c2",
+     "wheat_c3"
+    ],
+    "trigger_finale_nonzero": {
+     "city_c3": 1,
+     "cruise_c3": 1,
+     "highrise_c3": 1,
+     "metro_c3": 1
+    },
+    "island_c1_player_start": [
+     -2407.81,
+     -1558.72,
+     419.62
+    ],
+    "island_c1_panic_box": {
+     "x": [
+      -420.0,
+      420.0
+     ],
+     "y": [
+      -420.0,
+      420.0
+     ],
+     "z": [
+      627.01,
+      887.01
+     ]
+    },
+    "island_c1_panic_box_source": "最终包 BSP lump14 dmodel *107（island_panic_bbox.json）；旧 VMF z 为 696.96..956.96 已过时",
+    "island_c1_player_start_inside_panic_box": false,
+    "island_c1_mob_origins": [
+     {
+      "targetname": "city_manual_mob_1",
+      "origin": "-260 -120 613.82",
+      "population": "default"
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "origin": "260 -120 640.04",
+      "population": "default"
+     },
+     {
+      "targetname": "city_manual_mob_3",
+      "origin": "-260 180 629.74",
+      "population": "default"
+     },
+     {
+      "targetname": "city_manual_mob_4",
+      "origin": "260 180 644.39",
+      "population": "default"
+     }
+    ]
+   }
+  },
+  "E02_metro_vpk_scripts_compare": {
+   "file": "_r721_study\\evidence\\metro_vpk_scripts.json",
+   "file_sha256": "c2a07ba7939aa4d8d93c1042217801a1eee3120325d16dc25b348b3eff83af85",
+   "json_path": "$",
+   "value": {
+    "vpk_scripts": {
+     "scripts/vscripts/urban_random.nut": {
+      "bytes": 5632,
+      "sha256": "2caa29c3457c8ed869f97bc91cd378d8c7bef7b9f9bf3d7cafaf5ea613135a7f"
+     },
+     "scripts/vscripts/metro_gameplay.nut": {
+      "bytes": 18630,
+      "sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e"
+     }
+    },
+    "r720_candidate": {
+     "sha256": "844fe3ba745276e9bf9f63943b36dfe1f94102232ef7620c1d85a9289ed8d21e",
+     "bytes": 18630
+    },
+    "repo_worktree": {
+     "sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+     "bytes": 19314
+    }
+   }
+  },
+  "E03_git_state": {
+   "file": "_r721_study\\evidence\\git_state_r721.json",
+   "file_sha256": "545b5085bf97727a01b21e87ab948b5a348629248c8b56c32b0b5b5806c41f6e",
+   "json_path": "$",
+   "value": {
+    "head": "6bb78d4 R720: 报告补记提交与门禁收尾记录",
+    "tracked_modified": [
+     " M tool/gen_skyisle.mjs",
+     " M tool/lib/mechanisms.mjs",
+     " M tool/vscripts/bridge_gameplay.nut",
+     " M tool/vscripts/city_gameplay.nut",
+     " M tool/vscripts/metro_gameplay.nut",
+     " M tool/vscripts/outdoor_gameplay.nut"
+    ],
+    "diff_stat": "tool/gen_skyisle.mjs               |  4 ++-\n tool/lib/mechanisms.mjs            | 60 +++++++++++++++++++++++++++++++-------\n tool/vscripts/bridge_gameplay.nut  | 14 +++++++--\n tool/vscripts/city_gameplay.nut    | 14 +++++++--\n tool/vscripts/metro_gameplay.nut   | 14 +++++++--\n tool/vscripts/outdoor_gameplay.nut | 14 +++++++--\n 6 files changed, 100 insertions(+), 20 deletions(-)",
+    "gen_skyisle_diff": "diff --git a/tool/gen_skyisle.mjs b/tool/gen_skyisle.mjs\nindex 4ad7613..68fd5f6 100644\n--- a/tool/gen_skyisle.mjs\n+++ b/tool/gen_skyisle.mjs\n@@ -473,7 +473,9 @@ for (const dx of [-64, 0, 64]) {\n     origin: `${snap(SPAWN[0] + dx)} ${snap(SPAWN[1] + 64)} ${snap(SPAWN[2])}`, angles: `0 ${TRIG.yaw} 0`,\n   });\n }\n-doc.entity(\"info_director\", { origin: `0 0 ${TIER[2].z + 320}`, angles: \"0 0 0\" });\n+// 【R721】补齐 targetname=\"director\"：gameplay_mech.nut 通过 EntFire(\"director\",\"ForcePanicEvent\") 放两波，\n+// 之前 info_director 无 targetname 会导致导演实体点不到名，两波 panic 永远不生效。\n+doc.entity(\"info_director\", { targetname: \"director\", origin: `0 0 ${TIER[2].z + 320}`, angles: \"0 0 0\" });\n \n // 【R474 修点】补播怪点：原来只有 Director 的默认刷怪，全图没有一个 info_zombie_spawn，\n //   导致感染者只能在玩家附近的「可走面」上凭空出现，岛屿外环与台阶两侧这些\n",
+    "gen_skyisle_head_blob": "4ad76133f5aa2ed03a571ff756bbad1a63ab814c",
+    "gen_skyisle_worktree_sha256": "d680573ecd6c36dc4496fab957c7f57354db874f179d7f5c4e64adec1d78f63f",
+    "gen_skyisle_head_info_director_line": 476,
+    "gen_skyisle_head_info_director_text": "doc.entity(\"info_director\", { origin: `0 0 ${TIER[2].z + 320}`, angles: \"0 0 0\" });"
+   }
+  },
+  "E06_skyisle_vpk_summary": {
+   "file": "_r721_study\\evidence\\skyisle_vpk_summary.json",
+   "file_sha256": "42a5da265cc0e0819554a13fbedb344bfb0e9d2c7ee187b9e6cdf784f5577040",
+   "json_path": "$",
+   "value": {
+    "vpk": "D:\\L4D2_Work\\final_packages\\skyisle_campaign.vpk",
+    "vpk_bytes": 27803029,
+    "vpk_sha256": "86ae76ad05ff2cd38ec9a21f23f9bc8488c8f96e99b3678ade1eeac55763cf81",
+    "entry_count": 28,
+    "scripts": {
+     "scripts/vscripts/urban_random.nut": {
+      "bytes": 5630,
+      "sha256": "5a9bf75c810554ca883a33278b8ed43750f35a007873a61dbc3139f2f36aeb9b"
+     },
+     "scripts/vscripts/gameplay_mech.nut": {
+      "bytes": 11048,
+      "sha256": "06a8b3101dfd2b15cc5f60e592787bf01e0e01fc9b359e18129041f9fcc24970"
+     },
+     "missions/skyisle.txt": {
+      "bytes": 1473,
+      "sha256": "dde39d191e7dca01e9931fc8d9f3e7a1f8a497a97ae0d88756ce0359ff4e057b"
+     },
+     "addoninfo.txt": {
+      "bytes": 117,
+      "sha256": "5f69d5ea3b4a14a741aadc1cef5e67fb14d53f1e6c348561698d0d06ff09f560"
+     }
+    },
+    "map_entries": [
+     {
+      "name": "maps/skyisle_c3.nav",
+      "bytes": 2821679
+     },
+     {
+      "name": "maps/skyisle_c2.nav",
+      "bytes": 2786968
+     },
+     {
+      "name": "maps/skyisle_c1.nav",
+      "bytes": 2786928
+     },
+     {
+      "name": "maps/skyisle_c3.bsp",
+      "bytes": 5146057
+     },
+     {
+      "name": "maps/skyisle_c2.bsp",
+      "bytes": 5467790
+     },
+     {
+      "name": "maps/skyisle_c1.bsp",
+      "bytes": 5276014
+     },
+     {
+      "name": "maps/credits.bsp",
+      "bytes": 1398632
+     }
+    ]
+   }
+  },
+  "E04_fixture_metro_c1": {
+   "file": "_r721_study\\evidence\\metro_fixture_audit.json",
+   "file_sha256": "3c37b86687ea91fd4dcc9d3c3f69a0003472b6f1624a1324dce31d6837b20c8f",
+   "json_path": "maps.metro_c1",
+   "value": {
+    "zone_core": {
+     "zone_origin": [
+      276.63,
+      1524.56,
+      -508.0
+     ],
+     "bx": 276.63,
+     "by": 1524.56,
+     "floor_z": -544.0,
+     "player_zone_z": [
+      -578.0,
+      -438.0
+     ],
+     "zone_x": [
+      156.63,
+      396.63
+     ],
+     "zone_y": [
+      1414.56,
+      1634.56
+     ],
+     "reward_radius": 160.0,
+     "reward_z": [
+      -584.0,
+      -424.0
+     ]
+    },
+    "mech_entities": {
+     "metro_mech_zone": {
+      "classname": "info_target",
+      "origin": "276.63 1524.56 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_alarm": {
+      "classname": "ambient_generic",
+      "origin": "276.63 1524.56 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_bell": {
+      "classname": "ambient_generic",
+      "origin": "276.63 1524.56 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_shake": {
+      "classname": "env_shake",
+      "origin": "276.63 1524.56 -508",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_cmd": {
+      "classname": "point_servercommand",
+      "origin": "276.63 1524.56 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_beacon": {
+      "classname": "env_sprite",
+      "origin": "276.63 1524.56 -448",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_1": {
+      "classname": "weapon_rifle",
+      "origin": "204.63 1524.56 -536",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_2": {
+      "classname": "weapon_ammo_spawn",
+      "origin": "252.63 1524.56 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_3": {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": "300.63 1524.56 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_4": {
+      "classname": "weapon_molotov_spawn",
+      "origin": "348.63 1524.56 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_tpl": {
+      "classname": "point_template",
+      "origin": "276.63 1524.56 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_maker": {
+      "classname": "env_entity_maker",
+      "origin": "276.63 1524.56 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_script": {
+      "classname": "logic_script",
+      "origin": "276.63 1524.56 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": "metro_gameplay"
+     }
+    },
+    "reward_template_rels": [
+     {
+      "targetname": "metro_mech_reward_1",
+      "classname": "weapon_rifle",
+      "origin": [
+       204.63,
+       1524.56,
+       -536.0
+      ],
+      "dx_from_zone": -72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     },
+     {
+      "targetname": "metro_mech_reward_2",
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       252.63,
+       1524.56,
+       -536.0
+      ],
+      "dx_from_zone": -24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_3",
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       300.63,
+       1524.56,
+       -536.0
+      ],
+      "dx_from_zone": 24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_4",
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       348.63,
+       1524.56,
+       -536.0
+      ],
+      "dx_from_zone": 72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     }
+    ],
+    "preexisting_other_count": 0,
+    "template_reward_entities_in_radius": [
+     {
+      "classname": "weapon_rifle",
+      "origin": [
+       204.63,
+       1524.56,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_1"
+     },
+     {
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       252.63,
+       1524.56,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_2"
+     },
+     {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       300.63,
+       1524.56,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_3"
+     },
+     {
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       348.63,
+       1524.56,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_4"
+     }
+    ],
+    "nearest_guard_boxes": [
+     {
+      "box_index": 23,
+      "box": [
+       3600.0,
+       3675.0,
+       2475.0,
+       2525.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 3456.6
+     },
+     {
+      "box_index": 27,
+      "box": [
+       3650.0,
+       3850.0,
+       2325.0,
+       2475.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 3467.0
+     },
+     {
+      "box_index": 24,
+      "box": [
+       3600.0,
+       4050.0,
+       2525.0,
+       2750.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 3470.7
+     }
+    ],
+    "zone_center_in_danger": false,
+    "pin_positions": {
+     "host": [
+      276.63,
+      1524.56,
+      -508.0
+     ],
+     "bots": [
+      [
+       316.63,
+       1524.56,
+       -508.0
+      ],
+      [
+       236.63,
+       1524.56,
+       -508.0
+      ],
+      [
+       276.63,
+       1564.56,
+       -508.0
+      ]
+     ],
+     "all_inside_zone": true,
+     "none_in_danger_box": true
+    },
+    "pin_nav": [
+     {
+      "pos": [
+       276.63,
+       1524.56,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 21,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       316.63,
+       1524.56,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 21,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       236.63,
+       1524.56,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 21,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       276.63,
+       1564.56,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 21,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     }
+    ],
+    "nav": {
+     "bytes": 1419664,
+     "areas": 1635,
+     "header_bsp_size": 16618770,
+     "bsp_size_matches": true
+    },
+    "presupply_primary_130_90": [
+     {
+      "pos": [
+       276.63,
+       1654.56,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ],
+    "presupply_nav_ok_first8": [
+     {
+      "pos": [
+       406.63,
+       1524.56,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 0.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       889
+      ],
+      "nav_z_range": [
+       -543.97,
+       -453.97
+      ]
+     },
+     {
+      "pos": [
+       396.73,
+       1574.31,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 22.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       21
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       326.38,
+       1644.66,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 67.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       276.63,
+       1654.56,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       226.88,
+       1644.66,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 112.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       156.53,
+       1474.81,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 202.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       626
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       226.88,
+       1404.46,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 247.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       21
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       276.63,
+       1394.56,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 270.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       21
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ]
+   }
+  },
+  "E04_fixture_metro_c2": {
+   "file": "_r721_study\\evidence\\metro_fixture_audit.json",
+   "file_sha256": "3c37b86687ea91fd4dcc9d3c3f69a0003472b6f1624a1324dce31d6837b20c8f",
+   "json_path": "maps.metro_c2",
+   "value": {
+    "zone_core": {
+     "zone_origin": [
+      -388.93,
+      1664.43,
+      -508.0
+     ],
+     "bx": -388.93,
+     "by": 1664.43,
+     "floor_z": -544.0,
+     "player_zone_z": [
+      -578.0,
+      -438.0
+     ],
+     "zone_x": [
+      -508.93,
+      -268.93
+     ],
+     "zone_y": [
+      1554.43,
+      1774.43
+     ],
+     "reward_radius": 160.0,
+     "reward_z": [
+      -584.0,
+      -424.0
+     ]
+    },
+    "mech_entities": {
+     "metro_mech_zone": {
+      "classname": "info_target",
+      "origin": "-388.93 1664.43 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_alarm": {
+      "classname": "ambient_generic",
+      "origin": "-388.93 1664.43 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_bell": {
+      "classname": "ambient_generic",
+      "origin": "-388.93 1664.43 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_shake": {
+      "classname": "env_shake",
+      "origin": "-388.93 1664.43 -508",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_cmd": {
+      "classname": "point_servercommand",
+      "origin": "-388.93 1664.43 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_beacon": {
+      "classname": "env_sprite",
+      "origin": "-388.93 1664.43 -448",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_1": {
+      "classname": "weapon_rifle",
+      "origin": "-460.93 1664.43 -536",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_2": {
+      "classname": "weapon_ammo_spawn",
+      "origin": "-412.93 1664.43 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_3": {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": "-364.93 1664.43 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_4": {
+      "classname": "weapon_molotov_spawn",
+      "origin": "-316.93 1664.43 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_tpl": {
+      "classname": "point_template",
+      "origin": "-388.93 1664.43 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_maker": {
+      "classname": "env_entity_maker",
+      "origin": "-388.93 1664.43 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_script": {
+      "classname": "logic_script",
+      "origin": "-388.93 1664.43 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": "metro_gameplay"
+     }
+    },
+    "reward_template_rels": [
+     {
+      "targetname": "metro_mech_reward_1",
+      "classname": "weapon_rifle",
+      "origin": [
+       -460.93,
+       1664.43,
+       -536.0
+      ],
+      "dx_from_zone": -72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     },
+     {
+      "targetname": "metro_mech_reward_2",
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       -412.93,
+       1664.43,
+       -536.0
+      ],
+      "dx_from_zone": -24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_3",
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       -364.93,
+       1664.43,
+       -536.0
+      ],
+      "dx_from_zone": 24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_4",
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       -316.93,
+       1664.43,
+       -536.0
+      ],
+      "dx_from_zone": 72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     }
+    ],
+    "preexisting_other_count": 0,
+    "template_reward_entities_in_radius": [
+     {
+      "classname": "weapon_rifle",
+      "origin": [
+       -460.93,
+       1664.43,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_1"
+     },
+     {
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       -412.93,
+       1664.43,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_2"
+     },
+     {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       -364.93,
+       1664.43,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_3"
+     },
+     {
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       -316.93,
+       1664.43,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_4"
+     }
+    ],
+    "nearest_guard_boxes": [
+     {
+      "box_index": 1,
+      "box": [
+       3500.0,
+       4625.0,
+       2850.0,
+       2875.0,
+       -767.969,
+       -745.969
+      ],
+      "xy_dist": 4065.6
+     },
+     {
+      "box_index": 23,
+      "box": [
+       3600.0,
+       3675.0,
+       2475.0,
+       2525.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 4070.5
+     },
+     {
+      "box_index": 0,
+      "box": [
+       3500.0,
+       4350.0,
+       2875.0,
+       2950.0,
+       -767.969,
+       -745.969
+      ],
+      "xy_dist": 4073.0
+     }
+    ],
+    "zone_center_in_danger": false,
+    "pin_positions": {
+     "host": [
+      -388.93,
+      1664.43,
+      -508.0
+     ],
+     "bots": [
+      [
+       -348.93,
+       1664.43,
+       -508.0
+      ],
+      [
+       -428.93,
+       1664.43,
+       -508.0
+      ],
+      [
+       -388.93,
+       1704.43,
+       -508.0
+      ]
+     ],
+     "all_inside_zone": true,
+     "none_in_danger_box": true
+    },
+    "pin_nav": [
+     {
+      "pos": [
+       -388.93,
+       1664.43,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 20,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       -348.93,
+       1664.43,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 20,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       -428.93,
+       1664.43,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 20,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       -388.93,
+       1704.43,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 20,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     }
+    ],
+    "nav": {
+     "bytes": 1364191,
+     "areas": 1576,
+     "header_bsp_size": 17162426,
+     "bsp_size_matches": true
+    },
+    "presupply_primary_130_90": [
+     {
+      "pos": [
+       -388.93,
+       1794.43,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       2
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ],
+    "presupply_nav_ok_first8": [
+     {
+      "pos": [
+       -258.93,
+       1664.43,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 0.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       20
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -268.83,
+       1714.18,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 22.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       20
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -339.18,
+       1784.53,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 67.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       2
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -388.93,
+       1794.43,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       2
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -438.68,
+       1784.53,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 112.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       2
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -438.68,
+       1544.33,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 247.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       20
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -388.93,
+       1534.43,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 270.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       20
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       -339.18,
+       1544.33,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 292.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       20
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ]
+   }
+  },
+  "E04_fixture_metro_c3": {
+   "file": "_r721_study\\evidence\\metro_fixture_audit.json",
+   "file_sha256": "3c37b86687ea91fd4dcc9d3c3f69a0003472b6f1624a1324dce31d6837b20c8f",
+   "json_path": "maps.metro_c3",
+   "value": {
+    "zone_core": {
+     "zone_origin": [
+      1258.78,
+      -44.66,
+      -508.0
+     ],
+     "bx": 1258.78,
+     "by": -44.66,
+     "floor_z": -544.0,
+     "player_zone_z": [
+      -578.0,
+      -438.0
+     ],
+     "zone_x": [
+      1138.78,
+      1378.78
+     ],
+     "zone_y": [
+      -154.66,
+      65.34
+     ],
+     "reward_radius": 160.0,
+     "reward_z": [
+      -584.0,
+      -424.0
+     ]
+    },
+    "mech_entities": {
+     "metro_mech_zone": {
+      "classname": "info_target",
+      "origin": "1258.78 -44.66 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_alarm": {
+      "classname": "ambient_generic",
+      "origin": "1258.78 -44.66 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_bell": {
+      "classname": "ambient_generic",
+      "origin": "1258.78 -44.66 -476",
+      "spawnflags": "48",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_shake": {
+      "classname": "env_shake",
+      "origin": "1258.78 -44.66 -508",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_cmd": {
+      "classname": "point_servercommand",
+      "origin": "1258.78 -44.66 -508",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_beacon": {
+      "classname": "env_sprite",
+      "origin": "1258.78 -44.66 -448",
+      "spawnflags": "1",
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_1": {
+      "classname": "weapon_rifle",
+      "origin": "1186.78 -44.66 -536",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_2": {
+      "classname": "weapon_ammo_spawn",
+      "origin": "1234.78 -44.66 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_3": {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": "1282.78 -44.66 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_4": {
+      "classname": "weapon_molotov_spawn",
+      "origin": "1330.78 -44.66 -536",
+      "spawnflags": "2",
+      "count": "1",
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_reward_tpl": {
+      "classname": "point_template",
+      "origin": "1258.78 -44.66 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_maker": {
+      "classname": "env_entity_maker",
+      "origin": "1258.78 -44.66 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": null
+     },
+     "metro_mech_script": {
+      "classname": "logic_script",
+      "origin": "1258.78 -44.66 -512",
+      "spawnflags": null,
+      "count": null,
+      "EntityTemplate": null,
+      "vscripts": "metro_gameplay"
+     }
+    },
+    "reward_template_rels": [
+     {
+      "targetname": "metro_mech_reward_1",
+      "classname": "weapon_rifle",
+      "origin": [
+       1186.78,
+       -44.66,
+       -536.0
+      ],
+      "dx_from_zone": -72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     },
+     {
+      "targetname": "metro_mech_reward_2",
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       1234.78,
+       -44.66,
+       -536.0
+      ],
+      "dx_from_zone": -24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_3",
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       1282.78,
+       -44.66,
+       -536.0
+      ],
+      "dx_from_zone": 24.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 24.0
+     },
+     {
+      "targetname": "metro_mech_reward_4",
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       1330.78,
+       -44.66,
+       -536.0
+      ],
+      "dx_from_zone": 72.0,
+      "dy_from_zone": 0.0,
+      "dz_from_zone": -28.0,
+      "dist_xy_to_center": 72.0
+     }
+    ],
+    "preexisting_other_count": 0,
+    "template_reward_entities_in_radius": [
+     {
+      "classname": "weapon_rifle",
+      "origin": [
+       1186.78,
+       -44.66,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_1"
+     },
+     {
+      "classname": "weapon_ammo_spawn",
+      "origin": [
+       1234.78,
+       -44.66,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_2"
+     },
+     {
+      "classname": "weapon_first_aid_kit_spawn",
+      "origin": [
+       1282.78,
+       -44.66,
+       -536.0
+      ],
+      "dist_xy": 24.0,
+      "targetname": "metro_mech_reward_3"
+     },
+     {
+      "classname": "weapon_molotov_spawn",
+      "origin": [
+       1330.78,
+       -44.66,
+       -536.0
+      ],
+      "dist_xy": 72.0,
+      "targetname": "metro_mech_reward_4"
+     }
+    ],
+    "nearest_guard_boxes": [
+     {
+      "box_index": 4,
+      "box": [
+       3875.0,
+       4050.0,
+       1900.0,
+       2225.0,
+       -767.969,
+       -745.969
+      ],
+      "xy_dist": 3259.8
+     },
+     {
+      "box_index": 27,
+      "box": [
+       3650.0,
+       3850.0,
+       2325.0,
+       2475.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 3366.5
+     },
+     {
+      "box_index": 23,
+      "box": [
+       3600.0,
+       3675.0,
+       2475.0,
+       2525.0,
+       -723.969,
+       -717.969
+      ],
+      "xy_dist": 3439.5
+     }
+    ],
+    "zone_center_in_danger": false,
+    "pin_positions": {
+     "host": [
+      1258.78,
+      -44.66,
+      -508.0
+     ],
+     "bots": [
+      [
+       1298.78,
+       -44.66,
+       -508.0
+      ],
+      [
+       1218.78,
+       -44.66,
+       -508.0
+      ],
+      [
+       1258.78,
+       -4.659999999999997,
+       -508.0
+      ]
+     ],
+     "all_inside_zone": true,
+     "none_in_danger_box": true
+    },
+    "pin_nav": [
+     {
+      "pos": [
+       1258.78,
+       -44.66,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 172,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       1298.78,
+       -44.66,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 172,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       1218.78,
+       -44.66,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 172,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     },
+     {
+      "pos": [
+       1258.78,
+       -4.659999999999997,
+       -508.0
+      ],
+      "areas": [
+       {
+        "id": 172,
+        "z_min": -543.97,
+        "z_max": -543.97
+       }
+      ]
+     }
+    ],
+    "nav": {
+     "bytes": 1700412,
+     "areas": 1773,
+     "header_bsp_size": 18114245,
+     "bsp_size_matches": true
+    },
+    "presupply_primary_130_90": [
+     {
+      "pos": [
+       1258.78,
+       85.34,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ],
+    "presupply_nav_ok_first8": [
+     {
+      "pos": [
+       1388.78,
+       -44.66,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 0.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       172
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1378.88,
+       5.09,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 22.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       172
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1308.53,
+       75.44,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 67.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1258.78,
+       85.34,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 90.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1209.03,
+       75.44,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 112.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       3
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1138.68,
+       -94.41,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 202.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       693
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1209.03,
+       -164.76,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 247.5,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       19
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     },
+     {
+      "pos": [
+       1258.78,
+       -174.66,
+       -536.0
+      ],
+      "r": 130.0,
+      "angle_deg": 270.0,
+      "dist_xy": 130.0,
+      "in_zone": false,
+      "nav_ok": true,
+      "nav_ids": [
+       19
+      ],
+      "nav_z_range": [
+       -543.97,
+       -543.97
+      ]
+     }
+    ]
+   }
+  },
+  "E05_island_panic_island_c1": {
+   "file": "_r721_study\\evidence\\island_panic_bbox.json",
+   "file_sha256": "ab7041c1777b4f1eb007ad38b5a630857b3722b2d35e0604ed3fbeed62cb4245",
+   "json_path": "maps.island_c1",
+   "value": {
+    "city_manual_panic": [
+     {
+      "classname": "trigger_once",
+      "model": "*107",
+      "model_index": 107,
+      "origin": null,
+      "spawnflags": "1",
+      "outputs": [
+       "OnStartTouch,city_manual_mob_1,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_2,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_3,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_4,SpawnZombie,,0,-1",
+       "OnStartTouch,director,PanicEvent,,0,-1"
+      ],
+      "bounds": {
+       "index": 107,
+       "mins": [
+        -420.0,
+        -420.0,
+        627.010009765625
+       ],
+       "maxs": [
+        420.0,
+        420.0,
+        887.010009765625
+       ]
+      }
+     }
+    ],
+    "info_player_start": [
+     {
+      "origin": [
+       -2407.81,
+       -1558.72,
+       419.62
+      ],
+      "angles": "0 26.7 0"
+     }
+    ],
+    "info_director": [
+     {
+      "targetname": "director",
+      "origin": [
+       0.0,
+       0.0,
+       1684.68
+      ],
+      "angles": null
+     }
+    ],
+    "city_manual_mobs": [
+     {
+      "targetname": "city_manual_mob_1",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       -260.0,
+       -120.0,
+       613.82
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       260.0,
+       -120.0,
+       640.04
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_3",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       -260.0,
+       180.0,
+       629.74
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_4",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       260.0,
+       180.0,
+       644.39
+      ],
+      "population": "default",
+      "spawnflags": null
+     }
+    ],
+    "mech_zones": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "classname": "info_target",
+      "origin": [
+       2.77,
+       -45.58,
+       772.14
+      ]
+     }
+    ],
+    "panic_xy_bounds": [
+     -420.0,
+     420.0,
+     -420.0,
+     420.0
+    ],
+    "panic_z_bounds": [
+     627.010009765625,
+     887.010009765625
+    ],
+    "player_start_inside_panic": [
+     false
+    ],
+    "player_start_xy_in_panic_xy": [
+     false
+    ],
+    "mech_zone_inside_panic": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "origin": [
+       2.77,
+       -45.58,
+       772.14
+      ],
+      "inside": true
+     }
+    ],
+    "mech_zone_xy_in_panic_xy": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "xy_in": true
+     }
+    ],
+    "mobs_inside_panic": [
+     {
+      "targetname": "city_manual_mob_1",
+      "inside": false
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "inside": true
+     },
+     {
+      "targetname": "city_manual_mob_3",
+      "inside": true
+     },
+     {
+      "targetname": "city_manual_mob_4",
+      "inside": true
+     }
+    ]
+   }
+  },
+  "E05_island_panic_island_c2": {
+   "file": "_r721_study\\evidence\\island_panic_bbox.json",
+   "file_sha256": "ab7041c1777b4f1eb007ad38b5a630857b3722b2d35e0604ed3fbeed62cb4245",
+   "json_path": "maps.island_c2",
+   "value": {
+    "city_manual_panic": [
+     {
+      "classname": "trigger_once",
+      "model": "*107",
+      "model_index": 107,
+      "origin": null,
+      "spawnflags": "1",
+      "outputs": [
+       "OnStartTouch,city_manual_mob_1,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_2,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_3,SpawnZombie,,0,-1",
+       "OnStartTouch,director,PanicEvent,,0,-1"
+      ],
+      "bounds": {
+       "index": 107,
+       "mins": [
+        -420.0,
+        -420.0,
+        746.9400634765625
+       ],
+       "maxs": [
+        420.0,
+        420.0,
+        1006.9400634765625
+       ]
+      }
+     }
+    ],
+    "info_player_start": [
+     {
+      "origin": [
+       2885.61,
+       -12.19,
+       412.3
+      ],
+      "angles": "0 133.6 0"
+     }
+    ],
+    "info_director": [
+     {
+      "targetname": "director",
+      "origin": [
+       0.0,
+       0.0,
+       1695.79
+      ],
+      "angles": null
+     }
+    ],
+    "city_manual_mobs": [
+     {
+      "targetname": "city_manual_mob_1",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       -260.0,
+       -120.0,
+       702.05
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       260.0,
+       -120.0,
+       858.19
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_3",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       -260.0,
+       180.0,
+       737.82
+      ],
+      "population": "default",
+      "spawnflags": null
+     }
+    ],
+    "mech_zones": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "classname": "info_target",
+      "origin": [
+       -406.42,
+       1489.29,
+       737.82
+      ]
+     }
+    ],
+    "panic_xy_bounds": [
+     -420.0,
+     420.0,
+     -420.0,
+     420.0
+    ],
+    "panic_z_bounds": [
+     746.9400634765625,
+     1006.9400634765625
+    ],
+    "player_start_inside_panic": [
+     false
+    ],
+    "player_start_xy_in_panic_xy": [
+     false
+    ],
+    "mech_zone_inside_panic": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "origin": [
+       -406.42,
+       1489.29,
+       737.82
+      ],
+      "inside": false
+     }
+    ],
+    "mech_zone_xy_in_panic_xy": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "xy_in": false
+     }
+    ],
+    "mobs_inside_panic": [
+     {
+      "targetname": "city_manual_mob_1",
+      "inside": false
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "inside": true
+     },
+     {
+      "targetname": "city_manual_mob_3",
+      "inside": false
+     }
+    ]
+   }
+  },
+  "E05_island_panic_island_c3": {
+   "file": "_r721_study\\evidence\\island_panic_bbox.json",
+   "file_sha256": "ab7041c1777b4f1eb007ad38b5a630857b3722b2d35e0604ed3fbeed62cb4245",
+   "json_path": "maps.island_c3",
+   "value": {
+    "city_manual_panic": [
+     {
+      "classname": "trigger_once",
+      "model": "*105",
+      "model_index": 105,
+      "origin": null,
+      "spawnflags": "1",
+      "outputs": [
+       "OnStartTouch,city_manual_mob_1,SpawnZombie,,0,-1",
+       "OnStartTouch,city_manual_mob_2,SpawnZombie,,0,-1",
+       "OnStartTouch,director,PanicEvent,,0,-1"
+      ],
+      "bounds": {
+       "index": 105,
+       "mins": [
+        -420.0,
+        -420.0,
+        724.9300537109375
+       ],
+       "maxs": [
+        420.0,
+        420.0,
+        984.9300537109375
+       ]
+      }
+     }
+    ],
+    "info_player_start": [
+     {
+      "origin": [
+       2899.01,
+       -110.61,
+       507.71
+      ],
+      "angles": "0 133.5 0"
+     }
+    ],
+    "info_director": [
+     {
+      "targetname": "director",
+      "origin": [
+       0.0,
+       0.0,
+       1747.96
+      ],
+      "angles": null
+     }
+    ],
+    "city_manual_mobs": [
+     {
+      "targetname": "city_manual_mob_1",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       -260.0,
+       -120.0,
+       649.33
+      ],
+      "population": "default",
+      "spawnflags": null
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "classname": "info_zombie_spawn",
+      "origin": [
+       260.0,
+       -120.0,
+       854.52
+      ],
+      "population": "default",
+      "spawnflags": null
+     }
+    ],
+    "mech_zones": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "classname": "info_target",
+      "origin": [
+       -334.1,
+       1611.86,
+       700.52
+      ]
+     }
+    ],
+    "panic_xy_bounds": [
+     -420.0,
+     420.0,
+     -420.0,
+     420.0
+    ],
+    "panic_z_bounds": [
+     724.9300537109375,
+     984.9300537109375
+    ],
+    "player_start_inside_panic": [
+     false
+    ],
+    "player_start_xy_in_panic_xy": [
+     false
+    ],
+    "mech_zone_inside_panic": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "origin": [
+       -334.1,
+       1611.86,
+       700.52
+      ],
+      "inside": false
+     }
+    ],
+    "mech_zone_xy_in_panic_xy": [
+     {
+      "targetname": "outdoor_mech_zone",
+      "xy_in": false
+     }
+    ],
+    "mobs_inside_panic": [
+     {
+      "targetname": "city_manual_mob_1",
+      "inside": false
+     },
+     {
+      "targetname": "city_manual_mob_2",
+      "inside": true
+     }
+    ]
+   }
+  }
+ }
+}
