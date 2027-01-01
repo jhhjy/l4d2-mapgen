@@ -101,3 +101,12 @@
 - 工具：`_r733_peek.py`（ready 清单）、`_r733_dig.py`（单条摘要）、`_r733_miss.py`、`_r733_desc.py`（desc 全文导出）留在 `D:\L4D2_Work\_r703_watch\` 供下轮复用。
 - 本轮未触碰：city R601 收口、R723、跨视频裁定落地（工程项继续暂缓，按「先把视频看完」口径）。
 - 门禁：`guard.ps1 -Action end -Token 3ee4a0afd547` → 见 STATE.md 记录。
+
+## 四、提交与门禁记录
+
+- 主提交：**`2f48435`**（`reports/r706_video_watch_notes_p4l.md`，1 file，+103 行；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交：见 STATE.md / QUEUE.md 的 R733 条目
+- 门禁：`-Action end -Token 3ee4a0afd547 -Outcome "R733: P4 +40 notes -> 427/685 (62.3%), P4 244/502; R733 report p4l; video first"`（结果 RELEASED 见 STATE.md / QUEUE.md）
+- STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
+- 本轮学习线：收尾前派出只读子代理 **o_000HLKOt9Ss**《R733 地铁母题学习线》（只读：不启动游戏、不编译、不改 repo/autopilot；产出 `D:\L4D2_Work\_r733_study\study.md`＋`sources.json`：① 地铁站母题清单 ② HUD 目标句/提示句原文库 ③ 可复用机关与刷怪设计 ④ 对 metro/city 的建议与判据）；收尾时尚未回报，**下轮收取并归档到 `repo\reports\`**。
+- 补记说明：本报告 §一 #40 寻求和平、§二 地铁母题条目与该学习线素材同源。
