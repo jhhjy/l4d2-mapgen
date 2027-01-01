@@ -1,0 +1,503 @@
+{
+ "schema": "r729_sources/1",
+ "study": "D:\\L4D2_Work\\_r729_study\\study.md",
+ "note": "evidence_level：5=本机实测可复现；4=引擎源码原文；3=本仓库既有代码；2=公开文档；1=推断。path 为绝对路径或 URL；line 为 1 起行号（可多段，逗号分隔）。",
+ "count": 55,
+ "sources": [
+  {
+   "id": "SRC-NAV-01",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "21",
+   "claim": "导航生成步长为 25u（生成网格/晶格依据）。",
+   "quote": "const float GenerationStepSize = 25.0f;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-02",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "22,27-28",
+   "claim": "StepHeight 通用为 18u；L4D2（INFESTED_DLL）覆写为 24u —— 可走图/台阶判定用 24。",
+   "quote": "const float StepHeight = 18.0f;\n#ifdef INFESTED_DLL\nconst float StepHeight = 24.0f;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-03",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "35-37",
+   "claim": "DeathDrop=400、ClimbUpHeight=200、CliffHeight=300（落差/攀爬/悬崖阈值）。",
+   "quote": "const float DeathDrop = 400.0f;\nconst float ClimbUpHeight = 200.0f;\nconst float CliffHeight = 300.0f;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-04",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "40-44",
+   "claim": "人体体量常量：半宽 16、半高 35.5、身高 71、蹲高 55（净空判据用 HumanCrouchHeight=55）。",
+   "quote": "#define HumanCrouchHeight\t\t55",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-05",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "48",
+   "claim": ".nav 魔数 0xFEEDFACE。",
+   "quote": "#define NAV_MAGIC_NUMBER 0xFEEDFACE\t\t\t\t// to help identify nav files",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-06",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "68-99",
+   "claim": "NavAttributeType 全部位：CROUCH 0x1、JUMP 0x2、PRECISE 0x4、NO_JUMP 0x8、STOP/RUN/WALK 0x10/0x20/0x40、AVOID 0x80、TRANSIENT 0x100、DONT_HIDE 0x200、STAND 0x400、NO_HOSTAGES 0x800、STAIRS 0x1000、NO_MERGE 0x2000、OBSTACLE_TOP 0x4000、CLIFF 0x8000、FIRST_CUSTOM 0x10000、FLOW_BLOCKED 0x08000000、OUTSIDE_WORLD 0x10000000、MOSTLY_FLAT 0x20000000、HAS_ELEVATOR 0x40000000、NAV_BLOCKER 0x80000000；落盘掩码排除后三位。",
+   "quote": "NAV_MESH_STAIRS\t\t\t= 0x0001000,\t\t\t\t// this area represents stairs, do not attempt to climb or jump them - just walk up\nNAV_MESH_NO_MERGE\t\t= 0x0002000,\nNAV_MESH_CLIFF\t\t\t= 0x0008000,\nNAV_MESH_SAVED_ATTRIBUTES = ~( NAV_MESH_FLOW_BLOCKED | NAV_MESH_NAV_BLOCKER | NAV_MESH_OUTSIDE_WORLD )",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-07",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornav.h",
+   "line": "107-113",
+   "claim": "L4D 自定义属性位：NAV_TANK_ONLY 0x10000、NAV_MOB_ONLY 0x20000、NAV_PLAYERCLIP 0x40000、NAV_BREAKABLEWALL 0x80000。",
+   "quote": "NAV_TANK_ONLY\t\t\t= 0x00010000,\nNAV_MOB_ONLY\t\t\t= 0x00020000,\nNAV_PLAYERCLIP\t\t\t= 0x00040000,\nNAV_BREAKABLEWALL\t\t= 0x00080000,",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-08",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornav.h",
+   "line": "116-156",
+   "claim": "SpawnAttributeType（写入 area.spawn_attr）：SPAWN_EMPTY 0x2、STOP_SCAN 0x4、BATTLESTATION 0x20、FINALE 0x40、PLAYER_START 0x80、BATTLEFIELD 0x100、IGNORE_VISIBILITY 0x200、NOT_CLEARABLE 0x400、CHECKPOINT 0x800、OBSCURED 0x1000、NO_MOBS 0x2000、THREAT 0x4000、RESCUE_VEHICLE 0x8000、RESCUE_CLOSET 0x10000、ESCAPE_ROUTE 0x20000、DOOR 0x40000、NOTHREAT 0x80000、LYINGDOWN 0x100000、DIRECTION_INFO 0x07000000、DEBUG 0x80000000；SPAWN_SAVED_ATTRIBUTES 是落盘子集。",
+   "quote": "SPAWN_FINALE\t\t\t= 0x00000040,\t// used in the finale\nSPAWN_PLAYER_START\t\t= 0x00000080,\t// areas where players start at the beginning of the round\nSPAWN_CHECKPOINT\t\t= 0x00000800,\t// checkpoint area that zombies can't enter before survivors\nSPAWN_NO_MOBS\t\t\t= 0x00002000,\t// don't spawn mobs here",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-NAV-09",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav.h",
+   "line": "385-389",
+   "claim": "RoundToUnits：种子取整到 unit 的整数倍（生成器把候选点吸附到 25u 晶格）。",
+   "quote": "inline float RoundToUnits( float val, float unit )",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-01",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_mesh.h",
+   "line": "235",
+   "claim": "GetNavArea 的 beneathLimit 默认 120u。",
+   "quote": "CNavArea *GetNavArea( const Vector &pos, float beneathLimt = 120.0f ) const;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-02",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_mesh.cpp",
+   "line": "616-661",
+   "claim": "CNavMesh::GetNavArea：testPos = pos + (0,0,5)；IsOverlapping(testPos) 判 2D 矩形；z = area->GetZ(testPos)；z > testPos.z 跳过（area 在头顶）；z < pos.z - beneathLimit 跳过；在候选里取 z 最高（useZ 最大）者。",
+   "quote": "Vector testPos = pos + Vector( 0, 0, 5 );\nif ( !area->IsOverlapping( testPos ) )\n\tcontinue;\nfloat z = area->GetZ( testPos );\nif (z > testPos.z)\n\tcontinue;\nif (z < pos.z - beneathLimit)\n\tcontinue;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-03",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_mesh.cpp",
+   "line": "818-836",
+   "claim": "GetNearestNavArea(pos, anyZ, maxDist, checkLOS, checkGround, allowBlocked)：closeDistSq = maxDist^2；只有 !checkLOS && !checkGround 才走 GetNavArea(pos) 快速路径（UpdateLastKnownArea 带两个检查，不走快速路径）。",
+   "quote": "CNavArea *CNavMesh::GetNearestNavArea( const Vector &pos, bool anyZ, float maxDist, bool checkLOS, bool checkGround, bool allowBlocked ) const\nfloat closeDistSq = maxDist * maxDist;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-04",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_mesh.cpp",
+   "line": "925-928",
+   "claim": "最近区域距离为 3D 距离：distSq = (areaPos - pos).LengthSqr()，>= closeDistSq 即剪枝（阈值 50u）。",
+   "quote": "float distSq = ( areaPos - pos ).LengthSqr();",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-05",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_mesh.cpp",
+   "line": "994-1008",
+   "claim": "实体重载把 nFlags 拆成 bCheckLOS/bCheckGround 后转调 Vector 版（maxDist 透传）。",
+   "quote": "bool bCheckLOS = ( nFlags & GETNAVAREA_CHECK_LOS ) != 0;\nbool bCheckGround = ( nFlags & GETNAVAREA_CHECK_GROUND ) != 0;\nreturn GetNearestNavArea( pEntity->GetAbsOrigin(), false, maxDist, bCheckLOS, bCheckGround );",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-06",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\basecombatcharacter.cpp",
+   "line": "3412-3415",
+   "claim": "UpdateLastKnownArea：用 GetNearestNavArea(this, GETNAVAREA_CHECK_GROUND|GETNAVAREA_CHECK_LOS, 50.0f) 找脚下 nav；找不到直接 return（旧 m_lastNavArea 保留）→ 这是「站在 nav 外 AI 丢目标」的代码级机制。",
+   "quote": "CNavArea *area = TheNavMesh->GetNearestNavArea( this, GETNAVAREA_CHECK_GROUND | GETNAVAREA_CHECK_LOS, 50.0f );\nif ( !area )\n\treturn;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-07",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_area.cpp",
+   "line": "1925-1932",
+   "claim": "CNavArea::IsOverlapping：纯轴对齐 2D 矩形比较，默认 tolerance = 0。",
+   "quote": "bool CNavArea::IsOverlapping( const Vector &pos, float tolerance ) const\nif (pos.x + tolerance >= m_nwCorner.x && pos.x - tolerance <= m_seCorner.x &&\n\tpos.y + tolerance >= m_nwCorner.y && pos.y - tolerance <= m_seCorner.y)",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-08",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_area.cpp",
+   "line": "2219-2233",
+   "claim": "GetClosestPointOnArea：x/y 夹到矩形（fsel），z = GetZ(x,y)（双线性）→ 最近点，供 3D 距离计算。",
+   "quote": "x = fsel( pPos->x - m_nwCorner.x, pPos->x, m_nwCorner.x );\nx = fsel( x - m_seCorner.x, m_seCorner.x, x );\nz = GetZ( x, y );",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-09",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "35",
+   "claim": "nav_slope_limit 默认 0.7：地面单位法线 z 分量必须 >= 0.7 才会生成 nav 区域（可站立面判据的源码依据）。",
+   "quote": "ConVar nav_slope_limit( \"nav_slope_limit\", \"0.7\", FCVAR_CHEAT, \"The ground unit normal's Z component must be greater than this for nav areas to be generated.\" );",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-10",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "42",
+   "claim": "nav_area_max_size 默认 50（单位=步长 25u → 单块最大约 1250u）。",
+   "quote": "ConVar nav_area_max_size( \"nav_area_max_size\", \"50\", FCVAR_CHEAT, \"Max area size created in nav generation\" );",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-11",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "45-46",
+   "claim": "生成采样用的探针盒：±0.45、z 0..HumanCrouchHeight(55) —— 即「净空 55u」的由来。",
+   "quote": "Vector NavTraceMins( -0.45, -0.45, 0 );\nVector NavTraceMaxs( 0.45, 0.45, HumanCrouchHeight );",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-12",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "606-607",
+   "claim": "连接/合并判定容差：toleranceZ = 5.0，tolerance2DSqr = Sqr(GenerationStepSize)。",
+   "quote": "const float toleranceZ = 5.0f;\nconst float tolerance2DSqr = Sqr( GenerationStepSize ); // a gap of GenerationStepSize is probably wrong",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-13",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "2786-2811",
+   "claim": "CNavArea::GetZ 双线性：northZ = nw.z + u*(ne.z-nw.z)；southZ = sw.z + u*(se.z-sw.z)；结果 = northZ + v*(southZ-northZ)，u/v 夹到 [0,1]。",
+   "quote": "float northZ = m_nw.z + u * (m_ne.z - m_nw.z);\nfloat southZ = m_sw.z + u * (m_se.z - m_sw.z);\nreturn northZ + v * (southZ - northZ);",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-14",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_generate.cpp",
+   "line": "3996-3998",
+   "claim": "生成阶段另有一处 zTolerance = 50.0f（|deltaZ| < zTolerance 判定）。",
+   "quote": "const float zTolerance = 50.0f;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-MESH-15",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_edit.cpp",
+   "line": "114-128",
+   "claim": "编辑器网格档：默认 = GenerationStepSize(25)，档 2 → 5，档 3 → 1（5u 细网格的编辑器依据）。",
+   "quote": "int scale = (int)GenerationStepSize;\ncase 3:\n\tscale = 1;\ncase 2:\n\tscale = 5;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-FILE-01",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\nav_file.cpp",
+   "line": "224,1154,1190",
+   "claim": "CNavArea::Save 在 nav_file.cpp:224；头写入魔术数在 1154；m_isAnalyzed 在 1190 以 u8 写出。",
+   "quote": "unsigned int magic = NAV_MAGIC_NUMBER;",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-FILE-02",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornavfile.cpp",
+   "line": "146",
+   "claim": "TerrorNavArea::Save：CNavArea::Save 之后追加 L4D 专有字段（spawn_attr/fog/visible）。",
+   "quote": "void TerrorNavArea::Save( CUtlBuffer &fileBuffer, unsigned int version ) const",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-REPO-16",
+   "kind": "source_code",
+   "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornavchecker.cpp",
+   "line": "827,848,962,1231",
+   "claim": "引擎自带的 nav_trouble_report 检查项（Tiny nav area / Floating-interpenetrating world / Areas with non-walkable connections 等）里**没有**「可站立面 vs nav 覆盖」一项 → 本审计补的是这块空白。",
+   "quote": "CON_COMMAND_F_COMPLETION( nav_trouble_report, \"Selects areas that may be breaking the map checklist for inspection\", FCVAR_CHEAT, NavTroubleReportAutoComplete )",
+   "evidence_level": 4
+  },
+  {
+   "id": "SRC-REPO-01",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\nav_parser.py",
+   "line": "165-211",
+   "claim": "parse_nav 读序：magic/version/sub_version/bsp_size/analyzed → places 目录 → has_unnamed_places → (sub>=12) zombie_population → fog 目录 → area_count+areas → ladder_count+ladders → (sub>=7) nav_max_view_distance；末尾校验读到的位置必须等于文件长度。",
+   "quote": "if r.pos != len(data):\n    raise ValueError(\"解析结束位置 %d 与文件长度 %d 不一致（结构可能错位）\" % (r.pos, len(data)))",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-02",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\nav_parser.py",
+   "line": "84-149",
+   "claim": "parse_area 字段：id/attr/nw/se/ne_z/sw_z/connect{4 方向有向列表}/hiding/encounter/place/ladder_conn(2 方向)/earliest/light/spawn_attr/fog_place/visible/inherit_vis。",
+   "quote": "area[\"id\"] = r.u32()                 # 区域 ID\narea[\"attr\"] = r.i32()               # 属性位（NAV_MESH_SAVED_ATTRIBUTES 掩码后的值）\narea[\"nw\"] = r.vec3()                # 西北角\narea[\"se\"] = r.vec3()                # 东南角",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-03",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\r494_nav_gate.py",
+   "line": "1-24",
+   "claim": "NAV 连通性闸门：判据 1 主块占比>=0.95，判据 2 连通块<=8；docstring 记录官方 c2m1_highway.nav 6461 区域/1 块/100%（旧文档数字，本轮未复核）。",
+   "quote": "1) 主块占比 >= 0.95（outside_main / areas <= 0.05）\n2) 连通块数 <= 8：官方三张抽样图分别是 1 / 3 / 6 块，取 8 作上限留余量。",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-04",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\r494_nav_gate.py",
+   "line": "34-56",
+   "claim": "judge() 只按 main_share 与 components 两条判；只读 .nav，不读 BSP 几何 → 看不见「有 nav 但没盖住地面」。",
+   "quote": "if result[\"main_share\"] < min_main_share:\nif result[\"components\"] > max_comps:",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-05",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\gate.ps1",
+   "line": "20-21",
+   "claim": "gate.ps1 参数已有 -Nav 与 -Bsp（-Bsp 已用于 light.brush_luma）→ 新审计不需要新参数。",
+   "quote": "[string]$Nav = \"\",\n[string]$Bsp = \"\",          # 【裁定 2】给 light.brush_luma 用：编好的 BSP（离线读光图，不用起游戏）",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-06",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\gate.ps1",
+   "line": "38",
+   "claim": "nav 主连通率门限 0.95。",
+   "quote": "nav_main_ratio      = 0.95    # nav 主连通率",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-07",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\gate.ps1",
+   "line": "255-281",
+   "claim": "nav 段只调 r494_nav_gate.py 并只判 nav.main_ratio>=0.95（注释自述 r494 的 comps<=8 严口径不混入本行）。",
+   "quote": "- 本闸门只判 nav.main_ratio>=0.95（$THRESH.nav_main_ratio，未改阈值）；",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-08",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\gate.ps1",
+   "line": "294",
+   "claim": "gate.ps1 在 -Bsp 存在时已做离线 BSP 判据（luma）→ 覆盖审计挂在同一分支最省事。",
+   "quote": "if ($Bsp -and (Test-Path -LiteralPath $Bsp)) {",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-09",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\pack_campaign_vpk.ps1",
+   "line": "111-126",
+   "claim": "打包前校验：nav 存在（L114），且 nav 头部 BspSize 必须等于 bsp 字节数（L119）→ 覆盖审计最合适的最后一道闸。",
+   "quote": "if ($h.BspSize -ne $bspLen) { throw \"NAV 与 BSP 不匹配（$lvl）：nav.BspSize=$($h.BspSize) bsp=$bspLen\" }",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-10",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\pack_campaign_vpk.ps1",
+   "line": "162-163",
+   "claim": "bsp/nav 被原样复制进 stage 的 maps 目录。",
+   "quote": "Copy-Item -LiteralPath (Join-Path $Src ($lvl + '.bsp')) -Destination (Join-Path $Stage ('maps\\{0}.bsp' -f $lvl)) -Force\nCopy-Item -LiteralPath (Join-Path $Src ($lvl + '.nav')) -Destination (Join-Path $Stage ('maps\\{0}.nav' -f $lvl)) -Force",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-11",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\build_type_campaign.ps1",
+   "line": "1407-1475",
+   "claim": "-NavGenerate 阶段逐关子进程调 nav_generate_map.ps1；成功判据只有 Exit==0 且 nav 字节>0（L1473 navFresh），无覆盖判据。",
+   "quote": "$navFresh = @($navResults | Where-Object { $_.Exit -eq 0 -and $_.Nav -gt 0 })",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-12",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\nav_generate_map.ps1",
+   "line": "1010-1045,1232",
+   "claim": "navgen 封装收尾做 NAV 头校验（magic==0xFEEDFACE 等），失败 exit 2 → 覆盖审计可挂在其后。",
+   "quote": "if (-not $navOk) { exit 2 }",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-13",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\nav_prune_orphans.py",
+   "line": "2,345",
+   "claim": "孤岛剪枝：按 spawn 属性（PLAYER_START/CHECKPOINT/FINALE）洪泛找主块，找不到退化为最大连通块；剪枝后必须复跑覆盖审计（剪掉的可能正是地面覆盖）。",
+   "quote": "裁剪 L4D2 .nav 孤立连通块（只保留最大连通块）",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-14",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+   "line": "6019-6027",
+   "claim": "生成器已知病灶：metro 外壳底板顶面（z≈-1054）是壳内唯一大平面，navgen 把它当可走地面生成整片独立分量（metro_c1 131 area / z=-1054 单层，占非主分量约 20%）。",
+   "quote": "// 【R563 第六轮 A·第三版】壳底板顶面（z=_z0≈-1054）是封闭壳内唯一\"大平面\"，navgen 把它当可走地面，\n//   在壳内虚空兜底生成一整片独立分量（metro_c1 131 area / z=-1054 单层，占非主分量约 20%）。",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-REPO-15",
+   "kind": "repo_code",
+   "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+   "line": "10155-10158",
+   "claim": "生成器已知病灶：metro 若加城市加密填充，楼会整栋扎进地下隧道层把走廊 nav 切碎（metro_c1 走廊 x475..675 被 378u 高墙横穿 → rank3/5/10 三段孤立），因此 metro 跳过。",
+   "quote": "// 【R563 第八轮 2026-12-17】metro 也跳过：metro 的 H(x,y) 恒为 -768（= 轨床面），\n//   城市楼会整栋扎进地下隧道层，把走廊 nav 切碎（metro_c1 实测走廊 x475..675 被\n//   blend_sidewalk_01/brick 的 378u 高墙横穿 → rank3/5/10 三段孤立）。",
+   "evidence_level": 3
+  },
+  {
+   "id": "SRC-OWN-01",
+   "kind": "probe",
+   "path": "D:\\L4D2_Work\\_r729_study\\probe\\nav_coverage_audit_proto.py",
+   "line": "1-24,182-228",
+   "claim": "v3 只读原型：L1 贴合（tight，ztol=8，+5 来自 GetNavArea）、L2 引擎（exact: 2D 内含且 dz∈[-120,+5]；near: 3D≤50；否则 lost）、5u/25u 两套采样、走通图 step_dz=24、失联簇 8 邻接|dz|≤48。",
+   "quote": "两层判据（均对齐引擎源码，行号/证据见 study.md）：\n  L1「贴合口径」(tight)：nav 区域在 (x,y) 处的双线性高度 GetZ 与地面 z 之差 ∈ [-Z_TOL, +5]\n      —— 衡量 nav 是否「贴着这块可站立面」；只做质量参考（台阶/斜坡近似会自然有偏差）。\n  L2「引擎失联口径」(engine)：复刻 CBaseCombatCharacter::UpdateLastKnownArea",
+   "evidence_level": 5
+  },
+  {
+   "id": "SRC-OWN-02",
+   "kind": "evidence",
+   "path": "D:\\L4D2_Work\\_r729_study\\evidence\\nav_stats_r721.json",
+   "line": "-",
+   "claim": "r721 六图 NAV 统计：metro_c1 1635 区/8 块/主块 0.9865/主块外 22；metro_c2 1576/10/0.9873/20；metro_c3 1773/13/0.9904/17；city_c1 6585/85/0.9674/215；city_c2 8752/76/0.9774/198；city_c3 6955/81/0.9728/189；ladders 全 0；sub_version 全 14；analyzed 全 1。",
+   "quote": "\"metro_c1\": {\n  \"nav_bytes\": 1419664,\n  \"areas\": 1635,\n  \"ladders\": 0,\n  \"sub_version\": 14,\n  \"analyzed\": 1,\n  \"components\": 8,\n  \"main_share\": 0.9865,\n  \"outside_main\": 22,",
+   "evidence_level": 5
+  },
+  {
+   "id": "SRC-OWN-03",
+   "kind": "evidence",
+   "path": "D:\\L4D2_Work\\_r729_study\\evidence\\cov3_metro_c1.json",
+   "line": "-",
+   "claim": "metro_c1 覆盖审计（5u）：可站立 524269 采样/8455.93 m²；tight_covered 412434，tight_hole 111835（1803.79 m²，21.33%）；engine exact 413798 / near 90662 / lost 19809（319.50 m²，3.78%）；lost 且 in_corridor 589（9.50 m²，0.112%）；失联簇 169，走廊内 9（最大 2.82 m² @ (1692.5,1412.5,-724) dmin 52.5）；25u 晶格：20595 点，lost 726（3.53%），走廊内 23（0.11%）；耗时 bsp 0.2/nav 0.1/raster 26.3/probe 8.4 s。",
+   "quote": "\"standable_samples\": 524269,\n\"tight_hole_ratio_pct\": 21.33,\n\"engine_lost_samples\": 19809,\n\"engine_lost_ratio_pct\": 3.78,\n\"engine_lost_in_corridor_samples\": 589,\n\"lost_clusters_in_corridor\": 9,",
+   "evidence_level": 5
+  },
+  {
+   "id": "SRC-OWN-04",
+   "kind": "evidence",
+   "path": "D:\\L4D2_Work\\_r729_study\\evidence\\cov3_city_c1.json",
+   "line": "-",
+   "claim": "city_c1 覆盖审计（5u）：可站立 5306122 采样/85582.44 m²；tight 3691629，tight_hole 1614493（26040.16 m²，30.43%）；engine exact 3696827 / near 588617 / lost 1020678（16462.52 m²，19.24%）；lost 且 in_corridor 72580（1170.64 m²，1.368%）；失联簇 636，走廊内 175（最大 272.58 m²，(-1200,1200,2332) 与 (-1200,1200,2044) 两层，dmin 52.5）；25u 晶格：212904 点，lost 41700（19.59%），走廊内 4036（1.90%）；耗时 raster 120.7 + probe 167.3 + 其它 33 s。",
+   "quote": "\"standable_samples\": 5306122,\n\"tight_hole_ratio_pct\": 30.43,\n\"engine_lost_samples\": 1020678,\n\"engine_lost_ratio_pct\": 19.24,\n\"engine_lost_in_corridor_samples\": 72580,\n\"lost_clusters_in_corridor\": 175,",
+   "evidence_level": 5
+  },
+  {
+   "id": "SRC-WEB-01",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/NAV_(file_format)",
+   "line": "-",
+   "claim": "VDC「NAV (file format)」给出 .nav 二进制结构伪代码：magicNumber/version/subVersion/saveBspSize/isAnalyzed/places(带 hasUnnamedAreas)/areaCount+area[]/ladders；页面自注为 reverse engineered data。",
+   "quote": "unsigned int magicNumber ; // Magic number to check if the file is a .nav file unsigned int version ; // Version of the .nav file ... unsigned int saveBspSize ; // Size of source bsp file to verify that the bsp hasn't changed",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-02",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/Left_4_Dead_Navigation_Meshes",
+   "line": "-",
+   "claim": "VDC「List of L4D Series Nav Mesh Attributes」列出 L4D 属性位号：TANK_ONLY 1<<16、MOB_ONLY 1<<17、PLAYERCLIP 1<<18、BREAKABLEWALL 1<<19、FLOW_BLOCKED 1<<27、OUTSIDE_WORLD 1<<28、MOSTLY_FLAT 1<<29、HAS_ELEVATOR 1<<30（与引擎源码一致）；并称 PLAYERCLIP「Applied when intersecting with a brush having the Player clip texture. Blocks flow」。",
+   "quote": "| `TANK_ONLY` | `1 << 16 (65536)` |\n| `MOB_ONLY` | `1 << 17 (131072)` |\n| `PLAYERCLIP` | `1 << 18 (262144)` |\n| `BREAKABLEWALL` | `1 << 19 (524288)` |",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-03",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/Nav_Mesh_Editing",
+   "line": "-",
+   "claim": "VDC「Nav Mesh Editing」（编辑器网格/编辑流程入口），本轮未抓正文，仅登记为参考入口。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-04",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/List_of_L4D2_Script_Functions",
+   "line": "-",
+   "claim": "VDC L4D2 脚本函数表（GetNearestNavArea / GetNavAreaCount / GetNavAreasInRadius / NavAreaBuildPath 等，可用于游戏内自证脚本），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-05",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/L4D_Level_Design/Nav_Meshes",
+   "line": "-",
+   "claim": "VDC L4D 关卡设计-Nav Meshes 页（关卡侧 nav 制作说明），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-06",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/Nav_fix_playerclips",
+   "line": "-",
+   "claim": "VDC Nav_fix_playerclips 页（nav_generate/nav_analyze 等控制台命令说明），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-07",
+   "kind": "web",
+   "path": "https://developer.valvesoftware.com/wiki/Zh/Nav_Mesh/Console_commands",
+   "line": "-",
+   "claim": "VDC 中文 Nav 控制台命令页（nav_show_areas / nav_debug 等，验证清单 V3/V4 会用），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-08",
+   "kind": "web",
+   "path": "https://gist.github.com/WhyIsEvery4thYearAlwaysBad/5f91c4de3cbfd5d125447e0cb20e0fdd",
+   "line": "-",
+   "claim": "第三方 Kaitai Struct 的 .nav 格式定义（可作交叉核对），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  },
+  {
+   "id": "SRC-WEB-09",
+   "kind": "web",
+   "path": "https://forums.alliedmods.net/showpost.php?p=2684862&postcount=1",
+   "line": "-",
+   "claim": "AlliedModders L4D2 扩展（L4DHooks）的 L4D_GetNearestNavArea 签名（maxDist 默认 300，社区用法），本轮未抓正文。",
+   "quote": "",
+   "evidence_level": 2
+  }
+ ]
+}
