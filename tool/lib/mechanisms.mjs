@@ -49,6 +49,7 @@ R656_HOLD <- 0.0;
 R656_OUTSIDE_SINCE <- -1.0;
 R656_RETRY_AT <- 0.0;
 R656_WAVES <- 0;
+R656_LAST_WAVE_AT <- -100.0; // 上一波实际发出时刻，用于错开导演 3 秒节流
 R656_WAVE1_CHECK <- -1.0;
 R656_WAVE2_CHECK <- -1.0;
 R656_VERIFY_AT <- -1.0;
@@ -128,19 +129,131 @@ function R656_CruisePlayerInZone()
 	return null;
 }
 
-// 【R716 安全闸】c3 的 SPAWN_FINALE(0x40) 区覆盖 x∈[600,1720] 全层：终局前只要任一存活幸存者在该区，
+// 【R718 精确安全闸】R718 只读学习线发现：旧版「x>=600」半平面闸在 c3 会漏掉 20 个 0x40 区
+// （引擎给整个 NAV 区上色，199 个 FINALE 区实际 x 范围 -425..2075，最近漏网区距守点中心仅 270u）。
+// 这里改用由 cruise_c3 正式 NAV 199 个 SPAWN_FINALE 区合并出的 81 个轴对齐盒（5u 网格 158100 点校验 0 漏 0 误）：
+// 每项 [x0,x1,y0,y1,zlo,zhi]；o.z 直接取玩家原点（站立时等于 NAV 地面 z，向上 72u 覆盖跳跃、向下 24u 覆盖台阶），
+// 玩家落入任一盒即视为在 FINALE 危险区。
+R656_FINALE_BOXES <- [
+	[-425, 2075, -500, 750, 0.03125, 0.03125],
+	[550, 2075, -625, -500, 0.03125, 0.03125],
+	[575, 1350, -650, -625, 0.03125, 0.03125],
+	[575, 2075, -725, -650, 0.03125, 0.03125],
+	[1375, 2075, -650, -625, 0.03125, 0.03125],
+	[225, 1850, 150, 750, 208.03125, 208.03125],
+	[450, 1025, -700, -650, 208.03125, 208.03125],
+	[450, 1825, -725, -700, 208.03125, 208.03125],
+	[450, 1825, -650, -150, 208.03125, 208.03125],
+	[825, 925, -75, -25, 208.03125, 208.03125],
+	[825, 1775, -25, 50, 208.03125, 208.03125],
+	[825, 1825, -150, -75, 208.03125, 208.03125],
+	[825, 1850, 100, 150, 208.03125, 208.03125],
+	[1050, 1825, -700, -650, 208.03125, 208.03125],
+	[1225, 1325, 50, 100, 208.03125, 208.03125],
+	[575, 625, 100, 125, 304.03125, 368.03125],
+	[575, 675, -125, 50, 304.03125, 368.03125],
+	[625, 675, 100, 125, 336.03125, 368.03125],
+	[675, 775, -125, 125, 368.03125, 416.03125],
+	[750, 775, -50, 100, 400.03125, 416.03125],
+	[-25, 1825, 325, 750, 416.03125, 432.03125],
+	[375, 1100, -575, -550, 416.03125, 432.03125],
+	[375, 1125, -550, -325, 416.03125, 432.03125],
+	[375, 1825, -675, -575, 416.03125, 432.03125],
+	[550, 1825, -725, -675, 416.03125, 432.03125],
+	[775, 1825, -125, 125, 416.03125, 432.03125],
+	[800, 1125, -325, -275, 416.03125, 432.03125],
+	[800, 1150, -275, -250, 416.03125, 432.03125],
+	[800, 1825, -250, -125, 416.03125, 432.03125],
+	[800, 1825, 125, 325, 416.03125, 432.03125],
+	[1125, 1150, -575, -550, 416.03125, 432.03125],
+	[1575, 1825, -575, -250, 416.03125, 432.03125],
+	[1125, 1225, -550, -275, 432.03125, 480.03125],
+	[1225, 1250, -550, -275, 480.03125, 496.03125],
+	[1250, 1350, -550, -275, 496.03125, 544.03125],
+	[1350, 1475, -550, -275, 544.03125, 608.03125],
+	[1475, 1550, -550, -275, 608.03125, 640.03125],
+	[350, 625, -275, -75, 640.03125, 656.03125],
+	[350, 675, -62.5, 25, 640.03125, 656.03125],
+	[350, 687.5, -75, -62.5, 640.03125, 656.03125],
+	[525, 625, -300, -275, 640.03125, 656.03125],
+	[575, 625, -650, -600, 640.03125, 656.03125],
+	[575, 625, -450, -325, 640.03125, 656.03125],
+	[575, 625, 75, 225, 640.03125, 656.03125],
+	[575, 625, 350, 450, 640.03125, 656.03125],
+	[575, 625, 625, 650, 640.03125, 656.03125],
+	[575, 675, 25, 62.5, 640.03125, 656.03125],
+	[575, 687.5, 62.5, 75, 640.03125, 656.03125],
+	[662.5, 700, -87.5, -75, 640.03125, 656.03125],
+	[662.5, 700, 75, 87.5, 640.03125, 656.03125],
+	[675, 700, -100, -87.5, 640.03125, 656.03125],
+	[675, 700, 87.5, 100, 640.03125, 656.03125],
+	[675, 725, -125, -100, 640.03125, 656.03125],
+	[675, 725, 100, 125, 640.03125, 656.03125],
+	[675, 1075, -450, -225, 640.03125, 656.03125],
+	[675, 1150, -650, -600, 640.03125, 656.03125],
+	[675, 1150, 625, 650, 640.03125, 656.03125],
+	[675, 1675, -225, -125, 640.03125, 656.03125],
+	[675, 1675, 125, 450, 640.03125, 656.03125],
+	[725, 875, -600, -450, 640.03125, 656.03125],
+	[725, 875, 450, 625, 640.03125, 656.03125],
+	[875, 1675, -125, -100, 640.03125, 656.03125],
+	[875, 1675, 100, 125, 640.03125, 656.03125],
+	[900, 1675, -100, -75, 640.03125, 656.03125],
+	[900, 1675, 75, 100, 640.03125, 656.03125],
+	[925, 1675, -75, 75, 640.03125, 656.03125],
+	[1050, 1075, -600, -450, 640.03125, 656.03125],
+	[1050, 1125, 575, 600, 640.03125, 656.03125],
+	[1050, 1150, 600, 625, 640.03125, 656.03125],
+	[1050, 1200, 450, 575, 640.03125, 656.03125],
+	[1150, 1200, 575, 600, 640.03125, 656.03125],
+	[1325, 1625, -650, -600, 640.03125, 656.03125],
+	[1325, 1625, 625, 650, 640.03125, 656.03125],
+	[1375, 1600, 575, 600, 640.03125, 656.03125],
+	[1375, 1625, 600, 625, 640.03125, 656.03125],
+	[1375, 1675, 450, 575, 640.03125, 656.03125],
+	[1550, 1675, -550, -275, 640.03125, 656.03125],
+	[1575, 1675, -575, -550, 640.03125, 656.03125],
+	[1575, 1675, -275, -225, 640.03125, 656.03125],
+	[1575, 1725, -600, -575, 640.03125, 656.03125],
+	[1625, 1725, 575, 600, 640.03125, 656.03125]
+];
+R656_Z_TOL_DOWN <- 24.0;    // 向下容差：覆盖下台阶/落在边缘
+R656_Z_TOL_UP <- 72.0;      // 向上容差：覆盖跳跃时原点抬升，避免空中漏判
+R656_WAVE_GAP <- 3.05;      // 官方 StartPanicEvent 3.0s 节流 + 0.05s 余量，保证延迟补发两波都真正到达导演
+
+// 检查玩家原点是否落入任一 0x40 覆盖盒（仅由 R656_CruiseAllOutsideFinale 调用）
+function R656_PointInFinaleBox(o)
+{
+	local i = 0;
+	local n = R656_FINALE_BOXES.len();
+	for (i = 0; i < n; i++)
+	{
+		local b = R656_FINALE_BOXES[i];
+		if (o.x >= b[0] && o.x <= b[1] && o.y >= b[2] && o.y <= b[3]
+			&& o.z >= b[4] - R656_Z_TOL_DOWN && o.z <= b[5] + R656_Z_TOL_UP)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// 【R716 安全闸 / R718 精准化】c3 的 SPAWN_FINALE(0x40) 区覆盖船体多个甲板层：终局前只要任一存活幸存者在该区，
 // 官方 ForcePanicEvent 也会被判定成 crescendo→battlefield panic（本图无 SPAWN_BATTLEFIELD 区，
-// 刷怪集会为空并刷屏 "Empty spawn area set"）。开波前检查全员都在 x<600 的非 FINALE 区；
-// 若有队友提前跑进前部区域，则暂缓该波（守点计时与 16s 奖励不受影响），等全员回到安全区再放。
+// 刷怪集会为空并刷屏 "Empty spawn area set"，且 pending 永不清导致整关停刷）。开波前检查全员都不在 0x40 区；
+// 若有队友提前跑进前部/终局区域，则暂缓该波（守点计时与 16s 奖励不受影响），等全员回到安全区再放。
+// R718：先用 trigger_finale 存在性做地图级开关，只有 cruise_c3 启用 81 盒精确判定；c1/c2 没有 0x40 区直接放行，
+// 避免队友在普通前部站位被误判成危险区而压掉守点波次。
 function R656_CruiseAllOutsideFinale()
 {
+	if (Entities.FindByClassname(null, "trigger_finale") == null) return true;
 	local p = null;
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
 		local hp = 100;
 		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
 		if (hp <= 0) continue;
-		if (p.GetOrigin().x >= 600.0) return false;
+		if (R656_PointInFinaleBox(p.GetOrigin())) return false;
 	}
 	return true;
 }
@@ -190,13 +303,14 @@ function OnPostSpawn(...)
 	R656_OUTSIDE_SINCE = -1.0;
 	R656_RETRY_AT = 0.0;
 	R656_WAVES = 0;
+	R656_LAST_WAVE_AT = -100.0;
 	R656_WAVE1_CHECK = -1.0;
 	R656_WAVE2_CHECK = -1.0;
 	R656_VERIFY_AT = -1.0;
 	R656_VERIFY_DONE = false;
 	R656_RESET_COUNT = 0;
 	AddThinkToEnt(self, "R656_CruiseThink");
-	printl("[R656][CRUISE] script_loaded");
+	printl("[R656][CRUISE] script_loaded r718_guard=0x40boxes wave_gap=3.05");
 }
 
 // 主循环：每 0.15 秒推进一次状态；首帧等世界实体装配完成再初始化信标颜色
@@ -248,6 +362,7 @@ function R656_CruiseThink(...)
 			R656_HOLD = 0.0;
 			R656_OUTSIDE_SINCE = -1.0;
 			R656_WAVES = 0;
+			R656_LAST_WAVE_AT = -100.0;
 			R656_CruiseBeacon(255, 72, 48);   // 激活红色
 			EntFire("cruise_mech_alarm", "PlaySound", "", 0, null);
 			EntFire("cruise_mech_shake", "StartShake", "", 0, null);
@@ -284,35 +399,50 @@ function R656_CruiseThink(...)
 	}
 
 	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入）；
-	// R716：仅当全员都未进入 x>=600 的 FINALE 区时才放波，避免空 battlefield 刷怪集
-	if (R656_WAVES < 1 && R656_HOLD >= 1.0 && R656_CruiseAllOutsideFinale())
+	// R716：仅当全员都不在 FINALE 区时才放波，避免空 battlefield 刷怪集。
+	// R718：补发两波之间至少隔 R656_WAVE_GAP（3.05s），避免延迟到 hold>=8 才首次放波时两波同 tick
+	// 触发被导演 StartPanicEvent 的 3 秒节流吞掉第二波；同一 tick 用 else-if 保证只发一波。
+	local r656SafeNow = R656_CruiseAllOutsideFinale();
+	local r656GapOk = (now - R656_LAST_WAVE_AT) >= R656_WAVE_GAP;
+	if (r656SafeNow && r656GapOk)
 	{
-		R656_WAVES = 1;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		R656_WAVE1_CHECK = now + 6.0;
-		R656_CruiseSay("[CRUISE] Wave incoming! Stay on station.");
-		printl("[R656][CRUISE] wave=1 fired hold=" + R656_HOLD.tostring());
-	}
-	if (R656_WAVES < 2 && R656_HOLD >= 8.0 && R656_CruiseAllOutsideFinale())
-	{
-		R656_WAVES = 2;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		EntFire("cruise_mech_shake", "StartShake", "", 0, null);
-		R656_WAVE2_CHECK = now + 6.0;
-		printl("[R656][CRUISE] wave=2 fired hold=" + R656_HOLD.tostring());
+		if (R656_WAVES < 1 && R656_HOLD >= 1.0)
+		{
+			R656_WAVES = 1;
+			R656_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			R656_WAVE1_CHECK = now + 6.0;
+			R656_CruiseSay("[CRUISE] Wave incoming! Stay on station.");
+			printl("[R656][CRUISE] wave=1 fired hold=" + R656_HOLD.tostring());
+		}
+		else if (R656_WAVES < 2 && R656_HOLD >= 8.0)
+		{
+			R656_WAVES = 2;
+			R656_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			EntFire("cruise_mech_shake", "StartShake", "", 0, null);
+			R656_WAVE2_CHECK = now + 6.0;
+			printl("[R656][CRUISE] wave=2 fired hold=" + R656_HOLD.tostring());
+		}
 	}
 
-	// 守满 16 秒：一次 ForceSpawn 投放奖励箱，状态置 DONE 后永久不再触发
+	// 守满 16 秒：一次 ForceSpawn 投放奖励箱，状态置 DONE 后永久不再触发。
+	// 若第 1 波刚在 16 秒前 3 秒内补发，最多再等 R656_WAVE_GAP 把第 2 波按节流间隔真实送出后再结算；
+	// 若队友始终留在 FINALE 区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。
 	if (R656_HOLD >= R656_HOLD_NEED)
 	{
-		R656_STATE = "DONE";
-		R656_OUTSIDE_SINCE = -1.0;
-		EntFire("cruise_mech_maker", "ForceSpawn", "", 0, null);
-		EntFire("cruise_mech_bell", "PlaySound", "", 0, null);
-		R656_CruiseBeacon(96, 255, 120);
-		R656_CruiseSay("[CRUISE] Airdrop secured! Supply cache deployed.");
-		R656_VERIFY_AT = now + 0.8;
-		printl("[R656][CRUISE] state=DONE hold=" + R656_HOLD.tostring() + " waves=" + R656_WAVES.tostring());
+		local r656WaitWave2 = (R656_WAVES == 1 && (now - R656_LAST_WAVE_AT) < R656_WAVE_GAP && R656_HOLD < R656_HOLD_NEED + R656_WAVE_GAP);
+		if (!r656WaitWave2)
+		{
+			R656_STATE = "DONE";
+			R656_OUTSIDE_SINCE = -1.0;
+			EntFire("cruise_mech_maker", "ForceSpawn", "", 0, null);
+			EntFire("cruise_mech_bell", "PlaySound", "", 0, null);
+			R656_CruiseBeacon(96, 255, 120);
+			R656_CruiseSay("[CRUISE] Airdrop secured! Supply cache deployed.");
+			R656_VERIFY_AT = now + 0.8;
+			printl("[R656][CRUISE] state=DONE hold=" + R656_HOLD.tostring() + " waves=" + R656_WAVES.tostring());
+		}
 	}
 	return 0.15;
 }
