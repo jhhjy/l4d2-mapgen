@@ -1,0 +1,268 @@
+{
+  "round": "R725",
+  "date": "2027-01-01",
+  "mode": "read-only study (no game launch, no compile, no repo/autopilot/final_packages edits)",
+  "artifacts": [
+    "D:\\L4D2_Work\\_r725_study\\study.md",
+    "D:\\L4D2_Work\\_r725_study\\sources.json"
+  ],
+  "sources": [
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\metro_gameplay.nut",
+      "bytes": 19314,
+      "sha256": "7675D3BF16A181021991F5ACC54FC310CAC28DE7175DDC3C766C45A9ED84FC1D",
+      "used_for": "① 现状盘点：状态机/计时/灯色/say",
+      "quotes": [
+        "L19: R661_HOLD_NEED <- 16.0;     // 守点总时长（秒）",
+        "L10: // 代码与注释全部中文；游戏内 say 文案用 ASCII 以免控制台编码乱码。",
+        "L41-44: function R661_MetroSay(text) { EntFire(\"metro_mech_cmd\", \"Command\", \"say \" + text, 0, null); }",
+        "L377: R661_MetroSay(\"[METRO] Emergency power relay armed! Hold B2 for 16s for the cache.\");",
+        "L404: R661_MetroSay(\"[METRO] Relay tripped. Reset in 8s - return to retry.\");",
+        "L431: R661_MetroSay(\"[METRO] Wave incoming! Stay in the relay zone.\");",
+        "L458: R661_MetroSay(\"[METRO] Power restored! Emergency cache unlocked.\");"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\city_gameplay.nut",
+      "bytes": 22512,
+      "sha256": "2EA5FE4750504A1A0FE1D7C8774397B86F247FE4F022105AE2DE96E91CBFF4E2",
+      "used_for": "① 同构模板；R696_CitySay 与文案",
+      "quotes": [
+        "L19-21: R696_HOLD_NEED <- 16.0; R696_LEAVE_RESET <- 6.0; R696_RETRY_CD <- 8.0;",
+        "L41-44: function R696_CitySay(text) { EntFire(\"city_mech_cmd\", \"Command\", \"say \" + text, 0, null); }",
+        "L440: R696_CitySay(\"[CITY] Emergency signal tower armed! Hold the street for 16s for the cache.\");",
+        "L467: R696_CitySay(\"[CITY] Signal lost. Tower resets in 8s - return to retry.\");",
+        "L494: R696_CitySay(\"[CITY] Wave incoming! Stay in the signal zone.\");",
+        "L521: R696_CitySay(\"[CITY] Signal locked! Emergency cache unlocked.\");"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\outdoor_gameplay.nut",
+      "bytes": 17213,
+      "sha256": "812C068B536038D14E1814D8BB0988ADC6A0902DE9B194C68623CE357E14BDA8",
+      "used_for": "① 同构模板",
+      "quotes": [
+        "L19: R697_HOLD_NEED <- 16.0;",
+        "L41-43: function R697_OutdoorSay(text) { EntFire(\"outdoor_mech_cmd\", \"Command\", \"say \" + text, 0, null); }",
+        "L357: R697_OutdoorSay(\"[OUTDOOR] Emergency weather station armed! Hold the clearing for 16s for the supply drop.\");",
+        "L411: R697_OutdoorSay(\"[OUTDOOR] Wave incoming! Stay in the station zone.\");",
+        "L438: R697_OutdoorSay(\"[OUTDOOR] Signal locked! Weather cache unlocked.\");"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\bridge_gameplay.nut",
+      "bytes": 17982,
+      "sha256": "6692303AE770BDFF0D7A4028DCD92EC84317AA6E792DF8C401E17906574A40B1",
+      "used_for": "① 同构模板；bridge 四态灯色与 stateTag 日志",
+      "quotes": [
+        "L22: R698_HOLD_NEED <- 16.0;",
+        "L85-89: function R698_BridgeBeacon(r, g, b, stateTag) { ... printl(\"[R698][BRIDGE] beacon state=\" + stateTag ...); }",
+        "L307: R698_BridgeBeacon(64, 192, 255, \"IDLE\");",
+        "L355: R698_BridgeSay(\"[BRIDGE] Deck service gate armed! Hold the bridge deck for 16s for the emergency cache.\");",
+        "L435-436: R698_BridgeBeacon(64, 255, 200, \"DONE\"); R698_BridgeSay(\"[BRIDGE] Service gate released! Emergency cache unlocked.\");"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\vmf.mjs",
+      "bytes": 58749,
+      "sha256": "AC537ECD10D8C83B3E1AACD3DED574139D605200E18BAFBA601ABA1F37C853F4",
+      "used_for": "② VMF 写入格式（side material）",
+      "quotes": [
+        "L251: `\\t\\t\"material\" \"${material}\"`,"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+      "bytes": 206492,
+      "sha256": "8863760D06EC7F2DBEA0B942A3B4C534DB539A7BD5AA469F8A5CBAB87992AB33",
+      "used_for": "① 机关实体与信标 env_sprite 生成定义",
+      "quotes": [
+        "L2952-2955: doc.entity(\"point_servercommand\", { targetname: \"metro_mech_cmd\", ... });",
+        "L2958-2963: doc.entity(\"env_sprite\", { targetname: \"metro_mech_beacon\", model: \"sprites/light_glow03.vmt\", rendermode: \"5\", rendercolor: \"255 160 48 255\" ... });",
+        "L2993-2997: doc.entity(\"logic_script\", { targetname: \"metro_mech_script\", vscripts: \"metro_gameplay\" });"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\city_tower.mjs",
+      "bytes": 164467,
+      "sha256": "A4A83149BF290F56FBF582C203169D7669B616E73F1B4DCCDE6F757A101C4BDB",
+      "used_for": "② 缺材先例（mall_display_06）；霓虹 magenta 是颜色名",
+      "quotes": [
+        "L64: // 【R601-v2】实拍确认 mall_display_06 / 06b / 06c 全部在主 VPK 中材质缺失，渲染成纯白线框架；",
+        "L226-227: const TUBE = (c) => `coord2map/neon_tube_${c}`; const BAR = (c) => `coord2map/neon_bar_${c}`;",
+        "L266: hBar(\"magenta\", -250, CY0 - 20, 200, 250, CY0 - 10, 220);   // 雨棚正外沿"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\mechanisms.mjs",
+      "bytes": 33424,
+      "sha256": "12381282D2B388DB54445A7B212A393752E8147F58B070F6F56282C246468EBB",
+      "used_for": "① cruise/skyisle 同一 say+单信标模板",
+      "quotes": [
+        "L88-90: function R656_CruiseSay(text) { EntFire(\"cruise_mech_cmd\", \"Command\", \"say \" + text, 0, null); }",
+        "L134-136: function R656_CruiseBeacon(r, g, b) { ... R656_SetSpriteRGBA(\"cruise_mech_beacon\", r, g, b); }"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\vpk.mjs",
+      "bytes": 12962,
+      "sha256": "A03582BE48D37A48FF8EB2F0E6323278CCF8F3DAC60BDA753934CCA80957B866",
+      "used_for": "② 可复用 VPK 解析库",
+      "quotes": [
+        "L13-57: export function listVpk(dirVpkPath) { ... }",
+        "L155-208: export function openVpk(vpkPath) { ... 只读目录树 ... }",
+        "L216-274: export function readEntry(vpk, entry, onChunk) { ... crcOk ... }"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\find-materials.mjs",
+      "bytes": 1537,
+      "sha256": "C22162664A54E06F905AFCB0E3EE58D58AD130F45F928E1B2422A1E7004F7737",
+      "used_for": "② 现状：手工选材辅助非门禁",
+      "quotes": [
+        "L1-3: // tool/find-materials.mjs —— 从 L4D2 的 VPK 目录里列出真实存在的材质，供 --material-* 使用",
+        "L21: for (const probe of [\"dev/dev_measuregeneric01\", ... \"tools/toolsnodraw\" ...])"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\auto-material-scan.mjs",
+      "bytes": 9329,
+      "sha256": "B7E24DE0CAF7B03591C41FAC0437C49FA776E5469E83D1C09B6A80A6D607611B",
+      "used_for": "② 现状：扫描入库而非成品校验",
+      "quotes": [
+        "L1-6: // tool/auto-material-scan.mjs —— 第20批 P-11：自动素材发现 + 入库 ... 写 tool/lib/material-pools-auto.mjs",
+        "L76-77: for (const f of files) if (/\\.mdl$/i.test(f)) modelPaths.add(f);"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\r631_pack_final_campaigns.py",
+      "bytes": 34054,
+      "sha256": "BB427F229B2DE03CBAA97CE2DC300A400704A733D5A3B1B4C44F56C2C6A296C0",
+      "used_for": "② 已有打包期闭包校验与缺口（官方多 pak、side_materials、VMT 闭包、模型）",
+      "quotes": [
+        "L130-135: def side_materials(txt): 只提取 brush `side { ... }` 块里的 material，忽略实体键的 \"material\"。VMF 中 func_breakable 等实体也有 `\"material\" \"1\"` 键",
+        "L186-187: metro 列车在 left4dead2_dlc2、部分材质在 update；只看本体 pak01 会把官方 DLC 资源误报成缺失",
+        "L197: if len(index) < 5000: raise RuntimeError",
+        "L397: gen_root = REPO / \"tool\" / \"generated\"  # 【R628】仅作最后兜底，不能先于 repo/materials",
+        "L494: for ext in (\".mdl\", \".dx90.vtx\", \".vtx\", \".vvd\", \".phy\", \".ani\"):",
+        "L615-616: warnings_clean = (not conflicts and not missing_refs and not missing_materials and not missing_models)"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_maze_alone.py",
+      "bytes": 259363,
+      "sha256": "89882F2B86CE63A008B8E151585A946F1E883EFD4A9DBB68EF44E28485A4DA9A",
+      "used_for": "① HUD 文本实机踩坑记录（game_text / env_instructor_hint 不可用；say 可见）",
+      "quotes": [
+        "L2225: # 【11-20 修正 25 · HUD 文本的全部实测结论，别再试第二遍】",
+        "L2226-2227: ✗ game_text + logic_auto OnMapSpawn → Display：一条都不显示。（game_text 的 Display 只发给 activator，logic_auto 的 activator 不是玩家）",
+        "L2228-2229: ✗ game_text + trigger_multiple OnStartTouch → Display（activator 就是玩家本人）：console 探针确认触发体被踩到 4 次（四名幸存者各一次），屏上依然一个字都没有。",
+        "L2232-2233: ✗ env_instructor_hint + ShowHint：server.dll 里 hint_caption/hint_timeout/... 字段都在，实体也确实生成了，但 L4D2 没有对应的图标/提示资源，屏上同样什么都没有。",
+        "L2234: ✓ 聊天栏 say：一定可见（2560×1440 游戏内截图实测，左下角正常出字）。",
+        "L2235: # 所以目标提示统一走 point_servercommand 发 say，不再用 HUD 文本实体。"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\reports\\r706_video_watch_notes_p2.md",
+      "bytes": 12319,
+      "sha256": "193DB9FBDE1EF4418BE587850707503CA7B5FF01562B58BCCC205179F68FF5B2",
+      "used_for": "① R706 学习线摘要（与实机结论的冲突）",
+      "quotes": [
+        "L49: 1. **机关链定位/教学型提示首选 `env_instructor_hint`** ... L4D2 两个硬限制：`ShowHint` 默认仅 `!activator` 可见；同一时刻只能挂 1 个 hint。",
+        "L50: 2. **`game_text` 降级为备选**：VDC 明确标「Bug: Doesn't work in L4D2」，35 张官方 BSP 中 0 使用，必须实机验证后才可用。",
+        "L56: 下一轮做提示落地前，先跑一个只读实机探针验证 `env_instructor_hint` 中文 `#token` 与 `game_text` 是否渲染"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\_r706_study\\study.md",
+      "bytes": 31658,
+      "sha256": "B9E7B470E188E1294F455EAE390FDB9BEE04096096FF3BECBD5753510A209CEA",
+      "used_for": "① 我方 HUD 现状统计与官方 34 图统计方法",
+      "quotes": [
+        "L160-165: 我方 city/highrise/metro 三战役 game_text / instructor_hint / hudhint / point_message 全为 0",
+        "L171: 缺口：没有任何屏幕大字/图标字幕/按键提示；玩家只在聊天框看到一行英文",
+        "L51: 本机源码 drop 内 LINK_ENTITY_TO_CLASS(game_text, CGameText) 与客户端 CHudMessage 都在...必须实机探针确认客户端是否真的渲染"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\_r706_study\\tools\\evidence\\official_text_entities.json",
+      "bytes": 32769,
+      "sha256": "27C397714FB0E0845AB9D46EA856435D47E920396A818AED67FA499B70E4C70E",
+      "used_for": "① 官方 34 张 BSP 提示实体统计（本轮重新汇总）",
+      "quotes": [
+        "汇总(maps=34): env_instructor_hint=9, game_text=0, env_hudhint=0, point_message=0, info_game_event_proxy=166",
+        "env_instructor_hint 分布: c6m3_port.bsp=8 (targetname l4d1_temp_text*), c13m2_southpinestream.bsp=1 (targetname water_current)"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\_r724_study\\study.md",
+      "bytes": 25613,
+      "sha256": "9F8C5565F26E2C93E302CA9A2C6E931459A1E13CFCB2AA93387705921E74AAE4",
+      "used_for": "① 承接的 P0 缺口（建议 1/2、清单 #1/#6）",
+      "quotes": [
+        "L85-88: 建议 1（P0）守点必须给“可读进度”，不能只喊一句 16 s ... 在 ACTIVE 中每 4 s（或 1 s）用 say 报剩余秒，或把三段灯带切成 4 段",
+        "L91-94: 建议 2（P0）上线前先补“材质缺失→洋红/白线框”自动门禁 ... 生成后扫 VMF 所有 material/models 引用 → 与 pak01_dir.vpk 条目比对（复用 vpk.mjs listVpk）"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\reports\\r619_city_vpk_audit.md",
+      "bytes": 14698,
+      "sha256": "58A4FBA299A4F915259246EFB7B2B3BF6344BFB391F142AB52122EE5B509BFF9",
+      "used_for": "② 打包期闭包校验踩坑与真实错模型路径",
+      "quotes": [
+        "L31: 打包过程中已修复的实际缺陷：`env_sprite` 的 \"model\" \"sprites/glow01.vmt\" 被错误拼成 `.vmt.vmt`；夜空盒 VMT 无引号键（sky_city_night2_hdr*）未计入官方天空贴图依赖",
+        "L92-97: EXTERNAL_REFS_COMPLETE=False ... models/props_de_prodigy/wood_pallet_01.mdl (22/22/22) -> 官方实际路径 models/props/de_prodigy/wood_pallet_01.mdl",
+        "L68: CUSTOM_MATERIAL_REFS=52 ... OFFICIAL_VMT_REFS=13 ... VMT_CLOSURE vtms=59 vtfs=71 ... missing_deps=0"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\reports\\r601_r603_city_final.md",
+      "bytes": 12821,
+      "sha256": "478FAD9A2616A7BBFF75170499A4A60C8F6B2813B16B6EE7C24E8E9CBFD3C653",
+      "used_for": "② 白线框返工记录",
+      "quotes": [
+        "L33: F8 观景层：`mall_display_06*` / `furnituretable001a` 白线框模型全部替换为已实拍验证的 `mall_bench` / `mall_big_plant01` / ...",
+        "L85: 通过项：无黑屏、无白线框 ... F8 无白线框"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\_r712_work\\out_r712\\city\\city_c1.vmf",
+      "bytes": 11435233,
+      "sha256": "21DFB6CECC711F340E4FE5923CBB75DFC74D2573251F0FD5774E953944A76047",
+      "used_for": "② 样板 VMF 引用形态统计（只读）",
+      "quotes": [
+        "\"material\" 命中 37376 次 / 去重 59 个（coord2map 自定义 51）；含 uppercase: TOOLS/TOOLSNODRAW, Tools/toolsskybox, TOOLS/TOOLSTRIGGER",
+        "\"model\" 命中 1032 次 / 去重 132 个（131 个 models/*.mdl + 1 个 sprites/light_glow03.vmt）",
+        "infodecal=41（texture 如 decals/blood1, decals/coord2map_tower_emblem, decals/dirt/dirt1）；info_overlay=2；skyname=sky_city_night2_hdr",
+        "实体类计数：prop_static=850, func_detail=451, prop_physics=169, env_cubemap=16, func_button=14, env_soundscape=9, env_sprite=9, func_door=8"
+      ]
+    },
+    {
+      "path": "D:\\L4D2_Work\\repo\\materials\\coord2map\\neon_tube_magenta.vmt",
+      "bytes": 194,
+      "sha256": "E43206454035215C20397E7042B44468D8E6928A648443DC4A1DA42BE6821204",
+      "used_for": "② 证明 magenta 是真实存在的自定义霓虹材质，不是缺材质",
+      "quotes": [
+        "文件存在（194 B）；repo/materials/coord2map 共 133 个 .vmt；neon_bar_magenta.vmt 亦存在"
+      ]
+    }
+  ],
+  "runtime_observations": [
+    "GAME 目录存在 5 个 pak01_dir.vpk：left4dead2 3,798,698 B; left4dead2_dlc1 107,444 B; left4dead2_dlc2 427,141 B; left4dead2_dlc3 567,741 B; update 859,687 B（本轮只读列举）",
+    "天空盒 6 面 VMT 实测位于 D:\\L4D2_Work\\_r712_work\\out_r712\\city\\city_c1.assets\\materials\\skybox\\sky_city_night2_hdr{bk,dn,ft,lf,rt,up}.vmt（键为无引号写法，含 $basetexture \"skybox/sky_l4d_night02_hdrbk\"）",
+    "repo/materials 共 158 个 .vmt，子目录：coord2map / decals / models / vgui"
+  ],
+  "confidence": {
+    "overall": "8/10",
+    "item1_scheme_choice": "8.5/10",
+    "item1_code_inventory": "9/10",
+    "item2_status_and_evidence": "9/10",
+    "item2_spec_design": "8/10",
+    "item2_fp_fn_lists": "8/10",
+    "unverified": [
+      "say 聊天单条字符上限(~255)与频率节流：未实机验证（信心 7/10）",
+      "point_worldtext 属 L4D2 无此实体：推断（仓库/官方/实体表均 0 命中，未在 server.dll 实测，信心 7/10）",
+      "VScript SetModel/运行时拼接材质名：未穷尽检索，列为门禁盲区"
+    ]
+  }
+}
