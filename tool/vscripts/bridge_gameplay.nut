@@ -4,6 +4,7 @@
 //         每次换色额外打印 [R698][BRIDGE] beacon state=<IDLE|ACTIVE|RESET|DONE> packed=<int32> 供实机逐态断言。
 // bridge c1/c2/c3 三张图逐字节共用本脚本；守点中心坐标在运行时从 VMF 的
 // bridge_mech_zone 点实体读取，不写死关卡名与坐标。
+// 【R719】新增守点安全闸：按运行时锚点匹配 bridge c1/c2/c3 的 0x40 盒表，全员离开后再放波。
 // 机制链：玩家踏入守点区 -> 警报/震屏/提示 -> 16 秒守点，
 //         第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 4 件套补给。
 // 防软锁：全员连续离开 6 秒复位回待机（8 秒冷却后可无限重试）；补给只发一次；
@@ -150,6 +151,96 @@ function R698_CountInfected()
 	return n;
 }
 
+
+// 【R719 通用 0x40 安全闸】官方 ForcePanicEvent 在任意存活幸存者处于 SPAWN_FINALE(0x40) 区时会走空
+// battlefield 刷怪集，导致 Empty spawn area set 刷屏、pending 不清并整回合停刷。这里复用 R718
+// 已验证的轴对齐盒点检（x/y 闭区间，z 下容差 24、上容差 72，覆盖台阶/跳跃与玩家原点偏移），
+// 仅在持有 0x40 盒表的地图上启用；c1/c2 等无 0x40 图直接放行（trigger_finale 开关或空表）。
+R719_Z_TOL_DOWN <- 24.0;
+R719_Z_TOL_UP <- 72.0;
+R719_WAVE_GAP <- 3.05;       // 官方 StartPanicEvent 3.0s 节流 + 0.05s 余量
+R719_SAFE_SETTLE <- 0.5;     // 全员离开 0x40 后需连续安全 0.5s 再放波，等引擎 lastKnownArea 刷新，防传送/切区同帧误判
+R719_SAFE_SINCE <- -1.0;     // 当前连续安全的起始时刻（-1=不满足）
+R719_LAST_WAVE_AT <- -100.0; // 上一波真正送入导演的时刻（OnPostSpawn 重置）
+R719_GUARD_TABLES <- [
+    [5100.0, 224.0, 0.0, [
+        [8175.0, 8625.0, 25.0, 500.0, 0.031, 0.031]
+], "bridge_c1"],
+    [4920.0, 224.0, 0.0, [
+        [8900.0, 9125.0, 50.0, 300.0, 0.031, 0.031],
+        [9175.0, 9200.0, 100.0, 225.0, 0.031, 0.031]
+], "bridge_c2"],
+    [5700.0, 224.0, 0.0, [
+        [8800.0, 9125.0, 125.0, 475.0, 0.031, 0.031],
+        [9025.0, 9125.0, 25.0, 125.0, 0.031, 0.031],
+        [9175.0, 9200.0, 100.0, 225.0, 0.031, 0.031]
+], "bridge_c3"]
+];
+
+R719_GUARD_BOXES <- [];
+
+// 【R719】按守点锚点中心（运行时由 *_mech_zone 读取）选择当前地图的 0x40 盒表。
+// 不依赖关卡名接口：每张图的守点锚点坐标唯一，容差 2u 吸收 VMF/运行时浮点舍入；
+// 若未来地图挪动锚点导致无表匹配，则记录 NO_TABLE 并退化为旧行为（不压制波次），避免误伤新图。
+function R719_SelectGuardTable()
+{
+	local n = R719_GUARD_TABLES.len();
+	for (local i = 0; i < n; i++)
+	{
+		local r = R719_GUARD_TABLES[i];
+		local dx = R698_BX - r[0];
+		local dy = R698_BY - r[1];
+		local dz = R698_FLOOR_Z - r[2];
+		if (dx > -2.0 && dx < 2.0 && dy > -2.0 && dy < 2.0 && dz > -2.0 && dz < 2.0)
+		{
+			R719_GUARD_BOXES = r[3];
+			printl("[R719][GUARD] selected=" + r[4].tostring() + " boxes=" + R719_GUARD_BOXES.len().tostring());
+			return;
+		}
+	}
+	R719_GUARD_BOXES = [];
+	printl("[R719][GUARD] selected=NO_TABLE bx=" + R698_BX.tostring() + " by=" + R698_BY.tostring() + " floor_z=" + R698_FLOOR_Z.tostring());
+}
+
+// 玩家原点是否落入任一 0x40 覆盖盒
+function R719_PointInDangerBox(o)
+{
+	local n = R719_GUARD_BOXES.len();
+	for (local i = 0; i < n; i++)
+	{
+		local b = R719_GUARD_BOXES[i];
+		if (o.x >= b[0] && o.x <= b[1] && o.y >= b[2] && o.y <= b[3]
+			&& o.z >= b[4] - R719_Z_TOL_DOWN && o.z <= b[5] + R719_Z_TOL_UP)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// 全员（仅存活幸存者 team=2，排除共用 player 类名的特感）是否都在 0x40 危险区之外
+function R719_AllSurvivorsOutsideDanger()
+{
+	if (R719_GUARD_BOXES.len() == 0) return true;
+	local p = null;
+	while ((p = Entities.FindByClassname(p, "player")) != null)
+	{
+		local hp = 100;
+		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+		if (hp <= 0) continue;
+		local team = 2;
+		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+		if (team != 2) continue;
+		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
+		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
+		local isSurv = true;
+		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
+		if (!isSurv) continue;
+		if (R719_PointInDangerBox(p.GetOrigin())) return false;
+	}
+	return true;
+}
+
 // 引擎回调必须写成可变参数（零参会报参数个数错误）
 function OnPostSpawn(...)
 {
@@ -167,8 +258,10 @@ function OnPostSpawn(...)
 	R698_RESET_COUNT = 0;
 	R698_BASE_REWARD = 0;
 	R698_WAIT_START = -1.0;
+	R719_LAST_WAVE_AT = -100.0;
+	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R698_BridgeThink");
-	printl("[R698][BRIDGE] script_loaded");
+	printl("[R698][BRIDGE] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
 	printl("[R698][BRIDGE] theme=bridge_gate beacon_idle=64,192,255 beacon_active=255,48,32 beacon_done=64,255,200 alarm=klaxon1 bell=hydraulic_1");
 }
 
@@ -197,11 +290,12 @@ function R698_BridgeThink(...)
 		R698_BX = zo.x;
 		R698_BY = zo.y;
 		R698_FLOOR_Z = zo.z - 36.0;
+		R719_SelectGuardTable();
 		R698_READY = true;
 		R698_LAST = now;
 		R698_BASE_REWARD = R698_CountReward();
 		R698_BridgeBeacon(64, 192, 255, "IDLE");   // R699 待机冰青蓝（桥面检修冷色主题，packed=-16320）
-		printl("[R698][BRIDGE] state=IDLE ready=1 center=" + R698_BX.tostring() + "," + R698_BY.tostring() + "," + R698_FLOOR_Z.tostring() + " hold=" + R698_HOLD_NEED.tostring() + " base_reward=" + R698_BASE_REWARD.tostring());
+		printl("[R698][BRIDGE] state=IDLE ready=1 center=" + R698_BX.tostring() + "," + R698_BY.tostring() + "," + R698_FLOOR_Z.tostring() + " hold=" + R698_HOLD_NEED.tostring() + " base_reward=" + R698_BASE_REWARD.tostring() + " guard_boxes=" + R719_GUARD_BOXES.len().tostring());
 		return 0.2;
 	}
 	local dt = now - R698_LAST;
@@ -279,35 +373,58 @@ function R698_BridgeThink(...)
 		}
 	}
 
-	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入，必定放行）
-	if (R698_WAVES < 1 && R698_HOLD >= 1.0)
+	// 【R719 安全闸】第 1 秒与第 8 秒两波 ForcePanicEvent：仅当全员都不在 0x40 危险区时放行；
+	// 两波之间至少隔 R719_WAVE_GAP（3.05s），同一 tick 用 else-if 只发一波，避免导演节流吞第 2 波。
+	local r719SafeNow = R719_AllSurvivorsOutsideDanger();
+	if (r719SafeNow)
 	{
-		R698_WAVES = 1;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		R698_WAVE1_CHECK = now + 6.0;
-		R698_BridgeSay("[BRIDGE] Horde on the bridge! Stay inside the service gate zone.");
-		printl("[R698][BRIDGE] wave=1 fired hold=" + R698_HOLD.tostring());
+		if (R719_SAFE_SINCE < 0.0) R719_SAFE_SINCE = now;
 	}
-	if (R698_WAVES < 2 && R698_HOLD >= 8.0)
+	else
 	{
-		R698_WAVES = 2;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		EntFire("bridge_mech_shake", "StartShake", "", 0, null);
-		R698_WAVE2_CHECK = now + 6.0;
-		printl("[R698][BRIDGE] wave=2 fired hold=" + R698_HOLD.tostring());
+		R719_SAFE_SINCE = -1.0;
+	}
+	local r719Settled = r719SafeNow && R719_SAFE_SINCE >= 0.0 && (now - R719_SAFE_SINCE) >= R719_SAFE_SETTLE;
+	local r719GapOk = (now - R719_LAST_WAVE_AT) >= R719_WAVE_GAP;
+	if (r719Settled && r719GapOk)
+	{
+		if (R698_WAVES < 1 && R698_HOLD >= 1.0)
+		{
+			R698_WAVES = 1;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			R698_WAVE1_CHECK = now + 6.0;
+			R698_BridgeSay("[BRIDGE] Horde on the bridge! Stay inside the service gate zone.");
+			printl("[R698][BRIDGE] wave=1 fired hold=" + R698_HOLD.tostring());
+		}
+		else if (R698_WAVES < 2 && R698_HOLD >= 8.0)
+		{
+			R698_WAVES = 2;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			EntFire("bridge_mech_shake", "StartShake", "", 0, null);
+			R698_WAVE2_CHECK = now + 6.0;
+			printl("[R698][BRIDGE] wave=2 fired hold=" + R698_HOLD.tostring());
+		}
 	}
 
-	// 守满 16 秒：一次 ForceSpawn 投放 4 件套补给；状态置 DONE 后永久不再触发
+	// 守满 16 秒：一次 ForceSpawn 投放 4 件套补给；状态置 DONE 后永久不再触发。
+	// 【R719】若第 1 波刚在 16 秒前 3.05 秒内补发，最多再等 R719_WAVE_GAP 把第 2 波按节流间隔真实送出；
+	// 若队友始终留在 0x40 危险区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。
 	if (R698_HOLD >= R698_HOLD_NEED)
 	{
-		R698_STATE = "DONE";
-		R698_OUTSIDE_SINCE = -1.0;
-		EntFire("bridge_mech_maker", "ForceSpawn", "", 0, null);
-		EntFire("bridge_mech_bell", "PlaySound", "", 0, null);
-		R698_BridgeBeacon(64, 255, 200, "DONE");   // R699 完成青绿（区别于 city 完成绿 96,255,120）
-		R698_BridgeSay("[BRIDGE] Service gate released! Emergency cache unlocked.");
-		R698_VERIFY_AT = now + 0.8;
-		printl("[R698][BRIDGE] state=DONE hold=" + R698_HOLD.tostring() + " waves=" + R698_WAVES.tostring());
+		local r719WaitWave2 = (R698_WAVES == 1 && (now - R719_LAST_WAVE_AT) < R719_WAVE_GAP && R698_HOLD < R698_HOLD_NEED + R719_WAVE_GAP);
+		if (!r719WaitWave2)
+		{
+			R698_STATE = "DONE";
+			R698_OUTSIDE_SINCE = -1.0;
+			EntFire("bridge_mech_maker", "ForceSpawn", "", 0, null);
+			EntFire("bridge_mech_bell", "PlaySound", "", 0, null);
+			R698_BridgeBeacon(64, 255, 200, "DONE");   // R699 完成青绿（区别于 city 完成绿 96,255,120）
+			R698_BridgeSay("[BRIDGE] Service gate released! Emergency cache unlocked.");
+			R698_VERIFY_AT = now + 0.8;
+			printl("[R698][BRIDGE] state=DONE hold=" + R698_HOLD.tostring() + " waves=" + R698_WAVES.tostring());
+		}
 	}
 	return 0.15;
 }

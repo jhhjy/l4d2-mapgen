@@ -727,7 +727,10 @@ class Builder:
     # ---------- 玩法实体 ----------
     def spawn_and_ammo(self, x, z, y=DECK_W // 2):
         self.vmf.create_ent("info_player_start", origin=f"{x} {y} {z + 40}", angles="0 0 0")
-        self.vmf.create_ent("info_director", origin=f"{x} {y} {z + 64}")
+        # 【R719 普查修正】R698/R699 守点波次用 EntFire("director","ForcePanicEvent") 触发病潮；
+        # 原 VMF 的 info_director 漏写 targetname="director"，导致输入找不到目标、两波尸潮空放。
+        # 这里补齐目标名，与 city/metro/outdoor/cruise 生成器保持一致；几何/NAV 不受影响。
+        self.vmf.create_ent("info_director", targetname="director", origin=f"{x} {y} {z + 64}")
         # 起始武器与补给：贴墙角放，不放在通道正中（L08）
         # 【R655 实拍二次回修】weapon_*_spawn 即使带 Must Exist，在无人靠近的开图阶段仍被导演延迟
         # 不落地（实拍 gun 位为空）；改用迷宫已验证方案：真实武器实体 + point_template + env_entity_maker

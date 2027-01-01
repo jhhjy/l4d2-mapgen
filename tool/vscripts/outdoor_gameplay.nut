@@ -1,6 +1,7 @@
 // outdoor_gameplay.nut —— R697 户外双战役机关层：路线中段「野地应急气象站」守点
 // island / wheat 两个战役共 6 张图逐字节共用本脚本；中心坐标运行时从
-// VMF 的 outdoor_mech_zone 点实体读取，不依赖关卡名，也不写死任何地图坐标。
+// VMF 的 outdoor_mech_zone 点实体读取，不依赖关卡名。
+// 【R719】新增守点安全闸：按运行时锚点匹配 island/wheat 六图的 0x40 盒表，全员离开后再放波。
 // 机制链：玩家踏入气象站守点区 -> 报警/震屏/提示 -> 16 秒守点，
 //         第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 4 件套补给箱。
 // 防软锁：全员连续离开 6 秒复位回待机（8 秒冷却后可无限重试）；补给只发一次；
@@ -142,6 +143,107 @@ function R697_CountInfected()
 	return n;
 }
 
+
+// 【R719 通用 0x40 安全闸】官方 ForcePanicEvent 在任意存活幸存者处于 SPAWN_FINALE(0x40) 区时会走空
+// battlefield 刷怪集，导致 Empty spawn area set 刷屏、pending 不清并整回合停刷。这里复用 R718
+// 已验证的轴对齐盒点检（x/y 闭区间，z 下容差 24、上容差 72，覆盖台阶/跳跃与玩家原点偏移），
+// 仅在持有 0x40 盒表的地图上启用；c1/c2 等无 0x40 图直接放行（trigger_finale 开关或空表）。
+R719_Z_TOL_DOWN <- 24.0;
+R719_Z_TOL_UP <- 72.0;
+R719_WAVE_GAP <- 3.05;       // 官方 StartPanicEvent 3.0s 节流 + 0.05s 余量
+R719_SAFE_SETTLE <- 0.5;     // 全员离开 0x40 后需连续安全 0.5s 再放波，等引擎 lastKnownArea 刷新，防传送/切区同帧误判
+R719_SAFE_SINCE <- -1.0;     // 当前连续安全的起始时刻（-1=不满足）
+R719_LAST_WAVE_AT <- -100.0; // 上一波真正送入导演的时刻（OnPostSpawn 重置）
+R719_GUARD_TABLES <- [
+    [2.8, -45.6, 736.1, [
+        [2225.0, 2350.0, 1625.0, 1750.0, 528.031, 578.829]
+], "island_c1"],
+    [-406.4, 1489.3, 701.8, [
+        [-3050.0, -3025.0, -225.0, -150.0, 676.031, 677.661],
+        [-3050.0, -2975.0, -150.0, -50.0, 676.031, 677.661],
+        [-3150.0, -3100.0, -125.0, -25.0, 676.322, 697.173]
+], "island_c2"],
+    [-334.1, 1611.9, 664.5, [
+        [-4025.0, -3925.0, 75.0, 125.0, 1177.031, 1177.031],
+        [-4000.0, -3925.0, 50.0, 75.0, 1177.031, 1177.031]
+], "island_c3"],
+    [236.7, -535.5, 375.9, [
+        [3300.0, 3525.0, 250.0, 550.0, 544.274, 606.176],
+        [3275.0, 3375.0, 125.0, 225.0, 556.031, 556.036]
+], "wheat_c1"],
+    [-305.1, 1161.5, 310.6, [
+        [2875.0, 3175.0, 2700.0, 3025.0, 487.031, 489.465]
+], "wheat_c2"],
+    [373.1, 622.2, 333.5, [
+        [3250.0, 3525.0, -225.0, -125.0, 508.031, 509.725],
+        [3250.0, 3600.0, -125.0, 50.0, 508.031, 509.725]
+], "wheat_c3"]
+];
+
+R719_GUARD_BOXES <- [];
+
+// 【R719】按守点锚点中心（运行时由 *_mech_zone 读取）选择当前地图的 0x40 盒表。
+// 不依赖关卡名接口：每张图的守点锚点坐标唯一，容差 2u 吸收 VMF/运行时浮点舍入；
+// 若未来地图挪动锚点导致无表匹配，则记录 NO_TABLE 并退化为旧行为（不压制波次），避免误伤新图。
+function R719_SelectGuardTable()
+{
+	local n = R719_GUARD_TABLES.len();
+	for (local i = 0; i < n; i++)
+	{
+		local r = R719_GUARD_TABLES[i];
+		local dx = R697_BX - r[0];
+		local dy = R697_BY - r[1];
+		local dz = R697_FLOOR_Z - r[2];
+		if (dx > -2.0 && dx < 2.0 && dy > -2.0 && dy < 2.0 && dz > -2.0 && dz < 2.0)
+		{
+			R719_GUARD_BOXES = r[3];
+			printl("[R719][GUARD] selected=" + r[4].tostring() + " boxes=" + R719_GUARD_BOXES.len().tostring());
+			return;
+		}
+	}
+	R719_GUARD_BOXES = [];
+	printl("[R719][GUARD] selected=NO_TABLE bx=" + R697_BX.tostring() + " by=" + R697_BY.tostring() + " floor_z=" + R697_FLOOR_Z.tostring());
+}
+
+// 玩家原点是否落入任一 0x40 覆盖盒
+function R719_PointInDangerBox(o)
+{
+	local n = R719_GUARD_BOXES.len();
+	for (local i = 0; i < n; i++)
+	{
+		local b = R719_GUARD_BOXES[i];
+		if (o.x >= b[0] && o.x <= b[1] && o.y >= b[2] && o.y <= b[3]
+			&& o.z >= b[4] - R719_Z_TOL_DOWN && o.z <= b[5] + R719_Z_TOL_UP)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// 全员（仅存活幸存者 team=2，排除共用 player 类名的特感）是否都在 0x40 危险区之外
+function R719_AllSurvivorsOutsideDanger()
+{
+	if (R719_GUARD_BOXES.len() == 0) return true;
+	local p = null;
+	while ((p = Entities.FindByClassname(p, "player")) != null)
+	{
+		local hp = 100;
+		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+		if (hp <= 0) continue;
+		local team = 2;
+		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+		if (team != 2) continue;
+		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
+		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
+		local isSurv = true;
+		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
+		if (!isSurv) continue;
+		if (R719_PointInDangerBox(p.GetOrigin())) return false;
+	}
+	return true;
+}
+
 // 引擎回调必须写成可变参数（零参会报参数个数错误）
 function OnPostSpawn(...)
 {
@@ -159,8 +261,10 @@ function OnPostSpawn(...)
 	R697_RESET_COUNT = 0;
 	R697_BASE_REWARD = 0;
 	R697_WAIT_START = -1.0;
+	R719_LAST_WAVE_AT = -100.0;
+	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R697_OutdoorThink");
-	printl("[R697][OUTDOOR] script_loaded");
+	printl("[R697][OUTDOOR] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -188,11 +292,12 @@ function R697_OutdoorThink(...)
 		R697_BX = zo.x;
 		R697_BY = zo.y;
 		R697_FLOOR_Z = zo.z - 36.0;
+		R719_SelectGuardTable();
 		R697_READY = true;
 		R697_LAST = now;
 		R697_BASE_REWARD = R697_CountReward();
 		R697_OutdoorBeacon(255, 160, 48);   // 待机琥珀色
-		printl("[R697][OUTDOOR] state=IDLE ready=1 center=" + R697_BX.tostring() + "," + R697_BY.tostring() + "," + R697_FLOOR_Z.tostring() + " hold=" + R697_HOLD_NEED.tostring() + " base_reward=" + R697_BASE_REWARD.tostring());
+		printl("[R697][OUTDOOR] state=IDLE ready=1 center=" + R697_BX.tostring() + "," + R697_BY.tostring() + "," + R697_FLOOR_Z.tostring() + " hold=" + R697_HOLD_NEED.tostring() + " base_reward=" + R697_BASE_REWARD.tostring() + " guard_boxes=" + R719_GUARD_BOXES.len().tostring());
 		return 0.2;
 	}
 	local dt = now - R697_LAST;
@@ -270,35 +375,58 @@ function R697_OutdoorThink(...)
 		}
 	}
 
-	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入，必定放行）
-	if (R697_WAVES < 1 && R697_HOLD >= 1.0)
+	// 【R719 安全闸】第 1 秒与第 8 秒两波 ForcePanicEvent：仅当全员都不在 0x40 危险区时放行；
+	// 两波之间至少隔 R719_WAVE_GAP（3.05s），同一 tick 用 else-if 只发一波，避免导演节流吞第 2 波。
+	local r719SafeNow = R719_AllSurvivorsOutsideDanger();
+	if (r719SafeNow)
 	{
-		R697_WAVES = 1;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		R697_WAVE1_CHECK = now + 6.0;
-		R697_OutdoorSay("[OUTDOOR] Wave incoming! Stay in the station zone.");
-		printl("[R697][OUTDOOR] wave=1 fired hold=" + R697_HOLD.tostring());
+		if (R719_SAFE_SINCE < 0.0) R719_SAFE_SINCE = now;
 	}
-	if (R697_WAVES < 2 && R697_HOLD >= 8.0)
+	else
 	{
-		R697_WAVES = 2;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		EntFire("outdoor_mech_shake", "StartShake", "", 0, null);
-		R697_WAVE2_CHECK = now + 6.0;
-		printl("[R697][OUTDOOR] wave=2 fired hold=" + R697_HOLD.tostring());
+		R719_SAFE_SINCE = -1.0;
+	}
+	local r719Settled = r719SafeNow && R719_SAFE_SINCE >= 0.0 && (now - R719_SAFE_SINCE) >= R719_SAFE_SETTLE;
+	local r719GapOk = (now - R719_LAST_WAVE_AT) >= R719_WAVE_GAP;
+	if (r719Settled && r719GapOk)
+	{
+		if (R697_WAVES < 1 && R697_HOLD >= 1.0)
+		{
+			R697_WAVES = 1;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			R697_WAVE1_CHECK = now + 6.0;
+			R697_OutdoorSay("[OUTDOOR] Wave incoming! Stay in the station zone.");
+			printl("[R697][OUTDOOR] wave=1 fired hold=" + R697_HOLD.tostring());
+		}
+		else if (R697_WAVES < 2 && R697_HOLD >= 8.0)
+		{
+			R697_WAVES = 2;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			EntFire("outdoor_mech_shake", "StartShake", "", 0, null);
+			R697_WAVE2_CHECK = now + 6.0;
+			printl("[R697][OUTDOOR] wave=2 fired hold=" + R697_HOLD.tostring());
+		}
 	}
 
-	// 守满 16 秒：一次 ForceSpawn 投放补给箱；状态置 DONE 后永久不再触发
+	// 守满 16 秒：一次 ForceSpawn 投放补给箱；状态置 DONE 后永久不再触发。
+	// 【R719】若第 1 波刚在 16 秒前 3.05 秒内补发，最多再等 R719_WAVE_GAP 把第 2 波按节流间隔真实送出；
+	// 若队友始终留在 0x40 危险区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。
 	if (R697_HOLD >= R697_HOLD_NEED)
 	{
-		R697_STATE = "DONE";
-		R697_OUTSIDE_SINCE = -1.0;
-		EntFire("outdoor_mech_maker", "ForceSpawn", "", 0, null);
-		EntFire("outdoor_mech_bell", "PlaySound", "", 0, null);
-		R697_OutdoorBeacon(96, 255, 120);
-		R697_OutdoorSay("[OUTDOOR] Signal locked! Weather cache unlocked.");
-		R697_VERIFY_AT = now + 0.8;
-		printl("[R697][OUTDOOR] state=DONE hold=" + R697_HOLD.tostring() + " waves=" + R697_WAVES.tostring());
+		local r719WaitWave2 = (R697_WAVES == 1 && (now - R719_LAST_WAVE_AT) < R719_WAVE_GAP && R697_HOLD < R697_HOLD_NEED + R719_WAVE_GAP);
+		if (!r719WaitWave2)
+		{
+			R697_STATE = "DONE";
+			R697_OUTSIDE_SINCE = -1.0;
+			EntFire("outdoor_mech_maker", "ForceSpawn", "", 0, null);
+			EntFire("outdoor_mech_bell", "PlaySound", "", 0, null);
+			R697_OutdoorBeacon(96, 255, 120);
+			R697_OutdoorSay("[OUTDOOR] Signal locked! Weather cache unlocked.");
+			R697_VERIFY_AT = now + 0.8;
+			printl("[R697][OUTDOOR] state=DONE hold=" + R697_HOLD.tostring() + " waves=" + R697_WAVES.tostring());
+		}
 	}
 	return 0.15;
 }

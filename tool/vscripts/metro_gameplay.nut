@@ -1,5 +1,6 @@
 // metro_gameplay.nut —— R661 地铁机关层：枢纽 B2「应急供电闸」守点
 // 三关共用逐字节同一份脚本；坐标从 VMF 的 metro_mech_zone 实体读取，不依赖关卡名。
+// 【R719】新增守点安全闸：带 metro_c3 的 0x40 静态盒表，并用 trigger_finale 存在性旁路 c1/c2。
 // 机制链：玩家踏入 B2 供电闸区 -> 警铃/震屏/提示 -> 16 秒守点 + 第 1/8 秒两波 ForcePanicEvent
 //         -> 守满后 ForceSpawn 奖励箱（步枪+弹药+急救包+燃烧瓶，仅发一次）。
 // 防软锁：离开供电区连续 6 秒自动复位回待机（8 秒冷却后可无限重试）；
@@ -132,6 +133,128 @@ function R661_CountInfected()
 	return n;
 }
 
+
+// 【R719 通用 0x40 安全闸】官方 ForcePanicEvent 在任意存活幸存者处于 SPAWN_FINALE(0x40) 区时会走空
+// battlefield 刷怪集，导致 Empty spawn area set 刷屏、pending 不清并整回合停刷。这里复用 R718
+// 已验证的轴对齐盒点检（x/y 闭区间，z 下容差 24、上容差 72，覆盖台阶/跳跃与玩家原点偏移），
+// 仅在持有 0x40 盒表的地图上启用；c1/c2 等无 0x40 图直接放行（trigger_finale 开关或空表）。
+R719_Z_TOL_DOWN <- 24.0;
+R719_Z_TOL_UP <- 72.0;
+R719_WAVE_GAP <- 3.05;       // 官方 StartPanicEvent 3.0s 节流 + 0.05s 余量
+R719_SAFE_SETTLE <- 0.5;     // 全员离开 0x40 后需连续安全 0.5s 再放波，等引擎 lastKnownArea 刷新，防传送/切区同帧误判
+R719_SAFE_SINCE <- -1.0;     // 当前连续安全的起始时刻（-1=不满足）
+R719_LAST_WAVE_AT <- -100.0; // 上一波真正送入导演的时刻（OnPostSpawn 重置）
+R719_GUARD_BOXES <- [
+    [3500.0, 4350.0, 2875.0, 2950.0, -767.969, -745.969],
+    [3500.0, 4625.0, 2850.0, 2875.0, -767.969, -745.969],
+    [3850.0, 4050.0, 2225.0, 2300.0, -767.969, -745.969],
+    [3875.0, 4025.0, 2300.0, 2375.0, -767.969, -745.969],
+    [3875.0, 4050.0, 1900.0, 2225.0, -767.969, -745.969],
+    [4375.0, 4600.0, 2900.0, 2925.0, -767.969, -745.969],
+    [4375.0, 4625.0, 2875.0, 2900.0, -767.969, -745.969],
+    [4525.0, 4575.0, 2800.0, 2850.0, -767.969, -745.969],
+    [4550.0, 4575.0, 2925.0, 2950.0, -767.969, -745.969],
+    [4775.0, 4975.0, 2850.0, 2950.0, -767.969, -745.969],
+    [4600.0, 4775.0, 2900.0, 2925.0, -765.969, -763.969],
+    [4625.0, 4775.0, 2850.0, 2900.0, -765.969, -763.969],
+    [4350.0, 4375.0, 2875.0, 2925.0, -763.969, -763.969],
+    [4525.0, 4575.0, 2775.0, 2800.0, -756.969, -734.969],
+    [4550.0, 4575.0, 2725.0, 2775.0, -756.969, -734.969],
+    [4400.0, 4725.0, 2975.0, 3300.0, -747.969, -747.969],
+    [4550.0, 4575.0, 2950.0, 2975.0, -747.969, -747.969],
+    [3875.0, 4025.0, 2375.0, 2425.0, -745.969, -723.969],
+    [3925.0, 4025.0, 2425.0, 2450.0, -745.969, -723.969],
+    [4025.0, 4050.0, 2425.0, 2450.0, -734.969, -723.969],
+    [4500.0, 4600.0, 2675.0, 2725.0, -734.969, -723.969],
+    [3500.0, 3675.0, 3275.0, 3325.0, -723.969, -717.969],
+    [3500.0, 4050.0, 3125.0, 3275.0, -723.969, -717.969],
+    [3600.0, 3675.0, 2475.0, 2525.0, -723.969, -717.969],
+    [3600.0, 4050.0, 2525.0, 2750.0, -723.969, -717.969],
+    [3600.0, 4050.0, 3050.0, 3125.0, -723.969, -717.969],
+    [3625.0, 4350.0, 3000.0, 3025.0, -723.969, -717.969],
+    [3650.0, 3850.0, 2325.0, 2475.0, -723.969, -717.969],
+    [3650.0, 3850.0, 3325.0, 3350.0, -723.969, -717.969],
+    [3650.0, 4800.0, 3450.0, 3475.0, -723.969, -717.969],
+    [3725.0, 3850.0, 2475.0, 2525.0, -723.969, -717.969],
+    [3725.0, 3850.0, 3275.0, 3325.0, -723.969, -717.969],
+    [3825.0, 3850.0, 3350.0, 3375.0, -723.969, -717.969],
+    [3825.0, 4050.0, 3375.0, 3425.0, -723.969, -717.969],
+    [3825.0, 4675.0, 3425.0, 3450.0, -723.969, -717.969],
+    [3900.0, 4000.0, 2750.0, 2775.0, -723.969, -717.969],
+    [3900.0, 4000.0, 3025.0, 3050.0, -723.969, -717.969],
+    [3900.0, 4050.0, 2500.0, 2525.0, -723.969, -717.969],
+    [3900.0, 4050.0, 3350.0, 3375.0, -723.969, -717.969],
+    [3925.0, 3975.0, 2775.0, 2825.0, -723.969, -717.969],
+    [3925.0, 4050.0, 2450.0, 2475.0, -723.969, -717.969],
+    [3925.0, 4050.0, 3275.0, 3350.0, -723.969, -717.969],
+    [3925.0, 4300.0, 2475.0, 2500.0, -723.969, -717.969],
+    [4050.0, 4825.0, 2325.0, 2375.0, -723.969, -717.969],
+    [4100.0, 4300.0, 2450.0, 2475.0, -723.969, -717.969],
+    [4100.0, 4325.0, 2425.0, 2450.0, -723.969, -717.969],
+    [4100.0, 4325.0, 2500.0, 2525.0, -723.969, -717.969],
+    [4100.0, 4350.0, 3050.0, 3350.0, -723.969, -717.969],
+    [4100.0, 4425.0, 2725.0, 2750.0, -723.969, -717.969],
+    [4100.0, 4500.0, 2675.0, 2725.0, -723.969, -717.969],
+    [4100.0, 4675.0, 3350.0, 3425.0, -723.969, -717.969],
+    [4100.0, 4825.0, 2375.0, 2425.0, -723.969, -717.969],
+    [4100.0, 4950.0, 2525.0, 2675.0, -723.969, -717.969],
+    [4150.0, 4250.0, 2750.0, 2775.0, -723.969, -717.969],
+    [4150.0, 4250.0, 3025.0, 3050.0, -723.969, -717.969],
+    [4175.0, 4225.0, 2775.0, 2825.0, -723.969, -717.969],
+    [4225.0, 4350.0, 2975.0, 3000.0, -723.969, -717.969],
+    [4375.0, 4775.0, 2425.0, 2525.0, -723.969, -717.969],
+    [4475.0, 4500.0, 2725.0, 2775.0, -723.969, -717.969],
+    [4600.0, 4950.0, 2675.0, 2725.0, -723.969, -717.969],
+    [4625.0, 4675.0, 2725.0, 2750.0, -723.969, -717.969],
+    [4725.0, 4750.0, 2725.0, 2775.0, -723.969, -717.969],
+    [4775.0, 4875.0, 2975.0, 3025.0, -723.969, -717.969],
+    [4775.0, 4875.0, 3050.0, 3275.0, -723.969, -717.969],
+    [3625.0, 3925.0, 2775.0, 2825.0, -720.969, -717.969],
+    [3650.0, 4225.0, 2975.0, 3000.0, -720.969, -717.969],
+    [3975.0, 4175.0, 2775.0, 2825.0, -720.969, -717.969],
+    [4225.0, 4500.0, 2775.0, 2825.0, -720.969, -717.969],
+    [4600.0, 4875.0, 2775.0, 2825.0, -720.969, -717.969]
+];
+
+// 玩家原点是否落入任一 0x40 覆盖盒
+function R719_PointInDangerBox(o)
+{
+	local n = R719_GUARD_BOXES.len();
+	for (local i = 0; i < n; i++)
+	{
+		local b = R719_GUARD_BOXES[i];
+		if (o.x >= b[0] && o.x <= b[1] && o.y >= b[2] && o.y <= b[3]
+			&& o.z >= b[4] - R719_Z_TOL_DOWN && o.z <= b[5] + R719_Z_TOL_UP)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// 全员（仅存活幸存者 team=2，排除共用 player 类名的特感）是否都在 0x40 危险区之外
+function R719_AllSurvivorsOutsideDanger()
+{
+	if (Entities.FindByClassname(null, "trigger_finale") == null) return true;
+	local p = null;
+	while ((p = Entities.FindByClassname(p, "player")) != null)
+	{
+		local hp = 100;
+		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+		if (hp <= 0) continue;
+		local team = 2;
+		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+		if (team != 2) continue;
+		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
+		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
+		local isSurv = true;
+		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
+		if (!isSurv) continue;
+		if (R719_PointInDangerBox(p.GetOrigin())) return false;
+	}
+	return true;
+}
+
 // 引擎回调必须写成可变参数（零参会报参数个数错误）
 function OnPostSpawn(...)
 {
@@ -147,8 +270,10 @@ function OnPostSpawn(...)
 	R661_VERIFY_AT = -1.0;
 	R661_VERIFY_DONE = false;
 	R661_RESET_COUNT = 0;
+	R719_LAST_WAVE_AT = -100.0;
+	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R661_MetroThink");
-	printl("[R661][METRO] script_loaded");
+	printl("[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -170,7 +295,7 @@ function R661_MetroThink(...)
 		R661_READY = true;
 		R661_LAST = now;
 		R661_MetroBeacon(255, 160, 48);   // 待机琥珀色
-		printl("[R661][METRO] state=IDLE ready=1 center=" + R661_BX.tostring() + "," + R661_BY.tostring() + "," + R661_FLOOR_Z.tostring() + " hold=" + R661_HOLD_NEED.tostring());
+		printl("[R661][METRO] state=IDLE ready=1 center=" + R661_BX.tostring() + "," + R661_BY.tostring() + "," + R661_FLOOR_Z.tostring() + " hold=" + R661_HOLD_NEED.tostring() + " guard_boxes=" + R719_GUARD_BOXES.len().tostring());
 		return 0.2;
 	}
 	local dt = now - R661_LAST;
@@ -245,35 +370,58 @@ function R661_MetroThink(...)
 		}
 	}
 
-	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入，必定放行）
-	if (R661_WAVES < 1 && R661_HOLD >= 1.0)
+	// 【R719 安全闸】第 1 秒与第 8 秒两波 ForcePanicEvent：仅当全员都不在 0x40 危险区时放行；
+	// 两波之间至少隔 R719_WAVE_GAP（3.05s），同一 tick 用 else-if 只发一波，避免导演节流吞第 2 波。
+	local r719SafeNow = R719_AllSurvivorsOutsideDanger();
+	if (r719SafeNow)
 	{
-		R661_WAVES = 1;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		R661_WAVE1_CHECK = now + 6.0;
-		R661_MetroSay("[METRO] Wave incoming! Stay in the relay zone.");
-		printl("[R661][METRO] wave=1 fired hold=" + R661_HOLD.tostring());
+		if (R719_SAFE_SINCE < 0.0) R719_SAFE_SINCE = now;
 	}
-	if (R661_WAVES < 2 && R661_HOLD >= 8.0)
+	else
 	{
-		R661_WAVES = 2;
-		EntFire("director", "ForcePanicEvent", "", 0, null);
-		EntFire("metro_mech_shake", "StartShake", "", 0, null);
-		R661_WAVE2_CHECK = now + 6.0;
-		printl("[R661][METRO] wave=2 fired hold=" + R661_HOLD.tostring());
+		R719_SAFE_SINCE = -1.0;
+	}
+	local r719Settled = r719SafeNow && R719_SAFE_SINCE >= 0.0 && (now - R719_SAFE_SINCE) >= R719_SAFE_SETTLE;
+	local r719GapOk = (now - R719_LAST_WAVE_AT) >= R719_WAVE_GAP;
+	if (r719Settled && r719GapOk)
+	{
+		if (R661_WAVES < 1 && R661_HOLD >= 1.0)
+		{
+			R661_WAVES = 1;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			R661_WAVE1_CHECK = now + 6.0;
+			R661_MetroSay("[METRO] Wave incoming! Stay in the relay zone.");
+			printl("[R661][METRO] wave=1 fired hold=" + R661_HOLD.tostring());
+		}
+		else if (R661_WAVES < 2 && R661_HOLD >= 8.0)
+		{
+			R661_WAVES = 2;
+			R719_LAST_WAVE_AT = now;
+			EntFire("director", "ForcePanicEvent", "", 0, null);
+			EntFire("metro_mech_shake", "StartShake", "", 0, null);
+			R661_WAVE2_CHECK = now + 6.0;
+			printl("[R661][METRO] wave=2 fired hold=" + R661_HOLD.tostring());
+		}
 	}
 
-	// 守满 16 秒：一次 ForceSpawn 投放奖励箱；状态置 DONE 后永久不再触发
+	// 守满 16 秒：一次 ForceSpawn 投放奖励箱；状态置 DONE 后永久不再触发。
+	// 【R719】若第 1 波刚在 16 秒前 3.05 秒内补发，最多再等 R719_WAVE_GAP 把第 2 波按节流间隔真实送出；
+	// 若队友始终留在 0x40 危险区导致波次被压，到 16+3.05s 仍照常发奖励并如实记录 waves 数。
 	if (R661_HOLD >= R661_HOLD_NEED)
 	{
-		R661_STATE = "DONE";
-		R661_OUTSIDE_SINCE = -1.0;
-		EntFire("metro_mech_maker", "ForceSpawn", "", 0, null);
-		EntFire("metro_mech_bell", "PlaySound", "", 0, null);
-		R661_MetroBeacon(96, 255, 120);
-		R661_MetroSay("[METRO] Power restored! Emergency cache unlocked.");
-		R661_VERIFY_AT = now + 0.8;
-		printl("[R661][METRO] state=DONE hold=" + R661_HOLD.tostring() + " waves=" + R661_WAVES.tostring());
+		local r719WaitWave2 = (R661_WAVES == 1 && (now - R719_LAST_WAVE_AT) < R719_WAVE_GAP && R661_HOLD < R661_HOLD_NEED + R719_WAVE_GAP);
+		if (!r719WaitWave2)
+		{
+			R661_STATE = "DONE";
+			R661_OUTSIDE_SINCE = -1.0;
+			EntFire("metro_mech_maker", "ForceSpawn", "", 0, null);
+			EntFire("metro_mech_bell", "PlaySound", "", 0, null);
+			R661_MetroBeacon(96, 255, 120);
+			R661_MetroSay("[METRO] Power restored! Emergency cache unlocked.");
+			R661_VERIFY_AT = now + 0.8;
+			printl("[R661][METRO] state=DONE hold=" + R661_HOLD.tostring() + " waves=" + R661_WAVES.tostring());
+		}
 	}
 	return 0.15;
 }
