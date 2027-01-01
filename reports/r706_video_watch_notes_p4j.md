@@ -76,5 +76,6 @@
 
 - 门禁：`-Action heartbeat`（多次 OK）→ `-Action end -Token 1f9e77e995a4 -Outcome "R731: P4 +15 notes -> 378/685 (55.2%), P4 195/502; learning line dispatched (o_0000DRPVyor); user directive: videos first"`（返回见 STATE/QUEUE 记录）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
-- 本地提交：本报告（`git add` 指定文件，**未 push**，未 `git add -A`）
+- 本地提交：`eda2388`（R731 报告，仅本文件；**未 push**；未 `git add -A`）；本“补记”条为第二次小提交（哈希见 STATE/QUEUE）
+- 门禁释放：`-Action end -Token 1f9e77e995a4` 已调用（返回结果见 STATE.md / QUEUE.md 的 R731 条目）
 - 交接：3 个 worker（PIDs 7156/7632/848）继续跑 `p4_list_r730.txt`；`r730_status.py` 收尾时 `noted/skip 34 ready_unwritten 0 pending 301`；下轮开工先跑 `r730_status.py` 看 `ready_unwritten` 并按最新口径「先把视频看完，其他内容延后」续写 notes；学习线 `o_0000DRPVyor` 若未回报则下轮收取并归档
