@@ -1,0 +1,274 @@
+{
+  "round": "R728",
+  "date": "2027-01-01",
+  "timezone": "UTC+8",
+  "mode": "只读学习线（未启动游戏、未编译、未改 repo/autopilot/_r703_watch/final_packages）",
+  "output_dir": "D:\\L4D2_Work\\_r728_study",
+  "artifacts": [
+    "D:\\L4D2_Work\\_r728_study\\study.md",
+    "D:\\L4D2_Work\\_r728_study\\sources.json",
+    "D:\\L4D2_Work\\_r728_study\\evidence\\final_package_scan.txt"
+  ],
+  "evidence_strength_legend": {
+    "A": "源码/成品双边核实（含现网成品字节扫描）",
+    "B": "单边源码或单边文件核实",
+    "C": "推断 / 待实机"
+  },
+  "sources": [
+    {
+      "id": "S01",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\metro_gameplay.nut",
+      "lines": "1-10,13-22,25-38,40-44,52-79,82-85,90-109,112-129,174-244,277-297,300-464",
+      "claims": [
+        "文件为静态手写源码（非 mechanisms.mjs 生成），三张 metro 图逐字节共用（:2）",
+        ":10 约定游戏内 say 用 ASCII",
+        "R661_MetroSay 定义在 :40-44（:43 EntFire Command say，5 参数）",
+        "生产 say 4 处：:377 入区、:404 复位、:431 第1波、:458 完成（完成句文案 Power restored! Emergency cache unlocked.）",
+        "第2波(:434-442)无 say；0 处倒计时",
+        "HOLD_NEED=16.0(:19)、LEAVE_RESET=6.0(:20)、RETRY_CD=8.0(:21)",
+        "状态变量 :25-38；OnPostSpawn :277-297（:292 WAIT_START）",
+        "IDLE 冷却检查 :366；IDLE→ACTIVE :364-381；ACTIVE 累计/复位 :384-408；R719 安全闸从 :410 开始；DONE :448-462",
+        "dt 钳制 0.2s :334",
+        "大小 19314 B，SHA-256 7675D3BF16A181021991F5ACC54FC310CAC28DE7175DDC3C766C45A9ED84FC1D（2027-01-01 11:16:02）"
+      ],
+      "used_for": "①现状盘点（say 行号/文案）、②倒计时插入点、③目标句接入点、⑤实施步骤",
+      "strength": "A（本地仓库文件逐行读取 + Get-FileHash）",
+      "confidence": 9
+    },
+    {
+      "id": "S02",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\city_gameplay.nut",
+      "lines": "1-11,14-22,25-38,40-44,86-108,176-309,342-362,365-527",
+      "claims": [
+        "静态手写源码，city+highrise 共 6 图逐字节共用（:2-4）",
+        ":11 约定游戏内 say 用 ASCII",
+        "R696_CitySay 定义 :40-44（:43）",
+        "生产 say 4 处：:440 入区、:467 复位、:494 第1波、:521 完成",
+        "第2波(:497-505)无 say；0 处倒计时",
+        "ZONE_R=120.0(:17)、HOLD_NEED=16.0(:19)、LEAVE_RESET=6.0(:20)、RETRY_CD=8.0(:21)",
+        "OnPostSpawn :342-362（:357 WAIT_START）；IDLE/ACTIVE :427-444（:429 冷却检查、:432、:440）；复位 :458-469（:460/:464/:467）；ACTIVE 累计块 :446-471；R719 安全闸 :473 起；DONE :511-525（:521）",
+        "大小 22512 B，SHA-256 2EA5FE4750504A1A0FE1D7C8774397B86F247FE4F022105AE2DE96E91CBFF4E2（2027-01-01 11:16:02）"
+      ],
+      "used_for": "①city 现状盘点、②③同构插入点、⑤实施步骤",
+      "strength": "A（逐行读取 + Get-FileHash）",
+      "confidence": 9
+    },
+    {
+      "id": "S03",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\mechanisms.mjs",
+      "lines": "1-13,26-495,509-853",
+      "claims": [
+        "仅含 cruiseMechanismNut(:26-495) 与 skyisleMechanismNut(:509-853) 两个模板函数",
+        "无 metro/city 守点脚本生成逻辑（纠偏任务提示中的前提）",
+        "cruise say 调用 :404/:431/:460/:487；skyisle say 调用 :716/:781/:799/:818/:846；均为一次性整句、无倒计时"
+      ],
+      "used_for": "§1.1 归属纠偏；说明本方案无需改 mechanisms.mjs",
+      "strength": "B（通读文件）",
+      "confidence": 9
+    },
+    {
+      "id": "S04",
+      "path": "D:\\L4D2_Work\\repo\\tool\\coord2map.mjs",
+      "lines": "12964-12999",
+      "claims": [
+        ":12964-12970 urban_random.nut 由函数生成",
+        ":12973-12979 opt.metro 时 copyFileSync(tool\\vscripts\\metro_gameplay.nut -> <assetDir>\\scripts\\vscripts\\)",
+        ":12980-12989 isCityTheme 时 copyFileSync(tool\\vscripts\\city_gameplay.nut)，缺失即 throw",
+        ":12990-12999 outdoor_gameplay.nut 复制（不在本轮范围）"
+      ],
+      "used_for": "§1.1 静态复制链路；§6 打包/重生成步骤",
+      "strength": "B",
+      "confidence": 9
+    },
+    {
+      "id": "S05",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\metro.mjs",
+      "lines": "2917-3000",
+      "claims": [
+        "metro 守点机关点实体生成段：metro_mech_zone(:2925-2928)、alarm(:2935-2940)、bell(:2941-2946)、shake(:2947-2951)、cmd(:2952-2955)、beacon(:2958-2963)、4 件奖励模板(:2964-2987)、maker(:2988-2992)、logic_script(vscripts=metro_gameplay)(:2993-2997)",
+        "stats.metroMechanicHoldout=1、stats.metroMechCenter(:2998-2999)"
+      ],
+      "used_for": "§1.1 实体来源；方案 B 静态 hint 实体备选插入点；说明本方案不需改此文件",
+      "strength": "B",
+      "confidence": 9
+    },
+    {
+      "id": "S06",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\urban_supplies.mjs",
+      "lines": "816,885-941",
+      "claims": [
+        "city 守点机关点实体生成段：city_mech_zone(:886-889)、alarm(:898-903)、bell(:904-909)、shake(:910-914)、cmd(:915-918)、beacon(:920-929)、maker(:930-935)、logic_script(vscripts=city_gameplay)(:937-941)",
+        "anchorZ = H+36（:816），与 metro_mech_zone / R656 口径一致"
+      ],
+      "used_for": "§1.1 实体来源；方案 B 备选插入点",
+      "strength": "B",
+      "confidence": 9
+    },
+    {
+      "id": "S07",
+      "path": "D:\\L4D2_Work\\repo\\tool\\r661_metro_gameplay_probe.py",
+      "lines": "28-33,141-152,210-220,245-249",
+      "claims": [
+        "MECH_POINT_TARGETS 清单(:28-33)",
+        "检查 metro_mech_script.vscripts == metro_gameplay(:141-144)",
+        "VScript 关键字校验：R661_MetroThink / ForcePanicEvent / ForceSpawn / metro_mech_zone(:218-220)",
+        "三图 metro_gameplay.nut SHA-256 必须一致(:245-249)"
+      ],
+      "used_for": "§4 K16 风险、§6 静态自检步骤（不得删改的关键字与哈希一致性）",
+      "strength": "B",
+      "confidence": 9
+    },
+    {
+      "id": "S08",
+      "path": "D:\\L4D2_Work\\repo\\tool\\lib\\vscript.mjs",
+      "lines": "6-16,57-63",
+      "claims": [
+        "R351 实测铁律：引擎回调必须可变参数；L4D2 无 EntFireByHandle；EntFire 只能 5 参数；OnPostSpawn 时世界实体未装配完",
+        "SetName 在函数调用链里报错，需 NetProps 改 m_iName(:57-61)"
+      ],
+      "used_for": "§2.4/§3.4 函数草案参数个数与写法；§4 K13 风险",
+      "strength": "A（仓库实机结论注释）",
+      "confidence": 8
+    },
+    {
+      "id": "S09",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\env_instructor_hint.cpp",
+      "lines": "17,21-42,44-45,50-53,55-60,62-66,68-76,93-139,143-154",
+      "claims": [
+        "22 个 keyfield 及类型（:21-42）",
+        "输入只有 ShowHint(FIELD_STRING)/EndHint(FIELD_VOID)(:44-45)",
+        "LOCATOR_ICON_FX_STATIC=0x100(:53)；pulse/alpha/shake 移位 :106-108；hint_static→0x100 :109",
+        "构造函数默认 instance_type=2、display_limit=0(:55-60)",
+        "析构自动 InputEndHint(:62-66)",
+        "auto_start=1 才挂 VisibilityMonitor(:72-76)",
+        "InputShowHint：颜色格式化为 %.3d,%.3d,%.3d(:102)；hint_name 空回退实体名(:111-114)；activator 非玩家→userid=0(:116-117)"
+      ],
+      "used_for": "§3.2 参数全表（类型/取值/禁项）",
+      "strength": "B（2020 源码快照，早于现网 2.2.4.3）",
+      "confidence": 9
+    },
+    {
+      "id": "S10",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\vscript_server.cpp",
+      "lines": "483-514,582-621,639-660",
+      "claims": [
+        "DoEntFire 为 6 参数(target,action,value,delay,activator,caller)(:483)，且对目标名恰为 point_servercommand 有主机保护(:495-498)",
+        "ParseTable 类型映射：整数→KeyValueFromInt(:598-599)，浮点也走 KeyValueFromInt(:601-602，会截断)，字符串→KeyValueFromString(:604-605)，布尔→KeyValueFromInt(:607-608)",
+        "Script_SpawnEntityFromTable 依次 Precache→DispatchSpawn→Activate(:649-660)；ScriptCreateEntityFromTable 调 RecordScriptSpawnedEntity(:639-646)"
+      ],
+      "used_for": "§3.2 表值类型约束（只传整数/字符串）、§3.4 DoEntFire 6 参数写法、§2.4 EntFire 5 参数区分",
+      "strength": "B（2020 快照；现网 server.dll 有 Script_SpawnEntityFromTable/Script_ClientPrint 字符串，见 R726/R727）",
+      "confidence": 8
+    },
+    {
+      "id": "S11",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r727_study_console_channel_source_recheck.md",
+      "lines": "§0,§1.7-1.11,§2.1-2.5,§3.1,§5",
+      "claims": [
+        "env_instructor_hint 完整 keyfield/默认值/位运算（§2.1）",
+        "lesson→locator 全流程，同名 FIXED_REPLACE TakePlaceOf 原地刷新（§2.2，代码 8/10、实机 6/10）",
+        "静态图标屏高 2/3 竖排堆叠、10 槽上限（§2.3）",
+        "caption 三坑：空串 UB、别用 caption_param、文案别含 %；缓冲 255 宽字符、保守 ≤100 字（§2.4）",
+        "通道判定表：ShowMessage 死路、env_hudhint 需 token、Say 可行、ClientPrint 现网 server.dll 有 Script_ClientPrint（§2.5）",
+        "方案 A 源码级参数表（§3.1）；未确认/待实机清单（§5）"
+      ],
+      "used_for": "§2 通道依据、§3 参数表与刷新机制、§5 探针项、§9 信心",
+      "strength": "B（源码快照 + 现网二进制扫描）",
+      "confidence": 8.5
+    },
+    {
+      "id": "S12",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r726_study_instructor_hint_clientprint_flip.md",
+      "lines": "§0,§1.1-1.2,§2,§3,§4,§5",
+      "claims": [
+        "ClientPrint(player,4,text) 链路：TextMsg→CHudChat::MsgFunc_TextMsg→CCenterPrint；cl_showtextmsg 默认 1；scr_centertime 2/5；白字 y≈35%；VDC 称格式粗糙消失快（§1.2）",
+        "官方现网 c6m3_port 8 个 env_instructor_hint 统一 hint_static=1/icon_info/color 255 255 255/显式明文 caption（§1.1）",
+        "mod_textures.txt 图标表：icon_info/icon_tip/icon_alert/icon_alert_red/icon_skull/icon_no/icon_shield/icon_medkit/icon_interact/icon_door/icon_button（§1.1）",
+        "旧实测失败首要嫌疑是缺 hint_static/hint_target（§2，7.5/10）",
+        "方案 A1/A2 与 P0-P5 探针草案（§3-§5）"
+      ],
+      "used_for": "§2.1 ClientPrint 参数/开关/时长、§3.2 图标、§5 探针设计",
+      "strength": "B/C（DLL 字符串 + VDC，未实机）",
+      "confidence": 8
+    },
+    {
+      "id": "S13",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r725_study_holdout_countdown_asset_gate.md",
+      "lines": "§1.1,§1.3,§1.4,§1.5,§1.6",
+      "claims": [
+        "四套守点脚本各 5 处 *Say 命中（含 1 定义）、0 处周期性倒计时（§1.1）",
+        "方案对比表：A（每 4s say）首选、B1 信标分段、B2 下一轮重编顺带（§1.3）",
+        "倒计时节奏 4/8/12 阈值 → 12/8/4 秒、冷却 ready 句、文案前缀（§1.4）",
+        "验收判据 9 条（§1.5）；风险（§1.6）"
+      ],
+      "used_for": "§2.2 节奏与文案基线、§5 验收判据、§7 差异表",
+      "strength": "B（仓库文件 + 历史实机记录引用）",
+      "confidence": 8.5
+    },
+    {
+      "id": "S14",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_maze_alone.py",
+      "lines": "2222-2252",
+      "claims": [
+        "历史实机记录：聊天栏 say 可见（左下角正常出字），game_text / 旧写法 env_instructor_hint 不上屏，结论改为目标提示统一走 point_servercommand say"
+      ],
+      "used_for": "§2.1 say 通道的实机证据（R725/R726 引用，本轮未重测）",
+      "strength": "B（仓库历史记录，非本轮实机）",
+      "confidence": 8
+    },
+    {
+      "id": "S15",
+      "path": "D:\\L4D2_Work\\final_packages\\metro_campaign.vpk",
+      "lines": "字节扫描（2MB 块）",
+      "claims": [
+        "文件 116,202,123 B，2027-01-01 11:21:35，SHA-256 C0A9C719865A547DACF5C481E1659D4F10768718DE988A99C8F97A15EE8AC885",
+        "含 ASCII 标记 r721_fix、R719_GUARD_BOXES、R661_MetroSay 各 ≥1 次（证明成品携带当前 R721 版 metro_gameplay.nut）"
+      ],
+      "used_for": "§1.1 现网成品核对；§4 K14 防旧 staging 回退",
+      "strength": "A（成品字节扫描；只能证标记存在，非逐字节等于 repo 文件）",
+      "confidence": 8
+    },
+    {
+      "id": "S16",
+      "path": "D:\\L4D2_Work\\final_packages\\city_campaign.vpk",
+      "lines": "字节扫描（2MB 块）",
+      "claims": [
+        "文件 475,737,146 B，2027-01-01 11:21:17，SHA-256 59D1AEF3CED7244D6DD26E949FBCD22CDE37E9A59C63C78CE65798C74DF57E2C",
+        "含 r721_fix / R719_GUARD_BOXES / R696_CitySay / city_mech_beacon 标记"
+      ],
+      "used_for": "§1.1 现网成品核对",
+      "strength": "A（标记级）",
+      "confidence": 8
+    },
+    {
+      "id": "S17",
+      "path": "D:\\L4D2_Work\\final_packages\\highrise_campaign.vpk",
+      "lines": "字节扫描（2MB 块）",
+      "claims": [
+        "文件 475,744,127 B，2027-01-01 11:21:28，SHA-256 237006EE82F4341CDF86DBD789C1823DBAE51280825998CD04628CA8456EC94C",
+        "含 r721_fix / R719_GUARD_BOXES / R696_CitySay / city_mech_beacon 标记"
+      ],
+      "used_for": "§1.1 现网成品核对（city 脚本同时服务 highrise）",
+      "strength": "A（标记级）",
+      "confidence": 8
+    },
+    {
+      "id": "S18",
+      "path": "D:\\L4D2_Work\\_pack_metro_20261229193701\\scripts\\vscripts\\metro_gameplay.nut",
+      "lines": "全文只读检查",
+      "claims": [
+        "仅 9,076 B，无 R719_GUARD_BOXES / r721_fix 标记，为 R719 前旧版脚本（R661_MetroSay 仅约 4 处调用）"
+      ],
+      "used_for": "§4 K14 风险：旧 staging 不可作为实施源头",
+      "strength": "A（本地文件只读比对）",
+      "confidence": 9
+    }
+  ],
+  "overall_confidence": 8,
+  "limitations": [
+    "本轮未启动游戏、未跑探针：所有上屏效果（ClientPrint 居中字、SpawnEntityFromTable 生成 hint、同名刷新）均为源码/二进制度量推理。",
+    "2020 源码快照早于现网 2.2.4.3；ClientPrint 不在快照内，只靠现网 server.dll 字符串与 VDC 文档。",
+    "最终 VPK 只做了标记级扫描（分块），未逐一解包比对全文 SHA-256。",
+    "hint_color 的键值解析（空格 vs 逗号）与 UTF-8 中文在三通道的渲染均未实机验证。"
+  ]
+}
