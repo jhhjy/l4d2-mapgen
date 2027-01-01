@@ -80,15 +80,12 @@ desktop.ini
 # ===== 八、R526 真源收口：双路径消除与产物隔离 =====
 # reports/ 只收文本（md + 两份判据 json）；重件（png/bsp/nav/vmf）留在 paths.json 的
 # reports_bin_root，不进仓库。地图产物一律写 maps_root，仓库内不再有 maps 的 link。
+# 【2027-01-01 大整理】reports/ 不再随仓库分发历史报告：整目录忽略，仅留 README.md 占位。
+# 目录本身必须存在：构建脚本 / GUI / 门禁会把运行产物写到 reports\（例如 build_manifest.json、
+# navgen_*.log、r141_lib_error.txt），这些都在忽略范围内，不入库。
 !/reports/
-/reports/**/*.png
-/reports/**/*.jpg
-/reports/**/*.bsp
-/reports/**/*.nav
-/reports/**/*.vmf
-# R564 例外：设计图纸（reports/figures/*.png，6 张共约 1.3MB）随设计文档入库，GitHub 上可直接看图
-!/reports/figures/
-!/reports/figures/*.png
+/reports/*
+!/reports/README.md
 # 生成物与旁路备份：生成的 vmt/vtf 与旧 .bak 快照不入库（历史由 git 承载）
 /tool/generated/
 *.bak_r517*

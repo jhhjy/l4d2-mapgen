@@ -35,7 +35,7 @@ materials/                   自定义材质（.vmt + R636 起自制 .vtf 贴图
 models/                      R636 起自制模型（田类作物与城市空调外机）入库
 golden/                      小 / 中 / 大三档验收夹具
 rust/vrad_proto/             vrad 研究原型（仅源码与说明）
-reports/                     当前有效报告（R600–R614）、设计文档与设计图纸
+reports/                     报告目录占位（历史报告已移出仓库，仅留 README；运行产物写此目录、不入库）
 docs/                        当前路线图、参数对照表、第三方工具说明
 ```
 
@@ -103,8 +103,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\r614_pack_city_camp
 node tool\audit_15maps.mjs
 ```
 
-当前 city 精修成品与战役包证据见 `reports/r614_city_campaign_vpk.md`
-（`city_r613_campaign.vpk` 252,227,405 B、105 条目全部逐字节校验通过）。
+当前 city 精修成品与战役包证据（`reports/r614_city_campaign_vpk.md`）已随 2027-01-01 大整理移出仓库；
+最新成果与全线状态见本机总库 `PROJECT_KNOWLEDGE.md`（不入库），仓库内只看 `docs/roadmap.md`。
 
 ## 桌面控制台（C#，现役源码）
 
@@ -143,8 +143,8 @@ cmd /c build_net48.cmd
 - 进行中（Q5）：地铁类 M26 第二废车厢 / 真锁钥门独立方案、城市类 `TruckPath01` 缺失小修、
   地铁类视觉遗留项。
 - 待办（Q6）：城市类三图每图 216 张全量实拍、总回归、公开仓库最终隐私复扫。
-- 全六类后续精修顺序与验收判据见 `reports/r617_refinement_plan_all_types.md`（R617）；
-  详细路线与验收口径见 `docs/roadmap.md`；最新报告索引见 `reports/`。
+- 全六类后续精修顺序与验收判据见 `docs/roadmap.md`（原 `reports/r617_refinement_plan_all_types.md` 已移出仓库）；
+  详细路线与验收口径见 `docs/roadmap.md`；报告与图纸已移出仓库（`reports/` 仅留 README 占位，运行产物仍写此目录）。
 
 ## 已知限制（如实记录）
 
@@ -157,7 +157,7 @@ cmd /c build_net48.cmd
   克隆后可按脚本生成或从发布包获取。R637 起田类生成优先检查仓库 `models/props_foliage`
   与 `materials/`，干净克隆即使没有 `tool/generated/farm` 或 `bin/studiomdl.exe` 也可直接
   冷生成（隔离 fake game 已复现 city_c1 / wheat_c3 最终 VMF）。
-- 仓库只保留当前有效文档与 R600–R614 报告；旧报告 / 旧探针已移出当前树，
+- 仓库只保留当前有效文档与源码；旧报告 / 旧探针已移出当前树（2027-01-01 起连 R600–R738 报告也一并移出，只留 `reports/README.md` 占位），
   引用了旧路径的历史文字只在 git 历史中有效。
 
 ## 许可证
