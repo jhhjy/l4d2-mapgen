@@ -2,6 +2,7 @@
 // island / wheat 两个战役共 6 张图逐字节共用本脚本；中心坐标运行时从
 // VMF 的 outdoor_mech_zone 点实体读取，不依赖关卡名。
 // 【R719】新增守点安全闸：按运行时锚点匹配 island/wheat 六图的 0x40 盒表，全员离开后再放波。
+// 【R720】所有 player 遍历统一执行 R720_IsLiveSurvivor（IsSurvivor 主口径 + GetTeam 兜底）。
 // 机制链：玩家踏入气象站守点区 -> 报警/震屏/提示 -> 16 秒守点，
 //         第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 4 件套补给箱。
 // 防软锁：全员连续离开 6 秒复位回待机（8 秒冷却后可无限重试）；补给只发一次；
@@ -81,6 +82,23 @@ function R697_OutdoorBeacon(r, g, b)
 	R697_SetSpriteRGBA("outdoor_mech_beacon", r, g, b);
 }
 
+// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
+// 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+function R720_IsLiveSurvivor(p)
+{
+	local hp = 100;
+	try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+	if (hp <= 0) return false;
+	local gotSv = false;
+	local sv = true;
+	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
+	if (gotSv) return sv ? true : false;
+	local team = 2;
+	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+	return team == 2;
+}
+
 // 返回守点区内的任意一名存活玩家；无则返回 null
 function R697_PlayerInZone()
 {
@@ -88,15 +106,8 @@ function R697_PlayerInZone()
 	local z0 = R697_FLOOR_Z + 36.0;   // 玩家原点约在脚底上方 36u
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
-		// 【R697 修正】L4D2 中特感/感染者也共用 player 类名；守点只认幸存者团队（team=2），
-		// 否则尸潮中的 Charger/Spitter 等闯入圆区会被误当成玩家，阻止离区 RESET 或误触发机关。
-		// 沿用 R275 实机验证过的 GetTeam() 接口；查询异常时保守按幸存者处理，保持兼容。
-		local team = 2;
-		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
-		if (team != 2) continue;
+		// 【R720】旧 GetTeam()!=2 在本机因接口不可用退化成放行；改用 IsSurvivor 主口径 + GetTeam 兜底
+		if (!R720_IsLiveSurvivor(p)) continue;
 		local o = p.GetOrigin();
 		local dx = o.x - R697_BX;
 		local dy = o.y - R697_BY;
@@ -228,17 +239,8 @@ function R719_AllSurvivorsOutsideDanger()
 	local p = null;
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
-		local team = 2;
-		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
-		if (team != 2) continue;
-		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
-		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
-		local isSurv = true;
-		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
-		if (!isSurv) continue;
+		// 【R720】统一走 R720_IsLiveSurvivor：IsSurvivor 主口径 + GetTeam 兜底
+		if (!R720_IsLiveSurvivor(p)) continue;
 		if (R719_PointInDangerBox(p.GetOrigin())) return false;
 	}
 	return true;
@@ -264,7 +266,7 @@ function OnPostSpawn(...)
 	R719_LAST_WAVE_AT = -100.0;
 	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R697_OutdoorThink");
-	printl("[R697][OUTDOOR] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
+	printl("[R697][OUTDOOR] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态

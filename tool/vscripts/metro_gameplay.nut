@@ -1,6 +1,7 @@
 // metro_gameplay.nut —— R661 地铁机关层：枢纽 B2「应急供电闸」守点
 // 三关共用逐字节同一份脚本；坐标从 VMF 的 metro_mech_zone 实体读取，不依赖关卡名。
 // 【R719】新增守点安全闸：带 metro_c3 的 0x40 静态盒表，并用 trigger_finale 存在性旁路 c1/c2。
+// 【R720】统一 IsSurvivor 过滤；补齐锚点缺失 10s DISABLED 兜底与 BASE_REWARD 奖励基线自证。
 // 机制链：玩家踏入 B2 供电闸区 -> 警铃/震屏/提示 -> 16 秒守点 + 第 1/8 秒两波 ForcePanicEvent
 //         -> 守满后 ForceSpawn 奖励箱（步枪+弹药+急救包+燃烧瓶，仅发一次）。
 // 防软锁：离开供电区连续 6 秒自动复位回待机（8 秒冷却后可无限重试）；
@@ -21,7 +22,7 @@ R661_REWARD_RADIUS <- 160.0;
 
 // ---- 运行时状态 ----
 R661_READY <- false;        // 首帧坐标是否初始化完成
-R661_STATE <- "IDLE";       // IDLE / ACTIVE / DONE
+R661_STATE <- "IDLE";       // IDLE / ACTIVE / DONE / DISABLED
 R661_LAST <- 0.0;
 R661_HOLD <- 0.0;
 R661_OUTSIDE_SINCE <- -1.0;
@@ -32,6 +33,8 @@ R661_WAVE2_CHECK <- -1.0;
 R661_VERIFY_AT <- -1.0;
 R661_VERIFY_DONE <- false;
 R661_RESET_COUNT <- 0;
+R661_BASE_REWARD <- 0;      // 【R720】首帧奖励点附近既有可拾取物基线，用于证明新增 4 件奖励
+R661_WAIT_START <- -1.0;    // 【R720】等待 metro_mech_zone 装配的起始时间，10s 超时禁用本机关
 
 // 通过 point_servercommand 发送服务器提示；EntFire 必须正好 5 个参数
 function R661_MetroSay(text)
@@ -80,6 +83,23 @@ function R661_MetroBeacon(r, g, b)
 	R661_SetSpriteRGBA("metro_mech_beacon", r, g, b);
 }
 
+// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
+// 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+function R720_IsLiveSurvivor(p)
+{
+	local hp = 100;
+	try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+	if (hp <= 0) return false;
+	local gotSv = false;
+	local sv = true;
+	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
+	if (gotSv) return sv ? true : false;
+	local team = 2;
+	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+	return team == 2;
+}
+
 // 返回供电闸守点区内的任意一名存活玩家；无则返回 null
 function R661_PlayerInZone()
 {
@@ -87,9 +107,8 @@ function R661_PlayerInZone()
 	local z0 = R661_FLOOR_Z + 36.0;   // 玩家原点约在脚底上方 36u
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
+		// 【R720】守点/复位只认存活幸存者，排除共用 player 类名的特感/Tank
+		if (!R720_IsLiveSurvivor(p)) continue;
 		local o = p.GetOrigin();
 		if (o.x >= R661_BX - R661_ZONE_HALF_X && o.x <= R661_BX + R661_ZONE_HALF_X
 			&& o.y >= R661_BY - R661_ZONE_HALF_Y && o.y <= R661_BY + R661_ZONE_HALF_Y
@@ -239,17 +258,8 @@ function R719_AllSurvivorsOutsideDanger()
 	local p = null;
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
-		local team = 2;
-		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
-		if (team != 2) continue;
-		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
-		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
-		local isSurv = true;
-		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
-		if (!isSurv) continue;
+		// 【R720】统一走 R720_IsLiveSurvivor：IsSurvivor 主口径 + GetTeam 兜底
+		if (!R720_IsLiveSurvivor(p)) continue;
 		if (R719_PointInDangerBox(p.GetOrigin())) return false;
 	}
 	return true;
@@ -270,10 +280,12 @@ function OnPostSpawn(...)
 	R661_VERIFY_AT = -1.0;
 	R661_VERIFY_DONE = false;
 	R661_RESET_COUNT = 0;
+	R661_BASE_REWARD = 0;
+	R661_WAIT_START = -1.0;
 	R719_LAST_WAVE_AT = -100.0;
 	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R661_MetroThink");
-	printl("[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
+	printl("[R661][METRO] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态
@@ -285,17 +297,28 @@ function R661_MetroThink(...)
 		local zone = Entities.FindByName(null, "metro_mech_zone");
 		if (zone == null)
 		{
-			// 实体尚未完成装配时短暂等待，不消耗状态机时间
+			// 【R720】首帧等待世界实体装配；连续 10 秒仍找不到锚点则禁用本机关，避免永久静默空转
+			if (R661_WAIT_START < 0.0) R661_WAIT_START = now;
+			if (now - R661_WAIT_START >= 10.0)
+			{
+				R661_READY = true;
+				R661_STATE = "DISABLED";
+				R661_LAST = now;
+				printl("[R661][METRO] state=DISABLED reason=missing_zone");
+			}
 			return 0.15;
 		}
+		R661_WAIT_START = -1.0;
 		local zo = zone.GetOrigin();
 		R661_BX = zo.x;
 		R661_BY = zo.y;
 		R661_FLOOR_Z = zo.z - 36.0;
 		R661_READY = true;
 		R661_LAST = now;
+		// 【R720】首帧采集奖励基线，避免附近既有补给把 4 件奖励自证顶成假 PASS
+		R661_BASE_REWARD = R661_CountReward();
 		R661_MetroBeacon(255, 160, 48);   // 待机琥珀色
-		printl("[R661][METRO] state=IDLE ready=1 center=" + R661_BX.tostring() + "," + R661_BY.tostring() + "," + R661_FLOOR_Z.tostring() + " hold=" + R661_HOLD_NEED.tostring() + " guard_boxes=" + R719_GUARD_BOXES.len().tostring());
+		printl("[R661][METRO] state=IDLE ready=1 center=" + R661_BX.tostring() + "," + R661_BY.tostring() + "," + R661_FLOOR_Z.tostring() + " hold=" + R661_HOLD_NEED.tostring() + " base_reward=" + R661_BASE_REWARD.tostring() + " guard_boxes=" + R719_GUARD_BOXES.len().tostring());
 		return 0.2;
 	}
 	local dt = now - R661_LAST;
@@ -315,13 +338,17 @@ function R661_MetroThink(...)
 		printl("[R661][METRO] wave=2 infected=" + R661_CountInfected().tostring());
 	}
 
+	if (R661_STATE == "DISABLED") return 0.5;
+
 	if (R661_STATE == "DONE")
 	{
 		if (!R661_VERIFY_DONE && R661_VERIFY_AT > 0.0 && now >= R661_VERIFY_AT)
 		{
 			R661_VERIFY_DONE = true;
-			local n = R661_CountReward();
-			printl("[R661][METRO] state=DONE reward_spawn_requested=1 reward_entities=" + n.tostring() + " result=" + (n >= 4 ? "PASS" : "FAIL"));
+			// 【R720】奖励自证改用相对基线的增量 delta（与 city/outdoor 同口径），并保留 nearby_total 便于核对
+			local total = R661_CountReward();
+			local delta = total - R661_BASE_REWARD;
+			printl("[R661][METRO] state=DONE reward_spawn_requested=1 reward_entities=" + delta.tostring() + " nearby_total=" + total.tostring() + " result=" + (delta >= 4 ? "PASS" : "FAIL"));
 		}
 		return 0.25;
 	}

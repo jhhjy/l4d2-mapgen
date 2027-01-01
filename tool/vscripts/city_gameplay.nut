@@ -2,6 +2,7 @@
 // city / highrise 两个战役共 6 张图逐字节共用本脚本；中心坐标运行时从
 // VMF 的 city_mech_zone 点实体读取，不依赖关卡名。
 // 【R719】新增守点安全闸：带 city_c3/highrise_c3 的 0x40 静态盒表，并用 trigger_finale 存在性旁路 c1/c2。
+// 【R720】所有 player 遍历统一执行 R720_IsLiveSurvivor（IsSurvivor 主口径 + GetTeam 兜底）。
 // 机制链：玩家踏入信号塔守点区 -> 报警/震屏/提示 -> 16 秒守点，
 //         第 1/8 秒各触发一波 ForcePanicEvent -> 守满后 ForceSpawn 4 件套奖励箱。
 // 防软锁：全员连续离开 6 秒复位回待机（8 秒冷却后可无限重试）；奖励只发一次；
@@ -81,6 +82,23 @@ function R696_CityBeacon(r, g, b)
 	R696_SetSpriteRGBA("city_mech_beacon", r, g, b);
 }
 
+// 【R720 统一幸存者过滤】本机 L4D2 的 player 实体不暴露 GetTeam()（R719 探针 diag team=-999），
+// 且特感/Tank 与幸存者共用 player 类名；这里以源码已绑定的 IsSurvivor() 为主口径，
+// 仅在接口异常时退回 GetTeam()==2，两者都不可用时保守按幸存者处理，避免误过滤真实玩家。
+function R720_IsLiveSurvivor(p)
+{
+	local hp = 100;
+	try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+	if (hp <= 0) return false;
+	local gotSv = false;
+	local sv = true;
+	try { sv = p.IsSurvivor(); gotSv = true; } catch (eSv) { gotSv = false; }
+	if (gotSv) return sv ? true : false;
+	local team = 2;
+	try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
+	return team == 2;
+}
+
 // 返回守点区内的任意一名存活玩家；无则返回 null
 function R696_PlayerInZone()
 {
@@ -88,9 +106,8 @@ function R696_PlayerInZone()
 	local z0 = R696_FLOOR_Z + 36.0;   // 玩家原点约在脚底上方 36u
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
+		// 【R720】守点/复位只认存活幸存者，排除共用 player 类名的特感/Tank
+		if (!R720_IsLiveSurvivor(p)) continue;
 		local o = p.GetOrigin();
 		local dx = o.x - R696_BX;
 		local dy = o.y - R696_BY;
@@ -306,17 +323,8 @@ function R719_AllSurvivorsOutsideDanger()
 	local p = null;
 	while ((p = Entities.FindByClassname(p, "player")) != null)
 	{
-		local hp = 100;
-		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
-		if (hp <= 0) continue;
-		local team = 2;
-		try { team = p.GetTeam(); } catch (eTeam) { team = 2; }
-		if (team != 2) continue;
-		// 【R719 实机校准】本机 L4D2 的 player 实体不暴露 GetTeam()（探针 diag 为 -999），
-		// 因此再以 IsSurvivor() 兜底过滤共用 player 类名的特感/Tank，避免其进入 0x40 时误压波次。
-		local isSurv = true;
-		try { isSurv = p.IsSurvivor(); } catch (eSv) { isSurv = true; }
-		if (!isSurv) continue;
+		// 【R720】统一走 R720_IsLiveSurvivor：IsSurvivor 主口径 + GetTeam 兜底
+		if (!R720_IsLiveSurvivor(p)) continue;
 		if (R719_PointInDangerBox(p.GetOrigin())) return false;
 	}
 	return true;
@@ -342,7 +350,7 @@ function OnPostSpawn(...)
 	R719_LAST_WAVE_AT = -100.0;
 	R719_SAFE_SINCE = -1.0;
 	AddThinkToEnt(self, "R696_CityThink");
-	printl("[R696][CITY] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5");
+	printl("[R696][CITY] script_loaded r719_guard=0x40boxes wave_gap=3.05 settle=0.5 r720_survivor=1");
 }
 
 // 主循环：每 0.15 秒推进一次状态
