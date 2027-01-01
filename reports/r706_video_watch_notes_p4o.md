@@ -170,7 +170,7 @@
 
 ## 四、提交与门禁记录
 
-- 主提交：见 STATE.md / QUEUE.md 的 R736 条目（本行写入提交哈希）
-- 补记提交：见下方 Edit 后的哈希
+- 主提交：**`13414a3`**（`reports/r706_video_watch_notes_p4o.md`＋`reports/r734_study_metro_material_balance.md`＋`reports/r734_study_sources.json`，3 files changed 2241 insertions；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交：见 STATE.md / QUEUE.md 的 R736 条目（本行写入提交哈希 `13414a3`，UTF-8 无 BOM）
 - 门禁：`-Action end -Token 7a1d71bdb32f -Outcome "..."`（结果见 STATE.md / QUEUE.md）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
