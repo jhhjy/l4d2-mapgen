@@ -1,0 +1,342 @@
+{
+  "round": "R726",
+  "title": "L4D2 可上屏目标/教学提示与守点倒计时的可行机制——对 R725 「env_instructor_hint/game_text 不上屏」的翻案核查",
+  "generated_at": "2027-01-01T15:05:00+08:00",
+  "mode": "read_only_study",
+  "written_to": [
+    "D:\\L4D2_Work\\_r726_study\\study.md",
+    "D:\\L4D2_Work\\_r726_study\\sources.json",
+    "D:\\L4D2_Work\\_r726_study\\evidence\\",
+    "D:\\L4D2_Work\\_r726_study\\probe_vpk_instructor.mjs",
+    "D:\\L4D2_Work\\_r726_study\\probe_extract_instructor.mjs",
+    "D:\\L4D2_Work\\_r726_study\\probe_icon_entries.mjs",
+    "D:\\L4D2_Work\\_r726_study\\probe_hud_textures.mjs"
+  ],
+  "not_modified": [
+    "D:\\L4D2_Work\\repo",
+    "D:\\L4D2_Work\\autopilot",
+    "D:\\L4D2_Work\\final_packages",
+    "D:\\L4D2_Work\\_r703_watch",
+    "游戏安装目录与源码目录（只读）"
+  ],
+  "game_install": {
+    "root": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2",
+    "steam_inf": "NetworkVersion=2.1.0.0; PatchVersion=2.2.4.3; appID=550",
+    "server_dll": "left4dead2\\bin\\server.dll (9,130,800 B, 2026-11-25)",
+    "client_dll": "left4dead2\\bin\\client.dll (8,305,664 B, 2026-11-25)"
+  },
+  "confidence": {
+    "overall": 8.5,
+    "by_claim": [
+      { "claim": "game_text 在 L4D2 必然不上屏（HudMsg 无客户端 hook）", "confidence": 9.5 },
+      { "claim": "point_worldtext 在 L4D2 不存在", "confidence": 9.0 },
+      { "claim": "env_instructor_hint 机制在 L4D2 2.2.4.3 可用，图标/lessons/模板齐全，官方现役地图在用", "confidence": 9.0 },
+      { "claim": "R725 旧失败首要嫌疑为缺 hint_static / hint_target（无法复原当年 VMF/日志）", "confidence": 7.5 },
+      { "claim": "env_instructor_hint 在 metro/city 实机落地后必出字", "confidence": 7.0 },
+      { "claim": "VScript ClientPrint(null,4,text) 在 2.2.4.3 可用", "confidence": 7.5 },
+      { "claim": "社区视频 ⓘ 提示归属 instructor、官方风格教学提示归属官方 lessons", "confidence": 8.0 },
+      { "claim": "方案 A/B 改动面与风险评估", "confidence": 8.0 }
+    ]
+  },
+  "local_sources": [
+    {
+      "id": "L01",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r725_study_holdout_countdown_asset_gate.md",
+      "kind": "repo_report",
+      "sha256": "90765bc7b25e3a871411d2345f8e52bcb19b8837955727af1cd20eee48154486",
+      "bytes": 37692,
+      "claims": ["R725 记录的旧结论：env_instructor_hint/game_text/point_worldtext 不上屏，推荐每4s say 报剩余秒 + 单信标分段变色"],
+      "key_refs": ["§1.2", "§1.3", "§1.4"]
+    },
+    {
+      "id": "L02",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r706_video_watch_notes_p4d.md",
+      "kind": "repo_report",
+      "sha256": "dee8c5cf7a9a7d91e79de26ab25532cf4b48d0e147b82b9247e928525de02182",
+      "bytes": 17474,
+      "claims": ["社区图实机画面出现上屏提示：RMS Titanic ⓘ 避免接触有毒物质；拉扎尔城堡官方风格教学提示；多图 HUD 目标句"],
+      "key_refs": ["跨视频共性结论 #3"]
+    },
+    {
+      "id": "L03",
+      "path": "D:\\L4D2_Work\\repo\\tool\\make_maze_alone.py",
+      "kind": "repo_code",
+      "sha256": "89882f2b86ce63a008b8e151585a946f1e883efd4a9dbb68ef44e28485a4da9a",
+      "bytes": 259363,
+      "claims": ["旧实测注释（无 VMF/日志留存）：game_text 两种触发都失败；env_instructor_hint 实体生成了但屏上无字；现行提示改为聊天栏 say"],
+      "key_refs": ["2222-2252", "2425", "2492"]
+    },
+    {
+      "id": "L04",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\metro_gameplay.nut",
+      "kind": "repo_code",
+      "sha256": "7675d3bf16a181021991f5acc54fc310cac28de7175ddc3c766c45a9ed84fc1d",
+      "bytes": 19314,
+      "claims": ["现行 metro 提示全部走 EnterFire(metro_mech_cmd, Command, say ...)，无任何 env_instructor_hint/ClientPrint/game_text 引用"],
+      "key_refs": ["41-44", "377", "404"]
+    },
+    {
+      "id": "L05",
+      "path": "D:\\L4D2_Work\\repo\\tool\\vscripts\\city_gameplay.nut",
+      "kind": "repo_code",
+      "sha256": "2ea5fe4750504a1a0fe1d7c8774397b86f247fe4f022105ae2de96e91cbff4e2",
+      "bytes": 22512,
+      "claims": ["现行 city 提示全部走 R696_CitySay→city_mech_cmd say；无 hint/game_text/ClientPrint"],
+      "key_refs": ["41-43", "440", "467", "494", "521"]
+    },
+    {
+      "id": "L06",
+      "path": "D:\\L4D2_Work\\_r706_study\\tools\\evidence\\official_hint_blocks.txt",
+      "kind": "derived_evidence_r706",
+      "sha256": "d78eefab776817f026f11a43fa2fd15d7699bfff6cffab224bf990b8e7daf629",
+      "bytes": 9249,
+      "claims": ["官方现役地图 env_instructor_hint 原始 KV：c6m3_port 8 个 hint_static=1 + icon_info + 明文 caption；c13m2 water_current hint_static=0 + hint_target target_current + icon_skull + forcecaption"],
+      "key_refs": ["c6m3_port", "c13m2_southpinestream", "c5m5_bridge"]
+    },
+    {
+      "id": "L07",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\base.fgd",
+      "kind": "game_fgd",
+      "sha256": "8e5321e34e7c0b9aab694708bfce62777d0a6a5b6796c00442572b181e60f54d",
+      "bytes": 366361,
+      "claims": ["env_instructor_hint(6965-7090)/info_target_instructor_hint(7092-7094)/game_text(2556-2590)/env_hudhint(2154-2162)/point_message(2597-2616) 定义；无 point_worldtext"],
+      "key_refs": ["6965-7090", "7092-7094", "2556-2590", "2154-2162"]
+    },
+    {
+      "id": "L08",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd",
+      "kind": "game_fgd",
+      "sha256": "0b36e540eef1eefe48839f04b286d3efe230821c35addec100909b548a8940bb",
+      "bytes": 72232,
+      "claims": ["L4D2 专属实体列表无 point_worldtext"]
+    },
+    {
+      "id": "L09",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\steam.inf",
+      "kind": "game_version",
+      "sha256": "d43eb3363ecba1a3c6aa552d19bb6984b89cea170ded9e881733406f173f1f4f",
+      "bytes": 424,
+      "claims": ["PatchVersion=2.2.4.3"]
+    },
+    {
+      "id": "L10",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\bin\\server.dll",
+      "kind": "game_binary",
+      "sha256": "6c543884961f87b8a86cebfc980eabc8501b63387397f1ee583d9e32cecc9950",
+      "bytes": 9130800,
+      "claims": ["ASCII 字符串含 CEnvInstructorHint/InputShowHint/InputEndHint/hint_caption/hint_static/hint_icon_onscreen/instructor_server_hint_create/scripts/instructor_lessons.txt/CGameText/game_text/CEnvHudHint/environment/Script_ClientPrint/Script_SpawnEntityFromTable/HudMsg/TextMsg/KeyHintText；不含 point_worldtext/worldtext"],
+      "key_refs": ["evidence\\dll_strings_scan.txt"]
+    },
+    {
+      "id": "L11",
+      "path": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2\\bin\\client.dll",
+      "kind": "game_binary",
+      "sha256": "4d01ed9fb856d57ce549b8587c386f361083ee581b001295fac0eff4c835d52d",
+      "bytes": 8305664,
+      "claims": ["字符串含 C_GameInstructor/CGameInstructor::FireGameEvent/gameinstructor_enable/sv_gameinstructor_disable/scripts/instructor_lessons.txt/vgui/hud/iconsheet/InstructorTitle/InstructorButtons/CCenterPrint/CenterPrintText/cl_showtextmsg/MsgFunc_KeyHintText"],
+      "key_refs": ["evidence\\dll_strings_scan.txt"]
+    },
+    {
+      "id": "L12",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\env_instructor_hint.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "e3148ce998252d37202dc7744575d44b6973a4ff130555d684f32f9a17a1c26d",
+      "bytes": 7104,
+      "claims": ["InputShowHint 现场读字段并 FireEvent instructor_server_hint_create（hint_name 缺省=targetname；userid 取 activator 玩家；hint_static→0x100 LOCATOR_ICON_FX_STATIC）；仅 ShowHint/EndHint 两个输入，无改字输入；auto_start 走 VisibilityMonitor"],
+      "key_refs": ["17", "21-42", "44-45", "50-53", "68-88", "93-139", "143-154"]
+    },
+    {
+      "id": "L13",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\c_baselesson.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "25c7cab717be8f0f8a6bcad16a2e36764b3a274841e4cec08b5dbc062c4d2cef",
+      "bytes": 111951,
+      "claims": ["instructor_server_hint_create：userid>0 只给该玩家、userid==0 给所有人；CreateServerHintRoot 复制 Serverside Hint 模板；HAS_BIT 用 (1<<fParam)；AddIconEffects 在 520 行"],
+      "key_refs": ["520", "1406-1442", "1471-1490", "2364-2366"]
+    },
+    {
+      "id": "L14",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\c_gameinstructor.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "983b2740607259c9dfa955eae80d2275946d646443b2090d779b6bb93567fd57",
+      "bytes": 42437,
+      "claims": ["precache vgui/hud/iconsheet(27-28)；gameinstructor_enable 默认1(50)；sv_gameinstructor_disable 默认0(87)；ReadLessonsFromFile 读 scripts/instructor_lessons.txt(34,233,1459)；显示计数持久化 save/game_instructor_counts.txt(816-821)"],
+      "key_refs": ["27-28", "34", "45", "50", "87", "211", "233", "816-821", "1459"]
+    },
+    {
+      "id": "L15",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\maprules.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "4ae4b27bfcc7e491ed77f3599cdce5815538836781ce32bec52de70a23a17692",
+      "bytes": 17617,
+      "claims": ["L4D2 的 game_text = CGameText（291 行 LINK_ENTITY_TO_CLASS）；InputDisplay(345-348)→Display(350-373) 调 UTIL_HudMessage/UTIL_HudMessageAll"],
+      "key_refs": ["291", "345-373"]
+    },
+    {
+      "id": "L16",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\util.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "40a432631109f0f15b53da8129c5cf395a87a5257a89b48daff1a8ac4a78c19e",
+      "bytes": 103652,
+      "claims": ["UTIL_HudMessage(1095-1129) 发 usermessage \"HudMsg\"（1110）"],
+      "key_refs": ["1095-1129", "1110"]
+    },
+    {
+      "id": "L17",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\hud_chat.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "600b3aaf50dce347758fc548f7f377a8b1fc62ddd4bbac0a56555d7d02f8da19",
+      "bytes": 5640,
+      "claims": ["客户端只 DECLARE_HUD_MESSAGE SayText(21)/SayText2(22)/TextMsg(23)，无 HudMsg；MsgFunc_TextMsg(108-172) 先查 cl_showtextmsg(146-147)，HUD_PRINTCENTER→GetCenterPrint()->Print(151-154)"],
+      "key_refs": ["21-23", "108-172", "146-147", "151-154"]
+    },
+    {
+      "id": "L18",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\vgui_centerstringpanel.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "0b1dcb96b4cf13954cd9e592274c318f6fd8b296c86f9314ca70aed0b837aa5a",
+      "bytes": 8067,
+      "claims": ["scr_centertime 默认 5 或 2（25-27 条件编译）；位置 (0, h*0.35 - 高/2)（119）；Print 白字(240-246)；时长 scr_centertime+curtime（154）；GetCenterPrint(301-305)"],
+      "key_refs": ["25-27", "119", "150-164", "240-246", "301-305"]
+    },
+    {
+      "id": "L19",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\shareddefs.h",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "acc3ab6dc449bb4bea23ab14fee3c35e23bd69961c6fd123564c09a5f632ddfe",
+      "bytes": 31761,
+      "claims": ["HUD_PRINTNOTIFY=1, HUD_PRINTCONSOLE=2, HUD_PRINTTALK=3, HUD_PRINTCENTER=4（124-128）"],
+      "key_refs": ["124-128"]
+    },
+    {
+      "id": "L20",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\vscript_server.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "ebc9caf801d66b8d305de3c220b1fa7f5e98cca945e65324873b10451fc83dea",
+      "bytes": 73809,
+      "claims": ["SpawnEntityFromTable 绑定(649-660, 1455)；Say 绑定(1020, 1466)；2020 快照无 ClientPrint（当前 DLL 有 Script_ClientPrint）"],
+      "key_refs": ["649-660", "1020", "1455", "1466"]
+    },
+    {
+      "id": "L21",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\terror\\hud\\locator.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "7ce1d93025b7a377ab56c2c5f9e3ad3311ed72e497e084eca9c4d051a4a6bd92",
+      "bytes": 59249,
+      "claims": ["InstructorTitle/InstructorButtons 字体(574-577)；图标按名查 HudIcons().GetIcon(1153,1187)，空名 DevWarning(1146-1149)；use_binding/icon_blank 逻辑"],
+      "key_refs": ["574-577", "1123-1155", "1187"]
+    },
+    {
+      "id": "L22",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\client\\hud.cpp",
+      "kind": "game_source_snapshot_2020",
+      "sha256": "010583a68319732340597ec5f8142624cfd3d9e607ab57b961209244788bf690",
+      "bytes": 37702,
+      "claims": ["CHudIcons::Init(1111-1126) 载入 scripts/hud_textures + scripts/mod_textures；GetIcon(1195-1205) 按名查字典，查不到返回 NULL"],
+      "key_refs": ["1111-1126", "1195-1205"]
+    },
+    {
+      "id": "L23",
+      "path": "D:\\L4D2_Work\\_r726_study\\evidence\\update__scripts_instructor_lessons.txt",
+      "kind": "derived_evidence_r726",
+      "source": "update\\pak01_dir.vpk!scripts/instructor_lessons.txt",
+      "sha256": "a0958b9e4b8654c33a6e4300223bcc94aa1a8a2b27852c41e214311af31005cb",
+      "bytes": 344240,
+      "claims": ["Serverside Hint 模板(103-178)：flags has bit 8→icon_target=local_player；!has bit 8→icon_target=entity hint_target。共 240 条 caption；#L4D_Instructor_defibrillator_usage(6835)/adrenaline_usage(6640)/#L4D2_Instructor_explain_acid_spit(12496) 等官方教学 token+图标"],
+      "key_refs": ["103-178", "122-168", "6640", "6835", "12496"]
+    },
+    {
+      "id": "L24",
+      "path": "D:\\L4D2_Work\\_r726_study\\evidence\\update__scripts_mod_textures.txt",
+      "kind": "derived_evidence_r726",
+      "source": "update\\pak01_dir.vpk!scripts/mod_textures.txt",
+      "sha256": "e5af29ab36747d8ab9f5db95155a0794d36a9415d2bb93b13c13edfcb1f6afa5",
+      "bytes": 30990,
+      "claims": ["instructor 图标全部取自 vgui/hud/iconsheet：icon_info(128,192) L1033、icon_tip(448,64) L949、icon_alert(384,128) L1007、icon_alert_red L941、icon_skull(320,192) L1057、icon_no L851、icon_shield L827、icon_medkit L875、icon_interact L883、icon_door L893、icon_button L901"],
+      "key_refs": ["827", "851", "875", "883", "893", "901", "941", "949", "1007", "1033", "1057"]
+    },
+    {
+      "id": "L25",
+      "path": "D:\\L4D2_Work\\_r726_study\\evidence\\base__scripts_hud_textures.txt",
+      "kind": "derived_evidence_r726",
+      "source": "left4dead2\\pak01_dir.vpk!scripts/hud_textures.txt",
+      "sha256": "8027727bdfa864a9797882e4eac214c9f6d05ff773cb6234d869e202aa71a5c2",
+      "bytes": 1809,
+      "claims": ["基础 hud_textures 只有武器/准星字模，不含 instructor 图标；instructor 图标在 mod_textures.txt"]
+    },
+    {
+      "id": "L26",
+      "path": "D:\\L4D2_Work\\_r726_study\\evidence\\icon_entries.txt",
+      "kind": "derived_evidence_r726",
+      "sha256": "cb31d82e9443304e3573459bf9a866ea3cd04a6072fdc9cc1a1e8200cfb2652b",
+      "bytes": 12722,
+      "claims": ["5 个 pak 里 icon_* 材质：instructor 图标走 iconsheet 精灵表而非独立 icon_tip.vmt；独立材质仅 gfx/vgui/icon_info.vmt/vtf"]
+    },
+    {
+      "id": "L27",
+      "path": "D:\\L4D2_Work\\_r726_study\\evidence\\dll_strings_scan.txt",
+      "kind": "derived_evidence_r726",
+      "sha256_note": "见文件本体（本轮生成，未录哈希以免自引用）",
+      "claims": ["server.dll/client.dll 关键词字符串扫描汇总（72 行）"]
+    }
+  ],
+  "web_sources": [
+    {
+      "id": "W01",
+      "url": "https://developer.valvesoftware.com/wiki/Env_instructor_hint",
+      "title": "env_instructor_hint - Valve Developer Community",
+      "accessed": "2027-01-01",
+      "claims": ["env_instructor_hint 自 Left 4 Dead 2 起在所有 Source 游戏可用；CEnvInstructorHint 定义在 env_instructor_hint.cpp；ShowHint 输入：部分游戏中只对 !activator 可见；hint_caption 有 100 字符上限"]
+    },
+    {
+      "id": "W02",
+      "url": "https://developer.valvesoftware.com/wiki/L4D2_Level_Design/Instructor_Hints",
+      "title": "Instructor Hints - Valve Developer Community（L4D2 关卡设计）",
+      "accessed": "2027-01-01",
+      "claims": ["L4D2 官方教学提示两种用法：预置 hint（info_game_event_proxy 触发官方 lesson，随语言本地化）与自定义 hint（env_instructor_hint + 一个客户端可见目标实体 info_target 开 transmit to client）"]
+    },
+    {
+      "id": "W03",
+      "url": "https://developer.valvesoftware.com/wiki/Left_4_Dead_2/Script_Functions",
+      "title": "Script Functions - Valve Developer Community（L4D2 VScript）",
+      "accessed": "2027-01-01",
+      "claims": ["L4D2 VScript 存在 ClientPrint(CTerrorPlayer player, int destination, string message)（player=null 发全体）、SpawnEntityFromTable(classname, keyvalues)、DoEntFire/EntFire、Say(player,msg,teamOnly)、PrecacheEntityFromTable；ShowMessage 标注 Bug: Non-functional"]
+    },
+    {
+      "id": "W04",
+      "url": "https://developer.valvesoftware.com/wiki/Left_4_Dead_2/Scripting/Script_Functions/ClientPrint",
+      "title": "ClientPrint - Valve Developer Community（L4D2）",
+      "accessed": "2027-01-01",
+      "claims": ["Print Destinations：HUD_PRINTNOTIFY=1、HUD_PRINTCONSOLE=2、HUD_PRINTTALK=3、HUD_PRINTCENTER=4（枚举在 DirectorScript 域，如 DirectorScript.HUD_PRINTTALK）；HUD_PRINTCENTER 注：格式几乎不可读且消息消失很快"]
+    },
+    {
+      "id": "W05",
+      "url": "https://www.source2.wiki/Entities/env_instructor_hint",
+      "title": "env_instructor_hint | Entities | Source2 Wiki",
+      "accessed": "2027-01-01",
+      "claims": ["keyvalues：hint_replace_key、hint_target（目标实体需客户端存在，可用 info_target_instructor_hint）、hint_static（0 跟随 target / 1 固定 HUD）"]
+    },
+    {
+      "id": "W06",
+      "url": "https://steamcommunity.com/app/550/discussions/0/135512133905076107/",
+      "title": "Steam Community :: Guide :: Enabling custom hints in L4D2 using VScript",
+      "accessed": "2027-01-01",
+      "claims": ["社区方法：为每个玩家在 VScript 里 DoEntFire(\"\", \"ShowHint\", \"\", 0, player, self)，因为 ShowHint 只对 activator 显示"]
+    },
+    {
+      "id": "W07",
+      "url": "https://github.com/spumer/hardmod2/blob/master/sources/l4d2_charger_steering.sp",
+      "title": "hardmod2/l4d2_charger_steering.sp（SourceMod 用 CreateEntityByName(\"env_instructor_hint\") 的示例）",
+      "accessed": "2027-01-01",
+      "claims": ["社区插件确实在 L4D2 里动态创建 env_instructor_hint：SetKeyValue hint_target/hint_timeout/hint_range/hint_icon_onscreen/hint_caption/hint_color → DispatchSpawn → AcceptEntityInput(\"ShowHint\")，说明运行时创建路线在 L4D2 可用（来自插件侧而非 VScript）"]
+    }
+  ],
+  "open_questions": [
+    "VScript ClientPrint(null,4,text) 在 2.2.4.3 实机是否可见、时长多少、位置/字号（scr_centertime 取 2 还是 5）",
+    "SpawnEntityFromTable 运行时生成 env_instructor_hint 的图标是否可见（客户端 iconsheet 已 precache，理论上可）；连续多条时盖压行为",
+    "ShowHint activator=null（userid=0）在 2.2.4.3 是否仍 'show to everyone'",
+    "hint_caption / ClientPrint 对 UTF-8 中文的支持",
+    "R725 旧测试当年 VMF 中 env_instructor_hint 的完整参数（无留存，无法复原）",
+    "源码快照（2020）与 2.2.4.3 二进制在 instructor 路径上的实现差异（只做了符号级复核）"
+  ]
+}
