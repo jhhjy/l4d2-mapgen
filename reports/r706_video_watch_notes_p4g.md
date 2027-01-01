@@ -92,4 +92,5 @@
 
 ---
 - 门禁结束：`guard.ps1 -Action end -Token 78cc1cc857fe -Outcome "R728: 25 notes + 2 SKIP (+335/685=48.9%, P4 152/502) + R728 学习线归档; workers stopped remaining=0; 本地提交未 push"`
+- 本地提交：`a34a071`（3 文件：本报告、`r728_study_holdout_countdown_landing_plan.md`、`r728_study_sources.json`；+929 行；未 push）
 - 信心指数：本轮 notes 机制证据 7.5–9/10（3 条纯画面/低信息 6.5 已如实标注）；报告统计（脚本输出）9.5/10；学习线为子代理只读产出（未实机，上屏效果 5–6/10 推断）8/10；综合 **8.5/10**。
