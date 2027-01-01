@@ -126,7 +126,7 @@
 
 ## 四、提交与门禁记录
 
-- 主提交：（回填）
-- 学习线归档提交：（回填）
-- 门禁：`-Action end -Token 1013dfcd37bf`（回填）
-- STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新（回填）
+- 主提交：**`861cb15`**（`reports/r706_video_watch_notes_p4q.md`，132 insertions；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交（见 STATE.md / QUEUE.md 的 R738 条目）：`reports/r706_video_watch_notes_p4q.md`（§三/§四回填）＋`reports/r738_study_metro_supply_pool_building.md`（55,500 B）＋`reports/r738_study_sources.json`（88,590 B，78 条来源）；归档两文件隐私扫描命中 0
+- 门禁：`-Action end -Token 1013dfcd37bf -Outcome "..."`（结果见 STATE.md / QUEUE.md 的 R738 条目）
+- STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新

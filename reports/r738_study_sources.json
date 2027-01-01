@@ -1,0 +1,1429 @@
+{
+ "generated_by": "tools/merge_sources.mjs",
+ "generated_at": "2027-01-01T15:02:50.877Z",
+ "convention": "id 前缀：S* = 子线 A（补给池与平衡）；T* = 子线 B（现代建筑结构）；M* = 主控一手/基线。level：5=本机实测一手，4=官方规范/官方源码（网络或本机），3=官方导则/论文/往轮学习产物，2=社区二手，1=推论。",
+ "stats": {
+  "total": 78,
+  "by_line": {
+   "main": 9,
+   "sub_supply": 19,
+   "sub_structure": 50
+  },
+  "with_url": 35,
+  "local_only": 43,
+  "missing_locator_and_url": [],
+  "by_level": {
+   "2": 3,
+   "3": 30,
+   "4": 27,
+   "5": 18
+  },
+  "dup_ids": []
+ },
+ "sources": [
+  {
+   "id": "M01",
+   "line": "main",
+   "title": "R737 官方 c6–c13 32 张 BSP 机制实体扫描（含完整 KV）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\data\\official_scan\\<map>.json（32 个文件；字段 class_counts 为全量计数、mech 为带 KV 的机制实体列表）；来源 BSP：D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2_dlc1|dlc2|dlc3\\maps\\c*_*.bsp",
+   "excerpt": "32 图实测：weapon_spawn 471、weapon_item_spawn 2139（class_counts）/1660（mech 截断后）、weapon_melee_spawn 508、upgrade_spawn 268（26 图）。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M01",
+    "title": "R737 官方 c6–c13 32 张 BSP 机制实体扫描（含完整 KV）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\data\\official_scan\\<map>.json（32 个文件；字段 class_counts 为全量计数、mech 为带 KV 的机制实体列表）；来源 BSP：D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\left4dead2_dlc1|dlc2|dlc3\\maps\\c*_*.bsp",
+    "excerpt": "32 图实测：weapon_spawn 471、weapon_item_spawn 2139（class_counts）/1660（mech 截断后）、weapon_melee_spawn 508、upgrade_spawn 268（26 图）。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M02",
+   "line": "main",
+   "title": "R737 metro 三关 r721 实测扫描（class_counts + mech）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c{1,2,3}.json；来源 BSP：D:\\L4D2_Work\\_r721_work\\vpk_stage_metro_r721\\maps\\metro_c{1,2,3}.bsp",
+   "excerpt": "metro 三关 weapon_spawn/weapon_item_spawn/weapon_melee_spawn/upgrade_spawn 均为 0；实体总数 494/493/525。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M02",
+    "title": "R737 metro 三关 r721 实测扫描（class_counts + mech）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c{1,2,3}.json；来源 BSP：D:\\L4D2_Work\\_r721_work\\vpk_stage_metro_r721\\maps\\metro_c{1,2,3}.bsp",
+    "excerpt": "metro 三关 weapon_spawn/weapon_item_spawn/weapon_melee_spawn/upgrade_spawn 均为 0；实体总数 494/493/525。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M03",
+   "line": "main",
+   "title": "R737 扫描脚本 STORE_ALL_KV_LIMIT=80 的截断口径（自查发现）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\tools\\scan_bsp_entities.mjs:45（const STORE_ALL_KV_LIMIT = 80;）",
+   "excerpt": "mech 数组每类只存前 80 条实体 KV；被截断的只有 weapon_item_spawn（11 张图：c8m1 127→80、c8m2 89→80、c8m3 124→80、c8m4 288→80、c9m1 88→80、c10m4 88→80、c11m2 132→80、c11m3 88→80、c11m4 137→80、c12m2 96→80、c12m4 102→80），数量统计必须用 class_counts。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M03",
+    "title": "R737 扫描脚本 STORE_ALL_KV_LIMIT=80 的截断口径（自查发现）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\tools\\scan_bsp_entities.mjs:45（const STORE_ALL_KV_LIMIT = 80;）",
+    "excerpt": "mech 数组每类只存前 80 条实体 KV；被截断的只有 weapon_item_spawn（11 张图：c8m1 127→80、c8m2 89→80、c8m3 124→80、c8m4 288→80、c9m1 88→80、c10m4 88→80、c11m2 132→80、c11m3 88→80、c11m4 137→80、c12m2 96→80、c12m4 102→80），数量统计必须用 class_counts。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M04",
+   "line": "main",
+   "title": "R734 metro 分区补给清单与 R661 旧口径锁（只读引用）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r734_study\\sub_repo\\current_state.json（zones / thresholds 字段）",
+   "excerpt": "分区：起点安全屋 4（smg+pumpshotgun+pistol+first_aid）、枢纽前隧道拐角 2（ammo+pipe）、枢纽后隧道拐角 2（rifle_desert+ammo）、B1 控制室青卡房 3（hunting_rifle+ammo+pills）、B1 毒气检修巷琥珀卡支路 3（autoshotgun+ammo+adrenaline）、B3 废车厢 3（first_aid+pills+pipe）、B2 守点奖励模板 4（rifle+ammo+first_aid+molotov）、终点门外 2（first_aid+ammo）、c3 终局屋 3（R685 加）。旧口径锁：total==23、firearms==7、tier2==4、ammo==6、first_aid==4、heals==7、throwables==3、generic_item==0、cluster_512<=6、spawn_600<=0.25。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "M04",
+    "title": "R734 metro 分区补给清单与 R661 旧口径锁（只读引用）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r734_study\\sub_repo\\current_state.json（zones / thresholds 字段）",
+    "excerpt": "分区：起点安全屋 4（smg+pumpshotgun+pistol+first_aid）、枢纽前隧道拐角 2（ammo+pipe）、枢纽后隧道拐角 2（rifle_desert+ammo）、B1 控制室青卡房 3（hunting_rifle+ammo+pills）、B1 毒气检修巷琥珀卡支路 3（autoshotgun+ammo+adrenaline）、B3 废车厢 3（first_aid+pills+pipe）、B2 守点奖励模板 4（rifle+ammo+first_aid+molotov）、终点门外 2（first_aid+ammo）、c3 终局屋 3（R685 加）。旧口径锁：total==23、firearms==7、tier2==4、ammo==6、first_aid==4、heals==7、throwables==3、generic_item==0、cluster_512<=6、spawn_600<=0.25。",
+    "level": 3
+   }
+  },
+  {
+   "id": "M05",
+   "line": "main",
+   "title": "R730 metro 三关几何派生尺寸表（本机实测 + 换算）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r730_study\\evidence\\derived_table.json（unit/current.metro_c1/c2/c3）与 D:\\L4D2_Work\\_r730_study\\study.md §4",
+   "excerpt": "1u=2.54cm；站厅净高 256u=6.50m、梁底 220u=5.59m；枢纽层高 180u=4.57m；柱列间距 460u=11.68m；柱径内切 55.4u=1.41m；单侧月台深 491~535u；隧道净空 240×340u；自动扶梯 0、电梯 1。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M05",
+    "title": "R730 metro 三关几何派生尺寸表（本机实测 + 换算）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r730_study\\evidence\\derived_table.json（unit/current.metro_c1/c2/c3）与 D:\\L4D2_Work\\_r730_study\\study.md §4",
+    "excerpt": "1u=2.54cm；站厅净高 256u=6.50m、梁底 220u=5.59m；枢纽层高 180u=4.57m；柱列间距 460u=11.68m；柱径内切 55.4u=1.41m；单侧月台深 491~535u；隧道净空 240×340u；自动扶梯 0、电梯 1。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M06",
+   "line": "main",
+   "title": "R738 主控自查：官方 32 图补给/生成器逐类计数（class_counts 口径）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r738_study\\data\\main_supply_class_counts.json（由 tools/r738_supply_class_counts.mjs 生成）",
+   "excerpt": "32 图合计：weapon_item_spawn 2139（中位 50，max 288）、weapon_spawn 471（中位 10，max 76）、weapon_melee_spawn 508（13/35）、upgrade_spawn 268（26 图有）、weapon_ammo_spawn 123（32/32，中位 4，max 8）、weapon_first_aid_kit_spawn 298（31/32，中位 8，max 18）、weapon_pain_pills_spawn 134（13/32）、weapon_adrenaline_spawn 75（9/32）、weapon_molotov_spawn 285（18/32）、weapon_pipe_bomb_spawn 273（18/32）、weapon_vomitjar_spawn 41（8/32）、weapon_defibrillator_spawn 7（4/32）、prop_health_cabinet 15（13/32）、weapon_pistol_magnum_spawn 167（31/32）、weapon_scavenge_item_spawn 220（11/32）。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M06",
+    "title": "R738 主控自查：官方 32 图补给/生成器逐类计数（class_counts 口径）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r738_study\\data\\main_supply_class_counts.json（由 tools/r738_supply_class_counts.mjs 生成）",
+    "excerpt": "32 图合计：weapon_item_spawn 2139（中位 50，max 288）、weapon_spawn 471（中位 10，max 76）、weapon_melee_spawn 508（13/35）、upgrade_spawn 268（26 图有）、weapon_ammo_spawn 123（32/32，中位 4，max 8）、weapon_first_aid_kit_spawn 298（31/32，中位 8，max 18）、weapon_pain_pills_spawn 134（13/32）、weapon_adrenaline_spawn 75（9/32）、weapon_molotov_spawn 285（18/32）、weapon_pipe_bomb_spawn 273（18/32）、weapon_vomitjar_spawn 41（8/32）、weapon_defibrillator_spawn 7（4/32）、prop_health_cabinet 15（13/32）、weapon_pistol_magnum_spawn 167（31/32）、weapon_scavenge_item_spawn 220（11/32）。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M07",
+   "line": "main",
+   "title": "R738 主控基线：metro 三关补给现状单文件汇总",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r738_study\\data\\main_metro_baseline.json（由 tools/metro_baseline_inventory.mjs 生成）",
+   "excerpt": "三关固定武器各 7、弹药 6/6/7、急救 4/4/5、药 2/2/2、肾上腺素 1/1/1、管雷 2/2/3、燃烧瓶 1/1/1、医疗柜 1/1/1；随机池 4 类均为 0。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M07",
+    "title": "R738 主控基线：metro 三关补给现状单文件汇总",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r738_study\\data\\main_metro_baseline.json（由 tools/metro_baseline_inventory.mjs 生成）",
+    "excerpt": "三关固定武器各 7、弹药 6/6/7、急救 4/4/5、药 2/2/2、肾上腺素 1/1/1、管雷 2/2/3、燃烧瓶 1/1/1、医疗柜 1/1/1；随机池 4 类均为 0。",
+    "level": 5
+   }
+  },
+  {
+   "id": "M08",
+   "line": "main",
+   "title": "R733 metro 已有标识/道具与地铁视频证据（只读引用）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r733_study\\study.md §2.1 起",
+   "excerpt": "metro 已有：站名灯箱、线网图（蓝/橙两线四站）、导向牌 metro_sign_direction、出口牌、闸机、TVM、售货机、长椅、黄条、盲道、海报广告灯箱、废车厢、电话亭；缺四件：人工售票窗口、站台门、自动扶梯、线路色带。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "M08",
+    "title": "R733 metro 已有标识/道具与地铁视频证据（只读引用）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r733_study\\study.md §2.1 起",
+    "excerpt": "metro 已有：站名灯箱、线网图（蓝/橙两线四站）、导向牌 metro_sign_direction、出口牌、闸机、TVM、售货机、长椅、黄条、盲道、海报广告灯箱、废车厢、电话亭；缺四件：人工售票窗口、站台门、自动扶梯、线路色带。",
+    "level": 3
+   }
+  },
+  {
+   "id": "M09",
+   "line": "main",
+   "title": "R737 可测判据体检结果（C01–C23）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_criteria_result.json 与 study.md §5",
+   "excerpt": "PASS 8 / WARN 7 / FAIL 4（C07–C10 随机补给池四项全 0）/ INFO 1。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "M09",
+    "title": "R737 可测判据体检结果（C01–C23）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_criteria_result.json 与 study.md §5",
+    "excerpt": "PASS 8 / WARN 7 / FAIL 4（C07–C10 随机补给池四项全 0）/ INFO 1。",
+    "level": 5
+   }
+  },
+  {
+   "id": "S01",
+   "line": "sub_supply",
+   "title": "本机引擎源码 itemweaponspawn.cpp（武器/物品/近战/升级件/固定刷枪点实现）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\itemweaponspawn.cpp",
+   "excerpt": "CWeaponSpawn::count KV 见 578 行 DEFINE_KEYFIELD(m_itemCount,'count')；治疗/复活/升级包类强制 count=1 见 114-117；可配置刷枪点 Spawn 注册导演/直刷逻辑见 609-627；spawn_without_director KV 见 953；weapon_selection 前缀解析 any_/tier/具体武器名 见 645-704；近战 melee_weapon KV 1027、Spawn 1035、any 不区分大小写与逗号列表解析 1063-1111；通用随机池 item1..18 数组 1611-1626、近战槽 1700、克隆传参 1761-1764；upgrade_spawn 三选一实现 1830-1928；各固定刷枪点类 776-1148。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S01",
+    "title": "本机引擎源码 itemweaponspawn.cpp（武器/物品/近战/升级件/固定刷枪点实现）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\itemweaponspawn.cpp",
+    "excerpt": "CWeaponSpawn::count KV 见 578 行 DEFINE_KEYFIELD(m_itemCount,'count')；治疗/复活/升级包类强制 count=1 见 114-117；可配置刷枪点 Spawn 注册导演/直刷逻辑见 609-627；spawn_without_director KV 见 953；weapon_selection 前缀解析 any_/tier/具体武器名 见 645-704；近战 melee_weapon KV 1027、Spawn 1035、any 不区分大小写与逗号列表解析 1063-1111；通用随机池 item1..18 数组 1611-1626、近战槽 1700、克隆传参 1761-1764；upgrade_spawn 三选一实现 1830-1928；各固定刷枪点类 776-1148。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S02",
+   "line": "sub_supply",
+   "title": "本机引擎源码 items.h（补给点 spawnflags 位掩码 SF_ITEM_*）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\items.h:40-43",
+   "excerpt": "SF_ITEM_START_CONSTRAINED=0x1；SF_ITEM_MUST_EXIST=0x2（阻止程序化人口系统改动该物品）；SF_ITEM_ABSORB_ALL_WEAPONS=0x4（吸收附近掉落的任意武器）；SF_ITEM_PICKUP_INFINITE=0x8（无限取用）。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S02",
+    "title": "本机引擎源码 items.h（补给点 spawnflags 位掩码 SF_ITEM_*）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\items.h:40-43",
+    "excerpt": "SF_ITEM_START_CONSTRAINED=0x1；SF_ITEM_MUST_EXIST=0x2（阻止程序化人口系统改动该物品）；SF_ITEM_ABSORB_ALL_WEAPONS=0x4（吸收附近掉落的任意武器）；SF_ITEM_PICKUP_INFINITE=0x8（无限取用）。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S03",
+   "line": "sub_supply",
+   "title": "本机引擎源码 director_itemmanager.cpp（导演候选池 / MustExist 与 checkpoint 排除 / 聚类）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_itemmanager.cpp",
+   "excerpt": "RegisterWeaponSpawn 346-356；非 MustExist 且非 spawn_without_director 才进导演可删改池 443-452；武器聚类范围取自 mapinfo 461-466；CollectItemLocations 中 MustExist 点不进候选 936-939，checkpoint/出生点 nav 区域内物品不被导演改动 943-947；聚类 cvar 定义 28-29（item 50 / weapon 100）。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S03",
+    "title": "本机引擎源码 director_itemmanager.cpp（导演候选池 / MustExist 与 checkpoint 排除 / 聚类）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_itemmanager.cpp",
+    "excerpt": "RegisterWeaponSpawn 346-356；非 MustExist 且非 spawn_without_director 才进导演可删改池 443-452；武器聚类范围取自 mapinfo 461-466；CollectItemLocations 中 MustExist 点不进候选 936-939，checkpoint/出生点 nav 区域内物品不被导演改动 943-947；聚类 cvar 定义 28-29（item 50 / weapon 100）。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S04",
+   "line": "sub_supply",
+   "title": "本机引擎源码 mapinfo.cpp（各品类密度 ConVar 默认值 + info_map_parameters KV 解析）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\mapinfo.cpp",
+   "excerpt": "密度 cvar 默认 19-34：pistol=4，其余品类 6.48，configurable_weapon_spawn 与 magnum=-1（全刷），melee/upgradepack=6.48；KV 解析 185-279（PainPillDensity/MolotovDensity/AmmoDensity/PipeBombDensity/PistolDensity/GasCanDensity/PropaneTankDensity/OxygenTankDensity/MeleeWeaponDensity/AdrenalineDensity/DefibrillatorDensity/VomitJarDensity/UpgradepackDensity/ChainsawDensity/ConfigurableWeaponDensity/ConfigurableWeaponClusterRange/MagnumDensity/ItemClusterRange/FinaleItemClusterCount）；构造默认 77-96。注：本机源码内不存在 director_weapon_density / director_item_density 全局 cvar。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S04",
+    "title": "本机引擎源码 mapinfo.cpp（各品类密度 ConVar 默认值 + info_map_parameters KV 解析）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\mapinfo.cpp",
+    "excerpt": "密度 cvar 默认 19-34：pistol=4，其余品类 6.48，configurable_weapon_spawn 与 magnum=-1（全刷），melee/upgradepack=6.48；KV 解析 185-279（PainPillDensity/MolotovDensity/AmmoDensity/PipeBombDensity/PistolDensity/GasCanDensity/PropaneTankDensity/OxygenTankDensity/MeleeWeaponDensity/AdrenalineDensity/DefibrillatorDensity/VomitJarDensity/UpgradepackDensity/ChainsawDensity/ConfigurableWeaponDensity/ConfigurableWeaponClusterRange/MagnumDensity/ItemClusterRange/FinaleItemClusterCount）；构造默认 77-96。注：本机源码内不存在 director_weapon_density / director_item_density 全局 cvar。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S05",
+   "line": "sub_supply",
+   "title": "官方 Hammer FGD left4dead2.fgd（实体字段名/默认值/Flags 位定义）",
+   "url": null,
+   "locator": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd",
+   "excerpt": "WeaponSpawnSingle 基类 772-790（solid 0/2/6；flags 1 Enable Physics / 2 Must Exist / 8 Infinite）；WeaponSpawn 基类 792-800（count 默认 5；flags 4 Absorb dropped weapon）；weapon_item_spawn 815-845（item1..18 勾选 + melee_weapon）；weapon_spawn 947-1001（selection 下拉 + flags 16 Constrain to spawn position）；weapon_melee_spawn 907-911；upgrade_spawn 920-935；固定刷枪点 864-901；prop_health_cabinet 588。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S05",
+    "title": "官方 Hammer FGD left4dead2.fgd（实体字段名/默认值/Flags 位定义）",
+    "url": null,
+    "locator": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2\\bin\\left4dead2.fgd",
+    "excerpt": "WeaponSpawnSingle 基类 772-790（solid 0/2/6；flags 1 Enable Physics / 2 Must Exist / 8 Infinite）；WeaponSpawn 基类 792-800（count 默认 5；flags 4 Absorb dropped weapon）；weapon_item_spawn 815-845（item1..18 勾选 + melee_weapon）；weapon_spawn 947-1001（selection 下拉 + flags 16 Constrain to spawn position）；weapon_melee_spawn 907-911；upgrade_spawn 920-935；固定刷枪点 864-901；prop_health_cabinet 588。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S06",
+   "line": "sub_supply",
+   "title": "本机引擎源码 const.h（solid 碰撞类型枚举）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\public\\const.h:186-196",
+   "excerpt": "SOLID_NONE=0 / SOLID_BSP=1 / SOLID_BBOX=2 / SOLID_OBB=3 / SOLID_OBB_YAW=4 / SOLID_CUSTOM=5 / SOLID_VPHYSICS=6。官方 weapon_spawn 实测 solid 全部为 6（VPhysics）。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S06",
+    "title": "本机引擎源码 const.h（solid 碰撞类型枚举）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\public\\const.h:186-196",
+    "excerpt": "SOLID_NONE=0 / SOLID_BSP=1 / SOLID_BBOX=2 / SOLID_OBB=3 / SOLID_OBB_YAW=4 / SOLID_CUSTOM=5 / SOLID_VPHYSICS=6。官方 weapon_spawn 实测 solid 全部为 6（VPhysics）。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S07",
+   "line": "sub_supply",
+   "title": "本机引擎源码 prophealthcabinet.cpp（医疗柜派生药/包逻辑）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\prophealthcabinet.cpp",
+   "excerpt": "HealthCount 取值 1-4；柜内派生的子刷枪点带 MUST_EXIST、count=1；按是否靠近 checkpoint/终局区域决定出药还是包；柜体 SOLID_VPHYSICS。",
+   "level": 5,
+   "level_native": 1,
+   "extra": {
+    "id": "S07",
+    "title": "本机引擎源码 prophealthcabinet.cpp（医疗柜派生药/包逻辑）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\prophealthcabinet.cpp",
+    "excerpt": "HealthCount 取值 1-4；柜内派生的子刷枪点带 MUST_EXIST、count=1；按是否靠近 checkpoint/终局区域决定出药还是包；柜体 SOLID_VPHYSICS。",
+    "level": 1
+   }
+  },
+  {
+   "id": "S08",
+   "line": "sub_supply",
+   "title": "VDC 实体页 Weapon_spawn（weapon_selection 枚举 / flags / count 官方定义）",
+   "url": "https://developer.valvesoftware.com/wiki/Weapon_spawn",
+   "locator": "Web 抓取 2027-01-01",
+   "excerpt": "selection 取值：any / any_pistol / weapon_pistol / weapon_pistol_magnum / any_primary / tier1_any / tier2_any / any_smg / any_rifle / any_sniper_rifle / any_shotgun / tier1_shotgun / tier2_shotgun / weapon_smg / weapon_smg_silenced / weapon_pumpshotgun / weapon_shotgun_chrome / weapon_autoshotgun / weapon_shotgun_spas / weapon_rifle / weapon_rifle_desert / weapon_rifle_ak47 / weapon_hunting_rifle / weapon_sniper_military / weapon_smg_mp5 / weapon_rifle_sg552 / weapon_sniper_awp / weapon_sniper_scout；flags：16 Constrain / 1 Enable Physics / 2 Must Exist / 8 Infinite / 4 Absorb / 131072 Don't cluster；spawn_without_director 绕过邻近同 tier/同类检查；count=领取多少次后消失。",
+   "level": 4,
+   "level_native": 2,
+   "extra": {
+    "id": "S08",
+    "title": "VDC 实体页 Weapon_spawn（weapon_selection 枚举 / flags / count 官方定义）",
+    "url": "https://developer.valvesoftware.com/wiki/Weapon_spawn",
+    "locator": "Web 抓取 2027-01-01",
+    "excerpt": "selection 取值：any / any_pistol / weapon_pistol / weapon_pistol_magnum / any_primary / tier1_any / tier2_any / any_smg / any_rifle / any_sniper_rifle / any_shotgun / tier1_shotgun / tier2_shotgun / weapon_smg / weapon_smg_silenced / weapon_pumpshotgun / weapon_shotgun_chrome / weapon_autoshotgun / weapon_shotgun_spas / weapon_rifle / weapon_rifle_desert / weapon_rifle_ak47 / weapon_hunting_rifle / weapon_sniper_military / weapon_smg_mp5 / weapon_rifle_sg552 / weapon_sniper_awp / weapon_sniper_scout；flags：16 Constrain / 1 Enable Physics / 2 Must Exist / 8 Infinite / 4 Absorb / 131072 Don't cluster；spawn_without_director 绕过邻近同 tier/同类检查；count=领取多少次后消失。",
+    "level": 2
+   }
+  },
+  {
+   "id": "S09",
+   "line": "sub_supply",
+   "title": "VDC 实体页 Weapon_item_spawn（item1..18 语义 / 三标志位 / 近战子集）",
+   "url": "https://developer.valvesoftware.com/wiki/Weapon_item_spawn",
+   "locator": "Web 抓取 2027-01-01",
+   "excerpt": "item1 Ammo pile / item2 First aid kit / item3 Molotov / item4 Pain Pills / item5 Pipe Bomb / item6 Oxygen Tank / item7 Propane Tank / item8 Gasoline Can / item11 Adrenaline / item12 Defibrillator / item13 Boomer Bile / item16 Chainsaw / item17 Grenade Launcher / item18 M60；item9/10/14/15 在 FGD 中被注释保留；flags 1 Enable Physics / 2 Must Exist / 8 Infinite；melee_weapon 留空则不刷近战，可填逗号分隔子集如 crowbar,fireaxe,machete。",
+   "level": 4,
+   "level_native": 2,
+   "extra": {
+    "id": "S09",
+    "title": "VDC 实体页 Weapon_item_spawn（item1..18 语义 / 三标志位 / 近战子集）",
+    "url": "https://developer.valvesoftware.com/wiki/Weapon_item_spawn",
+    "locator": "Web 抓取 2027-01-01",
+    "excerpt": "item1 Ammo pile / item2 First aid kit / item3 Molotov / item4 Pain Pills / item5 Pipe Bomb / item6 Oxygen Tank / item7 Propane Tank / item8 Gasoline Can / item11 Adrenaline / item12 Defibrillator / item13 Boomer Bile / item16 Chainsaw / item17 Grenade Launcher / item18 M60；item9/10/14/15 在 FGD 中被注释保留；flags 1 Enable Physics / 2 Must Exist / 8 Infinite；melee_weapon 留空则不刷近战，可填逗号分隔子集如 crowbar,fireaxe,machete。",
+    "level": 2
+   }
+  },
+  {
+   "id": "S10",
+   "line": "sub_supply",
+   "title": "VDC 实体页 Upgrade_spawn（三升级开关 / 标志位 / targetname 脚本控制）",
+   "url": "https://developer.valvesoftware.com/wiki/Upgrade_spawn",
+   "locator": "Web 抓取 2027-01-01",
+   "excerpt": "laser_sight / upgradepack_incendiary / upgradepack_explosive 三开关，点实体从勾选集合里随机派生一个升级件；flags 1 Enable Physics / 2 Must Exist；targetname 供 VScript 按名控制（官方 survival_items / survival_items_spawn 即此用法）。",
+   "level": 4,
+   "level_native": 2,
+   "extra": {
+    "id": "S10",
+    "title": "VDC 实体页 Upgrade_spawn（三升级开关 / 标志位 / targetname 脚本控制）",
+    "url": "https://developer.valvesoftware.com/wiki/Upgrade_spawn",
+    "locator": "Web 抓取 2027-01-01",
+    "excerpt": "laser_sight / upgradepack_incendiary / upgradepack_explosive 三开关，点实体从勾选集合里随机派生一个升级件；flags 1 Enable Physics / 2 Must Exist；targetname 供 VScript 按名控制（官方 survival_items / survival_items_spawn 即此用法）。",
+    "level": 2
+   }
+  },
+  {
+   "id": "S11",
+   "line": "sub_supply",
+   "title": "VDC 关卡设计教程 Weapon and Item Spawning（开局 T1、导演随机挑点、有时不刷）",
+   "url": "https://developer.valvesoftware.com/wiki/L4D2_Level_Design/Weapon_and_Item_Spawning",
+   "locator": "R734 sub_web_en notes.md A3/B1 转引（本轮未重复抓取正文）",
+   "excerpt": "开局区域把刷枪点限制为 T1，T2 留到后段；The Director randomly picks which weapon_spawn / weapon_item_spawn should be spawned, sometimes nothing will spawn；info_map_parameters 控制按密度布点。",
+   "level": 4,
+   "level_native": 2,
+   "extra": {
+    "id": "S11",
+    "title": "VDC 关卡设计教程 Weapon and Item Spawning（开局 T1、导演随机挑点、有时不刷）",
+    "url": "https://developer.valvesoftware.com/wiki/L4D2_Level_Design/Weapon_and_Item_Spawning",
+    "locator": "R734 sub_web_en notes.md A3/B1 转引（本轮未重复抓取正文）",
+    "excerpt": "开局区域把刷枪点限制为 T1，T2 留到后段；The Director randomly picks which weapon_spawn / weapon_item_spawn should be spawned, sometimes nothing will spawn；info_map_parameters 控制按密度布点。",
+    "level": 2
+   }
+  },
+  {
+   "id": "S12",
+   "line": "sub_supply",
+   "title": "VDC 实体页 Info_map_parameters（密度单位 / 聚类 / 终局簇数）",
+   "url": "https://developer.valvesoftware.com/wiki/Info_map_parameters_(Left_4_Dead_series)",
+   "locator": "R734 sub_web_en notes.md B4 转引",
+   "excerpt": "密度按每 100 平方码计；只作用于 weapon_spawn / weapon_item_spawn，不作用于具体固定刷枪点；ItemClusterRange 同类物品聚类距离，ConfigurableWeaponClusterRange 武器聚类距离，FinaleItemClusterCount 终局物品簇数；director_solve_item_density <数量> 反推密度。",
+   "level": 4,
+   "level_native": 2,
+   "extra": {
+    "id": "S12",
+    "title": "VDC 实体页 Info_map_parameters（密度单位 / 聚类 / 终局簇数）",
+    "url": "https://developer.valvesoftware.com/wiki/Info_map_parameters_(Left_4_Dead_series)",
+    "locator": "R734 sub_web_en notes.md B4 转引",
+    "excerpt": "密度按每 100 平方码计；只作用于 weapon_spawn / weapon_item_spawn，不作用于具体固定刷枪点；ItemClusterRange 同类物品聚类距离，ConfigurableWeaponClusterRange 武器聚类距离，FinaleItemClusterCount 终局物品簇数；director_solve_item_density <数量> 反推密度。",
+    "level": 2
+   }
+  },
+  {
+   "id": "S13",
+   "line": "sub_supply",
+   "title": "R734 本机实测官方图空间指标（最近邻中位 / 出生 600u 占比 / 聚类阈值）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r734_study\\study.md §2.1/§2.2；data\\official_summary.json",
+   "excerpt": "火力点位最近邻中位 258.5u；出生点 600u 内补给占比中位 0.072；武器聚类半径 100u、物品聚类半径 50u（与 S03 cvar 默认一致）。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "S13",
+    "title": "R734 本机实测官方图空间指标（最近邻中位 / 出生 600u 占比 / 聚类阈值）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r734_study\\study.md §2.1/§2.2；data\\official_summary.json",
+    "excerpt": "火力点位最近邻中位 258.5u；出生点 600u 内补给占比中位 0.072；武器聚类半径 100u、物品聚类半径 50u（与 S03 cvar 默认一致）。",
+    "level": 4
+   }
+  },
+  {
+   "id": "S14",
+   "line": "sub_supply",
+   "title": "R734 英文 Web 调研笔记（官方分级/解说/社区经验与阈值缺口）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r734_study\\sub_web_en\\notes.md",
+   "excerpt": "T1/T2/T3 分级与出现节奏；Matt Boone 解说：流程中段不要到处撒弹药堆、finale 必须留弹药堆作防守基地；安全室必放急救包；除颤通常每关 1 个；未找到 Valve 官方绝对数量表，官方口径是密度+状态自适应。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "S14",
+    "title": "R734 英文 Web 调研笔记（官方分级/解说/社区经验与阈值缺口）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r734_study\\sub_web_en\\notes.md",
+    "excerpt": "T1/T2/T3 分级与出现节奏；Matt Boone 解说：流程中段不要到处撒弹药堆、finale 必须留弹药堆作防守基地；安全室必放急救包；除颤通常每关 1 个；未找到 Valve 官方绝对数量表，官方口径是密度+状态自适应。",
+    "level": 4
+   }
+  },
+  {
+   "id": "S15",
+   "line": "sub_supply",
+   "title": "本轮官方 32 BSP 全量重扫（未截断）原始数据",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r738_study\\data\\sub_supply\\raw\\<map>.json；_rescan_manifest.json；tools\\supply_rescan.mjs",
+   "excerpt": "本轮直读 c6–c13 共 32 张官方 BSP 的 ENTITIES lump，补给类实体不设 80 条截断；计数以 class_counts 口径，字段分布来自全量 mech 清单。",
+   "level": 5,
+   "level_native": 3,
+   "extra": {
+    "id": "S15",
+    "title": "本轮官方 32 BSP 全量重扫（未截断）原始数据",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r738_study\\data\\sub_supply\\raw\\<map>.json；_rescan_manifest.json；tools\\supply_rescan.mjs",
+    "excerpt": "本轮直读 c6–c13 共 32 张官方 BSP 的 ENTITIES lump，补给类实体不设 80 条截断；计数以 class_counts 口径，字段分布来自全量 mech 清单。",
+    "level": 3
+   }
+  },
+  {
+   "id": "S16",
+   "line": "sub_supply",
+   "title": "R737 metro_scan（metro 三关现状计数与实体）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c1.json、metro_c2.json、metro_c3.json",
+   "excerpt": "三关各 7 把固定武器实体（weapon_pistol/smg/pumpshotgun/autoshotgun/rifle/rifle_desert/hunting_rifle）；ammo 6/6/7、first_aid 4/4/5、pills 2/2/2、adrenaline 1/1/1、pipe 2/2/3、molotov 1/1/1、health_cabinet 1/1/1；weapon_spawn / weapon_item_spawn / weapon_melee_spawn / upgrade_spawn / defib / vomitjar 全 0；实体总数 494/493/525。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "S16",
+    "title": "R737 metro_scan（metro 三关现状计数与实体）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c1.json、metro_c2.json、metro_c3.json",
+    "excerpt": "三关各 7 把固定武器实体（weapon_pistol/smg/pumpshotgun/autoshotgun/rifle/rifle_desert/hunting_rifle）；ammo 6/6/7、first_aid 4/4/5、pills 2/2/2、adrenaline 1/1/1、pipe 2/2/3、molotov 1/1/1、health_cabinet 1/1/1；weapon_spawn / weapon_item_spawn / weapon_melee_spawn / upgrade_spawn / defib / vomitjar 全 0；实体总数 494/493/525。",
+    "level": 4
+   }
+  },
+  {
+   "id": "S17",
+   "line": "sub_supply",
+   "title": "R734 current_state.json 旧门禁阈值（需被新口径替换/作废的部分）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r734_study\\sub_repo\\current_state.json thresholds",
+   "excerpt": "旧锁：total=23、firearms=7、tier2=4、ammo=6、first_aid=4、heals=7、throwables=3、generic_item=0、cluster_512<=6、spawn_600<=0.25、all_spawners_must_exist、generic_item_zero。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "S17",
+    "title": "R734 current_state.json 旧门禁阈值（需被新口径替换/作废的部分）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r734_study\\sub_repo\\current_state.json thresholds",
+    "excerpt": "旧锁：total=23、firearms=7、tier2=4、ammo=6、first_aid=4、heals=7、throwables=3、generic_item=0、cluster_512<=6、spawn_600<=0.25、all_spawners_must_exist、generic_item_zero。",
+    "level": 4
+   }
+  },
+  {
+   "id": "S18",
+   "line": "sub_supply",
+   "title": "L4D2 Wiki 治疗/武器条目（回血量级、急救柜容量、除颤出现频率）",
+   "url": "https://left4dead.miraheze.org/wiki/Healing_Items",
+   "locator": "R734 sub_web_en notes.md E2 转引",
+   "excerpt": "急救包回 80% 永久生命；急救柜同屏最多 3 个包（第 4 格改为药或空）；除颤通常每关 1 个，队伍濒危时导演在附近补；止痛药 50 临时生命、肾上腺素 25 临时生命+加速。",
+   "level": 2,
+   "level_native": 5,
+   "extra": {
+    "id": "S18",
+    "title": "L4D2 Wiki 治疗/武器条目（回血量级、急救柜容量、除颤出现频率）",
+    "url": "https://left4dead.miraheze.org/wiki/Healing_Items",
+    "locator": "R734 sub_web_en notes.md E2 转引",
+    "excerpt": "急救包回 80% 永久生命；急救柜同屏最多 3 个包（第 4 格改为药或空）；除颤通常每关 1 个，队伍濒危时导演在附近补；止痛药 50 临时生命、肾上腺素 25 临时生命+加速。",
+    "level": 5
+   }
+  },
+  {
+   "id": "S19",
+   "line": "sub_supply",
+   "title": "R737 study.md 补给缺口结论（4 项 FAIL）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\study.md §4-§6，C07/C08/C09/C10",
+   "excerpt": "metro 三关 weapon_item_spawn/weapon_spawn/weapon_melee_spawn/upgrade_spawn 全 0，官方 32/32、32/32、32/32、26/32；P0 建议改为随机补给池，同时保留安全屋固定基线防首图无枪。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "S19",
+    "title": "R737 study.md 补给缺口结论（4 项 FAIL）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\study.md §4-§6，C07/C08/C09/C10",
+    "excerpt": "metro 三关 weapon_item_spawn/weapon_spawn/weapon_melee_spawn/upgrade_spawn 全 0，官方 32/32、32/32、32/32、26/32；P0 建议改为随机补给池，同时保留安全屋固定基线防首图无枪。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T01",
+   "line": "sub_structure",
+   "title": "GB 55033-2022《城市轨道交通工程项目规范》5.4 车站建筑",
+   "url": "https://www.yuanlin8.com/guifan/jianzhu/5fe73d864a.html",
+   "locator": "5.4.3 / 5.4.5 / 5.4.6 / 5.4.7",
+   "excerpt": "岛式站台乘降区 ≥2.5m、站台宽度 ≥8m；侧式平行设梯 ≥2.5m、垂直设梯 ≥3.5m；天桥和通道 ≥2.4m；单向公共区楼梯 ≥1.8m、双向 ≥2.4m；消防专用梯 ≥1.2m、工作梯 ≥1.1m；付费/非付费隔离栅栏门开向疏散方向；无障碍专用检票通道净宽 ≥900mm。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T01",
+    "title": "GB 55033-2022《城市轨道交通工程项目规范》5.4 车站建筑",
+    "url": "https://www.yuanlin8.com/guifan/jianzhu/5fe73d864a.html",
+    "locator": "5.4.3 / 5.4.5 / 5.4.6 / 5.4.7",
+    "excerpt": "岛式站台乘降区 ≥2.5m、站台宽度 ≥8m；侧式平行设梯 ≥2.5m、垂直设梯 ≥3.5m；天桥和通道 ≥2.4m；单向公共区楼梯 ≥1.8m、双向 ≥2.4m；消防专用梯 ≥1.2m、工作梯 ≥1.1m；付费/非付费隔离栅栏门开向疏散方向；无障碍专用检票通道净宽 ≥900mm。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T02",
+   "line": "sub_structure",
+   "title": "GB 50157-2013《地铁设计规范》9.7 楼梯、自动扶梯、电梯和站台门",
+   "url": "https://gf.cabr-fire.com/article-11384.htm",
+   "locator": "9.7.1 / 9.7.2 / 9.7.3 / 9.7.6 / 9.7.7",
+   "excerpt": "楼梯倾角宜 26°34′，宽 >3.6m 设中间扶手；每梯段 3~18 级，休息平台 1.2~1.8m；出入口与站台至站厅应设上下行扶梯；扶梯倾角 ≤30°（站台至站厅应为 30°）；扶手带外缘距墙 ≥80mm，两梯 ≥160mm，距障碍 <400m 设防碰撞；两台相对扶梯工作点 ≥16m，扶梯至障碍 ≥8m，扶梯对楼梯第一级踏步 ≥12m。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T02",
+    "title": "GB 50157-2013《地铁设计规范》9.7 楼梯、自动扶梯、电梯和站台门",
+    "url": "https://gf.cabr-fire.com/article-11384.htm",
+    "locator": "9.7.1 / 9.7.2 / 9.7.3 / 9.7.6 / 9.7.7",
+    "excerpt": "楼梯倾角宜 26°34′，宽 >3.6m 设中间扶手；每梯段 3~18 级，休息平台 1.2~1.8m；出入口与站台至站厅应设上下行扶梯；扶梯倾角 ≤30°（站台至站厅应为 30°）；扶手带外缘距墙 ≥80mm，两梯 ≥160mm，距障碍 <400m 设防碰撞；两台相对扶梯工作点 ≥16m，扶梯至障碍 ≥8m，扶梯对楼梯第一级踏步 ≥12m。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T03",
+   "line": "sub_structure",
+   "title": "GB 50157-2013 5.3.8 车站直线地段建筑限界（站台面高度）",
+   "url": "https://gf.cabr-fire.com/m/article-11355.htm",
+   "locator": "5.3.8 第1款 及条文说明",
+   "excerpt": "站台面不应高于车厢地板面；站台面距轨顶面：A 型车 1080±5mm，B1/B2 型车 1050±5mm；新车空车车辆地板面距轨面：A 型 1130mm，B1/B2 型 1100mm。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T03",
+    "title": "GB 50157-2013 5.3.8 车站直线地段建筑限界（站台面高度）",
+    "url": "https://gf.cabr-fire.com/m/article-11355.htm",
+    "locator": "5.3.8 第1款 及条文说明",
+    "excerpt": "站台面不应高于车厢地板面；站台面距轨顶面：A 型车 1080±5mm，B1/B2 型车 1050±5mm；新车空车车辆地板面距轨面：A 型 1130mm，B1/B2 型 1100mm。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T04",
+   "line": "sub_structure",
+   "title": "GB 50157-2013 9.3 站台（安全防护带/间隙/高差）",
+   "url": "https://gf.cabr-fire.com/article-11380.htm",
+   "locator": "9.3.5 / 9.3.6",
+   "excerpt": "站台边缘设 400mm 宽安全防护带，内侧安全线线宽 ≥80mm；直线段站台边缘与车门安全间隙宜 70mm（内藏/外挂门）或 100mm（塞拉门）；站台面低于车辆地板面高差 ≤50mm。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T04",
+    "title": "GB 50157-2013 9.3 站台（安全防护带/间隙/高差）",
+    "url": "https://gf.cabr-fire.com/article-11380.htm",
+    "locator": "9.3.5 / 9.3.6",
+    "excerpt": "站台边缘设 400mm 宽安全防护带，内侧安全线线宽 ≥80mm；直线段站台边缘与车门安全间隙宜 70mm（内藏/外挂门）或 100mm（塞拉门）；站台面低于车辆地板面高差 ≤50mm。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T05",
+   "line": "sub_structure",
+   "title": "GB 50157-2013 28.2 车站疏散与设备用房走道",
+   "url": "http://m.jianbiaoku.com/webarbs/book/1027/",
+   "locator": "28.2.10",
+   "excerpt": "设备用房单面布置走道 ≥1.2m，双面布置 ≥1.5m；袋形走道 ≤22m，两安全出口间 ≤40m；地下出入口通道 ≤100m。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T05",
+    "title": "GB 50157-2013 28.2 车站疏散与设备用房走道",
+    "url": "http://m.jianbiaoku.com/webarbs/book/1027/",
+    "locator": "28.2.10",
+    "excerpt": "设备用房单面布置走道 ≥1.2m，双面布置 ≥1.5m；袋形走道 ≤22m，两安全出口间 ≤40m；地下出入口通道 ≤100m。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T06",
+   "line": "sub_structure",
+   "title": "GB 50157-2013 站台门高度与端门/应急门",
+   "url": "https://gf.cabr-fire.com/article-11384.htm",
+   "locator": "9.7.10 / 9.7.12（另见 26.3.4）",
+   "excerpt": "高站台门高度 ≥2m，低站台门 ≥1.2m；站台端部端门向站台侧开启宽 1.10m；应急门沿站台布置，开度满足疏散；站台全长平整度 ≤15mm。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T06",
+    "title": "GB 50157-2013 站台门高度与端门/应急门",
+    "url": "https://gf.cabr-fire.com/article-11384.htm",
+    "locator": "9.7.10 / 9.7.12（另见 26.3.4）",
+    "excerpt": "高站台门高度 ≥2m，低站台门 ≥1.2m；站台端部端门向站台侧开启宽 1.10m；应急门沿站台布置，开度满足疏散；站台全长平整度 ≤15mm。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T07",
+   "line": "sub_structure",
+   "title": "GB 50763-2012《无障碍设计规范》电梯/盲道/坡道条款",
+   "url": null,
+   "locator": "电梯轿厢与候梯厅、盲道触感铺装、坡道章节",
+   "excerpt": "无障碍电梯候梯厅深度 ≥1.50m（公共建筑 ≥1.80m）；轿厢最小 深1.40×宽1.10m；轿厢门净宽 ≥0.80m（无障碍 ≥0.90m）；呼叫按钮 0.90~1.10m 高；轿厢扶手 0.85~0.90m；行进盲道宽 250~500mm，凸起点高 4mm；触感条面宽 25/底宽 35/中心距 62~75mm，圆点表面 25/底 35/中心距 50mm；中黄色。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T07",
+    "title": "GB 50763-2012《无障碍设计规范》电梯/盲道/坡道条款",
+    "url": null,
+    "locator": "电梯轿厢与候梯厅、盲道触感铺装、坡道章节",
+    "excerpt": "无障碍电梯候梯厅深度 ≥1.50m（公共建筑 ≥1.80m）；轿厢最小 深1.40×宽1.10m；轿厢门净宽 ≥0.80m（无障碍 ≥0.90m）；呼叫按钮 0.90~1.10m 高；轿厢扶手 0.85~0.90m；行进盲道宽 250~500mm，凸起点高 4mm；触感条面宽 25/底宽 35/中心距 62~75mm，圆点表面 25/底 35/中心距 50mm；中黄色。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T08",
+   "line": "sub_structure",
+   "title": "GB 55019-2021《建筑与市政工程无障碍通用规范》",
+   "url": null,
+   "locator": "扶手高度、按钮高度、提示盲道位置、坡道",
+   "excerpt": "扶手高度 850~900mm，双层扶手下层 650~700mm；按钮 0.85~1.10m，距内转角 ≥400mm；提示盲道距踏步起点/终点 250~300mm；坡道坡度 1:12，宽度 ≥1200mm，休息平台 ≥1500mm。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T08",
+    "title": "GB 55019-2021《建筑与市政工程无障碍通用规范》",
+    "url": null,
+    "locator": "扶手高度、按钮高度、提示盲道位置、坡道",
+    "excerpt": "扶手高度 850~900mm，双层扶手下层 650~700mm；按钮 0.85~1.10m，距内转角 ≥400mm；提示盲道距踏步起点/终点 250~300mm；坡道坡度 1:12，宽度 ≥1200mm，休息平台 ≥1500mm。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T09",
+   "line": "sub_structure",
+   "title": "DB2102/T 0134-2024《城市轨道交通车站建筑设计规程》（沈阳）",
+   "url": "http://www.shturl.cc/c7053433d8263d70d569b0f38f640ca1",
+   "locator": "6.3.4 站台净宽表 / 6.3.5 通道楼梯净宽表 / 净高表 / 6.3.12 AFC 布置",
+   "excerpt": "站厅公共区净高 3.2m、设备区 2.6m；站台公共区 3.0m、设备区 2.6m；通道 2.5m；紧急疏散通道 2.2m；楼梯/扶梯 2.4m；疏散楼梯梯段 2.2m、休息平台 2.1m；岛式一般站站台 ≥12.0m、侧站台 ≥2.6m；联络通道 3.0m，换乘通道单向 6.0/双向 10.0m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T09",
+    "title": "DB2102/T 0134-2024《城市轨道交通车站建筑设计规程》（沈阳）",
+    "url": "http://www.shturl.cc/c7053433d8263d70d569b0f38f640ca1",
+    "locator": "6.3.4 站台净宽表 / 6.3.5 通道楼梯净宽表 / 净高表 / 6.3.12 AFC 布置",
+    "excerpt": "站厅公共区净高 3.2m、设备区 2.6m；站台公共区 3.0m、设备区 2.6m；通道 2.5m；紧急疏散通道 2.2m；楼梯/扶梯 2.4m；疏散楼梯梯段 2.2m、休息平台 2.1m；岛式一般站站台 ≥12.0m、侧站台 ≥2.6m；联络通道 3.0m，换乘通道单向 6.0/双向 10.0m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T10",
+   "line": "sub_structure",
+   "title": "DB11/995-2025 轨道交通工程设计规范（北京）10.4.8 售检票布置",
+   "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzxg/202510/P020251027553739474292.pdf",
+   "locator": "10.2.3 / 10.4.8",
+   "excerpt": "站厅/站台公共区净高 3.0m，通道型 2.4m，工作人员专用 2.1m；TVM 后开门时后部离墙装饰面净距 ≥0.8m，前开门宜嵌入式/靠墙；同种售检票终端宜相对集中。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T10",
+    "title": "DB11/995-2025 轨道交通工程设计规范（北京）10.4.8 售检票布置",
+    "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzxg/202510/P020251027553739474292.pdf",
+    "locator": "10.2.3 / 10.4.8",
+    "excerpt": "站厅/站台公共区净高 3.0m，通道型 2.4m，工作人员专用 2.1m；TVM 后开门时后部离墙装饰面净距 ≥0.8m，前开门宜嵌入式/靠墙；同种售检票终端宜相对集中。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T11",
+   "line": "sub_structure",
+   "title": "SJG 139-2023 城市轨道交通车站设计标准（深圳）",
+   "url": null,
+   "locator": "车站净高/走道宽度/管线底标高条款",
+   "excerpt": "标准站站台结构净高 ≥4.65m、站厅 ≥4.95m；换乘站站台 ≥4.65m、站厅 ≥5.25m；单走道 ≥2.0m、双走道 ≥1.8m、站台层临轨行区外走道 ≥1.2m；车控室管线底 3000mm，变电所 3500（有变压器）/3300（无），其他设备房静电地板下 2800/无地板 3000，管理用房 ≥3000（困难 2800）；环控/冷水机房通道 ≥2.4（困难 2.2）。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T11",
+    "title": "SJG 139-2023 城市轨道交通车站设计标准（深圳）",
+    "url": null,
+    "locator": "车站净高/走道宽度/管线底标高条款",
+    "excerpt": "标准站站台结构净高 ≥4.65m、站厅 ≥4.95m；换乘站站台 ≥4.65m、站厅 ≥5.25m；单走道 ≥2.0m、双走道 ≥1.8m、站台层临轨行区外走道 ≥1.2m；车控室管线底 3000mm，变电所 3500（有变压器）/3300（无），其他设备房静电地板下 2800/无地板 3000，管理用房 ≥3000（困难 2800）；环控/冷水机房通道 ≥2.4（困难 2.2）。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T12",
+   "line": "sub_structure",
+   "title": "DB34/T 4759-2024 城市轨道交通车站管理与设备用房设计标准（安徽）",
+   "url": null,
+   "locator": "用房净高/走道宽度/房间面积表",
+   "excerpt": "主要设备管理用房区结构净高 ≤5.4m，其他 ≤4.9m；单面走道 1.8m、双面 2.1m；综合管理室 55m²，男更衣 12，女更衣 20，茶水间 4，清扫间 4，垃圾间 3，管理卫生间合计 10，PSD 工区 ≤20m²。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T12",
+    "title": "DB34/T 4759-2024 城市轨道交通车站管理与设备用房设计标准（安徽）",
+    "url": null,
+    "locator": "用房净高/走道宽度/房间面积表",
+    "excerpt": "主要设备管理用房区结构净高 ≤5.4m，其他 ≤4.9m；单面走道 1.8m、双面 2.1m；综合管理室 55m²，男更衣 12，女更衣 20，茶水间 4，清扫间 4，垃圾间 3，管理卫生间合计 10，PSD 工区 ≤20m²。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T13",
+   "line": "sub_structure",
+   "title": "北京市轨道交通工程设计抽查·设备用房门洞尺寸",
+   "url": null,
+   "locator": "设备房门表/挡鼠板",
+   "excerpt": "普通钢板门/防火密闭门清口 1000×2100mm；通风空调机房甲级防火隔音密闭门 1500×2300mm；走廊门 1500×2100mm；门口设防鼠板高 500mm；设备用房端部外墙距扶梯转向处/楼梯第一级踏步 ≥8m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T13",
+    "title": "北京市轨道交通工程设计抽查·设备用房门洞尺寸",
+    "url": null,
+    "locator": "设备房门表/挡鼠板",
+    "excerpt": "普通钢板门/防火密闭门清口 1000×2100mm；通风空调机房甲级防火隔音密闭门 1500×2300mm；走廊门 1500×2100mm；门口设防鼠板高 500mm；设备用房端部外墙距扶梯转向处/楼梯第一级踏步 ≥8m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T14",
+   "line": "sub_structure",
+   "title": "《城市轨道交通 AFC 系统车站终端设备布置》西南交通大学",
+   "url": "https://gg.swjtu.edu.cn/__local/0/75/1F/26DEE44C8BFEFE54138A3E6CCAC_67E21B78_37EBF.pdf",
+   "locator": "2.2 布置要求 (1)(2)(3)",
+   "excerpt": "AGM 设于付费/非付费分界、垂直人流；标准站进站闸机组前通道 ≥4.0m；出站闸机距结构完成面 ≥600mm、装修完成面 ≥300mm；闸机通道净距 550mm，宽通道双向 900mm；TVM/TCM 设非付费区，2 台一组，组内 100mm、机组间 400mm，后侧距墙装修面 ≥1000mm；BOM 票亭位于分隔带，付费区补票通道 ≥1200mm。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T14",
+    "title": "《城市轨道交通 AFC 系统车站终端设备布置》西南交通大学",
+    "url": "https://gg.swjtu.edu.cn/__local/0/75/1F/26DEE44C8BFEFE54138A3E6CCAC_67E21B78_37EBF.pdf",
+    "locator": "2.2 布置要求 (1)(2)(3)",
+    "excerpt": "AGM 设于付费/非付费分界、垂直人流；标准站进站闸机组前通道 ≥4.0m；出站闸机距结构完成面 ≥600mm、装修完成面 ≥300mm；闸机通道净距 550mm，宽通道双向 900mm；TVM/TCM 设非付费区，2 台一组，组内 100mm、机组间 400mm，后侧距墙装修面 ≥1000mm；BOM 票亭位于分隔带，付费区补票通道 ≥1200mm。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T15",
+   "line": "sub_structure",
+   "title": "北京 20BGAFC2《自动售检票系统构成、设备平面布置图》通用图集",
+   "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzgj/tytj/202105/P020210527341296246849.pdf",
+   "locator": "AFC 主要设备布置原则",
+   "excerpt": "进出站闸机集中布设，每组不少于 3 通道；TVM 尽量集中，每组不少于 2 台；半自动售票机设票亭内，监/补票亭靠近出站闸机付费区、靠近宽通道与安全门；安检设备与 AFC 布置相协调。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T15",
+    "title": "北京 20BGAFC2《自动售检票系统构成、设备平面布置图》通用图集",
+    "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzgj/tytj/202105/P020210527341296246849.pdf",
+    "locator": "AFC 主要设备布置原则",
+    "excerpt": "进出站闸机集中布设，每组不少于 3 通道；TVM 尽量集中，每组不少于 2 台；半自动售票机设票亭内，监/补票亭靠近出站闸机付费区、靠近宽通道与安全门；安检设备与 AFC 布置相协调。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T16",
+   "line": "sub_structure",
+   "title": "DBJ/T 15-245-2022《广东省城市轨道交通工程设计规范》",
+   "url": "https://zfcxjst.gd.gov.cn/attachment/0/529/529197/4743772.pdf",
+   "locator": "第7章 车站建筑 / 第8章 装修与导向",
+   "excerpt": "省标含车站建筑、装修与导向专章，可作为广东地区车站装修与标识布置的地方依据（本轮未逐条提取数值）。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T16",
+    "title": "DBJ/T 15-245-2022《广东省城市轨道交通工程设计规范》",
+    "url": "https://zfcxjst.gd.gov.cn/attachment/0/529/529197/4743772.pdf",
+    "locator": "第7章 车站建筑 / 第8章 装修与导向",
+    "excerpt": "省标含车站建筑、装修与导向专章，可作为广东地区车站装修与标识布置的地方依据（本轮未逐条提取数值）。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T17",
+   "line": "sub_structure",
+   "title": "南京地铁 2 号线车站装修设计实录（墙面/吊顶/灯箱模数）",
+   "url": null,
+   "locator": "装修材料与模数章节",
+   "excerpt": "墙面搪瓷钢板/瓷砖/烤瓷铝板；墙面模数板宽 990mm×高 2100mm（广告灯箱处 1043mm）；广告灯箱 3150×1650mm；消火栓 800×1200mm；顶面 1.5mm 穿孔铝板/1.2mm 铝板；U 形铝合金挂片 25mm 宽×100mm 高、厚 1.0mm、间距 125mm，灯具嵌入间距之间；多模数挂板 55mm 宽×40mm 高、间距 45mm。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T17",
+    "title": "南京地铁 2 号线车站装修设计实录（墙面/吊顶/灯箱模数）",
+    "url": null,
+    "locator": "装修材料与模数章节",
+    "excerpt": "墙面搪瓷钢板/瓷砖/烤瓷铝板；墙面模数板宽 990mm×高 2100mm（广告灯箱处 1043mm）；广告灯箱 3150×1650mm；消火栓 800×1200mm；顶面 1.5mm 穿孔铝板/1.2mm 铝板；U 形铝合金挂片 25mm 宽×100mm 高、厚 1.0mm、间距 125mm，灯具嵌入间距之间；多模数挂板 55mm 宽×40mm 高、间距 45mm。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T18",
+   "line": "sub_structure",
+   "title": "郑州地铁 3 号线车站装修材料与吊顶体系实录",
+   "url": null,
+   "locator": "地面/墙柱/吊顶材料表",
+   "excerpt": "地面花岗岩 600×900×25 / 600×600×25mm，地砖 600×600×10mm；墙柱花岗岩 1200×600×25mm；吊顶中龙骨间距 <1200mm，大龙骨吊点 <1200mm，吊筋 Φ10、吊点间距 900~1200mm；LED 面板灯宽 150/200mm；U 形挂片 30mm 宽×60mm 高、厚 ≥0.7mm、中心间距 150mm、长 ≤6000mm；铝合金方通 30×160/30×100/40×100mm、厚 1.2~1.5mm；铝圆通直径 50mm。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T18",
+    "title": "郑州地铁 3 号线车站装修材料与吊顶体系实录",
+    "url": null,
+    "locator": "地面/墙柱/吊顶材料表",
+    "excerpt": "地面花岗岩 600×900×25 / 600×600×25mm，地砖 600×600×10mm；墙柱花岗岩 1200×600×25mm；吊顶中龙骨间距 <1200mm，大龙骨吊点 <1200mm，吊筋 Φ10、吊点间距 900~1200mm；LED 面板灯宽 150/200mm；U 形挂片 30mm 宽×60mm 高、厚 ≥0.7mm、中心间距 150mm、长 ≤6000mm；铝合金方通 30×160/30×100/40×100mm、厚 1.2~1.5mm；铝圆通直径 50mm。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T19",
+   "line": "sub_structure",
+   "title": "地铁车站装修工程监理细则（地面/墙砖/盲道/吊顶净空）",
+   "url": null,
+   "locator": "材料规格与吊顶净空条款",
+   "excerpt": "花岗岩 760×760×25 / 800×800×25mm；盲道砖 380×380×18mm；黄色警戒线砖 80×760×10mm；踢脚线 90×760×40mm；卫生间墙砖 300×600×10mm；吊顶净空 ≥3.000m；门口挡鼠板 500mm 高。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T19",
+    "title": "地铁车站装修工程监理细则（地面/墙砖/盲道/吊顶净空）",
+    "url": null,
+    "locator": "材料规格与吊顶净空条款",
+    "excerpt": "花岗岩 760×760×25 / 800×800×25mm；盲道砖 380×380×18mm；黄色警戒线砖 80×760×10mm；踢脚线 90×760×40mm；卫生间墙砖 300×600×10mm；吊顶净空 ≥3.000m；门口挡鼠板 500mm 高。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T20",
+   "line": "sub_structure",
+   "title": "GB 50180-2018《城市居住区规划设计标准》道路与人行道",
+   "url": null,
+   "locator": "道路宽度/人行道/间距条款",
+   "excerpt": "支路红线宽 14~20m；人行道宽 ≥2.5m；城市道路间距 ≤300m，宜 150~250m；主要附属道路 ≥4.0m，其他 ≥2.5m。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T20",
+    "title": "GB 50180-2018《城市居住区规划设计标准》道路与人行道",
+    "url": null,
+    "locator": "道路宽度/人行道/间距条款",
+    "excerpt": "支路红线宽 14~20m；人行道宽 ≥2.5m；城市道路间距 ≤300m，宜 150~250m；主要附属道路 ≥4.0m，其他 ≥2.5m。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T21",
+   "line": "sub_structure",
+   "title": "DB11/T 1116-2024 城市道路空间设计标准（北京）",
+   "url": null,
+   "locator": "红线宽度/人行道/机动车道宽度表",
+   "excerpt": "红线最小宽度：主干路 41~50m、次干路 35~41m、支路 19~24m；人行道：快速路辅路/主干路 ≥4.0（min 3.0），次干路 ≥3.5（min 2.5），支路 ≥3.0（min 2.0），人流聚集设施 ≥5.0（min 4.0），轨交出入口 50m 内 ≥4.0（min 3.0）；机动车道 ≥3.25m，受限 ≥3.0m，交叉口进车道 ≥2.8m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T21",
+    "title": "DB11/T 1116-2024 城市道路空间设计标准（北京）",
+    "url": null,
+    "locator": "红线宽度/人行道/机动车道宽度表",
+    "excerpt": "红线最小宽度：主干路 41~50m、次干路 35~41m、支路 19~24m；人行道：快速路辅路/主干路 ≥4.0（min 3.0），次干路 ≥3.5（min 2.5），支路 ≥3.0（min 2.0），人流聚集设施 ≥5.0（min 4.0），轨交出入口 50m 内 ≥4.0（min 3.0）；机动车道 ≥3.25m，受限 ≥3.0m，交叉口进车道 ≥2.8m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T22",
+   "line": "sub_structure",
+   "title": "住建部城市道路人行道/非机动车道宽度标准摘录",
+   "url": null,
+   "locator": "有效通行宽度条款",
+   "excerpt": "人行道有效通行宽 ≥1.5m；非机动车道单向 ≥1.5m、双向 ≥3.0m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T22",
+    "title": "住建部城市道路人行道/非机动车道宽度标准摘录",
+    "url": null,
+    "locator": "有效通行宽度条款",
+    "excerpt": "人行道有效通行宽 ≥1.5m；非机动车道单向 ≥1.5m、双向 ≥3.0m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T23",
+   "line": "sub_structure",
+   "title": "JGJ 100-2015《车库建筑设计规范》车型与车道/车位尺寸",
+   "url": null,
+   "locator": "小型车外廓、车道宽度、车位尺寸表",
+   "excerpt": "小型车外廓 4.80×1.80×2.00m；单向车道 ≥4.0m、双向小型 ≥6.0m、双向中型 ≥7.0m；出入口双向 ≥7.0m、单向 ≥4.0m；垂直车位 2.4×5.3m，后退停车车道 5.5m、前进停车 9.0m；平行车位 2.4×6.0m、车道 3.8m；库内车道 ≥3.0m；小型车转弯半径 ≥3.5m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T23",
+    "title": "JGJ 100-2015《车库建筑设计规范》车型与车道/车位尺寸",
+    "url": null,
+    "locator": "小型车外廓、车道宽度、车位尺寸表",
+    "excerpt": "小型车外廓 4.80×1.80×2.00m；单向车道 ≥4.0m、双向小型 ≥6.0m、双向中型 ≥7.0m；出入口双向 ≥7.0m、单向 ≥4.0m；垂直车位 2.4×5.3m，后退停车车道 5.5m、前进停车 9.0m；平行车位 2.4×6.0m、车道 3.8m；库内车道 ≥3.0m；小型车转弯半径 ≥3.5m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T24",
+   "line": "sub_structure",
+   "title": "商业建筑结构系统选型（柱网/层高/中庭经验值）",
+   "url": "https://bbs.co188.com/thread-10389052-1-1.html",
+   "locator": "2.1 平面柱网 / 2.2 空间层高",
+   "excerpt": "商业裙房标准柱网 8.4×8.4 / 9.0×9.0 / 9×11m；首层（大堂）层高 5.6~6.6m、净高 3.8~4.2m；标准层层高 5.4~5.8m、净高 3.6~3.8m；大型中庭 500~600㎡，其他中庭 350~500㎡，中庭周围走道悬挑 4~6m，扶梯位悬挑 8~10m。",
+   "level": 2,
+   "level_native": 2,
+   "extra": {
+    "id": "T24",
+    "title": "商业建筑结构系统选型（柱网/层高/中庭经验值）",
+    "url": "https://bbs.co188.com/thread-10389052-1-1.html",
+    "locator": "2.1 平面柱网 / 2.2 空间层高",
+    "excerpt": "商业裙房标准柱网 8.4×8.4 / 9.0×9.0 / 9×11m；首层（大堂）层高 5.6~6.6m、净高 3.8~4.2m；标准层层高 5.4~5.8m、净高 3.6~3.8m；大型中庭 500~600㎡，其他中庭 350~500㎡，中庭周围走道悬挑 4~6m，扶梯位悬挑 8~10m。",
+    "level": 2
+   }
+  },
+  {
+   "id": "T25",
+   "line": "sub_structure",
+   "title": "JGJ/T 67-2019《办公建筑设计标准》4.1.11 净高",
+   "url": "https://gf.cabr-fire.com/m/article-33153.htm",
+   "locator": "4.1.11 净高条款",
+   "excerpt": "有集中空调并有吊顶的单间/单元式办公室净高 ≥2.50m；无空调 ≥2.70m；开放式有吊顶 ≥2.70m、无空调 ≥2.90m；走道净高 ≥2.20m；储藏间 ≥2.00m。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T25",
+    "title": "JGJ/T 67-2019《办公建筑设计标准》4.1.11 净高",
+    "url": "https://gf.cabr-fire.com/m/article-33153.htm",
+    "locator": "4.1.11 净高条款",
+    "excerpt": "有集中空调并有吊顶的单间/单元式办公室净高 ≥2.50m；无空调 ≥2.70m；开放式有吊顶 ≥2.70m、无空调 ≥2.90m；走道净高 ≥2.20m；储藏间 ≥2.00m。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T26",
+   "line": "sub_structure",
+   "title": "超高层综合体建筑设计技术体系（柱网/进深/走道）",
+   "url": "http://www.chinaqking.com/yc/2021/2925332.html",
+   "locator": "3.3 办公进深 / 3.4 柱网排布",
+   "excerpt": "9m 柱网与幕墙 1.5m 龙骨匹配、与经济车位柱网 8.4m 接近；单面采光进深 ≤12m，双面 ≤24m；走道宽 1.8m；核心筒到柱轴线距宜 ≤13m。",
+   "level": 2,
+   "level_native": 2,
+   "extra": {
+    "id": "T26",
+    "title": "超高层综合体建筑设计技术体系（柱网/进深/走道）",
+    "url": "http://www.chinaqking.com/yc/2021/2925332.html",
+    "locator": "3.3 办公进深 / 3.4 柱网排布",
+    "excerpt": "9m 柱网与幕墙 1.5m 龙骨匹配、与经济车位柱网 8.4m 接近；单面采光进深 ≤12m，双面 ≤24m；走道宽 1.8m；核心筒到柱轴线距宜 ≤13m。",
+    "level": 2
+   }
+  },
+  {
+   "id": "T27",
+   "line": "sub_structure",
+   "title": "合肥西站站房结构设计（跨度/柱截面实例）",
+   "url": "https://www.chinaqikan.com/thesis/view/9238439",
+   "locator": "3.2.1 承轨层 / 3.2.4 屋盖",
+   "excerpt": "站房屋盖平面约 280×200m，南北最大跨度 74m、东西 54m，典型跨度 21.5m；型钢柱截面 2300×2300mm，变形缝双柱 2300×1700mm；候车大厅中央布置采光天窗。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T27",
+    "title": "合肥西站站房结构设计（跨度/柱截面实例）",
+    "url": "https://www.chinaqikan.com/thesis/view/9238439",
+    "locator": "3.2.1 承轨层 / 3.2.4 屋盖",
+    "excerpt": "站房屋盖平面约 280×200m，南北最大跨度 74m、东西 54m，典型跨度 21.5m；型钢柱截面 2300×2300mm，变形缝双柱 2300×1700mm；候车大厅中央布置采光天窗。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T28",
+   "line": "sub_structure",
+   "title": "雄安站清水混凝土应用关键技术研究（柱网/柱截面）",
+   "url": "https://tdgcxb.crec.cn/CN/article/downloadArticleFile.do?attachType=PDF&id=6717",
+   "locator": "2 项目概况 / 3.2 梁柱形态",
+   "excerpt": "最大柱网 30×23m，标准柱网 (20~23)×24m；柱最大截面 2.7×2.7m；顺股道主梁最大跨度 30m、截面 1.5×2.8m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T28",
+    "title": "雄安站清水混凝土应用关键技术研究（柱网/柱截面）",
+    "url": "https://tdgcxb.crec.cn/CN/article/downloadArticleFile.do?attachType=PDF&id=6717",
+    "locator": "2 项目概况 / 3.2 梁柱形态",
+    "excerpt": "最大柱网 30×23m，标准柱网 (20~23)×24m；柱最大截面 2.7×2.7m；顺股道主梁最大跨度 30m、截面 1.5×2.8m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T29",
+   "line": "sub_structure",
+   "title": "GB 13495.1-2015《消防安全标志 第1部分：标志》颜色总则",
+   "url": null,
+   "locator": "标志颜色分类条款",
+   "excerpt": "正方形绿底白字=紧急疏散/逃生；红底白字=消防设施；黄底黑三角=警告；红圈黑斜杠=禁止。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T29",
+    "title": "GB 13495.1-2015《消防安全标志 第1部分：标志》颜色总则",
+    "url": null,
+    "locator": "标志颜色分类条款",
+    "excerpt": "正方形绿底白字=紧急疏散/逃生；红底白字=消防设施；黄底黑三角=警告；红圈黑斜杠=禁止。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T30",
+   "line": "sub_structure",
+   "title": "GB 13495.3 消防安全标志 安全出口标志设置位置",
+   "url": null,
+   "locator": "安全出口标志安装位置/间距/型号条款",
+   "excerpt": "门上部设置：上边缘距门顶 ≥0.5m，下边缘距地 ≥2.0m；侧向位置中心点距地 1.3~1.5m，侧边距门框 0.10~0.15m；通道内标志间距 ≤20m，袋形 ≤10m，转角 ≤1.0m；墙面标志上边缘距地 ≤1.0m；悬挂式下边缘 ≥2.0m；层高 <3.5m ≥4 型，3.5~4.5m ≥5 型，>4.5m ≥6 型。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T30",
+    "title": "GB 13495.3 消防安全标志 安全出口标志设置位置",
+    "url": null,
+    "locator": "安全出口标志安装位置/间距/型号条款",
+    "excerpt": "门上部设置：上边缘距门顶 ≥0.5m，下边缘距地 ≥2.0m；侧向位置中心点距地 1.3~1.5m，侧边距门框 0.10~0.15m；通道内标志间距 ≤20m，袋形 ≤10m，转角 ≤1.0m；墙面标志上边缘距地 ≤1.0m；悬挂式下边缘 ≥2.0m；层高 <3.5m ≥4 型，3.5~4.5m ≥5 型，>4.5m ≥6 型。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T31",
+   "line": "sub_structure",
+   "title": "DB37/T 4632-2023 城市轨道交通导向标识系统（山东）",
+   "url": null,
+   "locator": "颜色/安装高度/重复设置条款",
+   "excerpt": "导向牌底色深蓝（PANTONE 5463C），进站/换乘信息白色，出站信息黄色（PANTONE 109C）；站台站名标志底边缘距地 ≥1200mm；乘车/换乘导向标志底边缘 ≥2500mm，困难 ≥2250mm；行程 >20m 或转折/分岔宜重复设置。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T31",
+    "title": "DB37/T 4632-2023 城市轨道交通导向标识系统（山东）",
+    "url": null,
+    "locator": "颜色/安装高度/重复设置条款",
+    "excerpt": "导向牌底色深蓝（PANTONE 5463C），进站/换乘信息白色，出站信息黄色（PANTONE 109C）；站台站名标志底边缘距地 ≥1200mm；乘车/换乘导向标志底边缘 ≥2500mm，困难 ≥2250mm；行程 >20m 或转折/分岔宜重复设置。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T32",
+   "line": "sub_structure",
+   "title": "DB2102/T 0079-2023 轨道交通标识系统（沈阳）牌体规格",
+   "url": null,
+   "locator": "悬挂式标识牌体高度/宽度规格",
+   "excerpt": "悬挂式标识牌体高度宜 300mm；宽度规格 300/600/900/1200/1500/1800/2100/2400mm。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T32",
+    "title": "DB2102/T 0079-2023 轨道交通标识系统（沈阳）牌体规格",
+    "url": null,
+    "locator": "悬挂式标识牌体高度/宽度规格",
+    "excerpt": "悬挂式标识牌体高度宜 300mm；宽度规格 300/600/900/1200/1500/1800/2100/2400mm。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T33",
+   "line": "sub_structure",
+   "title": "DB13/T 5833-2023《城市轨道交通导向标识系统设计规范》（河北）",
+   "url": "https://ba.sacinfo.org.cn/portal/download/5ddd4fa9aa6d7c01bdd02fb2c5de3acae21d2b7e7663bb5bcd4c0d7c97276027",
+   "locator": "5.5 间距视距视野 / 5.6 设置要求",
+   "excerpt": "远视距标识 25~30m、中视距 10~15m、近视距 3~5m；最佳视野 -30°~30°；吊挂/悬臂标识下边缘距地 ≥2.3m；区域行程 >30m 宜重复设置。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T33",
+    "title": "DB13/T 5833-2023《城市轨道交通导向标识系统设计规范》（河北）",
+    "url": "https://ba.sacinfo.org.cn/portal/download/5ddd4fa9aa6d7c01bdd02fb2c5de3acae21d2b7e7663bb5bcd4c0d7c97276027",
+    "locator": "5.5 间距视距视野 / 5.6 设置要求",
+    "excerpt": "远视距标识 25~30m、中视距 10~15m、近视距 3~5m；最佳视野 -30°~30°；吊挂/悬臂标识下边缘距地 ≥2.3m；区域行程 >30m 宜重复设置。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T34",
+   "line": "sub_structure",
+   "title": "DB3202/T 1025-2021 城市轨道交通导向标识系统技术规范（无锡）",
+   "url": "http://www.bzfxw.com/doc/DB3202T1025-2021/",
+   "locator": "4.6.5 间距 / 5.4 颜色 / 5.5.4 排版",
+   "excerpt": "导向标识间隔 ≤30m；站外标识浅银灰底黑字、线路衬底为线路识别色；位置/进站/出站导向衬底深墨绿，进站白字、出站黄字；出口位置标志数字内部黄色，边框与中英文灰色；中文在上英文在下。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T34",
+    "title": "DB3202/T 1025-2021 城市轨道交通导向标识系统技术规范（无锡）",
+    "url": "http://www.bzfxw.com/doc/DB3202T1025-2021/",
+    "locator": "4.6.5 间距 / 5.4 颜色 / 5.5.4 排版",
+    "excerpt": "导向标识间隔 ≤30m；站外标识浅银灰底黑字、线路衬底为线路识别色；位置/进站/出站导向衬底深墨绿，进站白字、出站黄字；出口位置标志数字内部黄色，边框与中英文灰色；中文在上英文在下。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T35",
+   "line": "sub_structure",
+   "title": "DB11/T 2239-2024《城市综合客运交通枢纽标识系统设计标准》（北京）",
+   "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzxg/202409/P020240924378523195845.pdf",
+   "locator": "6.1.3 安装高度表 / 7.1.1 字高表",
+   "excerpt": "观察距离 1/5/10/15/20/30m 对应标识下边缘距地 1.6/1.9/2.3/2.7/3.1/3.9m；字高（图形符号/中文/英文 mm）：5m 50/20/10，10m 100/40/20，15m 150/60/30，20m 200/80/40，30m 300/120/60，40m 400/160/80，50m 500/200/100；附着/嵌入/涂刷式下边缘不宜 <1.8m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T35",
+    "title": "DB11/T 2239-2024《城市综合客运交通枢纽标识系统设计标准》（北京）",
+    "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzxg/202409/P020240924378523195845.pdf",
+    "locator": "6.1.3 安装高度表 / 7.1.1 字高表",
+    "excerpt": "观察距离 1/5/10/15/20/30m 对应标识下边缘距地 1.6/1.9/2.3/2.7/3.1/3.9m；字高（图形符号/中文/英文 mm）：5m 50/20/10，10m 100/40/20，15m 150/60/30，20m 200/80/40，30m 300/120/60，40m 400/160/80，50m 500/200/100；附着/嵌入/涂刷式下边缘不宜 <1.8m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T36",
+   "line": "sub_structure",
+   "title": "T/CBDA 71-2023《地铁车站适老化导向标识系统设计标准》",
+   "url": "http://file.cbda.cn/uploadfile/2024/0315/1710480523458124.pdf",
+   "locator": "4.2.3 视认距离与字高/安装高度",
+   "excerpt": "远视悬挂/位置标识视距 ≥20m；落地/嵌入/挂墙式视距 4~5m；标题视距 10m；适老标识距地 1150~1500mm；字高（中文/英文 mm）：5m 20/15，10m 40/30，20m 80/60，30m 120/90，40m 160/120；站厅地面照度 100lx。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T36",
+    "title": "T/CBDA 71-2023《地铁车站适老化导向标识系统设计标准》",
+    "url": "http://file.cbda.cn/uploadfile/2024/0315/1710480523458124.pdf",
+    "locator": "4.2.3 视认距离与字高/安装高度",
+    "excerpt": "远视悬挂/位置标识视距 ≥20m；落地/嵌入/挂墙式视距 4~5m；标题视距 10m；适老标识距地 1150~1500mm；字高（中文/英文 mm）：5m 20/15，10m 40/30，20m 80/60，30m 120/90，40m 160/120；站厅地面照度 100lx。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T37",
+   "line": "sub_structure",
+   "title": "DB11/T 657.2-2024 公共交通客运标志 第2部分：城市轨道交通（北京）",
+   "url": "https://dbba.sacinfo.org.cn/portal/download/dd07f66ad7286140d052b7664d1617f27d9e050cee986b8b2bad00737b873859",
+   "locator": "5.1.4 字体 / 5.1.6 规格型号",
+   "excerpt": "中英双语；汉字宜黑体，字母/数字宜无衬线、常规或半粗；版面高度宜 300mm，长度为 300mm 整倍数，高 300mm 时最大长度 ≤2.4m；出口位置标志由“出”图符、出入口编号与文字组成。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T37",
+    "title": "DB11/T 657.2-2024 公共交通客运标志 第2部分：城市轨道交通（北京）",
+    "url": "https://dbba.sacinfo.org.cn/portal/download/dd07f66ad7286140d052b7664d1617f27d9e050cee986b8b2bad00737b873859",
+    "locator": "5.1.4 字体 / 5.1.6 规格型号",
+    "excerpt": "中英双语；汉字宜黑体，字母/数字宜无衬线、常规或半粗；版面高度宜 300mm，长度为 300mm 整倍数，高 300mm 时最大长度 ≤2.4m；出口位置标志由“出”图符、出入口编号与文字组成。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T38",
+   "line": "sub_structure",
+   "title": "公共建筑标识系统技术规程 人行导向标识汉字高度表",
+   "url": "https://www.mohurd.gov.cn/file/old/2017/20170302/GBT%2051223-2017%E5%85%AC%E5%85%B1%E5%BB%BA%E7%AD%91%E6%A0%87%E8%AF%86%E7%B3%BB%E7%BB%9F%E6%8A%80%E6%9C%AF%E8%A7%84%E8%8C%83.pdf",
+   "locator": "5.3.1 标识图形/汉字最小尺寸表",
+   "excerpt": "汉字高度一般值/极限值：视距 1~2m 20/20mm；4~5m 50/30mm；10m 120/70mm；20m 260/130mm；30m 390/190mm。（标准编号以 PDF 正文为准，本轮检索到条文为标识字高表。）",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T38",
+    "title": "公共建筑标识系统技术规程 人行导向标识汉字高度表",
+    "url": "https://www.mohurd.gov.cn/file/old/2017/20170302/GBT%2051223-2017%E5%85%AC%E5%85%B1%E5%BB%BA%E7%AD%91%E6%A0%87%E8%AF%86%E7%B3%BB%E7%BB%9F%E6%8A%80%E6%9C%AF%E8%A7%84%E8%8C%83.pdf",
+    "locator": "5.3.1 标识图形/汉字最小尺寸表",
+    "excerpt": "汉字高度一般值/极限值：视距 1~2m 20/20mm；4~5m 50/30mm；10m 120/70mm；20m 260/130mm；30m 390/190mm。（标准编号以 PDF 正文为准，本轮检索到条文为标识字高表。）",
+    "level": 3
+   }
+  },
+  {
+   "id": "T39",
+   "line": "sub_structure",
+   "title": "DB12/T 454.2-2023 轨道交通标识设置（天津）出入口编号与排版",
+   "url": null,
+   "locator": "出入口编号/中英比例/吊杆位置条款",
+   "excerpt": "出入口编号 A/B/C/D（I/O/Z 不用），同一通道分口 A1/A2…；英文字高宜为中文 1/2；吊杆位置在两侧边缘向内 1/5 处。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T39",
+    "title": "DB12/T 454.2-2023 轨道交通标识设置（天津）出入口编号与排版",
+    "url": null,
+    "locator": "出入口编号/中英比例/吊杆位置条款",
+    "excerpt": "出入口编号 A/B/C/D（I/O/Z 不用），同一通道分口 A1/A2…；英文字高宜为中文 1/2；吊杆位置在两侧边缘向内 1/5 处。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T40",
+   "line": "sub_structure",
+   "title": "ADA 36 CFR Part 1192 车辆-站台协调间隙 / Access Board ADA 810.5",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title36-vol3/pdf/CFR-2024-title36-vol3-part1192.pdf",
+   "locator": "1192 (d) Coordination with boarding platform；ADAAG 810.5.1~810.5.3",
+   "excerpt": "新高站台车辆静止时水平间隙 ≤3 英寸（75mm），车地板与站台高差 ±1/2 英寸（12.7mm）；低站台至少高于轨顶 8 英寸（205mm）；站台各方向坡度 ≤1:48；无站台门/护栏的登车边缘全长设可触感警示铺装。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T40",
+    "title": "ADA 36 CFR Part 1192 车辆-站台协调间隙 / Access Board ADA 810.5",
+    "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title36-vol3/pdf/CFR-2024-title36-vol3-part1192.pdf",
+    "locator": "1192 (d) Coordination with boarding platform；ADAAG 810.5.1~810.5.3",
+    "excerpt": "新高站台车辆静止时水平间隙 ≤3 英寸（75mm），车地板与站台高差 ±1/2 英寸（12.7mm）；低站台至少高于轨顶 8 英寸（205mm）；站台各方向坡度 ≤1:48；无站台门/护栏的登车边缘全长设可触感警示铺装。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T41",
+   "line": "sub_structure",
+   "title": "ABA Standards 407.4.1 电梯轿厢与门净宽表",
+   "url": "https://www.access-board.gov/aba/",
+   "locator": "Table 407.4.1 Elevator Car Dimensions",
+   "excerpt": "中置门：门净宽 42in(1065mm)，轿厢内宽 80in(2030mm)、深 51in(1295mm)/54in(1370mm)；偏置门：门净宽 36in(915mm)；任意门型最小 54×80in(1370×2030mm) 或 60×60in(1525×1525mm)；轿厢地坎与井道边缘间隙 ≤1 1/4in(32mm)。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T41",
+    "title": "ABA Standards 407.4.1 电梯轿厢与门净宽表",
+    "url": "https://www.access-board.gov/aba/",
+    "locator": "Table 407.4.1 Elevator Car Dimensions",
+    "excerpt": "中置门：门净宽 42in(1065mm)，轿厢内宽 80in(2030mm)、深 51in(1295mm)/54in(1370mm)；偏置门：门净宽 36in(915mm)；任意门型最小 54×80in(1370×2030mm) 或 60×60in(1525×1525mm)；轿厢地坎与井道边缘间隙 ≤1 1/4in(32mm)。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T42",
+   "line": "sub_structure",
+   "title": "GB/T 47732-2026 城市轨道交通系统适老化基本设备与设施配置通用技术要求",
+   "url": "https://wzisps.org.cn/UpImages/cms_articlesContents/2026/20261201/20261201105951_322cc807.pdf",
+   "locator": "6.2 通道 / 6.3 楼梯 / 6.5 扶梯",
+   "excerpt": "通道长 ≤100m，超过设 ≥16m² 港湾停靠区；缓坡梯踏面 320~330mm、踢面 120~135mm；踏面前缘防滑条 ≤3mm；扶梯倾角 ≤30°、自动人行道 ≤6°；名义速度 ≤0.65m/s（宜 0.5）；梯级/踏板净宽 ≥1.0m；上下水平梯级 ≥4 块、平台 ≥1.6m。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T42",
+    "title": "GB/T 47732-2026 城市轨道交通系统适老化基本设备与设施配置通用技术要求",
+    "url": "https://wzisps.org.cn/UpImages/cms_articlesContents/2026/20261201/20261201105951_322cc807.pdf",
+    "locator": "6.2 通道 / 6.3 楼梯 / 6.5 扶梯",
+    "excerpt": "通道长 ≤100m，超过设 ≥16m² 港湾停靠区；缓坡梯踏面 320~330mm、踢面 120~135mm；踏面前缘防滑条 ≤3mm；扶梯倾角 ≤30°、自动人行道 ≤6°；名义速度 ≤0.65m/s（宜 0.5）；梯级/踏板净宽 ≥1.0m；上下水平梯级 ≥4 块、平台 ≥1.6m。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T43",
+   "line": "sub_structure",
+   "title": "T/CEA 301-2019《地铁用自动扶梯技术规范》",
+   "url": "https://qxb-img-osscache.qixin.com/standards/f03a02eec2975d677a748717443c6909.pdf",
+   "locator": "5.2 主要规格参数",
+   "excerpt": "扶梯倾角 ≤30°；名义速度 ≥0.5m/s（宜 0.65）；梯级名义宽度 1.0m、偏差 ≤20mm；梳齿板水平移动距离 ≥1.2m（提升 >10m 或 0.65m/s 时宜 ≥1.6m）；上过渡曲率半径 ≥2.6m（>10m 宜 3.6m），下过渡 ≥2.0m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T43",
+    "title": "T/CEA 301-2019《地铁用自动扶梯技术规范》",
+    "url": "https://qxb-img-osscache.qixin.com/standards/f03a02eec2975d677a748717443c6909.pdf",
+    "locator": "5.2 主要规格参数",
+    "excerpt": "扶梯倾角 ≤30°；名义速度 ≥0.5m/s（宜 0.65）；梯级名义宽度 1.0m、偏差 ≤20mm；梳齿板水平移动距离 ≥1.2m（提升 >10m 或 0.65m/s 时宜 ≥1.6m）；上过渡曲率半径 ≥2.6m（>10m 宜 3.6m），下过渡 ≥2.0m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T44",
+   "line": "sub_structure",
+   "title": "GB 50157-2013 9.5 车站出入口",
+   "url": "https://gf.cabr-fire.com/article-11382.htm",
+   "locator": "9.5.1 / 9.5.6",
+   "excerpt": "每个公共区直通地面出入口 ≥2 个，宽度按分向客流 ×1.1~1.25 不均匀系数；地下通道力求短直，弯折 ≤3 处、弯折角 ≥90°，长度 ≤100m，超限采取消防疏散措施。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T44",
+    "title": "GB 50157-2013 9.5 车站出入口",
+    "url": "https://gf.cabr-fire.com/article-11382.htm",
+    "locator": "9.5.1 / 9.5.6",
+    "excerpt": "每个公共区直通地面出入口 ≥2 个，宽度按分向客流 ×1.1~1.25 不均匀系数；地下通道力求短直，弯折 ≤3 处、弯折角 ≥90°，长度 ≤100m，超限采取消防疏散措施。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T45",
+   "line": "sub_structure",
+   "title": "本机 R730 学习线：metro 三关几何派生表（实测基线）",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r730_study\\study.md；evidence\\derived_table.json（current.metro_c1/c2/c3）",
+   "excerpt": "站厅纵向 40.0/41.6/43.2m，横向 28.0m；普通站厅吊顶 z=-468、月台面 z=-724，净高 256u=6.50m，梁底 220u=5.59m；枢纽层高 180u=4.57m、净高 160u=4.06m、梁底 124u=3.15m；月台抬高 44u=1.118m；月台边距轨道中心 60u=1.524m；单侧月台深 491/—/535u=12.48~13.60m；轨道沟 120u=3.05m；隧道净空 240×340u=6.10×8.64m、外皮 320u=8.13m；柱距 460u=11.68/12.15/12.62m，柱列距墙 170u=4.32m，柱径 55.4u=1.41m，柱帽 2.34m，梁 28×36u=0.71×0.91m；普通梯 80u=2.03m（踏面 36u/踢面 11u），枢纽折返梯 88u=2.24m（26u/15u）；竖井梯 13.33u 升/46u 深、井内 520u=13.2m；扶梯 0 部；电梯 1 部三停。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "T45",
+    "title": "本机 R730 学习线：metro 三关几何派生表（实测基线）",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r730_study\\study.md；evidence\\derived_table.json（current.metro_c1/c2/c3）",
+    "excerpt": "站厅纵向 40.0/41.6/43.2m，横向 28.0m；普通站厅吊顶 z=-468、月台面 z=-724，净高 256u=6.50m，梁底 220u=5.59m；枢纽层高 180u=4.57m、净高 160u=4.06m、梁底 124u=3.15m；月台抬高 44u=1.118m；月台边距轨道中心 60u=1.524m；单侧月台深 491/—/535u=12.48~13.60m；轨道沟 120u=3.05m；隧道净空 240×340u=6.10×8.64m、外皮 320u=8.13m；柱距 460u=11.68/12.15/12.62m，柱列距墙 170u=4.32m，柱径 55.4u=1.41m，柱帽 2.34m，梁 28×36u=0.71×0.91m；普通梯 80u=2.03m（踏面 36u/踢面 11u），枢纽折返梯 88u=2.24m（26u/15u）；竖井梯 13.33u 升/46u 深、井内 520u=13.2m；扶梯 0 部；电梯 1 部三停。",
+    "level": 5
+   }
+  },
+  {
+   "id": "T46",
+   "line": "sub_structure",
+   "title": "本机 R733 学习线：metro 现有标识/道具清单与缺件",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r733_study\\study.md §2.1",
+   "excerpt": "已有：站名灯箱/中英站名、线网图（蓝/橙两线四站）、导向牌 metro_sign_direction、出口牌、闸机、TVM、售货机、长椅、黄条、盲道、海报广告灯箱、废车厢、电话亭；缺四件：人工售票窗口、站台门、自动扶梯、线路色带。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "T46",
+    "title": "本机 R733 学习线：metro 现有标识/道具清单与缺件",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r733_study\\study.md §2.1",
+    "excerpt": "已有：站名灯箱/中英站名、线网图（蓝/橙两线四站）、导向牌 metro_sign_direction、出口牌、闸机、TVM、售货机、长椅、黄条、盲道、海报广告灯箱、废车厢、电话亭；缺四件：人工售票窗口、站台门、自动扶梯、线路色带。",
+    "level": 5
+   }
+  },
+  {
+   "id": "T47",
+   "line": "sub_structure",
+   "title": "本机 R737 扫描：metro_c1 电梯/门/按钮实体坐标",
+   "url": null,
+   "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c1.json（mech: func_elevator/func_door/func_button/info_elevator_floor）",
+   "excerpt": "func_elevator 原点 (1563.03,1414.56)，bottom z=-724、top z=-364；三层 b3 -708 / b2 -528 / b1 -348；厅门 x=1458.03（距中心 105u）、行程 60u；轿门 x=1485.03（距中心 78u）；厅按钮 (1435.03,1466.56)，轿按钮 x=1629.03；另有 2 个 keyed door（行程 64u/51u）。",
+   "level": 5,
+   "level_native": 5,
+   "extra": {
+    "id": "T47",
+    "title": "本机 R737 扫描：metro_c1 电梯/门/按钮实体坐标",
+    "url": null,
+    "locator": "D:\\L4D2_Work\\_r737_study\\data\\metro_scan\\metro_c1.json（mech: func_elevator/func_door/func_button/info_elevator_floor）",
+    "excerpt": "func_elevator 原点 (1563.03,1414.56)，bottom z=-724、top z=-364；三层 b3 -708 / b2 -528 / b1 -348；厅门 x=1458.03（距中心 105u）、行程 60u；轿门 x=1485.03（距中心 78u）；厅按钮 (1435.03,1466.56)，轿按钮 x=1629.03；另有 2 个 keyed door（行程 64u/51u）。",
+    "level": 5
+   }
+  },
+  {
+   "id": "T48",
+   "line": "sub_structure",
+   "title": "GB/T 50352-2019《民用建筑设计统一标准》3.5 建筑模数",
+   "url": "https://www.mohurd.gov.cn/file/old/2019/20190530/GB%2050352-2019%20%E6%B0%91%E7%94%A8%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E7%BB%9F%E4%B8%80%E6%A0%87%E5%87%86.pdf",
+   "locator": "3.5.2",
+   "excerpt": "平面开间进深、柱网/跨度、门窗洞口宽度宜采用水平扩大模数 2nM、3nM；层高与洞口高度宜采用竖向扩大模数 nM。",
+   "level": 4,
+   "level_native": 4,
+   "extra": {
+    "id": "T48",
+    "title": "GB/T 50352-2019《民用建筑设计统一标准》3.5 建筑模数",
+    "url": "https://www.mohurd.gov.cn/file/old/2019/20190530/GB%2050352-2019%20%E6%B0%91%E7%94%A8%E5%BB%BA%E7%AD%91%E8%AE%BE%E8%AE%A1%E7%BB%9F%E4%B8%80%E6%A0%87%E5%87%86.pdf",
+    "locator": "3.5.2",
+    "excerpt": "平面开间进深、柱网/跨度、门窗洞口宽度宜采用水平扩大模数 2nM、3nM；层高与洞口高度宜采用竖向扩大模数 nM。",
+    "level": 4
+   }
+  },
+  {
+   "id": "T49",
+   "line": "sub_structure",
+   "title": "城轨车辆车门净高/立席净高/端门尺寸（北京规自委标准摘录）",
+   "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202209/P020220929592779805981.pdf",
+   "locator": "4.2.1 / 4.2.2",
+   "excerpt": "编组列车端部应急疏散端门宽 ≥600mm、高 ≥1800mm；车门有效净高 ≥1.80m；自地板面立席处净高 ≥1.90m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T49",
+    "title": "城轨车辆车门净高/立席净高/端门尺寸（北京规自委标准摘录）",
+    "url": "https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202209/P020220929592779805981.pdf",
+    "locator": "4.2.1 / 4.2.2",
+    "excerpt": "编组列车端部应急疏散端门宽 ≥600mm、高 ≥1800mm；车门有效净高 ≥1.80m；自地板面立席处净高 ≥1.90m。",
+    "level": 3
+   }
+  },
+  {
+   "id": "T50",
+   "line": "sub_structure",
+   "title": "CJ/T 236-2022《城市轨道交通站台门》/ CJJ 183 低站台门高度",
+   "url": null,
+   "locator": "站台门高度分类条款",
+   "excerpt": "半高（低）站台门高度 ≥1.5m（CJ/T 236）；CJJ 183 低站台门 ≥1.2m；端门开度 ≥0.9m，应急门 ≥1.1m。",
+   "level": 3,
+   "level_native": 3,
+   "extra": {
+    "id": "T50",
+    "title": "CJ/T 236-2022《城市轨道交通站台门》/ CJJ 183 低站台门高度",
+    "url": null,
+    "locator": "站台门高度分类条款",
+    "excerpt": "半高（低）站台门高度 ≥1.5m（CJ/T 236）；CJJ 183 低站台门 ≥1.2m；端门开度 ≥0.9m，应急门 ≥1.1m。",
+    "level": 3
+   }
+  }
+ ]
+}
