@@ -159,4 +159,6 @@ maze `maze_campaign.vpk` 未改：106,221,485 B，SHA-256 `2bba92c9fb23af2f125fe
 
 ## 9. 提交与门禁
 
-（提交哈希与门禁释放结果在收尾后补记。）
+- 隐私扫描：`_r720_work\logs\privacy_scan_r720.py` 扫描本轮 8 个入库文件，**0 命中**（`privacy_scan_r720.json` 记录 `clean=true`）。
+- 本地提交：主体提交 `e838293`（`R720: 守点机关统一 IsSurvivor 过滤、metro 超时与奖励基线、cruise 85 盒精确表`），8 文件 +1230/−172，**未 push**；本节补记产生收尾提交，最终 HEAD 以 `autopilot\STATE.md` / `QUEUE.md` 记录为准。
+- 门禁：本轮 token `d00b49b1b854` 在收尾时以 `guard.ps1 -Action end -Outcome "..."` 释放，接收状态写入 `STATE.md` 与 `QUEUE.md`（R720 DONE + R721 TODO 登记）。
