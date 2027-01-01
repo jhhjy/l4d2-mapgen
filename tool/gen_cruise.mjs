@@ -1088,20 +1088,14 @@ for (const [i, dy] of [-64, 0, 64].entries()) {
 //   工程里 vscript.mjs 已经按 "director" 这个名字发，但实体没起名）。
 doc.entity("info_director", { targetname: "director", origin: `0 0 ${Z_D3 + 96}`, angles: "0 0 0" });
 
-// 【R475 节奏】两波强制 Panic，零几何（logic_timer 是点实体，不占笔刷）：
-//   ① 上船 100s：先给一波中等压力，逼玩家离开出生大厅；
-//   ② 甲板 220s：第二波在露天甲板，配合开阔视野形成「被围在栏杆边」的压迫感。
-//   Crescendo 没有专属机制，社区通行做法就是「分段重复 Panic 直到目标解锁」；
-//   这里不挂 trigger_finale（首关不用 gauntlet），避免和换关触发互抢。
-doc.entity("logic_relay", { targetname: "director_panic", spawnflags: "0", origin: `0 0 ${Z_D3 + 96}` }, [
-  ["OnTrigger", "director", "PanicEvent", "", "0", "-1"],
-]);
-doc.entity("logic_timer", { targetname: "panic_t1", RefireTime: "100", UseRandomTime: "0", spawnflags: "1", origin: `0 0 ${Z_D3 + 128}`, StartDisabled: "0" }, [
-  ["OnTimer", "director_panic", "Trigger", "", "0", "-1"],
-]);
-doc.entity("logic_timer", { targetname: "panic_t2", RefireTime: "220", UseRandomTime: "0", spawnflags: "1", origin: `0 0 ${Z_D3 + 160}`, StartDisabled: "0" }, [
-  ["OnTimer", "director_panic", "Trigger", "", "0", "-1"],
-]);
+// 【R716 裁定】原 R475 的 director_panic 中继 + panic_t1(100s)/panic_t2(220s) 两个 logic_timer 已删除：
+//   ① 旧配置 logic_timer 同时写 spawnflags=1（Start Disabled）与 StartDisabled=0，实机裸开图 226s 两轮观察
+//      均未出现自动阶段打印（STAGE_INITIAL_DELAY），即两波“强制 Panic”历史上从未真正生效；
+//   ② R715 起 c3 的 SPAWN_FINALE(0x40) 区覆盖 x∈[600,1720] 全层；终局前只要任一幸存者在该区，
+//      director,PanicEvent / ForcePanicEvent 就会被 StartPanicEvent 判成 crescendo→battlefield panic，
+//      而本图没有 SPAWN_BATTLEFIELD 区，m_battlefieldSpawnSet 为空，实测 30s 刷出 928 条
+//      “Empty spawn area set” 且 pending 卡 50 永远不生成（_r716_work/logs/prefinale_mixed_console_r716.log）。
+//   因此不再恢复这两枚定时器；邮轮的压力波由二层中央走廊应急信标机关（x=0 非 FINALE 区）承担。
 
 // 【R364 M1-09b】原先这把步枪放在出生点 +128/−128，实测正好压在餐厅椅子堆里
 // （noclip 贴脸拍图确认：枪点位置只有椅子，看不到枪）。改由下方 GUN_PLAN 统一放枪。
@@ -1511,14 +1505,16 @@ doc.entity("logic_script", {
 //   - c1/c2 前厅由 info_changelevel 刷 SPAWN_CHECKPOINT(0x800)（有效 info_changelevel 的
 //     checkpoint IsOutwardFacing=true，过渡进场不会把柜子置空，源码 prophealthcabinet.cpp L116-129）；
 //     c3 由 attr_finale_room 刷 SPAWN_FINALE(0x40)，开柜同样出急救包；
-//   - HealthCount：c1/c2 出口柜 3（与 metro/city/highrise 同口径），c3 终局柜 2（与 metro 同口径）；
-//     静态包数量/守点奖励模板的平衡复核仍由 R716 独立跟进。
+//   - HealthCount：R716 裁定三关统一为 2（原 c1/c2=3、c3=2）。依据 R716 正式包实体盘点：
+//     三图常驻急救包模板共 3 个 spawner（2 常驻 + 机关 reward_3），柜子若 HC=3 则总供给 6 包（+100%，
+//     治疗品 8→11 +37.5%）破坏平衡；统一 HC=2 后三图总供给 5 包、常驻 kit 仍 2、急救品总量 +25%，
+//     且与 metro / R717 bridge、maze 的 HC=2 口径一致（数据见 _r716_work/logs/final_entities_nav_r716.json）。
 // =====================================================================
 const CRUISE_CABINET = {
   origin: "1695 0 640",    // 上层建筑前墙内面 +1u，z=Z_D3 甲板面
   yaw: 180,                // 柜门朝 -X（出口前厅/来路方向）
   targetname: LEVEL === 3 ? "cruise_health_cabinet_finale" : "cruise_health_cabinet_end",
-  hc: LEVEL === 3 ? 2 : 3,
+  hc: 2,
 };
 doc.entity("prop_health_cabinet", {
   targetname: CRUISE_CABINET.targetname,
@@ -1538,7 +1534,12 @@ writeFileSync(OUT, doc.toString(), "utf8");
 {
   const nutPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "urban_random.nut");
   mkdirSync(dirname(nutPath), { recursive: true });
-  writeFileSync(nutPath, urbanRandomNut({ seed: 407 }), "utf8");
+  // 【R716 裁定】邮轮三关关闭 urban_random 的随机尸潮增强（hordeChance: 0）：
+  // 该层默认 30% 概率在开局 25/55/85s 发 director,PanicEvent；R715 后 c3 的 0x40 FINALE 区扩到 199 个
+  // （x∈[600,1720] 含下层舱室），终局前任何一人走进该区时 PanicEvent 会变成空 battlefield 刷怪集
+  // （实测见 _r716_work/logs/prefinale_mixed_r716.json），故邮轮不再使用这条随机额外尸潮；
+  // 门锁/灯光闪烁等其它 urban_random 随机层不受影响。三关写同一份脚本，保证同名条目逐字节一致。
+  writeFileSync(nutPath, urbanRandomNut({ seed: 407, hordeChance: 0 }), "utf8");
   console.log(`[cruise] VScript：${nutPath}`);
   // R656：三关写入逐字节一致的机关脚本；打包 staging 的同名冲突校验依赖这一点
   const mechPath = join(OUTDIR, NAME + ".assets", "scripts", "vscripts", "gameplay_mech.nut");

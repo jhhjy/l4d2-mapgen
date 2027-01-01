@@ -1,0 +1,794 @@
+{
+  "generated_by": "D:\\L4D2_Work\\_r716_study\\tools\\r716_sources.py",
+  "generated_at": "2027-01-01 07:36:02",
+  "study": {
+    "path": "D:\\L4D2_Work\\_r716_study\\study.md",
+    "sha256": "51e329b4ce3f3fb90fa4d51d668f3328f4a8d30dd0d0a54185c20b40e17423c8",
+    "bytes": 72126,
+    "lines": 445
+  },
+  "counts": {
+    "files": 51,
+    "by_category": {
+      "generator": 1,
+      "probe_template": 1,
+      "r715_artifact": 6,
+      "r715_log": 9,
+      "report": 3,
+      "source": 31
+    },
+    "files_with_cited_lines": 32,
+    "unregistered_citations": 0,
+    "missing_files": 0
+  },
+  "unregistered_citations": [],
+  "files": [
+    {
+      "name": "gen_cruise.mjs",
+      "category": "generator",
+      "path": "D:\\L4D2_Work\\repo\\tool\\gen_cruise.mjs",
+      "exists": true,
+      "sha256": "9547f1895e9a91f438f8b4e7444148a3263b36820aae77bb66ebe1834f8d5b2f",
+      "bytes": 102556,
+      "lines": 1583,
+      "cited_lines": [
+        "1290-1350"
+      ],
+      "mentions_in_study": 5,
+      "purpose": "cruise 三图生成器：SUPPLY_PLAN/PICKUP_POINTS、HealthCount、attr_finale_room/attr_rescue_vehicle、panic_t1/t2 等"
+    },
+    {
+      "name": "r715_finale_probe.nut.tmpl",
+      "category": "probe_template",
+      "path": "D:\\L4D2_Work\\_r715_work\\r715_finale_probe.nut.tmpl",
+      "exists": true,
+      "sha256": "c7822c34e0b97d68d566b36909a35afd66a2882151ae7e3c113a27da288716cd",
+      "bytes": 40937,
+      "lines": 993,
+      "cited_lines": [
+        "138-199",
+        "144"
+      ],
+      "mentions_in_study": 5,
+      "purpose": "R715 VScript 探针模板：已验证可用的 Director/NavMesh/NetProps API 及 try/catch 缺省值（outro=-1、ra=api_na）"
+    },
+    {
+      "name": "cruise_c1.nav",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c1.nav",
+      "exists": true,
+      "sha256": "e2d468525992abab415b34e5d05a6c749788a52f60fff25ede1597c49603121b",
+      "bytes": 1497400,
+      "lines": 2082,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 实烘 NAV：c1 areas/CHECKPOINT/FINALE 实算与区属性定位"
+    },
+    {
+      "name": "cruise_c1.vmf",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c1.vmf",
+      "exists": true,
+      "sha256": "87bad82072902e4b0e766809a1af81d7196afafbdadae42e8129a0769a5b1df8",
+      "bytes": 747237,
+      "lines": 36458,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 最终 VMF：§4.1 静态补给 spawner/模板/柜/NAV 属性逐实体审计对象"
+    },
+    {
+      "name": "cruise_c2.nav",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c2.nav",
+      "exists": true,
+      "sha256": "5a7806cbfc7016d96e988b3a5d526f5a51f09549df240929a6ce312e05e31606",
+      "bytes": 1451768,
+      "lines": 1714,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "同上（c2）"
+    },
+    {
+      "name": "cruise_c2.vmf",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c2.vmf",
+      "exists": true,
+      "sha256": "d59c7ff4c7a68ad4d56f29b90058f491632638b0cf37c6ffa9cd234abf7d9600",
+      "bytes": 679540,
+      "lines": 33172,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "同上（c2）"
+    },
+    {
+      "name": "cruise_c3.nav",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c3.nav",
+      "exists": true,
+      "sha256": "62753344de59f0c58b20c8f2217b7957aec10312dd019b58df1cc2db2ef2c40a",
+      "bytes": 1101961,
+      "lines": 2135,
+      "cited_lines": [],
+      "mentions_in_study": 1,
+      "purpose": "同上（c3）：1279 区、199 个 0x40 区、唯一 0x8000 区 id55、区质心/包围盒"
+    },
+    {
+      "name": "cruise_c3.vmf",
+      "category": "r715_artifact",
+      "path": "D:\\L4D2_Work\\_r715_work\\out_r715\\cruise\\cruise_c3.vmf",
+      "exists": true,
+      "sha256": "cead5ece9f7516be21fb30dd6b78f40065f6794de30a23fb32e8e14a1d707afd",
+      "bytes": 656557,
+      "lines": 31983,
+      "cited_lines": [],
+      "mentions_in_study": 1,
+      "purpose": "同上（c3）；含 panic_t1/t2 计时器与 19 个拾取点"
+    },
+    {
+      "name": "audit_static_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\audit_static_r715.json",
+      "exists": true,
+      "sha256": "d7664b8c9a3ab92cb8bbc8615f07c32319a07d8f7ee3ff00f5e1aef7319aaaa8",
+      "bytes": 869,
+      "lines": 44,
+      "cited_lines": [],
+      "mentions_in_study": 5,
+      "purpose": "R715 静态审计：三图 areas/checkpoint/finale/rescue/stand_area"
+    },
+    {
+      "name": "final_update_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\final_update_r715.json",
+      "exists": true,
+      "sha256": "6b245a63d0d5549eb05e5bf18293cba2be44e56fd2c7474a17680f9b43c23d65",
+      "bytes": 3785,
+      "lines": 140,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 正式包更新记录：cruise VPK bytes/sha256/entries"
+    },
+    {
+      "name": "flow_probe_result_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\flow_probe_result_r715.json",
+      "exists": true,
+      "sha256": "a87600ad51236f6b3bd992b79534dfcc1ecfd941443583c8532a8d3b17679068",
+      "bytes": 9344,
+      "lines": 133,
+      "cited_lines": [],
+      "mentions_in_study": 6,
+      "purpose": "R715 c3 官方终局流程探针原始结果：4 波/2 Tank/max_infected=32/vehicle_dt=70/flow room=truck=max=1274/ra=api_na/outro=-1"
+    },
+    {
+      "name": "flow_probe_result_r715_attempt1_no_spawn_fail.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\flow_probe_result_r715_attempt1_no_spawn_fail.json",
+      "exists": true,
+      "sha256": "137b49b53195d16eb35790bd9e863f4ea5b9d3bd242db309ec050e300362c6ff",
+      "bytes": 4487,
+      "lines": 116,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 首次终局失败归档：Empty spawn area set（根因对照）"
+    },
+    {
+      "name": "pak_final_audit_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\pak_final_audit_r715.json",
+      "exists": true,
+      "sha256": "232797e804ee20c118a11ffe4931564a7272621caba2957357b8f2f6d1925b63",
+      "bytes": 2287,
+      "lines": 67,
+      "cited_lines": [],
+      "mentions_in_study": 2,
+      "purpose": "R715 冷烘成品审计：三图 BSP/NAV 字节数与 sha256"
+    },
+    {
+      "name": "probe_cruise_c1_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\probe_cruise_c1_r715.json",
+      "exists": true,
+      "sha256": "49b97d36bff114c7bb2c43a2cc8ca1e084342740d18636065f7d1115f062ce96",
+      "bytes": 8900,
+      "lines": 497,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 开柜探针 c1：round_post_nav kit_spawn=3, pills_spawn=0"
+    },
+    {
+      "name": "probe_cruise_c2_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\probe_cruise_c2_r715.json",
+      "exists": true,
+      "sha256": "5d083ab3cdf088c6ac1fe2c342d43187c7e164c78f778ba1cb937733ee9e25e1",
+      "bytes": 7952,
+      "lines": 427,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 开柜探针 c2：kit_spawn=3"
+    },
+    {
+      "name": "probe_cruise_c3_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\probe_cruise_c3_r715.json",
+      "exists": true,
+      "sha256": "a57747f54a816c60db270d17c36177aaca9984e9ce9bbf591a0566b4915ef79d",
+      "bytes": 7270,
+      "lines": 391,
+      "cited_lines": [],
+      "mentions_in_study": 3,
+      "purpose": "R715 开柜探针 c3：kit_spawn=2"
+    },
+    {
+      "name": "probe_r715.json",
+      "category": "r715_log",
+      "path": "D:\\L4D2_Work\\_r715_work\\logs\\probe_r715.json",
+      "exists": true,
+      "sha256": "6cfc8cc2694a4a2e84fe8d7e68eca2f597f0037702045f10d00508a695b290db",
+      "bytes": 29584,
+      "lines": 1323,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "R715 开柜探针三图汇总（期望值/逐图 checks）"
+    },
+    {
+      "name": "r714_study_cruise_health_cabinet.md",
+      "category": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r714_study_cruise_health_cabinet.md",
+      "exists": true,
+      "sha256": "cf68669b61e95df9de82b68da6fe0c0c45fdce84a34fb53687bba87161c28cda",
+      "bytes": 29215,
+      "lines": 249,
+      "cited_lines": [],
+      "mentions_in_study": 1,
+      "purpose": "R714 学习报告（HealthCount 平衡依据、官方柜分布、不推荐写法）"
+    },
+    {
+      "name": "r715_cruise_exit_finale_repair.md",
+      "category": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r715_cruise_exit_finale_repair.md",
+      "exists": true,
+      "sha256": "411f4e240af5a0e8f63c20fca92dd86d77c19987d1c7b9956ae40098b030c9cc",
+      "bytes": 25050,
+      "lines": 200,
+      "cited_lines": [],
+      "mentions_in_study": 1,
+      "purpose": "R715 主代理报告：裁定/修复/验收/关键数字/信心指数"
+    },
+    {
+      "name": "r717_study_bridge_maze_health_cabinet.md",
+      "category": "report",
+      "path": "D:\\L4D2_Work\\repo\\reports\\r717_study_bridge_maze_health_cabinet.md",
+      "exists": true,
+      "sha256": "448b30c83e0ae9373116950d39983adf8f787040518f31758549ed5bff4a60af",
+      "bytes": 31526,
+      "lines": 299,
+      "cited_lines": [],
+      "mentions_in_study": 1,
+      "purpose": "R717 学习报告（同代 bridge/maze 的 HC=2 + 删 1 颗静态包口径）"
+    },
+    {
+      "name": "changelevel.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\changelevel.cpp",
+      "exists": true,
+      "sha256": "531739cd843d6c631024dc9992c990b4871d7af5a031de7a7367ee1059085242",
+      "bytes": 38196,
+      "lines": 1388,
+      "cited_lines": [
+        "678-682"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "CInfoChangelevel 官方换关：StartChangeLevel 里调 TheDirector->OnBeginTransition(true)（:678-682）→ m_isTransitioning=true"
+    },
+    {
+      "name": "checkpoint.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\checkpoint.cpp",
+      "exists": true,
+      "sha256": "be372e50ba7726211db5515636f8eb0fb4f3ce25f1f0863aa4d2cb9bab1be03d",
+      "bytes": 25911,
+      "lines": 1010,
+      "cited_lines": [
+        "186"
+      ],
+      "mentions_in_study": 3,
+      "purpose": "CCheckpoint：m_outwardFacing = info && info->IsValidChangelevel()（:186）→ 三图无 info_changelevel 时为 false"
+    },
+    {
+      "name": "director.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director.cpp",
+      "exists": true,
+      "sha256": "d561d0318886f77dad82cc467728b420583017d5dc4cb2138057b02c3b83c9a2",
+      "bytes": 280009,
+      "lines": 9441,
+      "cited_lines": [
+        "161",
+        "754-757",
+        "754-757/5869",
+        "801-803",
+        "1737-1778",
+        "1774-1778",
+        "1774",
+        "5038",
+        "5869",
+        "6647-6648",
+        "6648",
+        "6794-6822",
+        "7513-7569",
+        "8145-8149",
+        "8196"
+      ],
+      "mentions_in_study": 18,
+      "purpose": "ShouldAllowSpecialSpawns、AreAllSurvivorsInFinaleArea、exit area 判定、救援柜/终局流程相关读取点"
+    },
+    {
+      "name": "director_challenge.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_challenge.cpp",
+      "exists": true,
+      "sha256": "e62cf07a22f1cdc9568fe35b36e1175842575579d0462ad7b14fa6e17789f816",
+      "bytes": 53434,
+      "lines": 1569,
+      "cited_lines": [
+        "27/95",
+        "271"
+      ],
+      "mentions_in_study": 3,
+      "purpose": "挑战模式对 0x8000 区的引用点"
+    },
+    {
+      "name": "director_challenge.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_challenge.h",
+      "exists": true,
+      "sha256": "5a4545e3e264833b076c92876fc608cdd285f1fd53a436c168be8bdf75fa0375",
+      "bytes": 7058,
+      "lines": 224,
+      "cited_lines": [
+        "25"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "VScript 枚举 SCRIPTED_SPAWN_FINALE（:25）：与 NAV 0x40 同名不同物"
+    },
+    {
+      "name": "director_itemmanager.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_itemmanager.cpp",
+      "exists": true,
+      "sha256": "341231d6d1fd5c5e8495e6a1f7c901378fa45a16c991d94683e38a4572d551dd",
+      "bytes": 91988,
+      "lines": 2869,
+      "cited_lines": [
+        "31",
+        "929-951",
+        "1028-1072",
+        "1059-1072",
+        "1060-1072",
+        "1826-1830",
+        "2079"
+      ],
+      "mentions_in_study": 11,
+      "purpose": "CollateEncounters（m_finaleEncounters）、CollectAllItemLocations（mustExistInFinale）、PopulateItems、PopulateWorldWithItems（totalWalkableArea 跳过 0x4000）、director_finale_item_cluster_count"
+    },
+    {
+      "name": "director_scriptedevents.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_scriptedevents.cpp",
+      "exists": true,
+      "sha256": "9f98e26458e6b9fd3e1ea4f13d6447edeab3395f6cca434cfc796148b932f477",
+      "bytes": 69847,
+      "lines": 2246,
+      "cited_lines": [
+        "306",
+        "1847-1881",
+        "1889",
+        "1892-1899",
+        "1943/1948",
+        "1994-1996"
+      ],
+      "mentions_in_study": 7,
+      "purpose": "IsAnySurvivorInBattlefieldOrFinaleArea、IsACrecendoEvent、StartPanicEvent/ResetPanicEvent、AreAllSurvivorsInBattlefield、GetSpecialRespawnInterval"
+    },
+    {
+      "name": "director_scriptedevents.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\director_scriptedevents.h",
+      "exists": true,
+      "sha256": "12605b1961b49762485e56d6cd4c5b107f4b05691b284aa0f4cc3c662e658c1e",
+      "bytes": 9410,
+      "lines": 299,
+      "cited_lines": [],
+      "mentions_in_study": 0,
+      "purpose": "CScriptedEventManager 成员声明（panic/battlefield 状态位）"
+    },
+    {
+      "name": "finaletrigger.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\finaletrigger.cpp",
+      "exists": true,
+      "sha256": "620d512de641ad95d7381b548aa8998a3ed2a196e53785dd56a73057cfe5afec",
+      "bytes": 13902,
+      "lines": 439,
+      "cited_lines": [
+        "281-296"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "CFinaleTrigger::Use 要求全员未倒地且都在 0x40 区；AdvanceFinaleState 自定义终局"
+    },
+    {
+      "name": "func_break.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\func_break.cpp",
+      "exists": true,
+      "sha256": "b9b45905fe6a0d4cda473f340ec4c4c8b72d8395f92e6375b9cb8034636a9018",
+      "bytes": 36967,
+      "lines": 1369,
+      "cited_lines": [
+        "856-875"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "func_breakable 对 0x40 区的读取（coop 下无效路径）"
+    },
+    {
+      "name": "items.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\items.h",
+      "exists": true,
+      "sha256": "d10a388954c67cf87a09cfcca16c16cf7a96873e62e7fc9f13f25b755891f25c",
+      "bytes": 3363,
+      "lines": 102,
+      "cited_lines": [
+        "41"
+      ],
+      "mentions_in_study": 3,
+      "purpose": "SF_ITEM_MUST_EXIST=0x2 等 spawnflag 位定义"
+    },
+    {
+      "name": "l4d1survivorlegsbattlestations.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorlegs\\l4d1survivorlegsbattlestations.cpp",
+      "exists": true,
+      "sha256": "ef5017b2acc44d9d327f6f5d22572bf6da9fd8e32aabb2af1c365f8daeda6c37",
+      "bytes": 7771,
+      "lines": 245,
+      "cited_lines": [
+        "51"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "L4D1 BOT 战斗位：0x40 引用整行被注释（:51）→ 仅注释"
+    },
+    {
+      "name": "mapinfo.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\mapinfo.cpp",
+      "exists": true,
+      "sha256": "1309a2d99fe4551a1888debd8e664467f8633039a1581f816a34b66d347dbe4c",
+      "bytes": 15771,
+      "lines": 416,
+      "cited_lines": [
+        "96/412-415"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "CMapInfo 读取 director_finale_item_cluster_count 等 convar（注意同名文件在 server\\cstrike2 下，那版仅 76 行，不是被引文件）"
+    },
+    {
+      "name": "prophealthcabinet.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\prophealthcabinet.cpp",
+      "exists": true,
+      "sha256": "926c8605adf300faed13a2e208f5e4d936404dba78b6752b3e81cdacf96f8676",
+      "bytes": 7290,
+      "lines": 260,
+      "cited_lines": [
+        "61",
+        "83-95",
+        "116-129",
+        "131-154",
+        "150",
+        "194",
+        "207"
+      ],
+      "mentions_in_study": 12,
+      "purpose": "CPropHealthCabinet：CHECKPOINT 区自动清柜、最近区 0x40 出急救包、HealthCount clamp(1..4)、生成物带 SF_ITEM_MUST_EXIST"
+    },
+    {
+      "name": "props.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\props.cpp",
+      "exists": true,
+      "sha256": "12b314b468075c4196c5e6127359b6095a8a72644cc860b9168998d7e16d323f",
+      "bytes": 273513,
+      "lines": 9086,
+      "cited_lines": [
+        "1297-1310"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "CPhysicsProp 对 0x40 区的读取（仅僵尸玩家非 bot 非 Tank）"
+    },
+    {
+      "name": "survivorbot.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorbot.cpp",
+      "exists": true,
+      "sha256": "24b05fbcc85cc74ed8f9e0cb9b0e185324d8aef1910cc36fd91db1bf25fc3841",
+      "bytes": 113531,
+      "lines": 3676,
+      "cited_lines": [
+        "695/3114-3118",
+        "695"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "BOT 对 0x40 区的行为读取"
+    },
+    {
+      "name": "survivorbot.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorbot.h",
+      "exists": true,
+      "sha256": "b6b23b2e8af7bd07370994f436a7df1788ea927ce2555dac95707538b141fb59",
+      "bytes": 23121,
+      "lines": 662,
+      "cited_lines": [
+        "585-595",
+        "589-595"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "survivorbot 救援区缓存/接口声明"
+    },
+    {
+      "name": "survivorlegsbattlestations.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorlegs\\survivorlegsbattlestations.cpp",
+      "exists": true,
+      "sha256": "6c022a88c9948530b2d840e78ba620599aeca708b47136484733738992d86490",
+      "bytes": 9978,
+      "lines": 314,
+      "cited_lines": [
+        "22-57"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "BOT 战斗位：需 SPAWN_BATTLEFIELD|SPAWN_FINALE 才收集（cruise 无 SPAWN_BATTLEFIELD，仅台词修饰）"
+    },
+    {
+      "name": "survivorlegsenterrescuevehicle.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorlegs\\survivorlegsenterrescuevehicle.cpp",
+      "exists": true,
+      "sha256": "f9748eba4d2c837dbad36949cb0356aff2fafe29f8232c2095091d934489743c",
+      "bytes": 5733,
+      "lines": 190,
+      "cited_lines": [
+        "47-51",
+        "47-51/137-154",
+        "51"
+      ],
+      "mentions_in_study": 4,
+      "purpose": "BOT 登车目标=GetRescueVehicleArea()->GetCenter()、INCLUDE_BLOCKED_AREAS 2000u 搜索"
+    },
+    {
+      "name": "survivorlegsstayclose.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorlegs\\survivorlegsstayclose.cpp",
+      "exists": true,
+      "sha256": "a93ef83ea29fdf9dd6331fb3cc5d78b56d8131a45c223ed390a9a79e021e276c",
+      "bytes": 41738,
+      "lines": 1265,
+      "cited_lines": [
+        "237-300"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "BOT MoveOn：在 BATTLEFIELD|FINALE 区时每 3–5s 搜 500u 内 SPAWN_BATTLESTATION 区（:245/:291）；cruise 无 SPAWN_BATTLESTATION → 结果为空、无行为改变"
+    },
+    {
+      "name": "survivorscavenge.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\survivorbot\\survivorscavenge.cpp",
+      "exists": true,
+      "sha256": "0c3ccd468f9089036c57cf7e4eb5605dd807f7e84e0e8bc05af92e8797637a6c",
+      "bytes": 24900,
+      "lines": 837,
+      "cited_lines": [
+        "378"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "Scavenge 模式对 0x40 的读取（:378）"
+    },
+    {
+      "name": "terrorfunctorutils.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrorfunctorutils.h",
+      "exists": true,
+      "sha256": "ff7649c77b4860c88c360ebf122db895efcbc8209dbca2021bd019aa9937fc7b",
+      "bytes": 34316,
+      "lines": 1494,
+      "cited_lines": [
+        "512/652/740/839",
+        "1162-1190"
+      ],
+      "mentions_in_study": 4,
+      "purpose": "SurvivorsInFinaleScan：AreAllSurvivorsInFinaleArea 的遍历器；m_ignoreRescueVehicle 扫描变体"
+    },
+    {
+      "name": "terrorgamerules.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\shared\\terror\\terrorgamerules.cpp",
+      "exists": true,
+      "sha256": "c60f84cdf98e854ca9425f62fe5256315ac162c99574eba3e810c4ec68d20a71",
+      "bytes": 145787,
+      "lines": 4559,
+      "cited_lines": [
+        "3012",
+        "3211"
+      ],
+      "mentions_in_study": 5,
+      "purpose": "终局载具就绪且站在 0x8000 区=逃生判定；已注释的旧规则"
+    },
+    {
+      "name": "terrornav.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornav.cpp",
+      "exists": true,
+      "sha256": "161d6b35f70c3021defce80daa02cf0c46ac8295d49d5a1777cbd4178e638cd2",
+      "bytes": 177140,
+      "lines": 6169,
+      "cited_lines": [
+        "81",
+        "480-500",
+        "489-495",
+        "492",
+        "911/931/1188/1206/1214/2057/2081/2413/2423",
+        "1230",
+        "2355-2368",
+        "2616",
+        "2726/5623",
+        "3101-3105",
+        "3380-3490",
+        "3380-3418",
+        "3526-3565",
+        "3646-3649",
+        "3655",
+        "3703/3708",
+        "3706-3708",
+        "3744-3755",
+        "3809-3821",
+        "3815-3817",
+        "3817",
+        "6126"
+      ],
+      "mentions_in_study": 27,
+      "purpose": "UpdateBlocked 封锁逻辑、RescueVehicleBlocker、RescueVehicleAreaDepth（选最深 0x8000 区）、FindGoalArea/InitializeFlowDistances、func_nav_attribute_region 位 OR"
+    },
+    {
+      "name": "terrornav.h",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornav.h",
+      "exists": true,
+      "sha256": "5545b74bee79f61cb8cbf0cb42207c9f79b9a16fe884f36872a2fa7a0fab16c5",
+      "bytes": 30514,
+      "lines": 803,
+      "cited_lines": [
+        "128/137",
+        "128",
+        "137",
+        "153-155",
+        "525"
+      ],
+      "mentions_in_study": 8,
+      "purpose": "TerrorNavArea 属性位定义（SPAWN_FINALE/SPAWN_RESCUE_VEHICLE）、IsBlocked/GetSpawnAttributes 内联"
+    },
+    {
+      "name": "terrornavchecker.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrornavchecker.cpp",
+      "exists": true,
+      "sha256": "a5f0ec43af310910468b189aab9b622e27694f216f0e79783ce7c78db4b63417",
+      "bytes": 44912,
+      "lines": 1406,
+      "cited_lines": [
+        "176/185"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "NAV 检验器读取 0x40（:176/:185）→ 仅校验工具"
+    },
+    {
+      "name": "terrorplayer.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\terrorplayer.cpp",
+      "exists": true,
+      "sha256": "3bee4d746284a7e0de40e066dc690cdad5d78c823ad49c32565ed07bf9efea0e",
+      "bytes": 648932,
+      "lines": 21860,
+      "cited_lines": [
+        "4651-4673",
+        "4668/4736/4954",
+        "4872/19043/19149/19710",
+        "19043/19149",
+        "19798"
+      ],
+      "mentions_in_study": 8,
+      "purpose": "AI 幸存者/特感在 0x40 区附近的行为：每遇 0x40 区 targetFlow-=25、全员在 FINALE 区冻结战线（UTIL_LogPrintf）、battlefield/救援相关"
+    },
+    {
+      "name": "terrorselectiontool.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\navui\\terrorselectiontool.cpp",
+      "exists": true,
+      "sha256": "d923015644947821795edb7819a5a182ef50a0e511722ac502b7c0624a1243c1",
+      "bytes": 3919,
+      "lines": 133,
+      "cited_lines": [
+        "70/79"
+      ],
+      "mentions_in_study": 1,
+      "purpose": "NAV 编辑器筛选工具读取 0x40（:70/:79）→ 仅编辑工具"
+    },
+    {
+      "name": "vocalizer.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\vocalizer.cpp",
+      "exists": true,
+      "sha256": "fda028456c00f383d09ae6e8e0a8d87e578b22f63e9470b669c9bc44b69b3eb5",
+      "bytes": 21302,
+      "lines": 750,
+      "cited_lines": [
+        "517/683-685/702-713",
+        "517"
+      ],
+      "mentions_in_study": 3,
+      "purpose": "0x40 区仅驱动音频规则（语气/台词）"
+    },
+    {
+      "name": "vscript_server.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\vscript_server.cpp",
+      "exists": true,
+      "sha256": "ebc9caf801d66b8d305de3c220b1fa7f5e98cca945e65324873b10451fc83dea",
+      "bytes": 73809,
+      "lines": 2409,
+      "cited_lines": [
+        "1494/1496"
+      ],
+      "mentions_in_study": 2,
+      "purpose": "VScript 绑定表：GetFlowDistanceForPosition/GetMaxFlowDistance 注册（未注册 GetSpawnAttributes）"
+    },
+    {
+      "name": "zombiemanager.cpp",
+      "category": "source",
+      "path": "D:\\L4D2_Work\\l4d2_src\\l4d2_src-main\\game\\server\\terror\\zombiemanager.cpp",
+      "exists": true,
+      "sha256": "10ce01ec09114a9e0fd60abccb7198c6c139883ab5267e6db22bbaf21967ce25",
+      "bytes": 115728,
+      "lines": 3802,
+      "cited_lines": [
+        "55",
+        "114",
+        "1036-1050",
+        "1040-1044",
+        "1041/1047",
+        "1041",
+        "1041/1047/3489",
+        "1207-1320",
+        "1207",
+        "1828",
+        "1909-1918",
+        "1909",
+        "1920-1923",
+        "2193-2215",
+        "2198/2212",
+        "2950-2958",
+        "2965-3120",
+        "3457",
+        "3489",
+        "3490-3512",
+        "3545-3566",
+        "3551-3554",
+        "3565"
+      ],
+      "mentions_in_study": 34,
+      "purpose": "CollateNavAreas（m_finaleSpawnSet/m_battlefieldSpawnSet）、CollectSpawnAreas/AccumulateSpawnAreaCollection、ChooseMobSpawnAreas、GetRandomPZSpawnPosition、OnFinaleStart、CanZombieSpawnHere、调试 convar"
+    }
+  ]
+}

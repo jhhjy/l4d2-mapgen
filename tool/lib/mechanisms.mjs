@@ -128,6 +128,23 @@ function R656_CruisePlayerInZone()
 	return null;
 }
 
+// 【R716 安全闸】c3 的 SPAWN_FINALE(0x40) 区覆盖 x∈[600,1720] 全层：终局前只要任一存活幸存者在该区，
+// 官方 ForcePanicEvent 也会被判定成 crescendo→battlefield panic（本图无 SPAWN_BATTLEFIELD 区，
+// 刷怪集会为空并刷屏 "Empty spawn area set"）。开波前检查全员都在 x<600 的非 FINALE 区；
+// 若有队友提前跑进前部区域，则暂缓该波（守点计时与 16s 奖励不受影响），等全员回到安全区再放。
+function R656_CruiseAllOutsideFinale()
+{
+	local p = null;
+	while ((p = Entities.FindByClassname(p, "player")) != null)
+	{
+		local hp = 100;
+		try { hp = p.GetHealth(); } catch (eHp) { hp = 100; }
+		if (hp <= 0) continue;
+		if (p.GetOrigin().x >= 600.0) return false;
+	}
+	return true;
+}
+
 // 统计奖励点附近的可拾取实体数，用于实机自证奖励确实生成
 function R656_CruiseCountReward()
 {
@@ -266,8 +283,9 @@ function R656_CruiseThink(...)
 		}
 	}
 
-	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入）
-	if (R656_WAVES < 1 && R656_HOLD >= 1.0)
+	// 第 1 秒与第 8 秒两波强制事件（官方 info_director 的 ForcePanicEvent 输入）；
+	// R716：仅当全员都未进入 x>=600 的 FINALE 区时才放波，避免空 battlefield 刷怪集
+	if (R656_WAVES < 1 && R656_HOLD >= 1.0 && R656_CruiseAllOutsideFinale())
 	{
 		R656_WAVES = 1;
 		EntFire("director", "ForcePanicEvent", "", 0, null);
@@ -275,7 +293,7 @@ function R656_CruiseThink(...)
 		R656_CruiseSay("[CRUISE] Wave incoming! Stay on station.");
 		printl("[R656][CRUISE] wave=1 fired hold=" + R656_HOLD.tostring());
 	}
-	if (R656_WAVES < 2 && R656_HOLD >= 8.0)
+	if (R656_WAVES < 2 && R656_HOLD >= 8.0 && R656_CruiseAllOutsideFinale())
 	{
 		R656_WAVES = 2;
 		EntFire("director", "ForcePanicEvent", "", 0, null);
