@@ -118,6 +118,7 @@
 
 ## 四、提交与门禁记录
 
-- 主提交：**见 STATE.md / QUEUE.md 的 R734 条目**（`reports/r706_video_watch_notes_p4m.md`、`reports/r733_study_metro_motifs_hud.md`、`reports/r733_study_sources.json`、`reports/r706_video_watch_notes_p4l.md` 补记；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 主提交：**`515bd65`**（`reports/r706_video_watch_notes_p4m.md`、`reports/r733_study_metro_motifs_hud.md`、`reports/r733_study_sources.json`、`reports/r706_video_watch_notes_p4l.md` 补记；`git add` 指定文件、**未 push**，未 `git add -A`）
+- 补记提交：见 STATE.md / QUEUE.md 的 R734 条目（本行写入提交哈希 `515bd65`）
 - 门禁：`-Action end -Token c9e0d2705840 -Outcome "R734: P4 +50 notes -> 477/685 (69.6%), P4 294/502; report p4m; r733 study archived; R734 study line o_000HPXRGQr0 dispatched; video first"`（结果见 STATE.md / QUEUE.md）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
