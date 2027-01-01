@@ -170,4 +170,8 @@
 
 ## 12. 提交与门禁收尾
 
-（提交与门禁记录在收尾后补记如下；此前条目均已完成。）
+- 隐私扫描：拟提交 9 文件 `PRIVACY_CLEAN 0`（9/9 文件 0 命中），明细 `_r721_work\logs\privacy_scan_r721.json`。
+- 本地提交（未 push）：主体提交 `1c1400e`（`R721: 守点机关残余缺口收口（metro 禁用/基线、city 特感七类、skyisle director、cruise 安全窗）`），提交内容为 6 个源码/生成器文件 + 本报告 + 学习线归档 2 文件，共 9 文件。
+- 正式包：`final_packages` 八套更新、`SHA256SUMS.txt` 九包 9/9、`README.md` 更新；证据 `_r721_work\logs\final_update_r721.json`。
+- 门禁：本轮 token `16b347e97d0a`，收尾执行 `guard.ps1 -Action end` 释放；无残留 `left4dead2` 进程，addons 13/13 已恢复。
+- 本轮综合信心指数：8.5/10（详见交付汇报；低于 7 分的子项无）。
