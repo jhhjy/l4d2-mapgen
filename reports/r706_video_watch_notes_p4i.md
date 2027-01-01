@@ -87,6 +87,7 @@
 
 ## 四、收尾
 
-- 门禁：`-Action heartbeat`（多次 OK）→ `-Action end -Token 1d65ddd9ed9a -Outcome "…"`（见随行记录）
-- STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新（R730 条目）
-- 本地提交：repo 仅加本报告副本＋学习线归档＋（若 repo 有跟踪）本轮状态；**不 push**
+- 门禁：`-Action heartbeat`（多次 OK）→ `-Action end -Token 1d65ddd9ed9a -Outcome "R730: P4 +18 notes +1 SKIP -> 363/685 (53.0%), P4 180/502; commit 99e55f1; R730 study archived (not landed); user directive: videos first"` → 返回 `RELEASED`
+- STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新（R730 条目；PROGRESS 363/685 = 53.0%，`alive=3`）
+- 本地提交：`99e55f1`（仅加本报告＋学习线归档 2 份；**未 push**；未 `git add -A`）；本“补记”条为收尾说明的第二次小提交
+- 交接：3 个 worker（PIDs 7156/7632/848）继续跑 `p4_list_r730.txt`；下轮开工先跑 `r730_status.py` 看 `ready_unwritten` 并按最新口径「先把视频看完，其他内容延后」续写 notes
