@@ -73,6 +73,7 @@
 
 - 门禁：`-Action heartbeat`（19:19、19:22 OK）→ `-Action end -Token e1f13ba45341 -Outcome "R732: P4 +9 notes -> 387/685 (56.5%), P4 204/502; R731 study archived (lighting/overexposure); commit <见 STATE/QUEUE>; user directive: videos first"`（返回 RELEASED 见 STATE/QUEUE）
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
-- 本地提交：本报告＋`r706_video_watch_notes_p4j.md`（§三 补记）＋`r731_study_lighting_readability.md`＋`r731_study_sources.json`（`git add` 指定文件，**未 push**，未 `git add -A`）；提交哈希见下一次补记 / STATE / QUEUE
+- 本地提交：**`8b618fd`**（本报告＋`r706_video_watch_notes_p4j.md` §三 补记＋`r731_study_lighting_readability.md`＋`r731_study_sources.json`；`git add` 指定文件，**未 push**，未 `git add -A`）；补记小提交哈希见 STATE / QUEUE
+- 门禁释放：`-Action end -Token e1f13ba45341` 已调用（结果 RELEASED 见 STATE / QUEUE）
 - 交接：3 个 worker（PIDs 7156/7632/848）继续跑 `p4_list_r730.txt`；收尾时 `r730_status.py` → `noted/skip 43 ready_unwritten 0 pending 292`，在途 3 条（BV1zVu26pEHo、BV1WFp9zaERJ、BV1EZ421u7vU）；下轮开工先跑 `r730_status.py` 按最新口径「先把视频看完，其他内容延后」续写 notes
 - R731 学习线已闭环（回报＋归档）；R732 无新派学习线（沿用 R731 学习线归档）
