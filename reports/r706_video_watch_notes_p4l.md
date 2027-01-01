@@ -110,3 +110,4 @@
 - STATE.md / QUEUE.md / VIDEO_WATCH_PROGRESS.md：已更新
 - 本轮学习线：收尾前派出只读子代理 **o_000HLKOt9Ss**《R733 地铁母题学习线》（只读：不启动游戏、不编译、不改 repo/autopilot；产出 `D:\L4D2_Work\_r733_study\study.md`＋`sources.json`：① 地铁站母题清单 ② HUD 目标句/提示句原文库 ③ 可复用机关与刷怪设计 ④ 对 metro/city 的建议与判据）；收尾时尚未回报，**下轮收取并归档到 `repo\reports\`**。
 - 补记说明：本报告 §一 #40 寻求和平、§二 地铁母题条目与该学习线素材同源。
+- 补记（R734 轮，2027-01-01）：R733 学习线 o_000HLKOt9Ss 已于 20:3x 回报，产出归档进 `repo\reports\r733_study_metro_motifs_hud.md`（39,991 B）＋`repo\reports\r733_study_sources.json`（59,412 B）（源 `D:\L4D2_Work\_r733_study\`）。核心结论：地铁母题缺 4 件（人工售票窗口／屏蔽门／自动扶梯／线路色带）；HUD 目标句＋提示句原文库 52 条（209 条引文逐字校验 0 失配）；机关与刷怪负面 8 类；判据 K1–K20；`say` 是唯一一定可见的提示通道；P0＝metro `say` 文案表／夜景分区照度标定／特感刷点审计。
