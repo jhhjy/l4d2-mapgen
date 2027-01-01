@@ -74,3 +74,8 @@
   - `BV1qiqqYeEgm`（w0）、`BV1pk4y1V7R1`（w1）、`BV1oy3XzpE4e`（w2）：均为“蒙太奇已出、ASR 进行中”（media 状态）
   - 其余 334 条 P4 为 todo
 - **下一步**：① 下一轮继续 P4 队列（`p4_list_r729.txt` 剩余 334 条 todo 继续，3 worker 续跑；**mk_list 务必排除 skip 集**）；② 按 §二 裁定更新 metro/city 检查表（卡住特感分支、楼梯口水、随机化只做数量/位置、分支结局明示条件、终局暂停常规刷新、可拾取性自检、每关一个主机关）；③ §三 学习线产出的 nav 覆盖审计方案纳入 metro/city 生成后审计；④ city R601 最终收口与 R723 仍未动（本轮未触碰）。
+
+---
+- 门禁结束：`guard.ps1 -Action end -Token 9caea0d13c73 -Outcome "R729: 10 notes (+345/685=50.4%, P4 162/502) + R729 nav 覆盖审计学习线归档; workers stopped; 本地提交未 push"`
+- 本地提交：`9892f88`（3 文件：本报告、`r729_study_nav_coverage_audit_plan.md`、`r729_study_sources.json`；+1149 行；未 push）
+- 信心指数：本轮 notes 机制证据 7–8.5/10（1 条 6.5 低信息已标注）；统计（脚本输出）9.5/10；学习线为子代理只读产出（数值 `[Lv5]` 本机实测、"是 bug 点"为 `[Lv1]` 推断、未实机验证）7.5/10；综合 **8.3/10**。
