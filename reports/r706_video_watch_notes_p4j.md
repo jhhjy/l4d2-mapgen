@@ -65,12 +65,12 @@
 14. **对抗类视频只作战术库，不作设计依据**：`BV1L2421N7h1` 5.5、`BV1Br421M7L9` 5.5 低信息；`BV1Er4y1R7fT` 6/10（“Hunter 无声音”“结算界面挡视野”为体验反面）。→ **裁定**：对抗信息只进战术知识库；`BV1Er4y1R7fT` 的“结算界面挡视野”记入 metro 结算 UI 待查项。
 15. **难度-补给读法再确认**：`BV1yz4y1i7PN` 简介“路程较短，补给充足；前三关难度不高，唯一难的是救援关”；`BV1E6CGYjELH` 简介“难度低于 5、不建议写实”；`BV1zZEMznE4Q` 药店 6 药 5 针 4 包。→ **裁定**：metro 的“救援关最难、前三关缓坡”节奏保留；补给按“药/针/包/电击器”分类计数入验证单。
 
-## 三、R731 只读学习线（已派，见文末/下轮归档）
+## 三、R731 只读学习线（已派 → 已回报并归档，R732 轮补记）
 
 - 题目：《L4D2 第三方图“过曝/死黑”照明问题的成因与修复口径 + 地铁/地下空间照明设计规范对标》
 - 子代理：`o_0000DRPVyor`（18:56 派出，只读；不启动游戏、不编译、不改 repo 与 autopilot 文件）
 - 指定产出：`D:\L4D2_Work\_r731_study\study.md`、`D:\L4D2_Work\_r731_study\sources.json`
-- 归档：待回报后由主代理摘录进 `repo/reports/r731_study_lighting_readability.md`（本轮先只记"已派"，不虚报完成）
+- 归档：**19:15 已回报**（status done / 100%）；`study.md`（42,047 B）＋`sources.json`（93 条，71,233 B）＋ probe 已写入 `D:\L4D2_Work\_r731_study\`；主代理已归档为 `repo/reports/r731_study_lighting_readability.md` 与 `repo/reports/r731_study_sources.json`（提交见 R732 报告 §四）。核心结论摘录见 `repo/reports/r706_video_watch_notes_p4k.md` §三。
 
 ## 四、收尾
 
